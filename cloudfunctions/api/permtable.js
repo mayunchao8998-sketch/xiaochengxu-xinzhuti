@@ -124,6 +124,8 @@ function scopeOk(scope, me, kind, doc) {
     return String((doc && doc.orgUnit) || '公司领导') === mu;
   }
   if (scope === 'own') return me.role !== 'sales' || (!!doc && !!doc.salesOpenid && ids(me).indexOf(String(doc.salesOpenid)) >= 0);
+  // 2026-09-24 返修 21：申请交接后按 decider 认人（接手人能撤，原人不能）
+  if (scope === 'self' && kind === 'request' && doc && doc.decider) return ids(me).indexOf(String(doc.decider)) >= 0;
   if (scope === 'self') return !!doc && ids(me).indexOf(String(doc._openid || doc.customerOpenid || '')) >= 0;
   // 2026-09-23 待办 C1：co —— 客户按公司（同 api coIds：服务端请求开头给客户挂好 me._coIds）；非客户没有 _coIds，等同 self
   // 2026-09-23 I8 根治：单上有 companyKey 的只认它（提交当时的公司，和人现在在哪家无关）；老单没有的照旧按提交人认（同 api coDocOk）
@@ -168,14 +170,22 @@ function entryOk(me, kind) {
 // 2026-09-24 渲染复核第五批 5-2（审核）：人员类动作也进这张表，前端按钮、服务端拦截同一个判定。
 // top = 公司领导（没填单位或「公司领导」）；分公司 / 科室领导不能删人（D9，I8 返修 6）
 // 2026-09-24 口径审查（§98 复核 1）：对象是领导或闻喜库的，只有运维能删（原来只在服务端单写一句）——adminOnlyTargets，前后端同一个判定
-const USER_ACTS = { removeUser: { admin: 'any', boss: 'top', adminOnlyTargets: ['boss', 'wenxi'] } };
+// 2026-09-24 返修 20（审核 5e-20）：F10 的交接 / 停用 / 强停 / 设代办也登记进来——
+//   对象是领导或闻喜库的只有运维能办；强停不能对客户（客户主账号只由运维办，规格 1.4）；
+//   分公司领导不能让任何人变 retired（离职交接、停用、强停都不行，同 I8 返修 6「分公司领导不能删人」），只能对本单位非领导员工换岗 / 换单位交接、设代办（unit：本单位由服务端再核）
+const USER_ACTS = { removeUser: { admin: 'any', boss: 'top', adminOnlyTargets: ['boss', 'wenxi'] },
+  handoverUser: { admin: 'any', boss: 'unit', adminOnlyTargets: ['boss', 'wenxi'] },
+  retireUser: { admin: 'any', boss: 'top', adminOnlyTargets: ['boss', 'wenxi'] },
+  forceRetire: { admin: 'any', boss: 'top', adminOnlyTargets: ['boss', 'wenxi', 'guest'] },
+  setAway: { admin: 'any', boss: 'unit', adminOnlyTargets: ['boss', 'wenxi'] } };
 function userActOk(me, action, target) {
   const A = USER_ACTS[action];
   const sc = me && A && A[me.role];
   if (!sc || me.role === 'adminOnlyTargets') return false;
   if (target && A.adminOnlyTargets && A.adminOnlyTargets.indexOf(target.role) >= 0 && me.role !== 'admin') return false;
+  if (target && me && target._id !== undefined && me._id !== undefined && String(target._id) === String(me._id) && action !== 'removeUser') return false;   // 返修 20：不能对自己办
   if (sc === 'top') { const u = String(me.orgUnit || ''); return !u || u === '公司领导'; }
-  return sc === 'any';
+  return sc === 'any' || sc === 'unit';
 }
 // 2026-09-24 隔离返修 8（审核）：只读汇总类接口的范围也登记在这张表（服务端按它筛、d153 按它测）。
 // qSaleInvoiceDone：已回填销项发票——业务经理本人名下（own）、领导按单位（unit）、运维全部；库管、物采不在表里＝看不到

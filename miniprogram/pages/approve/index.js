@@ -327,7 +327,9 @@ Page({
     call('qHandoverInfo', { id: u._id }).then(d => {
       this._handBusy = false;
       const t0 = require('../../utils/fmt.js').today();
-      this.setData({ hoOpen: true, ho: d, hoKind: 'leave', hoTo: -1, hoWhy: '', hoFrom: t0, hoUntil: t0, hoBusy: false,
+      // 2026-09-24 返修 20：默认落在第一个能办的段（分公司领导没有「离职」）
+      const k0 = d.canHand && d.canLeave ? 'leave' : (d.canHand ? 'role' : (d.canAway ? 'away' : 'force'));
+      this.setData({ hoOpen: true, ho: d, hoKind: k0, hoTo: -1, hoWhy: '', hoFrom: t0, hoUntil: t0, hoBusy: false,
         hoCandNames: (d.cands || []).map(c => c.who) });
     }).catch(err => { this._handBusy = false; alert('没取到', err); });
   },

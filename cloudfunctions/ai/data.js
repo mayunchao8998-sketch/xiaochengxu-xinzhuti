@@ -181,4 +181,11 @@ async function vehicleTrips(me, k, a, b) {
   return out.sort((x, y) => y.date.localeCompare(x.date));
 }
 
-module.exports = { ownSales, db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）
+// 2026-09-24 返修 30（审核 5e-30）：交接转走的单——同 api handedAway 一个口径（handover 里的原人是我、单子现在不归我名下），AI「我的计划」「我名下待办」都不再列
+function handedAway(me, d) {
+  if (!me || !d || !Array.isArray(d.handover) || !d.handover.length) return false;
+  const ids = [me._openid, me.uid, me.oldOpenid].filter(Boolean).map(String);
+  const mineNow = !!d.salesOpenid && ids.indexOf(String(d.salesOpenid)) >= 0;
+  return d.handover.some(function (h) { return h && (h.fromIds || []).some(function (x) { return ids.indexOf(String(x)) >= 0; }); }) && !mineNow;
+}
+module.exports = { handedAway, ownSales, db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）

@@ -50,6 +50,20 @@ const audits = k => (S.oplogs || []).filter(l => l.kind === k);
   ok(r.ok && P('P1').status === 'pending' && P('P1').salesOpenid === 'o-sA' && P('P1').salesManager === '王磊' && /杨晓锋（代王磊）/.test(lg.by || ''), '代办报领导：成功，归属仍是原人，经办记「杨晓锋（代王磊）」（' + (r.msg || lg.by) + '）');
   as('o-g'); r = await api.main({ action: 'qPlanDoc', id: 'P1' });
   ok(r.ok && !/杨晓锋|王磊/.test(JSON.stringify((r.data.plan || {}).stHist || [])), '客户看不到内部姓名');
+  // 2026-09-24 返修 22 / 23（审核 5e-22、5e-23）
+  seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
+  Object.assign(P('P2'), { freight: 999, payMode: 'credit', reviewNote: '按 3480 批', logs: [{ t: new Date(), by: '王磊', act: '改价', note: '单价改成 3480' }], delivery: 'ship', region: '运城' });
+  as('o-sB'); r = await api.main({ action: 'qPlanDoc', id: 'P2' });
+  const cj = JSON.stringify(r.data || {});
+  ok(r.ok && !/3480|999|credit|logs|reviewNote|freight|payMode/.test(cj) && r.data.plan.schemeCode === 'JH-P2', '22-1 代办看在途：白名单下发——操作记录、价格批注、运费、回款方式都不给（' + (cj.match(/3480|999|credit|logs|reviewNote|freight|payMode/) || ['无'])[0] + '）');
+  as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', channel: 'internal', payMode: 'credit', delivery: 'ship', freight: 999, region: '远方',
+    rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1, quotePrice: 1 }] });
+  ok(r.ok && P('P1').rows[0].quotePrice === 3500 && P('P1').payMode === 'prepay' && P('P1').freight === 0 && P('P1').delivery === 'self' && P('P1').salesOpenid === 'o-sA',
+    '★ 23-1 代办报 1 元赊销、运费 999：价格、回款方式、送货、运费一律沿用原单（3500 / 预付 / 自提 / 0），归属仍是原人（' + (r.msg || P('P1').rows[0].quotePrice) + '）');
+  seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
+  P('P1').rows = [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1 }];
+  as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1, quotePrice: 3600 }] });
+  ok(!r.ok && r.msg === '这张单要本人或领导处理' && P('P1').status === 'customer_submitted', '23-2 原单没价：代办报不了（「这张单要本人或领导处理」），不能自己填价');
   as('o-sB'); r = await api.main({ action: 'issueSaleBill', id: 'O1', rows: [{ spec: 'Φ16×9000', weight: 1, price: 3500 }] });
   ok(!r.ok, '代办开销售结算单（要看价格）：拒（' + r.msg + '）');
   as('o-sC'); r = await api.main({ action: 'qPlanDoc', id: 'P2' });
@@ -68,22 +82,25 @@ const audits = k => (S.oplogs || []).filter(l => l.kind === k);
 
   console.log('\n二 · 交接范围');
   seed();
-  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sC', reason: '离职' });
+  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sC', reason: '换岗' });
   ok(!r.ok && Uo('sA').status === 'active', '分公司领导交给别单位的人：拒（' + r.msg + '）');
   as('o-bTop'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sC', reason: '离职' });
   ok(r.ok && P('P2').salesOpenid === 'o-sC' && P('P2').orgUnit === '电商分公司' && P('P2').companyKey === A, '公司领导可跨单位；旧单 orgUnit、companyKey 不跟人走');
   seed();
-  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sB', reason: '' });
+  as('o-bTop'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sB', reason: '' });
   ok(!r.ok && Uo('sA').status === 'active', '不写原因：拒');
   as('o-sA'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sB', reason: '我要走' });
   ok(!r.ok && Uo('sA').status === 'active', '业务经理自己交接：拒');
 
   console.log('\n三 · 单个停用 retireUser');
   seed();
+  // 2026-09-24 返修 20：分公司领导不能停用任何人（同 I8 返修 6）；公司领导照旧
   as('o-bBr'); r = await api.main({ action: 'retireUser', id: 'u-sA' });
+  ok(!r.ok && r.msg === '无权限或不存在' && Uo('sA').status === 'active', '返修 20：分公司领导停用本单位的人：拒');
+  as('o-bTop'); r = await api.main({ action: 'retireUser', id: 'u-sA' });
   ok(!r.ok && /先交接/.test(r.msg || '') && Uo('sA').status === 'active' && audits('inFlightDenied').length === 1, '名下有在途：拒「先交接」，记被拒审计');
   as('o-bBr'); await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sB', reason: '先交接' });
-  as('o-bBr'); r = await api.main({ action: 'retireUser', id: 'u-sA' });
+  as('o-bTop'); r = await api.main({ action: 'retireUser', id: 'u-sA' });
   ok(r.ok && Uo('sA').status === 'retired', '交接完：停用放行（' + (r.msg || 'ok') + '）');
 
   console.log('\n四 · 强制停用 → 临时接管 → 按单转派');

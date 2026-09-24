@@ -175,10 +175,11 @@
 <!-- 2026-09-24 第 3-4 批 F10：交接半屏（预览 20260924-预览-F10交接与强制停用.png） -->
 <sheet show="{{hoOpen}}" title="{{ho.who}}" sub="{{ho.roleName}} · 名下在途 {{ho.total}} 项" has-foot="{{true}}" mask-close="{{false}}" confirm-close="{{!!hoWhy}}" bind:close="hoClose">
   <view class="c8seg">
-    <view class="c8sg {{hoKind === 'away' ? 'on' : ''}}" data-k="away" bindtap="hoSeg">休假</view>
-    <view class="c8sg {{hoKind === 'role' ? 'on' : ''}}" data-k="role" bindtap="hoSeg">换岗</view>
-    <view class="c8sg {{hoKind === 'unit' ? 'on' : ''}}" data-k="unit" bindtap="hoSeg">换单位</view>
-    <view class="c8sg {{hoKind === 'leave' ? 'on' : ''}}" data-k="leave" bindtap="hoSeg">离职</view>
+    <!-- 2026-09-24 返修 20：各段按权限表 USER_ACTS 出（服务端 qHandoverInfo 按同一张表算好给） -->
+    <view class="c8sg {{hoKind === 'away' ? 'on' : ''}}" wx:if="{{ho.canAway}}" data-k="away" bindtap="hoSeg">休假</view>
+    <view class="c8sg {{hoKind === 'role' ? 'on' : ''}}" wx:if="{{ho.canHand}}" data-k="role" bindtap="hoSeg">换岗</view>
+    <view class="c8sg {{hoKind === 'unit' ? 'on' : ''}}" wx:if="{{ho.canHand}}" data-k="unit" bindtap="hoSeg">换单位</view>
+    <view class="c8sg {{hoKind === 'leave' ? 'on' : ''}}" wx:if="{{ho.canHand && ho.canLeave}}" data-k="leave" bindtap="hoSeg">离职</view>
     <view class="c8sg red {{hoKind === 'force' ? 'on' : ''}}" wx:if="{{ho.canForce}}" data-k="force" bindtap="hoSeg">强制停用</view>
   </view>
   <view class="rs-sub">名下在途</view>

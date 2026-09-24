@@ -116,6 +116,25 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '调整', reason: '盘点多出', pieces: 50 });
   ok(!r.ok && !S.customer_stock_ledger.some(x => x.kind === 'diffCase'), '26-2 单子还没入账：不许「调整」写台账（' + r.msg + '）');
 
+  // 2026-09-24 返修 24 / 25（审核 5e）
+  console.log('\n四之三 · 报差异件数上限（24）、客户只看得到四类（25）');
+  seed();
+  const av24 = await avail();
+  as('o-g'); r = await api.main(Object.assign({}, REP, { pieces: 99999 }));
+  ok(!r.ok && S.diff_cases.length === 0 && (await avail()) === av24, '24-2 客户报「少 99999 件」（超过确认的 36 件）：拒，可用不被冻');
+  as('o-g'); r = await api.main(Object.assign({}, REP, { kind: '多', pieces: 37 }));
+  ok(!r.ok && S.diff_cases.length === 0, '24-3 报「多」上限同样取确认件数（37 > 36 拒）');
+  seed();
+  Object.assign(J(), { status: 'keeper_confirm', ledgered: false });
+  as('o-k'); await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: '晋测·Z9999' });
+  const vd = S.diff_cases.find(x => x.kind === '车辆不匹配') || {};
+  as('o-g'); r = await api.main({ action: 'qDiffCase', id: vd._id });
+  as('o-g'); const rc = await api.main({ action: 'qDiffCase', id: vd.code });
+  as('o-g'); const rn = await api.main({ action: 'qDiffCase', id: 'cy_nope000000000000000000' });
+  ok(vd._id && !r.ok && r.msg === '无权限或不存在' && !rc.ok && rc.msg === rn.msg, '★ 25-1 客户按单号、按摘要查「车辆不匹配」：和不存在同一句');
+  as('o-g'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
+  ok(r.ok && !/车辆不匹配/.test(JSON.stringify(r.data || {})), '25-2 客户存货详情的差异卡里也不列内部类');
+
   console.log('\n五 · 越权、客户视图');
   seed(); as('o-g'); await api.main(REP);
   as('o-k'); await api.main({ action: 'qDiffCase', id: D()._id });

@@ -127,7 +127,7 @@ async function answer(me, intent, args, today, env) {
   if (intent === 'myPlans') {
     const ps = await env.plans();
     const mine = me.role === 'guest' ? data.guestPlansFrom(ps, me)
-      : ps.filter(p => p._openid === me._openid || (me.role === 'sales' && own(me, p))).slice(0, 20)
+      : ps.filter(p => (p._openid === me._openid || (me.role === 'sales' && own(me, p))) && !data.handedAway(me, p)).slice(0, 20)   // 2026-09-24 返修 30：交接转走的不列
           .map(p => ({ code: p.schemeCode || '', status: p.status, exported: p.exported === true, totalWeight: p.totalWeight, planDate: p.planDate || '' }));
     const ST = { customer_submitted: '待业务经理确认', pending: '待领导审批', approved: '已批准', rejected: '已驳回', canceled: '已作废', locked: '已锁货待提' };
     if (!mine.length) return { text: '您还没有提交过计划。', table: [] };
@@ -214,7 +214,7 @@ async function answer(me, intent, args, today, env) {
     const os = (me.role === 'sales' || me.role === 'boss') ? await ownOrdersOf(env, me) : await env.orders(), pls = await env.plans();
     const all = me.role === 'boss' || me.role === 'admin';
     const mineO = os.filter(o => o && !o.voided && (o.mode === 'out' || o.mode === 'direct') && (all || own(me, o)));
-    const minePl = pls.filter(p => all || p._openid === me._openid || (me.role === 'sales' && own(me, p)));
+    const minePl = pls.filter(p => all || ((p._openid === me._openid || (me.role === 'sales' && own(me, p))) && !data.handedAway(me, p)));   // 返修 30
     const toConfirm = minePl.filter(p => p.status === 'customer_submitted').length;
     const toExport = minePl.filter(p => p.status === 'approved' && p.exported !== true).length;
     const toSettle = mineO.filter(o => o.mode === 'out' && o.saleSettleStatus !== 'settled').length;

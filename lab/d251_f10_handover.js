@@ -36,7 +36,10 @@ const real = r => r && (r.ok || !/未知操作/.test(r.msg || ''));   // 动作�
 
   console.log('\n3.1 离职交接');
   seed();
+  // 2026-09-24 返修 20（审核 5e-20）：离职交接会让人变 retired，分公司领导不能办——先核它拒，再由公司领导办
   as('o-bBr'); let r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sB', reason: '9 月 30 日离职' });
+  ok(!r.ok && r.msg === '无权限或不存在' && S.users.find(u => u._id === 'u-sA').status === 'active', '返修 20：分公司领导办离职交接：拒（人不停、单不转）');
+  as('o-bTop'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'leave', to: 'u-sB', reason: '9 月 30 日离职' });
   ok(r.ok && inFlight.every(id => P(id).salesOpenid === 'o-sB') && S.orders[0].salesOpenid === 'o-sB', '离职：在途计划、出库单的 salesOpenid 都改给接手人 B（' + (r.msg || 'ok') + '）');
   const done = r.ok;
   ok(done && P('PH').salesOpenid === 'o-sA', '离职：历史已完成的单不转');

@@ -263,6 +263,9 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   ok(audits().length === 5 && aj.indexOf('13811112222') < 0 && aj.indexOf('加一句') < 0, '6-6 审计里没有请求内容、号码');
   const R9 = rec(K9);
   ok(R9.openid === 'o-admin' && R9.action === 'reviewPlan' && R9.obj === 'P1' && R9.digest && ('seenRev' in R9), '6-7 五样分开记（提交人、动作、对象 P1、摘要、版本）');
+  // 2026-09-24 返修 28：摘要加盐——墓碑里的摘要不等于事件的裸 sha256（拿常见手机号、证件号撞不出来）
+  { const src = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
+    ok(/return reqSalted\(stableJson\(o\)\)\.slice\(0, 40\);/.test(src) && /process\.env\.REQ_DIGEST_SALT/.test(src), '返修 28：内容摘要加盐（盐走云函数环境变量 REQ_DIGEST_SALT）'); }
   ok(R9.orig && R9.orig.no && R9.orig.stCode === 'keeper_export' && R9.orig.stLabel === '待库管导出' && R9.orig.nextRole === 'keeper' && R9.orig.qty === 1 && JSON.stringify(R9).indexOf('13811112222') < 0,
     '　原始结果：单号 ' + (R9.orig && R9.orig.no) + '、' + (R9.orig && R9.orig.stLabel) + '、下一岗位 ' + (R9.orig && R9.orig.nextRoleName) + '、数量；没有号码');
   as('o-keeper'); r = await api.main({ action: 'markPlanExported', id: 'P1', reqId: RID('six-next') });
@@ -293,7 +296,8 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   S.users.push(U('wx', 'wenxi'));
   const KW = RID('wx-truck');
   as('o-wx'); await api.main({ action: 'uploadWenxiBill', id: 'O-none', truck: '晋A11111', bill: ['cloud://b'], reqId: KW });
-  ok(rec(KW).obj === 'O-none|晋A11111', '④ 对象 = 单号 + 车牌（' + rec(KW).obj + '）');
+  // 2026-09-24 返修 28（审核 5e-28）：墓碑里只留单号，车牌换成加盐摘要（同一车同一串，照样认得出换车）
+  ok(/^O-none\|t[0-9a-f]{16}$/.test(rec(KW).obj) && !/晋A/.test(JSON.stringify(rec(KW))), '④ 对象 = 单号 + 车牌摘要（记录里不留车牌原文）（' + rec(KW).obj + '）');
   const na = S.oplogs.filter(x => x.result === 'denied').length;
   as('o-wx'); r = await api.main({ action: 'uploadWenxiBill', id: 'O-none', truck: '晋A22222', bill: ['cloud://b'], reqId: KW });
   const aw = S.oplogs.filter(x => x.result === 'denied').pop() || {};
@@ -304,7 +308,7 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   const nb2 = S.oplogs.filter(x => x.result === 'denied').length;
   as('o-wx'); r = await api.main({ action: 'uploadWenxiBill', id: 'O-none', truck: ['晋A11111', '晋A33333'], bill: ['cloud://b'], reqId: KW2 });
   const aw2 = S.oplogs.filter(x => x.result === 'denied').pop() || {};
-  ok(!r.ok && S.oplogs.filter(x => x.result === 'denied').length === nb2 + 1 && aw2.why === '对象对不上' && rec(KW2).obj === 'O-none|晋A11111,晋A22222', '★ ④ 车牌是数组（多车）换了一辆：也记「对象对不上」（' + rec(KW2).obj + '）');
+  ok(!r.ok && S.oplogs.filter(x => x.result === 'denied').length === nb2 + 1 && aw2.why === '对象对不上' && /^O-none\|t[0-9a-f]{16}$/.test(rec(KW2).obj) && !/晋A/.test(rec(KW2).obj), '★ ④ 车牌是数组（多车）换了一辆：也记「对象对不上」（' + rec(KW2).obj + '）');
 
   console.log('\n⑩ 收尾：reqEnd 写完成标记前也判 45 秒');
   seed();

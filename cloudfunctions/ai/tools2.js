@@ -220,7 +220,7 @@ async function approvals(me, args, today, env) {
   const pls = await env.plans();
   const os = (me.role === 'sales' || me.role === 'boss') ? await scoped(env, me) : await env.orders();
   if (code) {
-    const p = me.role === 'purchase' ? null : pls.filter(x => String(x.schemeCode || x.code || '') === code && (me.role !== 'sales' || x._openid === me._openid || own(me, x)))[0];
+    const p = me.role === 'purchase' ? null : pls.filter(x => String(x.schemeCode || x.code || '') === code && (me.role !== 'sales' || ((x._openid === me._openid || own(me, x)) && !data.handedAway(me, x))))[0];   // 2026-09-24 返修 30
     // 2026-09-24 隔离复核 Q6：物采只认入库类单号（同 I5），出库单、计划一律查不到
     const o = p ? null : os.filter(x => (showCode(x) === code || String(x.code || '') === code) && (me.role !== 'sales' || own(me, x)) && (me.role !== 'purchase' || x.mode === 'in'))[0];
     const st = p ? ST12.of('plan', p) : (o ? ST12.of('order', o) : null);
@@ -241,7 +241,7 @@ async function approvals(me, args, today, env) {
   }
   if (me.role === 'sales') {
     const mo = os.filter(o => !o.voided && (o.mode === 'out' || o.mode === 'direct') && own(me, o));
-    const mp = pls.filter(p => p._openid === me._openid || own(me, p));
+    const mp = pls.filter(p => (p._openid === me._openid || own(me, p)) && !data.handedAway(me, p));   // 返修 30
     add('待确认客户计划', mp.filter(p => p.status === 'customer_submitted').map(p => p.schemeCode || ''));
     add('待开结算单', mo.filter(o => o.mode === 'out' && o.saleSettleStatus !== 'settled').map(showCode));
     add('待开票', mo.filter(o => o.saleSettleStatus === 'settled' && o.saleInvoiceStatus !== 'invoiced').map(showCode));

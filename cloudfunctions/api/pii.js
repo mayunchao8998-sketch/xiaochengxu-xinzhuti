@@ -120,7 +120,10 @@ function piiScrub(me, doc, opts) {
   opts = opts || {};
   const full = canFullPii(me, doc, opts.kind);
   let d = Object.assign({}, doc);
-  delete d.reqId; delete d.lastReqId; delete d.doneReqId;   // 2026-09-24 F11 二次返修（审核）：业务单上的提交键不下发给任何人
+  delete d.reqId; delete d.lastReqId; delete d.doneReqId;
+  // 2026-09-24 返修 21（审核 5e-21）：交接记录下发只留称呼、时刻、情形、原因，不带 openid（from / to / fromIds）
+  if (Array.isArray(d.handover)) d.handover = d.handover.map(function (x) { return x && typeof x === 'object' ? { fromName: x.fromName || '', toName: x.toName || '', at: x.at || null, kind: x.kind || '', reason: x.reason || '', by: x.by || '' } : x; });
+  delete d.decider;   // 2026-09-24 F11 二次返修（审核）：业务单上的提交键不下发给任何人
   if (!full) {
     delete d.excByOpenid; delete d.cancelByOpenid;   // 2026-09-24 返修 9：谁标的异常、谁撤的单——openid 不给领导（名字照给）
     d = _scrubRow(d);
