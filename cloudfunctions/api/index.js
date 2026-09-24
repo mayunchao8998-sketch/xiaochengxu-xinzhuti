@@ -673,6 +673,37 @@ function settleFrozen(o) {
 
 // 2026-09-24 第 1-2 批 F12 2-2：业务单版本号 rev——计划、出入库单、客户存货、申请四类，每次写 +1（老单没有 rev 的第一次写成 1），建单写 1。
 // 写点一律带（字面量 data 里直接写 rev: _.inc(1)，变量 data 过 withRev / newRev）；preflight【五十五】静态扫。状态快照（stampState / claimSt）走 stCol，不算写动作、不加
+// 2026-09-24 同步线 S3（规格-S3S4S6 §一之二，Codex 第五轮第 2 条）：稳定配对键——建单时每辆车一个 vehicleId、每行明细一个 lineId（不可猜短 ID），
+// 写进单据后永不改；改单原行保留 lineId、新增行用新的，删行留墓碑（keepLineIds）。rev 只说明改过几次，配对永远先按 lineId
+function sid() { return crypto.randomBytes(6).toString('hex'); }
+function withKeys(d) {
+  if (!d.vehicleId) d.vehicleId = 'v' + sid();
+  ['items', 'rows'].forEach(function (k) { if (Array.isArray(d[k])) d[k] = d[k].map(function (x) { return x && typeof x === 'object' && !x.lineId ? Object.assign({}, x, { lineId: 'l' + sid() }) : x; }); });
+  return d;
+}
+// 改单：新行带着原 lineId 的照留；没带的，原单里同规格（出库单再加同车）**只有一行**没被认走的才接它的 lineId（能唯一证明），否则算新增、给新 lineId；
+// 原单里没被认走的行 = 删了，留墓碑（lineId + deleted:true + 时间、人、原因 + 原内容），放 lineTombs（不混进 items——几十处按 items 求和出单）
+function keepLineIds(oldRows, newRows, who, reason) {
+  const olds = (Array.isArray(oldRows) ? oldRows : []).filter(function (x) { return x && x.lineId; });
+  const used = {};
+  const key = function (x) { return String(x.spec || '') + '|' + String(x.truck || ''); };
+  const rows = (Array.isArray(newRows) ? newRows : []).map(function (x) {
+    if (!x || typeof x !== 'object') return x;
+    if (x.lineId && olds.some(function (o) { return o.lineId === x.lineId; }) && !used[x.lineId]) { used[x.lineId] = 1; return x; }
+    const cand = olds.filter(function (o) { return !used[o.lineId] && key(o) === key(x); });
+    if (cand.length === 1) { used[cand[0].lineId] = 1; return Object.assign({}, x, { lineId: cand[0].lineId }); }
+    return Object.assign({}, x, { lineId: 'l' + sid() });
+  });
+  const tombs = olds.filter(function (o) { return !used[o.lineId]; }).map(function (o) {
+    return { lineId: o.lineId, deleted: true, deletedAt: new Date(), deletedBy: String(who || ''), reason: String(reason || '').slice(0, 60), spec: String(o.spec || ''), weight: Number(o.weight || 0), pieces: Number(o.pieces || 0), truck: String(o.truck || '') };
+  });
+  return { rows: rows, tombs: tombs };
+}
+// 申请改单规整明细时把前端带来的 lineId 接回来——只认原单里确实有的（乱写的、别单的不认），不生成新的
+function carryLineIds(ownRows, rawRows, rows) {
+  const ownIds = (ownRows || []).map(function (x) { return x && x.lineId; }).filter(Boolean);
+  return (rows || []).map(function (it, i) { const lid = String(((rawRows || [])[i] || {}).lineId || ''); return lid && ownIds.indexOf(lid) >= 0 ? Object.assign({}, it, { lineId: lid }) : it; });
+}
 function withRev(d) { return Object.assign({ rev: _.inc(1) }, d || {}); }
 function newRev(d) { return Object.assign({}, d || {}, { rev: 1 }); }
 // F12 2-4 / 2-5：抢先类动作核「所见版本」seenRev——先核权限（调用处已过），再核版本；和库里 rev 不一样就拒，库不动（带 reqId 的，reqResults 记 rejected，同键再交回同一个拒绝）。
@@ -3126,7 +3157,7 @@ async function actAddOrder(me, e) {
     createTime: db.serverDate()
   };
 
-  const r = await db.collection(ORDERS).add({ data: newRev(data) });
+  const r = await db.collection(ORDERS).add({ data: newRev(withKeys(data)) });   // 2026-09-24 S3：建单发稳定键
   return done({ id: r._id, code: code });
 }
 
@@ -3248,7 +3279,7 @@ async function actApplyRequest(me, e) {
       return fail('业务日期不是有效日期');
     }
     const badSpec2 = [];
-    const items = src.items ? normItems(src.items, order.grade, badSpec2) : null;
+    let items = src.items ? normItems(src.items, order.grade, badSpec2) : null;
     if (badSpec2.length) {
       return fail('规格「' + badSpec2[0] + '」不在清单里，不能入账。'
         + '盘螺、高线要写成「盘螺Φ6」「高线Φ8」这种带品类的写法。');
@@ -3277,6 +3308,8 @@ async function actApplyRequest(me, e) {
       return fail('本单据已有结算回填，货物明细不可修改；如需调整请修改表头，或作废后重新登记');
     }
     if (!Object.keys(fields).length && !items) return fail('未检测到任何修改');
+    // 2026-09-24 S3：规整明细会丢掉前端带来的 lineId——原单里确实有的那个照留（批准时 keepLineIds 按它认原行；乱写的、别单的不认）
+    if (items && Array.isArray(e.changes && e.changes.items)) items = carryLineIds(order.items, e.changes.items, items);
     // 动账字段：改了会牵动金额、库存、报表口径的那些
     const MONEY_FIELDS = ['party', 'date'];
     const touchesMoney = !!items || Object.keys(fields).some(function (k) { return MONEY_FIELDS.indexOf(k) >= 0; });
@@ -3784,7 +3817,7 @@ async function actReviewRequest(me, e) {
           freight: 0, grade: o2.grade || '', date: o2.date, opTime: '',
           // 备注里写清它是什么：导出的流水表「改过」列也会印，大表那头才认得出这行负数的来历
           remark: '订正 ' + (o2.code || '') + (req.reason ? '：' + req.reason : ''),
-          items: cItems,
+          items: withKeys({ items: cItems }).items, vehicleId: 'v' + sid(),   // 2026-09-24 S3（施工单刷新节补的一处）：批准订正也是新建一张单，同样发稳定键
           correctsOrderId: req.orderId,
           correctsCode: o2.code || '',
           totalWeight: nt.totalWeight, totalPieces: nt.totalPieces, totalSale: nt.totalSale, totalCost: 0,
@@ -3922,7 +3955,7 @@ async function actReviewRequest(me, e) {
       EDITABLE.forEach(k => { if (has(ch.fields, k)) upd[k] = ch.fields[k]; });
       if (ch.items && ch.items.length) {
         const old = order.items || [];
-        const items = ch.items.map((it, i) => {
+        let items = ch.items.map((it, i) => {
           const o = old[i] || {};
           return Object.assign({}, it, {
             costPrice: o.costPrice || 0, costPriceTax: o.costPriceTax || 0,
@@ -3947,6 +3980,8 @@ async function actReviewRequest(me, e) {
           });
           return it;
         });
+        // 2026-09-24 S3 2-4：原行保留 lineId（带着的照留、不带的同规格同车唯一一行才接），新增行新 lineId，删掉的行留墓碑
+        { const kl = keepLineIds(order.items, items, me.name, req.reason); items = kl.rows; if (kl.tombs.length) upd.lineTombs = (order.lineTombs || []).concat(kl.tombs); }
         const t = totalsOf(items);
         upd.items = items;
         upd.totalWeight = t.totalWeight;
@@ -6176,7 +6211,7 @@ async function actReviewPlan(me, e, internal) {
         const ck = await nextCode(planMode, date);
         const sc = saleCodeOf(ck);
         const od = orderMetaMulti(buildItems(tr.rows), ck, sc, tr, k + 1, reviewTrucks.length);
-        const r = await db.collection(ORDERS).add({ data: newRev(od) });
+        const r = await db.collection(ORDERS).add({ data: newRev(withKeys(od)) });   // 2026-09-24 S3：建单发稳定键
         created.push({ id: r._id, code: ck, saleCode: sc, truckNo: tr.truckNo, weight: od.totalWeight });
       }
     } catch (err) {
@@ -6281,7 +6316,7 @@ async function actReviewPlan(me, e, internal) {
         { sign: '审批：' + me.name })],
       createTime: db.serverDate()
     };
-    const r = await db.collection(ORDERS).add({ data: newRev(orderData) });
+    const r = await db.collection(ORDERS).add({ data: newRev(withKeys(orderData)) });   // 2026-09-24 S3：建单发稳定键
     createdId = r._id;
     await db.collection(PLANS).doc(id).update({
       // approvedDate 一直没人写，而待办那头 `p.approvedDate || p.date` 就指着它算压单天数
@@ -7797,7 +7832,7 @@ async function custSubmitMulti(me, e, reqId, findReq, ids0) {
       };
       if (reqId) data.reqId = reqId;
       if (direction === 'out') data.alloc = await custAllocOf(me, t.rows);   // D1 预分配（参考）
-      const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(data) });
+      const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(withKeys(data)) });   // 2026-09-24 S3
       ids.push(String(r._id));
     }
     try {
@@ -7895,7 +7930,7 @@ async function actSubmitCustStockInner(me, e, reqId) {
   if (redo) data.redoOf = String(redo._id);
   if (reqId) data.reqId = reqId;   // F2：幂等键
   if (direction === 'out') data.alloc = await custAllocOf(me, rows);   // 2026-09-24 第 6 批 D1：预分配（参考）
-  const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(data) });
+  const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(withKeys(data)) });   // 2026-09-24 S3：每车 vehicleId、每行 lineId
   // 被驳回那张：不再等客户动手（现货页「要改了重提」的琥珀点随之消，返修 F2），留痕指向新单；状态仍是「已驳回」，不改历史
   if (redo) await db.collection(CUST_STOCK_JOBS).doc(String(redo._id)).update({ data: { rev: _.inc(1),
     redoneCode: code, /* 2026-09-24 C7 4-3：新写的客户存货不再写 currentRole / nextNode（统一看 st，老数据留着不删） */ logs: _.push([logOf(me, '改了重提', code)]) } }).catch(function () {});
@@ -8091,7 +8126,10 @@ async function actReviewCustChange(me, e) {
         if (!CUST.hasEnough(bal, v.rows)) return fail('可用不足');
       }
       v.status = 'applied'; v.approveBy = who; v.approveAt = now;
-      data.versions = vs; data.rows = v.rows;
+      // 2026-09-24 S3：同规格的行保留原 lineId（客户存货一张单规格不重复，按规格就是唯一证明），新增规格新 lineId，去掉的留墓碑
+      const kl = keepLineIds(j.rows, v.rows, who, cp.kind === 'apply' ? '改单' : '申请变更');
+      data.versions = vs; data.rows = kl.rows;
+      if (kl.tombs.length) data.lineTombs = (j.lineTombs || []).concat(kl.tombs);
       if (j.status === 'keeper_export') data.noticeGenerated = false;   // 还没转闻喜库：通知单要按新版重新生成
     }
     if ((cp.kind === 'request' || cp.kind === 'cancel') && cur && cur.status === 'active') {

@@ -1483,5 +1483,23 @@ else: ok('qWenxiLocate 的拒绝只有 LOCATE_NO（和「码已失效」）')
 if _loc_hits("async function actQWenxiLocate(me, e) { if (!me) return fail(LOCATE_NO); return fail('这个码不是你们的'); }"): ok('反证：多一句别的话的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十一项全过。'))
+# 【六十二】S3 稳定键写入后不改（同步线云端 6-3）：api 里 `lineId:` / `vehicleId:` 这样的写法只许出现在发键的 withKeys、改单保键的 keepLineIds 里，
+#   外加批准订正新建单那一行（vehicleId: 'v' + sid()）——别处出现 = 有人在改已发出的键（Mac 端按 lineId 配对，一改就配错）
+print('\n【六十二】lineId / vehicleId 只在发键处写')
+def _key_hits(t):
+    allow = [(_fn_body(t, n) or '') for n in ['withKeys', 'keepLineIds', 'carryLineIds']]   # carryLineIds：只把原单里已有的键接回来
+    out = []
+    for m in _re.finditer(r'(?<![.\w])(lineId|vehicleId)\s*:', t):
+        if any(b and b in t and t.find(b) <= m.start() < t.find(b) + len(b) for b in allow): continue
+        line = t[t.rfind('\n', 0, m.start()) + 1: t.find('\n', m.start())]
+        if "vehicleId: 'v' + sid()" in line and 'withKeys({ items: cItems })' in line: continue
+        out.append(str(t.count('\n', 0, m.start()) + 1) + ' 行')
+    return out
+_h62 = _key_hits(_rd('../cloudfunctions/api/index.js'))
+if _h62: bad += 1; print('  ✗ 这些地方在写 lineId / vehicleId：' + '、'.join(_h62))
+else: ok('lineId / vehicleId 只在 withKeys、keepLineIds（和订正建单那一行）里写')
+if _key_hits("function withKeys(d) { d.vehicleId = 1; }\nfunction keepLineIds() {}\nasync function actX() { await x.update({ data: { lineId: 'l9' } }); }"): ok('反证：别处写 lineId 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十二项全过。'))
 sys.exit(1 if bad else 0)
