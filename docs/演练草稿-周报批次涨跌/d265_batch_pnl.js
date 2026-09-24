@@ -202,6 +202,61 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   const tBr = docText();
   ok(r && r.ok && tBr.indexOf('经营概况') >= 0, '分公司领导导出 Word：整份照旧能导');
   ok(tTop.indexOf(SEC) >= 0 && tBr.indexOf(SEC) < 0, '分公司领导的 Word 没有这一节：前端带进来也被服务端丢掉（前提：公司领导那份有）');
+
+  // ════ D · 云会话设计 09-24 补（规格第八节 3 / 5 / 8 三行「演练待补」；Codex 第七八轮正式回复（09-24））════
+  //   字段名一律代码定，这里只按行为判；D1 落地前全部分摊都该是「先进先出测算」
+  console.log('\nD · 逐行匹配方式、取数截至 / 重估版、导出拒前端改数');
+  const FIFO_T = '先进先出测算', LEDGER_T = '台账实际批次';
+  const modeOf = y => { if (!y) return ''; for (const k of Object.keys(y)) { const v = y[k]; if (v === FIFO_T || v === LEDGER_T) return v; } return ''; };
+  // D1 逐行匹配方式（第八节 3）
+  const lotsR = lotsAll(R), outsR = lotsR.reduce((a, l) => a.concat(l.outs || []), []);
+  ok(lotsR.length > 0 && lotsR.every(l => modeOf(l) === FIFO_T), '每批带匹配方式「先进先出测算」（D1 落地前全是测算）（现在：' + JSON.stringify(lotsR.map(modeOf)) + '）');
+  ok(outsR.length > 0 && outsR.every(y => modeOf(y) === FIFO_T), '每次分摊出库行都带匹配方式「先进先出测算」，不是只在块标题挂一次（现在：' + outsR.filter(y => !modeOf(y)).length + ' 行没带）');
+  const hIdx = hdrRow >= 0 ? aoa[hdrRow].indexOf('匹配方式') : -1;
+  ok(hIdx >= 0, 'Excel 有「匹配方式」列（现在表头：' + hdr + '）');
+  const dataRows = hdrRow >= 0 ? aoa.slice(hdrRow + 1).filter(x => x && x.length && !/未对上批次/.test(x.join('|'))) : [];
+  ok(hIdx >= 0 && dataRows.length > 0 && dataRows.every(x => x[hIdx] === FIFO_T), 'Excel 每行分摊的「匹配方式」都是「先进先出测算」');
+  const RP = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/report/index.wxml'), 'utf8');
+  ok(RP.indexOf(FIFO_T) >= 0 || /\{\{[^}]*(match|mode|how)[^}]*\}\}/i.test(RP.slice(RP.indexOf('批次价格涨跌'))), '卡片展开行带匹配方式（wxml 有「先进先出测算」或渲染那一格）');
+
+  // D2 取数截至 / 版本、重估版（第八节 5）
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.users = [U0('bt', 'boss', { orgUnit: '公司领导' })];
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = JSON.parse(JSON.stringify(PRICES));
+  as('o-bt'); const v1 = await api.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' });
+  const meta = d => { const o = {}; Object.keys((d && d.data) || {}).forEach(k => { if (!/^(specs|sum|prev|start|end|all|pending)$/.test(k)) o[k] = d.data[k]; }); return o; };
+  const m1 = meta(v1);
+  ok(v1 && v1.ok && Object.keys(m1).length > 0, 'qBatchPnl 回「取数截至 / 版本」（现在 data 只有：' + Object.keys((v1 && v1.data) || {}).join('、') + '）');
+  const lotB1 = lotsAll(v1 && v1.data).find(l => l.code === 'SJ-RK0917-01');
+  // B 结算回来（3400）：当前测算可以更新，但要能看出是重估版、带变动原因和时刻
+  const i2 = S.orders.find(o => o._id === 'i2'); i2.items[0].settled = true; i2.items[0].costPrice = 3400; i2.items[0].settleTime = '2026-09-24 10:00';
+  as('o-bt'); const v2 = await api.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' });
+  const lotB2 = lotsAll(v2 && v2.data).find(l => l.code === 'SJ-RK0917-01');
+  ok(lotB1 && lotB1.est === true && lotB2 && !lotB2.est && near(lotB2.cost, 3400), '暂估转结算：当前测算更新成 3400、不再带「估」');
+  ok(JSON.stringify(meta(v2)) !== JSON.stringify(m1), '结算前后两次取数「版本」不同（同一版本号不许对应两套数）（现在：' + JSON.stringify(m1) + ' → ' + JSON.stringify(meta(v2)) + '）');
+  const revTxt = JSON.stringify(v2 && v2.data || {});
+  ok(/重估/.test(revTxt) || (lotB2 && Object.keys(lotB2).some(k => /rev|reest|was|prevCost|estWas/i.test(k))), '重估版：B 这一批带重估标记（原暂估 3450 → 结算 3400）');
+  ok(lotB2 && Object.keys(lotB2).some(k => { const v = lotB2[k]; return /结算/.test(JSON.stringify(v)) && /\d{4}-\d{2}-\d{2}/.test(JSON.stringify(v)); }) || /结算[^"]*"[^"]*\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}[^"]*结算/.test(revTxt),
+    '重估版写明变动原因（结算）和变动时刻');
+
+  // D3 导出数字来源（第八节 8 / 第七节 4b）：服务端重算或只认凭证；前端改数、旧结果配新日期一律拒
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.users = [U('bt', 'boss', { orgUnit: '公司领导' })]; S.oplogs = []; S.exportLogs = [];
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = JSON.parse(JSON.stringify(PRICES));
+  const xlsText = () => { const o = up[up.length - 1]; if (!o || !o.fileContent) return ''; try { const wb = XLSX.read(o.fileContent, { type: 'buffer' }); return XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]); } catch (e) { return ''; } };
+  const FORGED = ROWS.map(x => x.slice()); FORGED.forEach(x => { if (x[1] === 'SJ-RK0911-03') { x[14] = 9999.99; x[15] = 99999.99; } });
+  up.length = 0; as('o-bt'); r = await ex.main({ type: XT, start: '2026-09-15', end: '2026-09-24', rows: FORGED, batch: R, fileName: '批次价格涨跌' });
+  const tF = xlsText();
+  ok(!(r && r.ok && /99999\.99|9999\.99/.test(tF)), '前端把 A 的毛利改成 99,999.99：服务端拒，或按期间重算（文件里不许出现改过的数）（现在：' + (r && r.ok ? (/99999/.test(tF) ? '照排了' : '已重算') : '拒 ' + (r && r.msg)) + '）');
+  ok(!(r && r.ok) || /4252/.test(tF), '若导出成功，A 合计毛利是服务端算的 4,252');
+  up.length = 0; as('o-bt'); r = await ex.main({ type: XT, start: '2026-09-01', end: '2026-09-10', rows: ROWS, batch: R, fileName: '批次价格涨跌' });
+  const tO = xlsText();
+  ok(!(r && r.ok && /XS-0922-01|XS-0916-01/.test(tO)), '拿 09-15～09-24 的查询结果配 09-01～09-10 的日期导：拒，或按新日期重算（不许出现 09-16、09-22 的出库）（现在：' + (r && r.ok ? (/XS-0922/.test(tO) ? '照排了' : '已重算') : '拒 ' + (r && r.msg)) + '）');
+  // Word 那一节同样不认前端带来的数
+  const REPF = { title: '经营报告', sub: '09-15 — 09-24', start: '2026-09-15', end: '2026-09-24', sections: [{ key: 'sum', h: '经营概况', rows: [] }, { key: 'batchpnl', h: SEC, lines: ['SJ-RK0911-03 合计毛利 99,999.99'] }] };
+  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REPF, start: '2026-09-15', end: '2026-09-24', fileName: '经营报告' });
+  ok(!(r && r.ok && /99,999\.99/.test(docText())), '公司领导的 Word：批次那一节不照抄前端带来的 99,999.99（服务端重算或丢节）');
+
   SDK.uploadFile = _up;
 
   console.log(bad ? '\n❌ d265 有 ' + bad + ' 处不对' : '\n✅ d265 全部通过');
