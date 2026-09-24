@@ -8612,6 +8612,39 @@ async function actReviewDiff(me, e) {
   await oplog(me, pass ? '差异复核通过' : '差异退回重办', d.code + (note ? '　' + note : '')).catch(function () {});
   return done({ id: d._id, status: pass ? 'closed' : 'open' });
 }
+// 2026-09-24 第 6 批 D1（审核 #249 第 2 条）：「批次不明」补认——库管 / 运维复核认出是哪批后，按补认的批次扣、记一条更正（不开差异）。
+// 成对写：一行把「批次不明」冲回（入、批次不明），一行从补认的批次扣（出）——规格总账不变、批次余额扣对；_id 固定（同一张单再补认落不进第二次）
+async function actFixBatchUnknown(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
+  const id = String(e.id || '');
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j) return fail(NOPE_MSG);
+  if (j.direction !== 'out' || j.status !== 'completed' || j.batchUnknown !== true) return fail('这张单当前状态没有批次不明要补认');
+  const unk = (j.batchAlloc || []).filter(function (x) { return x && x.batch === CUST.UNKNOWN_BATCH; });
+  const gb = (Array.isArray(e.batches) ? e.batches : []).map(function (x) { x = x || {}; return { spec: String(x.spec || ''), batch: String(x.batch || '').trim().slice(0, 40), slot: String(x.slot || '').trim().slice(0, 20), weight: Number(Number(x.weight || 0).toFixed(3)), pieces: Math.max(0, Math.round(Number(x.pieces) || 0)) }; })
+    .filter(function (x) { return x.spec && x.batch && x.batch !== CUST.UNKNOWN_BATCH && x.weight > 0; });
+  const sumBy = function (list, sp) { return Number(list.filter(function (x) { return x.spec === sp; }).reduce(function (a, x) { return a + x.weight; }, 0).toFixed(3)); };
+  if (!gb.length || unk.some(function (u) { return Math.abs(sumBy(gb, u.spec) - sumBy(unk, u.spec)) > 0.0005; }) || gb.some(function (x) { return !unk.some(function (u) { return u.spec === x.spec; }); })) return fail('补认的吨数和批次不明那几行对不上');
+  let n = 0;
+  for (let i = 0; i < gb.length; i++) {
+    const x = gb[i];
+    for (const side of ['in', 'out']) {
+      try {
+        await db.collection(CUST_STOCK_LEDGER).add({ data: { _id: 'bfix_' + j._id + '_' + i + '_' + side, kind: 'batchFix', fixOf: String(j._id),
+          customerOpenid: j.customerOpenid, customerName: j.customerName, company: j.company, companyKey: docCoKey(j), jobId: String(j._id), code: j.code,
+          ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库', direction: side, truck: j.truck, spec: x.spec, pieces: x.pieces, weight: x.weight,
+          batch: side === 'in' ? CUST.UNKNOWN_BATCH : x.batch, zone: side === 'in' ? '' : x.slot, batchSrc: 'actual', confirmBy: String(me.name || ''), confirmTime: db.serverDate() } });
+        n++;
+      } catch (err) { if (!(err && Number(err.errCode) === -502001)) throw err; }   // 同一张单补认过：落不进第二次
+    }
+  }
+  const alloc = (j.batchAlloc || []).filter(function (x) { return x.batch !== CUST.UNKNOWN_BATCH; }).concat(gb);
+  await db.collection(CUST_STOCK_JOBS).where({ _id: id, batchUnknown: true }).update({ data: { rev: _.inc(1), batchUnknown: false, batchAlloc: alloc,
+    batchFixed: { by: String(me.name || ''), at: new Date(), batches: gb }, logs: _.push([logOf(me, '补认批次', gb.map(function (x) { return x.spec + ' ' + x.batch + ' ' + x.weight.toFixed(3) + ' 吨'; }).join('、'))]) } }).catch(function () {});
+  await oplog(me, '补认批次', j.code + '　' + gb.map(function (x) { return x.batch; }).join('、')).catch(function () {});
+  return done({ id: id, rows: n });
+}
 // 2026-09-24 第 3-4 批 4-12（Codex 第八轮第六节第 6 问，审核定）：运维补账——只修「状态与台账不一致」那一类差异事项。
 // 只运维；入参 diffId；唯一业务键 = 原单 id + 方向（台账行 _id 固定 repair_<单>_<方向>_<序>，同键再补落不进第二次、回第一次的结果）；
 // 只补缺的那几行（按原单 actualRows），不重发通知、不改原确认时间 confirmTime；单上 ledgered 补成 true（rev +1）；记审计；差异事项进待复核（另一人复核才关）
@@ -10340,6 +10373,9 @@ async function actQTodo(me, e) {
       if (dOpen.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等处置', hint: '', go: 'custstock', n: dOpen.length, weight: 0,
         maxDays: Math.max.apply(null, dOpen.map(function (d) { return daysSince(d.createdAt || ''); }).concat([0])), items: [] });
       if (dRev.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等复核', hint: '', go: 'custstock', n: dRev.length, weight: 0, maxDays: 0, items: [] });
+      // 第 6 批 D1（审核 #249）：批次不明待补认（给库管定期复核的清单）
+      const bu = (await db.collection(CUST_STOCK_JOBS).where({ batchUnknown: true }).limit(200).get().catch(function () { return { data: [] }; })).data || [];
+      if (bu.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '批次不明待补认', hint: '', go: 'custstock', n: bu.length, weight: 0, maxDays: 0, items: [] });
     }
     if (role === 'admin' || (role === 'boss' && !unitScope(me))) {
       const gp = (await db.collection(CUST_STOCK_JOBS).where({ gapPending: true }).limit(200).get().catch(function () { return { data: [] }; })).data || [];
@@ -12508,6 +12544,7 @@ exports.main = async (event) => {
       case 'requestCustCancel': return await actRequestCustCancel(me, event);
       case 'requestCustPause': return await actRequestCustPause(me, event);
       case 'reviewCustChange': return await actReviewCustChange(me, event);
+      case 'fixBatchUnknown':  return await actFixBatchUnknown(me, event);   // 2026-09-24 第 6 批 D1：批次不明补认
       case 'stopNotice':       return await actStopNotice(me, event);   // 2026-09-24 第 5 批 F6
       case 'exportNoticeV2':   return await actExportNoticeV2(me, event);
       case 'markCustException': return await actMarkCustException(me, event);

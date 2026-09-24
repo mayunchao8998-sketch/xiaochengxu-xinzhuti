@@ -63,6 +63,19 @@ const fl = () => ST12.flags('custstock', J()).map(x => x.label).join('、');
   as('o-g'); const bal = (await api.main({ action: 'custStockList' })).data.balance[SP];
   ok(bal.book === 10.8, '账面照样扣了（22.8 − 12 = 10.8）');
 
+  as('o-k'); let td = (await api.main({ action: 'qTodo' })).data;
+  const tItem = ((td && td.mine) || []).find(x => x.label === '批次不明待补认');
+  ok(tItem && tItem.n === 1, '库管待办：批次不明待补认 1');
+  r = await call('o-k', { action: 'fixBatchUnknown', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0918-1', weight: 11 }] });
+  ok(!r.ok && /对不上/.test(r.msg), '补认吨数（11）和批次不明（12）对不上：拒');
+  r = await call('o-k', { action: 'fixBatchUnknown', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0918-1', slot: 'A-01', weight: 11.4, pieces: 30 }, { spec: SP, batch: 'KH-RK-0922-2', slot: 'A-02', weight: 0.6, pieces: 2 }] });
+  const CS = require('../cloudfunctions/api/custstock.js');
+  const bb = CS.batchBalance(S.customer_stock_ledger)[SP] || [];
+  as('o-g'); const bal2 = (await api.main({ action: 'custStockList' })).data.balance[SP];
+  ok(r.ok && r.data.rows === 4 && bb.length === 1 && bb[0].batch === 'KH-RK-0922-2' && bb[0].weight === 10.8 && bal2.book === 10.8 && !J().batchUnknown && !/批次不明/.test(fl()), '补认：成对记更正（冲回批次不明、扣补认的批次），0918 批扣完、0922 批剩 10.8，规格账面不变，小签撤');
+  r = await call('o-k', { action: 'fixBatchUnknown', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0918-1', weight: 12 }] });
+  ok(!r.ok && S.customer_stock_ledger.filter(x => x.kind === 'batchFix').length === 4, '补认过的再点：拒，不多记');
+
   console.log('\n六 · 某批次扣成负数');
   seed('keeper_confirm');
   r = await call('o-k', { action: 'confirmCustStock', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0922-2', slot: 'A-02', weight: 12, pieces: 32 }] });

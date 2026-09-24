@@ -73,6 +73,7 @@ const KINDS = {
       requestCustPause: j => ({ id: j._id, reason: '演练申请暂停' }),
       reviewCustChange: j => { j.changePending = { kind: 'pause', at: new Date(), reason: '演练' }; return { id: j._id, pass: false, note: '演练退回', seenRev: Number(j.rev) || 0 }; },
       stopNotice: j => { j.notices = [{ ver: 1, status: 'voiding' }]; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
+      fixBatchUnknown: j => { j.direction = 'out'; j.batchUnknown = true; j.batchAlloc = [{ spec: 'Φ16×9000', batch: '批次不明', slot: '', weight: 10, pieces: 5 }]; return { id: j._id, batches: [{ spec: 'Φ16×9000', batch: 'KH-RK-演练-1', weight: 10, pieces: 5 }] }; },   // 2026-09-24 第 6 批 D1
       exportNoticeV2: j => { j.notices = [{ ver: 1, status: 'void' }, { ver: 2, status: 'draft', fileID: 'cloud://n2' }]; return { id: j._id, seenRev: Number(j.rev) || 0 }; }
     }
   },

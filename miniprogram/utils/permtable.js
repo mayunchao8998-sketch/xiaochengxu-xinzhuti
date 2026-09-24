@@ -49,6 +49,8 @@ const RULES = [
   { kind: 'custstock', action: 'reviewCustChange',   label: '处理改单',   states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', boss: 'top', admin: 'any' }, when: 'csChangeReviewer' },
   { kind: 'custstock', action: 'stopNotice',         label: '现场已停用', states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoiding' },
   { kind: 'custstock', action: 'exportNoticeV2',     label: '导出新版',   states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoided' },
+  // 2026-09-24 第 6 批 D1（审核 #249）：批次不明补认——已完成的出库、标了批次不明的
+  { kind: 'custstock', action: 'fixBatchUnknown',    label: '补认批次',   states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csBatchUnknown' },
   // ---- 提货计划（plans）----
   // 认领池：谁确认归谁。运维顶班（isSales 含运维，d153 核出）
   { kind: 'plan', action: 'confirmPlan',        label: '确认客户计划', states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
@@ -105,6 +107,7 @@ const WHEN = {
   csSentFree: function (doc) { return !!doc && !doc.changePending && !(doc.wenxiBills || []).length && ['voiding', 'void'].indexOf(csNoticeSt(doc)) < 0; },
   csWorkedFree: function (doc) { return !!doc && !doc.changePending && (doc.status === 'keeper_confirm' || (doc.wenxiBills || []).length > 0); },
   csChangeReviewer: function (doc, me) { const c = doc && doc.changePending, r = me && me.role; return !!c && (r === 'admin' || (c.needBoss ? r === 'boss' : r === 'keeper')); },
+  csBatchUnknown: function (doc) { return !!doc && doc.direction === 'out' && doc.batchUnknown === true; },
   csNoticeVoiding: function (doc) { return csNoticeSt(doc) === 'voiding'; },
   csNoticeVoided: function (doc) { return csNoticeSt(doc) === 'void' && doc.cancelAgreed !== true; },
   // C10 10-4：物采只管入库单，业务经理只管出库 / 直发单（同 api actApplyRequest 的岗位 × 单据类型闸）
