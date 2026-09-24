@@ -175,3 +175,12 @@
 
 /* 2026-09-23 待办 1.16 尾巴（设计清单 回补提示语样式 #4）*/
 .voidnote.unseal::before{ background:var(--warnfg); }
+/* 2026-09-24 第 3-4 批 F10：交接半屏——情形分段（同设计片段 C8 分段）、名下在途小标题、原因框、强制停用红、没填齐置灰 */
+.c8seg{ display:flex; padding:6rpx; margin:8rpx 0 20rpx; border-radius:22rpx; background:rgba(118,112,104,.12); }
+.c8sg{ flex:1; text-align:center; padding:16rpx 0; font-size:26rpx; color:var(--ink2); border-radius:18rpx; }
+.c8sg.on{ background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 2rpx 8rpx rgba(60,50,40,.12); }
+.c8sg.red{ color:var(--red); }
+.rs-sub{ font-size:24rpx; color:var(--gray); margin-top:8rpx; }
+.rs-in{ flex:1; text-align:right; font-size:30rpx; color:var(--ink); min-height:88rpx; }
+.rs-ok.red{ background:var(--red); }
+.rs-ok.off{ opacity:.35; }

@@ -2677,6 +2677,28 @@ async function actHandoverUser(me, e) {
 // F10 3-3 休假代办：只有领导、运维能设（本人设拒）；原人照旧在职、单子归属不变（salesOpenid 不动），away{ from, to, cover, coverName, by, at }；
 // 到期自动失效（读的时候按日期判，不用定时写）；提前回来 endAway。接手人范围同交接（同岗位、在职；分公司领导只本单位）
 function awayOn(u, ymd) { const a = u && u.away; const d = ymd || beijingToday(); return !!(a && a.cover && a.from && a.to && d >= a.from && d <= a.to); }
+// F10 页面：交接半屏要的——这个人名下在途的计数（计划、出库单、异常、改单申请、资料申请）和能选的接手人（同岗位在职；分公司领导只列本单位）
+async function actQHandoverInfo(me, e) {
+  // pii-whitelist: 只下发计数、「单位 · 姓名」称呼、岗位名、休假起止和代办人称呼，不带号码、openid、单据内容
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const A = ga && ga.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!A || A.role === 'guest' || A.role === 'admin' || A.status !== 'active' || (myUnit && String(A.orgUnit || '') !== myUnit)) return fail(NOPE_MSG);
+  const inIds = _.in(idsOf(A)), keep = function (r) { return ((r && r.data) || []).filter(function (d) { return !handedAway(A, d); }).length; };
+  const plans = keep(await db.collection(PLANS).where(_.and([_.or([{ _openid: inIds }, { salesOpenid: inIds }]), _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).limit(1000).get());
+  const orders = keep(await db.collection(ORDERS).where({ salesOpenid: inIds, mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).limit(1000).get())
+    + keep(await db.collection(ORDERS).where({ _openid: inIds, mode: 'in', voided: _.neq(true), verified: _.neq(true) }).limit(1000).get());
+  const diffs = ((await db.collection(DIFF_CASES).where({ handlerOpenid: inIds, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; })).data || []).length;
+  const rq = (await db.collection(REQUESTS).where({ _openid: inIds, status: 'pending' }).limit(500).get()).data || [];
+  const reqProfile = rq.filter(function (q) { return q.kind === 'profile' || q.kind === 'org'; }).length;
+  const cands = ((await db.collection(USERS).where({ role: A.role, status: 'active' }).limit(500).get()).data || [])
+    .filter(function (u) { return u._id !== A._id && (!myUnit || String(u.orgUnit || '') === myUnit); })
+    .map(function (u) { return { _id: String(u._id), who: CN.whoLabel(u.name, u.role, u.company, u.orgUnit) }; });
+  return done({ id: String(A._id), who: CN.whoLabel(A.name, A.role, A.company, A.orgUnit), roleName: ROLE_LABEL[A.role] || A.role,
+    plans: plans, orders: orders, diffs: diffs, reqBiz: rq.length - reqProfile, reqProfile: reqProfile, total: plans + orders + diffs + rq.length - reqProfile,
+    cands: cands, canForce: me.role === 'admin' || isTopBoss(me), away: A.away ? { from: String(A.away.from || ''), to: String(A.away.to || ''), coverName: String(A.away.coverName || '') } : null });
+}
 async function actSetAway(me, e) {
   if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
   const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
@@ -12173,6 +12195,7 @@ exports.main = async (event) => {
       case 'endRetake':     return await actEndRetake(me, event);   // 2026-09-24 第 3-4 批 4-8
       case 'acceptGap':     return await actAcceptGap(me, event);
       case 'setAway':       return await actSetAway(me, event);   // 2026-09-24 F10 3-3
+      case 'qHandoverInfo': return await actQHandoverInfo(me, event);   // 2026-09-24 F10 页面
       case 'endAway':       return await actEndAway(me, event);
       case 'forceRetire':   return await actForceRetire(me, event);   // 2026-09-24 F10 3-5 / 3-6
       case 'retryReassign': return await actRetryReassign(me, event);

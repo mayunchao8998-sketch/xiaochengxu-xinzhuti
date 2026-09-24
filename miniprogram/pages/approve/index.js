@@ -90,7 +90,9 @@ Page({
               u.approveBy ? (u.approveBy + ' 批准入册' + (u.approveTime ? ' · ' + stamp(u.approveTime) : '')) : '',
               u.roleChangeBy ? (u.roleChangeBy + ' 调整岗位' + (u.roleChangeAt ? ' · ' + stamp(u.roleChangeAt) : '')) : ''
             ].filter(Boolean).join('；'),
-            editable: u._id !== meId && u.role !== 'admin'
+            editable: u._id !== meId && u.role !== 'admin',
+            // 2026-09-24 第 3-4 批 F10：内部岗位的人每行「交接 ›」（领导、运维；分公司领导服务端只认本单位，别单位的点了回统一句）
+            canHand: u._id !== meId && u.role !== 'admin' && u.role !== 'guest'
           })),
           reqs: list,
           plans: (plans || []).map(pl => ({
@@ -314,6 +316,44 @@ Page({
     if (!this._meFull || !(this.data.actives || []).length) return;
     const PT = require('../../utils/permtable.js'), me = this._meFull;
     this.setData({ actives: this.data.actives.map(u => Object.assign({}, u, { canDel: PT.userActOk(me, 'removeUser', u) })) });
+  },
+  // ── 2026-09-24 第 3-4 批 F10（预览 20260924-预览-F10交接与强制停用.png）：交接半屏 ──
+  // 分段选情形（休假 / 换岗 / 换单位 / 离职，运维和公司领导多「强制停用」）；列名下在途；选接手人（同岗位在职，服务端给的名单）；原因必填，没填按钮置灰；
+  // 强制停用先弹二次确认写明后果
+  handOpen(e) {
+    const u = this.data.actives[e.currentTarget.dataset.i];
+    if (!u || this._handBusy) return;
+    this._handBusy = true;
+    call('qHandoverInfo', { id: u._id }).then(d => {
+      this._handBusy = false;
+      const t0 = require('../../utils/fmt.js').today();
+      this.setData({ hoOpen: true, ho: d, hoKind: 'leave', hoTo: -1, hoWhy: '', hoFrom: t0, hoUntil: t0, hoBusy: false,
+        hoCandNames: (d.cands || []).map(c => c.who) });
+    }).catch(err => { this._handBusy = false; alert('没取到', err); });
+  },
+  hoClose() { if (!this.data.hoBusy) this.setData({ hoOpen: false }); },
+  hoSeg(e) { this.setData({ hoKind: e.currentTarget.dataset.k }); },
+  hoPickTo(e) { this.setData({ hoTo: Number(e.detail.value) }); },
+  hoPickFrom(e) { this.setData({ hoFrom: e.detail.value }); },
+  hoPickUntil(e) { this.setData({ hoUntil: e.detail.value }); },
+  onHoWhy(e) { this.setData({ hoWhy: e.detail.value }); },
+  hoSubmit() {
+    const d = this.data, ho = d.ho, k = d.hoKind, why = String(d.hoWhy || '').trim();
+    if (!ho || d.hoBusy || why.length < 2) return;
+    const to = (ho.cands || [])[d.hoTo];
+    if (k !== 'force' && !to) return;
+    const run = (act, ev, ok) => {
+      this.setData({ hoBusy: true });
+      submitFlow(act, ev).then(() => { this.setData({ hoBusy: false, hoOpen: false }); this.okSign(ok); this.load(); })
+        .catch(err => { this.setData({ hoBusy: false }); alert('没办成', err); });
+    };
+    if (k === 'force') {
+      modal({ title: '强制停用 ' + ho.who + '？', content: '停用后立刻不能登录。\n名下 ' + ho.total + ' 项在途转本单位领导逐单接管。', confirmText: '强制停用', danger: true,
+        success: m => { if (m.confirm) run('forceRetire', { id: ho.id, reason: why }, '已停用'); } });
+      return;
+    }
+    if (k === 'away') { if (!d.hoFrom || !d.hoUntil || d.hoUntil < d.hoFrom) return; run('setAway', { id: ho.id, cover: to._id, from: d.hoFrom, to: d.hoUntil, reason: why }, '已设代办'); return; }
+    run('handoverUser', { id: ho.id, kind: k, to: to._id, reason: why }, k === 'leave' ? '已交接并停用' : '已交接');
   },
   removeUser(e) {
     const u = this.data.actives[e.currentTarget.dataset.i];

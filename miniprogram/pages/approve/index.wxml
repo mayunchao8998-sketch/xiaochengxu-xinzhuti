@@ -115,6 +115,7 @@
               <view class="rd" wx:if="{{item.approveText}}">{{item.approveText}}</view>
             </view>
             <view class="racts" wx:if="{{item.editable}}">
+              <view class="chg" wx:if="{{item.canHand}}" data-i="{{i}}" bindtap="handOpen">交接 ›</view><!-- 2026-09-24 第 3-4 批 F10 -->
               <view class="chg" wx:if="{{admin}}" data-i="{{i}}" bindtap="changeRole">改角色</view>
               <view class="chg" wx:if="{{admin}}" data-i="{{i}}" bindtap="resetPwd">重置密码</view>
               <view class="del" wx:if="{{item.canDel}}" data-i="{{i}}" bindtap="removeUser">删除</view><!-- 2026-09-24 第五批 5-2 + §98 复核 1：按权限表 userActOk(我, 这个人) -->
@@ -170,6 +171,33 @@
   <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
   <oksign id="ok" />
 </view>
+
+<!-- 2026-09-24 第 3-4 批 F10：交接半屏（预览 20260924-预览-F10交接与强制停用.png） -->
+<sheet show="{{hoOpen}}" title="{{ho.who}}" sub="{{ho.roleName}} · 名下在途 {{ho.total}} 项" has-foot="{{true}}" mask-close="{{false}}" confirm-close="{{!!hoWhy}}" bind:close="hoClose">
+  <view class="c8seg">
+    <view class="c8sg {{hoKind === 'away' ? 'on' : ''}}" data-k="away" bindtap="hoSeg">休假</view>
+    <view class="c8sg {{hoKind === 'role' ? 'on' : ''}}" data-k="role" bindtap="hoSeg">换岗</view>
+    <view class="c8sg {{hoKind === 'unit' ? 'on' : ''}}" data-k="unit" bindtap="hoSeg">换单位</view>
+    <view class="c8sg {{hoKind === 'leave' ? 'on' : ''}}" data-k="leave" bindtap="hoSeg">离职</view>
+    <view class="c8sg red {{hoKind === 'force' ? 'on' : ''}}" wx:if="{{ho.canForce}}" data-k="force" bindtap="hoSeg">强制停用</view>
+  </view>
+  <view class="rs-sub">名下在途</view>
+  <view class="rs-row"><text class="rs-k">计划</text><text class="rs-v">{{ho.plans}} 张</text></view>
+  <view class="rs-row"><text class="rs-k">出库单</text><text class="rs-v">{{ho.orders}} 张</text></view>
+  <view class="rs-row"><text class="rs-k">异常</text><text class="rs-v">{{ho.diffs}} 件</text></view>
+  <view class="rs-row"><text class="rs-k">改单申请</text><text class="rs-v">{{ho.reqBiz}} 条{{ho.reqBiz ? ' · 转交接手人决定' : ''}}</text></view>
+  <view class="rs-row"><text class="rs-k">资料申请</text><text class="rs-v">{{ho.reqProfile}} 条{{ho.reqProfile ? ' · 停用时撤回' : ''}}</text></view>
+  <view class="rs-row" wx:if="{{hoKind !== 'force'}}">
+    <text class="rs-k">{{hoKind === 'away' ? '代办人' : '接手人'}}</text>
+    <picker mode="selector" range="{{hoCandNames}}" value="{{hoTo < 0 ? 0 : hoTo}}" bindchange="hoPickTo"><view class="rs-v">{{hoTo < 0 ? '请选择' : hoCandNames[hoTo]}} ›</view></picker>
+  </view>
+  <view class="rs-row" wx:if="{{hoKind === 'away'}}"><text class="rs-k">起</text><picker mode="date" value="{{hoFrom}}" bindchange="hoPickFrom"><view class="rs-v">{{hoFrom}} ›</view></picker></view>
+  <view class="rs-row" wx:if="{{hoKind === 'away'}}"><text class="rs-k">止</text><picker mode="date" value="{{hoUntil}}" start="{{hoFrom}}" bindchange="hoPickUntil"><view class="rs-v">{{hoUntil}} ›</view></picker></view>
+  <view class="rs-row"><text class="rs-k">原因</text><input class="rs-in" cursor-spacing="160" maxlength="60" value="{{hoWhy}}" placeholder="原因" placeholder-class="sph" bindinput="onHoWhy" /></view>
+  <view slot="foot" class="rs-foot">
+    <view class="rs-ok {{hoKind === 'force' ? 'red' : ''}} {{hoBusy || hoWhy.length < 2 || (hoKind !== 'force' && hoTo < 0) ? 'off' : ''}}" bindtap="hoSubmit">{{hoBusy ? '提交中…' : (hoKind === 'force' ? '强制停用' : (hoKind === 'away' ? '设代办' : (hoKind === 'leave' ? '交接 ' + ho.total + ' 项并停用' : '交接 ' + ho.total + ' 项')))}}</view>
+  </view>
+</sheet>
 
 <!-- 2026-09-23 待办 1.5⑥：运维改成内部四岗时选所属单位（注册页同一张 27 项表），不带单位服务端也会拒 -->
 <sheet show="{{rsOpen}}" title="{{rsUser.name}} 改为{{rsTarget.name}}" sub="改后对方下次进入即按新角色" mask-close="{{false}}" bind:close="closeRs">
