@@ -1094,6 +1094,10 @@ Page({
           zone: j.zone || '',   // 2026-09-23 待办 5.4：库区
           plateNote: j.plateNote || '',   // 2026-09-24 C11：同车牌上一张是别家的（服务端只给库管、领导、运维）
           mismatch: j.mismatch === true, mismatchText: j.mismatchText || '', confirmNote: j.confirmNote || '',   // 2026-09-23 F1：现场与申请不一致
+          // 2026-09-24 第 3-4 批 C8：异常横幅（类型：说明 + 谁 · 时间，只内部——客户白名单没有这几样）；F7：证据未补齐（客户也看得到）
+          exc: j.status === 'exception' && j.excType ? { t: j.excType + '：' + maskText(j.excNote || ''), by: j.excByLabel || '', at: stamp(j.excAt) } : null,
+          gap: j.evidenceGap === true ? { pending: j.gapPending === true, why: this._guest ? '' : maskText(j.gapReason || ''), acc: j.gapAccepted && !this._guest ? (j.gapAccepted.by || '') + ' · ' + stamp(j.gapAccepted.at) : '' } : null,
+          specs: (j.actualRows && j.actualRows.length ? j.actualRows : (j.rows || [])).map(x => ({ k: x.spec, t: specShort(x.spec) })),
           redo: this._guest && j.st && j.st.code === 'rejected' && j.st.role === 'guest',   // C9：客户不再拿 currentRole，按 st 认
           // 2026-09-24 C9：现场凭证——客户只有车头、车尾（服务端白名单 photos）；内部四组（单据、章面、车头、车尾，取当前有效那份）。没传的格写「未上传」
           photoGroups: (function () {
@@ -1126,7 +1130,20 @@ Page({
       try { const meU2 = peekMe(); csFix = !!meU2 && !this._guest && require('../../utils/permtable.js').can(meU2, 'custstock', j, 'fixCustZone'); } catch (e) { csFix = false; }
       let csNoteable = false;   // F1 返修：不一致入账没写说明的，库管事后补写（权限表 noteCustMismatch）
       try { const meU3 = peekMe(); csNoteable = !!meU3 && !this._guest && require('../../utils/permtable.js').can(meU3, 'custstock', j, 'noteCustMismatch'); } catch (e) { csNoteable = false; }
-      this.setData({ csPri: pri, csFix: csFix, csNoteable: csNoteable });
+      // 2026-09-24 第 3-4 批 C8 / F7 / F8：「更多」里的例外动作（取自权限表，同服务端 tableGate）；异常态主按钮「解除异常」
+      const moreL = [];
+      try {
+        const meU4 = peekMe();
+        const has = a => !!meU4 && require('../../utils/permtable.js').can(meU4, 'custstock', j, a);
+        if (csFix) moreL.push({ key: 'zone', t: '改库区' });
+        if (!this._guest && has('returnForMore')) moreL.push({ key: 'back', t: '退回补充' });
+        if (!this._guest && has('endRetake') && j.status === 'keeper_confirm') moreL.push({ key: 'endrt', t: '结束重拍' });
+        if (!this._guest && has('acceptGap')) moreL.push({ key: 'gap', t: '接受缺证' });
+        if (this._guest ? j.status === 'completed' : has('reportDiff')) moreL.push({ key: 'diff', t: this._guest ? '报差异' : '开差错单' });
+        if (!this._guest && has('markCustException')) moreL.push({ key: 'exc', t: '标为异常', red: true });
+        if (!pri && !this._guest && has('clearCustException')) pri = { action: 'clearExc', label: '解除异常' };
+      } catch (e) {}
+      this.setData({ csPri: pri, csFix: csFix, csNoteable: csNoteable, csMoreList: moreL });
     }).catch(err => this.setData({ ready: true, error: String((err && err.message) || err) }));
   },
   // 2026-09-23 5.4 返修：「更多 → 改库区」。改业务单 + 台账追加「库区更正」留痕行（服务端 fixCustZone），办完留在本页
@@ -1162,12 +1179,53 @@ Page({
         } });
     } });
   },
+  // ── 2026-09-24 第 3-4 批 C8 / F7 / F8：客户存货「更多」半屏（退回补充、标为异常、结束重拍、接受缺证、报差异），就地展开，没填齐按钮置灰 ──
+  csMoreOpen() {
+    if (!this.data.cs || this.data.csBusy) return;
+    if (this.data.csMoreList.length === 1 && this.data.csMoreList[0].key === 'zone') { this.csMore(); return; }
+    this.setData({ c8Open: true, c8Key: '', c8Type: '', c8Why: '', c8Spec: '', c8N: '' });
+  },
+  c8Close() { if (!this.data.csBusy) this.setData({ c8Open: false }); },
+  c8Pick(e) {
+    const k = this.data.csMoreList[e.currentTarget.dataset.i].key;
+    if (k === 'zone') { this.setData({ c8Open: false }); this.csMore(); return; }
+    const types = k === 'diff' ? ['少', '多', '错规格', '破损'] : ['资料缺失', '件数差异', '重量异常', '车辆不匹配', '照片不清'];
+    this.setData({ c8Key: k, c8Type: '', c8Why: '', c8Spec: (this.data.cs.specs[0] || {}).k || '', c8N: '', c8Types: types,
+      c8Btn: { back: '退回', exc: '标为异常', endrt: '结束重拍', gap: '接受缺证', diff: '报差异' }[k] || '' });
+  },
+  c8PickType(e) { this.setData({ c8Type: e.currentTarget.dataset.t }); },
+  c8PickSpec(e) { this.setData({ c8Spec: e.currentTarget.dataset.k }); },
+  onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
+  onC8N(e) { this.setData({ c8N: e.detail.value }); },
+  c8Submit() {
+    const d = this.data, cs = d.cs, k = d.c8Key, why = String(d.c8Why || '').trim();
+    if (!cs || !k || d.csBusy) return;
+    let act = '', ev = null, ok = '';
+    if (k === 'back') { if (!d.c8Type || why.length < 2) return; act = 'returnForMore'; ev = { id: cs.id, to: cs.status === 'keeper_export' ? 'customer' : 'wenxi', type: d.c8Type, note: why }; ok = '已退回'; }
+    if (k === 'exc') { if (!d.c8Type || why.length < 2) return; act = 'markCustException'; ev = { id: cs.id, type: d.c8Type, note: why }; ok = '已标异常'; }
+    if (k === 'endrt') { if (why.length < 2) return; act = 'endRetake'; ev = { id: cs.id, reason: why }; ok = '已结束重拍'; }
+    if (k === 'gap') { if (why.length < 2) return; act = 'acceptGap'; ev = { id: cs.id, reason: why }; ok = '已接受'; }
+    if (k === 'diff') { const n = Math.round(Number(d.c8N) || 0); if (!d.c8Type || !d.c8Spec || !(n > 0)) return; act = 'reportDiff'; ev = { id: cs.id, spec: d.c8Spec, kind: d.c8Type, pieces: n, note: why }; ok = '已报差异'; }
+    if (!act) return;
+    this.setData({ csBusy: true });
+    submitFlow(act, ev).then(() => { this.setData({ csBusy: false, c8Open: false }); this.okSign(ok); this.load(); })
+      .catch(err => { this.setData({ csBusy: false }); alert('没办成', err); });
+  },
   csPrimary() {
     const p = this.data.csPri, cs = this.data.cs;
     if (!p || !cs || this.data.csBusy) return;
     const done = t => { this.setData({ csBusy: false }); this.okSign(t); this.load(); };
     const fail = (t, err) => { this.setData({ csBusy: false }); wx.hideLoading(); alert(t, err); };
     if (p.action === 'redo') { go('navigateTo', '/pages/custstock/index?redo=' + cs.id, { what: '改了重提', hard: true }); return; }
+    if (p.action === 'clearExc') {   // 2026-09-24 C8：解除异常要写一句怎么处理的，回到标之前那一步
+      modal({ title: '解除异常', editable: true, placeholderText: '处理说明', confirmText: '解除', success: m => {
+        if (!m.confirm) return;
+        const note = String(m.content || '').trim();
+        if (note.length < 2) { wx.showToast({ title: '写一句怎么处理的', icon: 'none' }); return; }
+        this.setData({ csBusy: true });
+        submitFlow('clearCustException', { id: cs.id, note: note }).then(() => done('已解除')).catch(err => fail('没解除', err)); } });
+      return;
+    }
     if (p.action === 'reviewCustStock') {
       modal({ title: '批准入库', content: '批准后库管导出入库通知单。', confirmText: '批准', success: m => {
         if (!m.confirm) return; this.setData({ csBusy: true });

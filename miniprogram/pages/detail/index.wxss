@@ -489,6 +489,14 @@
 .morerow{ padding:28rpx 8rpx; border-bottom:1rpx solid rgba(60,50,40,.08); display:flex; flex-direction:column; }
 .morerow:active{ opacity:.6; }
 .morerow.on .mrl{ color:var(--ink); font-weight:600; }
+/* 2026-09-24 第 3-4 批 C8（设计片段 detailC8 追加段）：类型胶囊、异常红左条、红字项 */
+.c8chips{ display:flex; flex-wrap:wrap; gap:14rpx; margin:20rpx 0; }
+.c8chip{ padding:14rpx 24rpx; border-radius:999rpx; font-size:26rpx; color:var(--ink2); background:rgba(118,112,104,.10); }
+.c8chip.on{ color:var(--ondark); background:var(--ink); }
+.c8exc{ border-left:6rpx solid var(--red) !important; }
+.c8exc .sealt{ color:var(--red); }
+.mrl.red-text{ color:var(--red) !important; }
+.c8n{ min-height:0; height:88rpx; margin-bottom:16rpx; }
 .mrl{ font-size:30rpx; color:var(--ink2); }
 /* 2026-09-23 待办 3.3：就地开销售结算单（口径同提货页 .salebox，类名加 sb- 前缀避开本页已有样式） */
 .sb-h{ display:flex; font-size:22rpx; color:var(--gray); padding:0 0 16rpx; border-bottom:1rpx solid var(--line); }

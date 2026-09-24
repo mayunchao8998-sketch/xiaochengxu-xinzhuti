@@ -61,7 +61,10 @@ const KINDS = {
       noteCustMismatch: j => ({ id: j._id, note: '演练补写说明' }),   // 2026-09-23 F1 返修
       markCustException: j => ({ id: j._id, type: '件数差异', note: '实点 62 计划 64' }),   // 2026-09-24 4-2
       clearCustException: j => ({ id: j._id, note: '核清了' }),
-      returnForMore: j => ({ id: j._id, to: j.status === 'keeper_export' ? 'customer' : 'wenxi', type: '资料缺失', note: '演练退回' })   // 2026-09-24 4-1
+      returnForMore: j => ({ id: j._id, to: j.status === 'keeper_export' ? 'customer' : 'wenxi', type: '资料缺失', note: '演练退回' }),   // 2026-09-24 4-1
+      endRetake: j => ({ id: j._id, reason: '演练结束重拍' }),   // 2026-09-24 4-8（样本不在等接受）
+      acceptGap: j => { j.gapPending = true; return { id: j._id, reason: '演练接受缺证' }; },   // 4-8：接受要有在等接受的（造成等接受再调）
+      reportDiff: j => ({ id: j._id, spec: 'Φ16×9000', kind: '少', pieces: 1 })   // 4-4
     }
   },
   plan: {
@@ -166,9 +169,10 @@ const noop = r => !!(r && r.ok && r.data && (r.data.already === true || r.data.a
         if (rule.action === 'cancelRequest' && role !== 'sales2') doc._openid = openid;   // 撤回：每个岗位测自己提的那条
         const me = S.users.find(u => u._openid === openid);
         const ctx = K.ctx ? K.ctx(doc) : undefined;
+        const ev = K.args[rule.action](doc);   // 2026-09-24 4-8：参数函数可能先把样本造成这个动作要的样子（acceptGap 要「在等接受」），先调它再算表的预期
         const expect = PT.can(me, rule.kind, doc, rule.action, ctx);
         as(openid);
-        const r = await api.main(Object.assign({ action: rule.action }, K.args[rule.action](doc)));
+        const r = await api.main(Object.assign({ action: rule.action }, ev));
         const got = r && r.ok && !noop(r) ? 'allow' : (r && !r.ok && GATE.test(r.msg || '') ? 'gate' : (noop(r) ? 'noop' : 'other'));
         const good = expect ? (got === 'allow' || got === 'other') : (got === 'gate' || got === 'noop');
         const tag = rule.kind + '.' + rule.action + ' · ' + ({ sales2: '别的业务经理', bossE: '同单位分公司领导', bossT: '别单位分公司领导' }[role] || role) + ' · ' + (K.label ? K.label(st) : ST.STATES[st]);

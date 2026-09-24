@@ -7565,7 +7565,7 @@ async function actQCustStockDoc(me, e) {
   if (me.role === 'guest') { await loadCoIds(me); if (!coDocOk(me, j, 'customerOpenid')) return fail('无权限或不存在'); }   // I8
   if (me.role === 'boss' && (unitScope(me) || !inUnit(me, j))) return fail('无权限或不存在');   // 返修 7：不在本单位的单，回统一话术（不说存在不存在）；2026-09-24 D9：分公司领导按单号直查也一律拦
   // 2026-09-24 隔离返修单 6（D9）：公司领导按单号直查——只放行待审批的入库、和他审批过的；其余同一句
-  if (me.role === 'boss' && !((j.status === 'pending_approval' && j.direction === 'in') || (j.reviewByOpenid ? String(j.reviewByOpenid) === String(me._openid || '') : (j.reviewBy && j.reviewBy === me.name)))) return fail('无权限或不存在');
+  if (me.role === 'boss' && !((j.status === 'pending_approval' && j.direction === 'in') || j.gapPending === true || (j.reviewByOpenid ? String(j.reviewByOpenid) === String(me._openid || '') : (j.reviewBy && j.reviewBy === me.name)))) return fail('无权限或不存在');   // 2026-09-24 4-8：在等公司领导接受缺证的也放他看
   await claimSt('custstock', j, me);   // 2026-09-24 C7 1.1
   const out = dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me) }));
   if (me.role === 'guest') return done({ job: custGuestJob(out) });
@@ -7573,6 +7573,7 @@ async function actQCustStockDoc(me, e) {
   // 2026-09-24 设计第六批 ②：note 下发前打码，只有库管 / 运维点了「显示」（showPii）给原文
   const rawCs = e.showPii === true && PII.canFullPii(me, j, 'custstock');   // 个人信息出口 #15：同一个判定
   out.logs = (j.logs || []).map(function (l) { return Object.assign({}, l, { by: lblAny(l.by, l.byRole, j.company), note: rawCs ? l.note : PII.maskText(l.note) }); });   // 2026-09-23 待办 1.10（D13）
+  if (j.excBy) out.excByLabel = lbl(j.excBy, 'keeper');   // 2026-09-24 第 3-4 批 C8：异常横幅「单位 · 姓名」（D13）
   // 2026-09-24 C2 批 1-2（C11，审核定只提醒不拦）：同车牌上一张客户存货单是别家的——库管 / 领导 / 运维看得到一行提醒（客户白名单不带）
   if (me.role !== 'guest' && j.truck) {
     const pq = await db.collection(CUST_STOCK_JOBS).where({ truck: String(j.truck) }).limit(100).get().catch(function () { return { data: [] }; });
@@ -8235,7 +8236,7 @@ async function actReportDiff(me, e) {
   const j = g && g.data;
   if (!j) return fail(NOPE_MSG);
   if (me.role === 'guest') { await loadCoIds(me); if (!coDocOk(me, j, 'customerOpenid')) return fail(NOPE_MSG); }
-  if (j.status !== 'completed') return fail('这张单还没完成，有问题找库管');
+  if (j.status !== 'completed') return fail('还没完成的单不能报差异，有问题找库管');
   const kind = String(e.kind || '').trim(), spec = String(e.spec || '').trim();
   if (DIFF_REPORT_KINDS.indexOf(kind) < 0) return fail('选一类差异');
   const row = (j.actualRows || []).filter(function (x) { return x && x.spec === spec; })[0];
@@ -8649,6 +8650,7 @@ async function actAcceptGap(me, e) {
   if (!j) return fail(NOPE_MSG);
   const reason = c8Note(e.reason);
   if (!reason) return fail('写一句为什么接受');
+  if (['keeper_confirm', 'completed'].indexOf(j.status) < 0) return fail('当前状态不能接受缺证');
   if (j.gapPending !== true) return fail('这张单没有待接受的缺证');
   const u = await db.collection(CUST_STOCK_JOBS).where({ _id: String(j._id), gapPending: true }).update({ data: { rev: _.inc(1), gapPending: false, evidenceGap: true,
     gapAccepted: { by: String(me.name || ''), byRole: me.role, byOpenid: String(me._openid || ''), at: new Date(), reason: reason },

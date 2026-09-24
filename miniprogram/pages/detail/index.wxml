@@ -823,6 +823,10 @@
   <!-- 2026-09-23 F1：现场数和申请不一致——显著标出来（琥珀横幅），库管确认前必须写说明；确认后显示说明 -->
   <view class="sealed warn" wx:if="{{cs.mismatch}}"><view class="sealt">现场与申请不一致</view><view class="seald">{{cs.mismatchText}}</view><view class="seald" wx:if="{{cs.confirmNote}}">库管说明：{{cs.confirmNote}}</view><view class="seald vpend" wx:if="{{cs.status === 'completed' && !cs.confirmNote}}">库管未写说明</view><view class="cs-addnote" wx:if="{{csNoteable && cs.status === 'completed' && !cs.confirmNote}}" catchtap="csAddNote">补写说明 ›</view></view>
   <view class="sealed warn" wx:if="{{cs.over}}"><view class="sealt">超出可用存货 {{cs.over}} 吨</view><view class="seald">现场已出库，照实入账；已知会领导。</view></view>
+  <!-- 2026-09-24 第 3-4 批 C8：异常横幅（红左条，类型：说明 / 谁 · 时间；客户没有这一块） -->
+  <view class="sealed warn c8exc" wx:if="{{cs.exc}}"><view class="sealt">{{cs.exc.t}}</view><view class="seald">{{cs.exc.by}}{{cs.exc.by && cs.exc.at ? ' · ' : ''}}{{cs.exc.at}}</view></view>
+  <!-- 2026-09-24 第 3-4 批 F7：证据未补齐（永久标记，接受了也在） -->
+  <view class="sealed warn" wx:if="{{cs.gap}}"><view class="sealt">证据未补齐{{cs.gap.pending ? ' · 待接受' : ''}}</view><view class="seald" wx:if="{{cs.gap.why}}">{{cs.gap.why}}</view><view class="seald" wx:if="{{cs.gap.acc}}">接受：{{cs.gap.acc}}</view></view>
   <view class="card">
     <view class="line"><text class="k">客户</text><text class="v">{{cs.company}}</text></view>
     <view class="line" wx:if="{{cs.date}}"><text class="k">日期</text><text class="v">{{cs.date}}</text></view>
@@ -865,14 +869,32 @@
     <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
   </view>
   <!-- 2026-09-23 5.4 返修：已入账的入库，库管「更多」里改库区（不动账字段，直接改、台账追加留痕） -->
-  <view class="actbar {{kb ? 'kbhide' : ''}}" wx:if="{{!csPri && csFix}}">
-    <view class="abtn sub {{csBusy ? 'off' : ''}}" bindtap="csMore">更多 ···</view>
+  <view class="actbar {{kb ? 'kbhide' : ''}}" wx:if="{{!csPri && csMoreList.length}}">
+    <view class="abtn sub {{csBusy ? 'off' : ''}}" bindtap="csMoreOpen">更多 ···</view>
   </view>
-  <view class="actbar {{kb ? 'kbhide' : ''}} {{csPri && csPri.action === 'reviewCustStock' ? 'two' : ''}}" wx:if="{{csPri}}">
+  <view class="actbar {{kb ? 'kbhide' : ''}} {{csPri && (csPri.action === 'reviewCustStock' || csMoreList.length) ? 'two' : ''}}" wx:if="{{csPri}}">
     <view class="abtn sub" wx:if="{{csPri.action === 'reviewCustStock'}}" bindtap="csRejOpen">更多 ···</view>
+    <view class="abtn sub" wx:elif="{{csMoreList.length}}" bindtap="csMoreOpen">更多 ···</view>
     <view class="abtn pri {{csBusy ? 'off' : ''}}" bindtap="csPrimary">{{csPri.label}}</view>
   </view>
 </view>
+<!-- 2026-09-24 第 3-4 批 C8 / F7 / F8：客户存货「更多」——点哪项就地展开（类型胶囊 + 说明框 + 按钮，没填齐置灰） -->
+<sheet show="{{c8Open}}" title="更多" sub="{{cs.code}}" has-foot="{{!!c8Key}}" mask-close="{{false}}" confirm-close="{{!!c8Why || !!c8N}}" bind:close="c8Close">
+  <view class="morerow {{item.key === c8Key ? 'on' : ''}}" wx:for="{{csMoreList}}" wx:key="key" data-i="{{index}}" bindtap="c8Pick"><text class="mrl {{item.red ? 'red-text' : ''}}">{{item.t}}</text></view>
+  <block wx:if="{{c8Key}}">
+    <view class="c8chips" wx:if="{{c8Key === 'back' || c8Key === 'exc' || c8Key === 'diff'}}">
+      <text class="c8chip {{item === c8Type ? 'on' : ''}}" wx:for="{{c8Types}}" wx:key="*this" data-t="{{item}}" bindtap="c8PickType">{{item}}</text>
+    </view>
+    <view class="c8chips" wx:if="{{c8Key === 'diff' && cs.specs.length > 1}}">
+      <text class="c8chip {{item.k === c8Spec ? 'on' : ''}}" wx:for="{{cs.specs}}" wx:key="k" data-k="{{item.k}}" bindtap="c8PickSpec">{{item.t}}</text>
+    </view>
+    <input wx:if="{{c8Key === 'diff'}}" class="fixwhy c8n" type="number" cursor-spacing="160" value="{{c8N}}" placeholder="差几件" placeholder-class="sph" bindinput="onC8N" bindblur="kbBlur" bindfocus="kbFocus" />
+    <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{c8Why}}" placeholder="{{c8Key === 'back' || c8Key === 'exc' || c8Key === 'diff' ? '说明' : '原因'}}" placeholder-class="sph" bindinput="onC8Why" />
+  </block>
+  <view slot="foot" class="foot" wx:if="{{c8Key}}">
+    <view class="fixsub {{csBusy || ((c8Key === 'back' || c8Key === 'exc') && (!c8Type || c8Why.length < 2)) || ((c8Key === 'endrt' || c8Key === 'gap') && c8Why.length < 2) || (c8Key === 'diff' && (!c8Type || !c8N)) ? 'off' : ''}}" bindtap="c8Submit">{{csBusy ? '提交中…' : c8Btn}}</view>
+  </view>
+</sheet>
 <sheet show="{{csRejOpen}}" title="更多" sub="{{cs.code}}" mask-close="{{false}}" confirm-close="{{!!csRejWhy}}" bind:close="csRejClose">
   <view class="morerow on"><text class="mrl">驳回</text></view>
   <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{csRejWhy}}" placeholder="驳回原因" placeholder-class="sph" bindinput="onCsRejWhy" />

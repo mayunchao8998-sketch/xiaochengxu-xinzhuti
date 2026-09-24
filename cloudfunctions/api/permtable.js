@@ -34,6 +34,10 @@ const RULES = [
   { kind: 'custstock', action: 'clearCustException', label: '解除异常',   states: ['exception'],        roles: { keeper: 'any', admin: 'any' } },
   // 2026-09-24 第 3-4 批 4-1：退回补充——待库管导出退给客户、待库管确认退给闻喜库（退给谁由服务端按状态再核）
   { kind: 'custstock', action: 'returnForMore',      label: '退回补充',   states: ['keeper_export', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' } },
+  // 2026-09-24 第 3-4 批 4-8 / 4-4：结束重拍（库管，没在等接受的）、接受缺证（公司领导 / 运维，在等接受的）、报差异（客户本公司 / 库管，已完成的）
+  { kind: 'custstock', action: 'endRetake',          label: '结束重拍',   states: ['keeper_confirm', 'completed'], roles: { keeper: 'any', admin: 'any' }, when: 'noGapPending' },
+  { kind: 'custstock', action: 'acceptGap',          label: '接受缺证',   states: ['keeper_confirm', 'completed'], roles: { boss: 'top', admin: 'any' }, when: 'gapPending' },
+  { kind: 'custstock', action: 'reportDiff',         label: '报差异',     states: ['completed'],        roles: { guest: 'co', keeper: 'any', admin: 'any' } },
   // ---- 提货计划（plans）----
   // 认领池：谁确认归谁。运维顶班（isSales 含运维，d153 核出）
   { kind: 'plan', action: 'confirmPlan',        label: '确认客户计划', states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
@@ -75,6 +79,8 @@ const WHEN = {
   isLocked: function (doc) { return !!doc && doc.status === 'locked'; },
   csInbound: function (doc) { return !!doc && doc.direction === 'in'; },   // 5.4：改库区只对入库
   csMismatchNoNote: function (doc) { return !!doc && doc.mismatch === true && !doc.confirmNote; },   // F1 返修
+  gapPending: function (doc) { return !!doc && doc.gapPending === true; },   // 2026-09-24 4-8
+  noGapPending: function (doc) { return !!doc && doc.gapPending !== true; },
   // C10 10-4：物采只管入库单，业务经理只管出库 / 直发单（同 api actApplyRequest 的岗位 × 单据类型闸）
   applyByMode: function (doc, me) { if (!doc) return false; const r = me && me.role; return r === 'purchase' ? doc.mode === 'in' : (r === 'sales' ? doc.mode !== 'in' : true); }
 };
