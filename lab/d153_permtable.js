@@ -64,7 +64,16 @@ const KINDS = {
       returnForMore: j => ({ id: j._id, to: j.status === 'keeper_export' ? 'customer' : 'wenxi', type: '资料缺失', note: '演练退回' }),   // 2026-09-24 4-1
       endRetake: j => ({ id: j._id, reason: '演练结束重拍' }),   // 2026-09-24 4-8（样本不在等接受）
       acceptGap: j => { j.gapPending = true; return { id: j._id, reason: '演练接受缺证' }; },   // 4-8：接受要有在等接受的（造成等接受再调）
-      reportDiff: j => ({ id: j._id, spec: 'Φ16×9000', kind: '少', pieces: 1 })   // 4-4
+      reportDiff: j => ({ id: j._id, spec: 'Φ16×9000', kind: '少', pieces: 1 }),   // 4-4
+      // 2026-09-24 第 5 批 F5 / F6：客户改单 / 变更 / 取消 / 暂停；库管处理（造成有一份在等的改单）、现场已停用（造成作废中）、导出新版（造成已停用 + 生成了新版）
+      cancelCustStock: j => ({ id: j._id, reason: '演练撤单' }),
+      applyCustChange: j => ({ id: j._id, rows: [{ spec: 'Φ16×9000', pieces: 4, weight: 8 }], reason: '演练改单' }),
+      requestCustChange: j => ({ id: j._id, rows: [{ spec: 'Φ16×9000', pieces: 4, weight: 8 }], reason: '演练变更' }),
+      requestCustCancel: j => ({ id: j._id, reason: '演练申请取消' }),
+      requestCustPause: j => ({ id: j._id, reason: '演练申请暂停' }),
+      reviewCustChange: j => { j.changePending = { kind: 'pause', at: new Date(), reason: '演练' }; return { id: j._id, pass: false, note: '演练退回', seenRev: Number(j.rev) || 0 }; },
+      stopNotice: j => { j.notices = [{ ver: 1, status: 'voiding' }]; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
+      exportNoticeV2: j => { j.notices = [{ ver: 1, status: 'void' }, { ver: 2, status: 'draft', fileID: 'cloud://n2' }]; return { id: j._id, seenRev: Number(j.rev) || 0 }; }
     }
   },
   plan: {

@@ -38,6 +38,17 @@ const RULES = [
   { kind: 'custstock', action: 'endRetake',          label: '结束重拍',   states: ['keeper_confirm', 'completed'], roles: { keeper: 'any', admin: 'any' }, when: 'noGapPending' },
   { kind: 'custstock', action: 'acceptGap',          label: '接受缺证',   states: ['keeper_confirm', 'completed'], roles: { boss: 'top', admin: 'any' }, when: 'gapPending' },
   { kind: 'custstock', action: 'reportDiff',         label: '报差异',     states: ['completed'],        roles: { guest: 'co', keeper: 'any', admin: 'any' } },
+  // 2026-09-24 第 5 批 F5（分阶段改单 / 撤单，演练断言第 5 批「时点项」）：客户「更多」按时点只出当时能做的——
+  //   未导出（待审批、待库管导出）：撤单、改单；已导出现场没动：申请变更、申请取消（没有撤单）；现场已开始：申请暂停；已完成：报差异（上一行）
+  { kind: 'custstock', action: 'cancelCustStock',    label: '撤单',       states: ['pending_approval', 'keeper_export'], roles: { guest: 'co' } },
+  { kind: 'custstock', action: 'applyCustChange',    label: '改单',       states: ['pending_approval', 'keeper_export'], roles: { guest: 'co' }, when: 'csNoOtherChange' },
+  { kind: 'custstock', action: 'requestCustChange',  label: '申请变更',   states: ['wenxi_pending'],    roles: { guest: 'co' }, when: 'csSentChange' },
+  { kind: 'custstock', action: 'requestCustCancel',  label: '申请取消',   states: ['wenxi_pending'],    roles: { guest: 'co' }, when: 'csSentFree' },
+  { kind: 'custstock', action: 'requestCustPause',   label: '申请暂停',   states: ['wenxi_pending', 'keeper_confirm'], roles: { guest: 'co' }, when: 'csWorkedFree' },
+  // 库管处理客户的改单 / 变更 / 取消 / 暂停（入库改了规格的要公司领导）；F6：同意变更后第 1 版作废中 →「现场已停用」→ 导出新版
+  { kind: 'custstock', action: 'reviewCustChange',   label: '处理改单',   states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', boss: 'top', admin: 'any' }, when: 'csChangeReviewer' },
+  { kind: 'custstock', action: 'stopNotice',         label: '现场已停用', states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoiding' },
+  { kind: 'custstock', action: 'exportNoticeV2',     label: '导出新版',   states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoided' },
   // ---- 提货计划（plans）----
   // 认领池：谁确认归谁。运维顶班（isSales 含运维，d153 核出）
   { kind: 'plan', action: 'confirmPlan',        label: '确认客户计划', states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
@@ -72,6 +83,12 @@ const RULES = [
 ];
 
 // 规则上的附加条件（状态表达不了的单据标记）。前后端同一份
+// 2026-09-24 第 5 批 F6：通知单当前版的状态（最后一版；新版生成了还没转闻喜库的 draft 不算当前版）。老单没有版本表：导出过就当第 1 版有效
+function csNoticeSt(doc) {
+  const ns = ((doc && doc.notices) || []).filter(function (n) { return n && n.status !== 'draft'; });
+  if (ns.length) return String(ns[ns.length - 1].status || '');
+  return doc && (doc.exported === true || doc.noticeGenerated === true) ? 'active' : '';
+}
 const WHEN = {
   inUnverified: function (doc) { return !!doc && doc.mode !== 'out' && doc.verified !== true && doc.voided !== true; },   // 入库 / 直发、还没核实、没作废
   // 2026-09-23 待办 C1：withdrawPending / saleSettled 由服务端读的时候挂上（qPlanDoc / myPlans），没挂就按没有算——服务端动作自己还会再拦
@@ -81,6 +98,15 @@ const WHEN = {
   csMismatchNoNote: function (doc) { return !!doc && doc.mismatch === true && !doc.confirmNote; },   // F1 返修
   gapPending: function (doc) { return !!doc && doc.gapPending === true; },   // 2026-09-24 4-8
   noGapPending: function (doc) { return !!doc && doc.gapPending !== true; },
+  // 2026-09-24 第 5 批 F5 / F6：现场动没动（闻喜库传过资料）、有没有在办的改单、通知单当前版在不在作废中
+  // 在等的就是改单 / 变更本身：客户可以再改一版（上一版标「已被替换」）
+  csNoOtherChange: function (doc) { return !!doc && (!doc.changePending || doc.changePending.kind === 'apply'); },
+  csSentChange: function (doc) { return !!doc && (!doc.changePending || doc.changePending.kind === 'request') && !(doc.wenxiBills || []).length && ['voiding', 'void'].indexOf(csNoticeSt(doc)) < 0; },
+  csSentFree: function (doc) { return !!doc && !doc.changePending && !(doc.wenxiBills || []).length && ['voiding', 'void'].indexOf(csNoticeSt(doc)) < 0; },
+  csWorkedFree: function (doc) { return !!doc && !doc.changePending && (doc.status === 'keeper_confirm' || (doc.wenxiBills || []).length > 0); },
+  csChangeReviewer: function (doc, me) { const c = doc && doc.changePending, r = me && me.role; return !!c && (r === 'admin' || (c.needBoss ? r === 'boss' : r === 'keeper')); },
+  csNoticeVoiding: function (doc) { return csNoticeSt(doc) === 'voiding'; },
+  csNoticeVoided: function (doc) { return csNoticeSt(doc) === 'void' && doc.cancelAgreed !== true; },
   // C10 10-4：物采只管入库单，业务经理只管出库 / 直发单（同 api actApplyRequest 的岗位 × 单据类型闸）
   applyByMode: function (doc, me) { if (!doc) return false; const r = me && me.role; return r === 'purchase' ? doc.mode === 'in' : (r === 'sales' ? doc.mode !== 'in' : true); }
 };
@@ -159,4 +185,4 @@ function readOk(me, action, doc) {
   const r = READS[action]; const sc = me && r && r.roles[me.role];
   return !!sc && scopeOk(sc, me, r.kind, doc);
 }
-module.exports = { RULES: RULES, can: can, actionsFor: actionsFor, rule: rule, scopeOk: scopeOk, entryOk: entryOk, USER_ACTS: USER_ACTS, userActOk: userActOk, READS: READS, readRoleOk: readRoleOk, readOk: readOk };   // scopeOk：服务端读表拦截用（3.4）
+module.exports = { RULES: RULES, can: can, actionsFor: actionsFor, rule: rule, scopeOk: scopeOk, entryOk: entryOk, USER_ACTS: USER_ACTS, userActOk: userActOk, READS: READS, readRoleOk: readRoleOk, readOk: readOk, csNoticeSt: csNoticeSt };   // scopeOk：服务端读表拦截用（3.4）

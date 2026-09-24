@@ -129,6 +129,12 @@ function flags(kind, doc, me) {
   // 2026-09-24 第 3-4 批 4-8 / 4-10（F7）：结束重拍的单永久带「证据未补齐」（领导接受了也不消失）；还没接受的另挂「待接受缺证」
   if (doc.evidenceGap === true) add('evidenceGap', '证据未补齐');
   if (doc.gapPending === true) add('gapPending', '待接受缺证');
+  // 2026-09-24 第 5 批 F5 / F6：客户存货在等处理的改单 / 变更 / 取消 / 暂停（主状态不动）；当前版通知单作废中（等现场停用）
+  if (kind === 'custstock' && doc.changePending) {
+    const ck = doc.changePending.kind;
+    add('csChange', ck === 'apply' ? (doc.changePending.needBoss ? '改单待领导审批' : '改单待核对') : ({ request: '变更待核对', cancel: '申请取消待处理', pause: '申请暂停待处理' }[ck] || '改单待核对'));
+  }
+  if (kind === 'custstock' && Array.isArray(doc.notices) && doc.notices.some(n => n && n.status === 'voiding')) add('noticeVoiding', '通知单作废中');
   if (doc.pendingReq || doc.hasPendingReq === true) add('editReq', '修改申请待审批');
   if (doc.wdReq) add('withdrawReq', '撤回申请待审批');
   if (doc.stockShort === true && (role === 'boss' || role === 'admin')) add('short', '库存不够');

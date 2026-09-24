@@ -45,7 +45,10 @@ const FLOW = {
   'in|keeper_export|returnCustomer': 'rejected',
   'out|keeper_export|returnCustomer': 'rejected',
   'in|keeper_confirm|returnWenxi': 'wenxi_pending',
-  'out|keeper_confirm|returnWenxi': 'wenxi_pending'
+  'out|keeper_confirm|returnWenxi': 'wenxi_pending',
+  // 2026-09-24 第 5 批 F5 / F6：已导出的「申请取消」库管同意、第 1 版通知单现场已停用之后才取消（直接撤 wenxi_pending|cancel 仍不许，D8 定）
+  'in|wenxi_pending|cancelAgreed': 'canceled',
+  'out|wenxi_pending|cancelAgreed': 'canceled'
 };
 // D8 解除异常：回到调用方传的 prevState（transition 不自己猜）；prevState 必须是这个方向能标异常的那几个状态
 function transition(direction, status, action, prevState) {

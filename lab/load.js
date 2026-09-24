@@ -95,7 +95,9 @@ function _orgDefault() {
 }
 // 2026-09-24 F12：抢先类动作 → [集合, 事件里单号的字段]（同 api revGate 调用处）
 const _REV_DOC = { markPlanExported: ['plans', 'id'], reviewPlan: ['plans', 'id'], cancelMyPlan: ['plans', 'planId'],
-  reviewRequest: ['requests', 'id'], exportCustStock: ['customer_stock_jobs', 'id'], fixCustZone: ['customer_stock_jobs', 'id'] };
+  reviewRequest: ['requests', 'id'], exportCustStock: ['customer_stock_jobs', 'id'], fixCustZone: ['customer_stock_jobs', 'id'],
+  // 2026-09-24 第 5 批 F5 / F6：库管处理改单、现场已停用、导出新版也是抢先类（演练断言第 5 批「过期」「抢先」）
+  reviewCustChange: ['customer_stock_jobs', 'id'], stopNotice: ['customer_stock_jobs', 'id'], exportNoticeV2: ['customer_stock_jobs', 'id'] };
 const _revByReq = {};
 function _fixtureDefaults() { _verifyDefault(); _orgDefault(); }
 module.exports = { load, stub, ROOT, S: stub.__STORE, as(o){ _fixtureDefaults(); stub.__setOpenid(o); } };

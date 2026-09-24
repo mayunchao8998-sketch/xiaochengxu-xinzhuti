@@ -14,7 +14,8 @@ const data = require(path.join(AI, 'data.js'));
 const SPX = require(path.join(AI, 'specs.js'));
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
-const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+// 2026-09-24 云会话代码：样本价按「今天往前 N 天」造、周末的被过滤——真实日期一漂，往前 20 / 41 天落到周末那条价就没了（09-25 起 d266b 10 红）。钉在写演练那天（周四）
+const today = () => '2026-09-24';
 const d = n => core.ymdAdd(today(), -n);
 const meOf = id => S.users.find(u => u._openid === id);
 const envOf = me => ({ orders: data.orders, ownOrders: () => data.scopedOrders(me), prices: data.prices, plans: () => data.scopedPlans(me), priceDocs: () => data.all('prices', {}) });

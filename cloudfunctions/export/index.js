@@ -1852,8 +1852,14 @@ exports.main = async (event) => {
       const rc = await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).get().catch(function () { return null; });
       const j = rc && rc.data;
       if (!j) return { ok: false, msg: '客户存货业务不存在' };
-      if (j.status !== 'keeper_export') return { ok: false, msg: '当前状态不能导出通知单' };
-      const title = j.direction === 'in' ? '客户存货入库通知单' : '客户存货提货通知单';
+      if (j.status === 'canceled') return { ok: false, msg: '客户已撤单' };   // 2026-09-24 第 5 批 F5 2-7
+      // 2026-09-24 第 5 批 F6 3-1：版本表——还没转闻喜库的（待库管导出）生成的都是第 1 版（重生成覆盖第 1 版文件）；
+      // 已转闻喜库的只在当前版「现场已停用」（void）之后才能生成下一版，记成 draft，库管点「导出新版」才转闻喜库（api exportNoticeV2）
+      const ns0 = (Array.isArray(j.notices) ? j.notices : []).filter(function (n) { return n && n.status !== 'draft'; });
+      const curSt = ns0.length ? String(ns0[ns0.length - 1].status || '') : (j.exported === true ? 'active' : '');
+      const nextVer = j.status === 'keeper_export' ? 1 : (ns0.length ? Math.max.apply(null, ns0.map(function (n) { return Number(n.ver || 1); })) + 1 : 2);
+      if (!(j.status === 'keeper_export' || (j.status === 'wenxi_pending' && curSt === 'void' && j.cancelAgreed !== true))) return { ok: false, msg: '当前状态不能导出通知单' };
+      const title = (j.direction === 'in' ? '客户存货入库通知单' : '客户存货提货通知单') + (nextVer > 1 ? '（第 ' + nextVer + ' 版）' : '');
       const aoa = [
         [title],
         ['业务编号', j.code || '', '日期', j.date || ''],
@@ -2071,9 +2077,16 @@ exports.main = async (event) => {
       fileContent: buf
     });
     if (type === 'custstocknotice') {
-      await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).update({ data: {
-        noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate()
-      } });
+      // 2026-09-24 第 5 批 F6 3-1：写版本表。第 1 版（待库管导出）照旧写 noticeFileID；第 2 版起记 draft，不动当前版的 noticeFileID（导出新版时才换）
+      const rj = await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).get().catch(function () { return null; });
+      const jj = (rj && rj.data) || {};
+      const ns = (Array.isArray(jj.notices) ? jj.notices : []).filter(function (n) { return n && n.status !== 'draft'; });
+      const ent = { fileID: up.fileID, fileName: fileName, by: operator, at: new Date() };
+      const data = jj.status === 'keeper_export'
+        ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [Object.assign({ ver: 1, status: 'active' }, ent)] }
+        : { notices: ns.concat([Object.assign({ ver: (ns.length ? Math.max.apply(null, ns.map(function (n) { return Number(n.ver || 1); })) : 1) + 1, status: 'draft' }, ent)]) };
+      // 不加 rev：生成文件不是业务改动（加了会让库管「生成 → 转闻喜库」被自己刚生成的那一下判成过期，同原来）
+      await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).update({ data: data });
     }
     await logExport(up.fileID, fileName, type, operator);
 
