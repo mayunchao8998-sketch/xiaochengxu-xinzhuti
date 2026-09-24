@@ -320,6 +320,14 @@ for _d, _fs in _mirrors:
         _checked += 1
         if io.open(_a, 'rb').read() != io.open(_b, 'rb').read():
             fail(f'{_a} 与 miniprogram/{_b} 不一致 —— 从 utils 重新复制一份')
+# 2026-09-24 同步线 S5 6-1：客户存货可用（custstock.availOf）只在云函数里——api 和 dailyExportMail 两份逐字一致，而且**两份都得在**
+# （分叉 = 客户页面上的可用和每日导出给 Mac 端的可用对不上；少一份 = 导出那头悄悄没有五列）
+for _a, _b in [('../cloudfunctions/api/custstock.js', '../cloudfunctions/dailyExportMail/custstock.js')]:
+    if not (os.path.exists(_a) and os.path.exists(_b)):
+        fail(f'{_a} / {_b} 少了一份 —— 从 api 复制一份'); continue
+    _checked += 1
+    if io.open(_a, 'rb').read() != io.open(_b, 'rb').read():
+        fail(f'{_b} 与 {_a} 不一致 —— 从 api 重新复制一份')
 if bad == n0: ok(f'{_checked} 个镜像文件一致')
 
 # 【十三】wxss 里不许出现"未定义的 CSS 变量"（2026-09-18 走查 J33：--fg/--brand/--green 写错名

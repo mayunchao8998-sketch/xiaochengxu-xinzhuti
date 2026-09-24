@@ -71,6 +71,56 @@ function balanceFromLedger(list) {
   return out;
 }
 
+// 2026-09-24 同步线 S5 1-1（规格-S5S7 §八）：可用 = 账面 − 待执行占用 − 已导出在途 − 冻结差异，三个桶互斥——
+// 出库 keeper_export 算占用；wenxi_pending / keeper_confirm 算在途；异常按标之前那一步（prevState）归桶；作废 / 取消 / 驳回 / 已完成不算；入库在办不进可用。
+// 差异冻结（open / review 的 frozen）如果落在一张还在占用 / 在途的出库单上，从那张单的桶里挪进冻结（不两边都扣）。
+// 回按规格 { book, reserved, inTransit, frozen, avail（吨）, weight / pieces = 可用（老前端、hasEnough 读这两个） }。页面、提交校验、每日导出同一个函数。
+function availOf(ledgerRows, jobs, diffCases) {
+  const r3 = function (x) { return Number(Number(x || 0).toFixed(3)); };
+  const pc = function (x) { return Math.max(0, Math.round(Number(x) || 0)); };
+  const book = balanceFromLedger(ledgerRows);
+  const out = {};
+  const cell = function (spec) {
+    if (!out[spec]) out[spec] = { book: 0, bookPieces: 0, reserved: 0, reservedPieces: 0, inTransit: 0, inTransitPieces: 0, frozen: 0, frozenPieces: 0 };
+    return out[spec];
+  };
+  Object.keys(book).forEach(function (spec) { const c = cell(spec); c.book = r3(book[spec].weight); c.bookPieces = book[spec].pieces; });
+  const BUCKET = { keeper_export: 'reserved', wenxi_pending: 'inTransit', keeper_confirm: 'inTransit' };
+  const held = {};   // jobId|spec → { bucket, weight, pieces }（冻结挪桶用）
+  (Array.isArray(jobs) ? jobs : []).forEach(function (j) {
+    if (!j || j.direction !== 'out') return;
+    const bucket = BUCKET[j.status === 'exception' ? String(j.prevState || '') : String(j.status || '')];
+    if (!bucket) return;
+    cleanRows(j.actualRows && j.actualRows.length ? j.actualRows : j.rows).forEach(function (x) {
+      const c = cell(x.spec);
+      c[bucket] = r3(c[bucket] + x.weight); c[bucket + 'Pieces'] += x.pieces;
+      const k = String(j._id || '') + '|' + x.spec;
+      if (!held[k]) held[k] = { bucket: bucket, weight: 0, pieces: 0 };
+      held[k].weight = r3(held[k].weight + x.weight); held[k].pieces += x.pieces;
+    });
+  });
+  (Array.isArray(diffCases) ? diffCases : []).forEach(function (d) {
+    const f = d && d.frozen;
+    if (!f || !f.spec || ['open', 'review'].indexOf(String(d.status || '')) < 0) return;
+    const c = cell(String(f.spec));
+    const w = r3(f.weight), n = pc(f.pieces);
+    const h = held[String(d.bizId || '') + '|' + String(f.spec)];
+    if (h) {   // 挪桶：从那张单的桶里拿出（最多拿它算进去的那么多）
+      const mw = Math.min(w, h.weight), mn = Math.min(n, h.pieces);
+      c[h.bucket] = r3(c[h.bucket] - mw); c[h.bucket + 'Pieces'] -= mn;
+      h.weight = r3(h.weight - mw); h.pieces -= mn;
+    }
+    c.frozen = r3(c.frozen + w); c.frozenPieces += n;
+  });
+  Object.keys(out).forEach(function (spec) {
+    const c = out[spec];
+    c.avail = r3(c.book - c.reserved - c.inTransit - c.frozen);
+    c.availPieces = c.bookPieces - c.reservedPieces - c.inTransitPieces - c.frozenPieces;
+    c.weight = c.avail; c.pieces = c.availPieces;
+  });
+  return out;
+}
+
 function hasEnough(balance, rows) {
   return cleanRows(rows).every(function (r) {
     const b = balance[r.spec] || { weight: 0, pieces: 0 };
@@ -79,4 +129,4 @@ function hasEnough(balance, rows) {
 }
 
 module.exports = { cleanRows: cleanRows, initialStatus: initialStatus, transition: transition,
-  balanceFromLedger: balanceFromLedger, hasEnough: hasEnough };
+  balanceFromLedger: balanceFromLedger, availOf: availOf, hasEnough: hasEnough };

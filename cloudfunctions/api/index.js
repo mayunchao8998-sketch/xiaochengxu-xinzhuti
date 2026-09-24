@@ -7502,33 +7502,15 @@ async function actQCustHeld(me) {
     .filter(function (x) { return x.weight > 0.0005; });
   return done({ weight: Number(w.toFixed(3)), bySpec: bySpec });
 }
-async function custBalance(me) {
-  const r = await db.collection(CUST_STOCK_LEDGER).where(coDocWhere(me, 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });   // I8
-  return CUST.balanceFromLedger(r.data || []);
-}
 async function custAvailable(me) {
-  const balance = await custBalance(me);
+  // 2026-09-24 同步线 S5 2-1：拆成账面 / 待执行占用 / 已导出在途 / 冻结差异 / 可用，算法在 custstock.availOf（每日导出同一份）；
+  // 页面、提交校验（hasEnough 读 weight / pieces = 可用）同一个函数。异常按原状态归桶（第 1-2 批 D8 2-6：异常期间占用不释放）
+  const lg = await db.collection(CUST_STOCK_LEDGER).where(coDocWhere(me, 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });   // I8
   const r = await db.collection(CUST_STOCK_JOBS).where(_.and([coDocWhere(me, 'customerOpenid'), { direction: 'out',
     status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) }])).limit(500).get().catch(function () { return { data: [] }; });
-  const reserved = [];
-  // 2026-09-24 第 1-2 批 D8 2-6（审核定）：异常期间占用不释放——按它的原状态（prevState）算，原状态在三态里照占（货可能已在路上，宁可少算可用）；已取消不占
-  const HOLD = ['keeper_export', 'wenxi_pending', 'keeper_confirm'];
-  (r.data || []).filter(function (j) { return j.status !== 'exception' || HOLD.indexOf(String(j.prevState || '')) >= 0; }).forEach(function (j) { (j.actualRows && j.actualRows.length ? j.actualRows : j.rows || []).forEach(function (x) { reserved.push({ direction: 'out', spec: x.spec, weight: x.weight, pieces: x.pieces }); }); });
-  const held = CUST.balanceFromLedger(reserved);
-  Object.keys(held).forEach(function (spec) {
-    const x = held[spec];
-    if (!balance[spec]) balance[spec] = { weight: 0, pieces: 0 };
-    balance[spec].weight = Number((balance[spec].weight + x.weight).toFixed(3));
-    balance[spec].pieces += x.pieces;
-  });
-  // 2026-09-24 第 3-4 批 4-4：差异事项冻结的数量（open / review）从可用里扣住——账面（custBalance、台账）不动，复核通过关了就解冻
-  const fz = await diffFrozenOf(coKeyOf(me));
-  Object.keys(fz).forEach(function (spec) {
-    if (!balance[spec]) balance[spec] = { weight: 0, pieces: 0 };
-    balance[spec].weight = Number((balance[spec].weight - fz[spec].weight).toFixed(3));
-    balance[spec].pieces -= fz[spec].pieces;
-  });
-  return balance;
+  const ck = coKeyOf(me);
+  const dc = ck ? await db.collection(DIFF_CASES).where({ companyKey: ck, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; }) : { data: [] };
+  return CUST.availOf(lg.data || [], r.data || [], dc.data || []);
 }
 // 客户看客户存货：**白名单**。整份 job 里有 reviewBy（领导）、exportBy / confirmBy（库管）、wxUploadBy、wenxiBills[].by（闻喜库）
 // 等内部姓名和库房凭证；只给客户页（custstock、现货页「我的存货」、详情页客户存货版）真用到的，以后加字段也不会顺带漏。
@@ -8230,20 +8212,7 @@ async function openDiff(me, o) {
   await oplog(me || { name: '系统', role: 'admin' }, '开差异事项', doc.code + '　' + doc.bizCode + ' ' + doc.spec + ' ' + doc.kind).catch(function () {});
   return { id: id, created: true, doc: doc };
 }
-// 冻结中的（open / review）按规格汇总——custAvailable 从可用里扣
-async function diffFrozenOf(coKey) {
-  if (!coKey) return {};
-  const r = await db.collection(DIFF_CASES).where({ companyKey: coKey, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; });
-  const out = {};
-  (r.data || []).forEach(function (d) {
-    const f = d && d.frozen;
-    if (!f || !f.spec) return;
-    if (!out[f.spec]) out[f.spec] = { weight: 0, pieces: 0 };
-    out[f.spec].weight = Number((out[f.spec].weight + Number(f.weight || 0)).toFixed(3));
-    out[f.spec].pieces += Math.max(0, Math.round(Number(f.pieces) || 0));
-  });
-  return out;
-}
+// 2026-09-24 同步线 S5：冻结差异改由 custstock.availOf 按单挪桶（原 diffFrozenOf 汇总扣可用那一份删掉，不两边都扣）
 function diffMayInternal(me) { return !!me && (me.role === 'keeper' || me.role === 'admin' || (me.role === 'boss' && !unitScope(me))); }
 // 客户看的：只岗位名，没有内部说明、没有「已知会领导」、没有处置原因
 function diffGuestView(d) {
