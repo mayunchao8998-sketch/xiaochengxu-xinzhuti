@@ -34,3 +34,4 @@
 .car{margin-top:24rpx;padding-top:12rpx;border-top:1rpx solid var(--line)}.cartop{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
 .sumcar{margin-bottom:20rpx;padding:18rpx 20rpx;border-radius:18rpx;background:rgba(118,112,104,.06)}.tag{margin-left:12rpx;padding:2rpx 12rpx;border-radius:999rpx;background:var(--warnbg);color:var(--warnfg);font-size:22rpx}
 .sumfoot{display:flex;gap:16rpx;width:100%}.sbtn{flex:1;text-align:center;padding:22rpx 0;border-radius:999rpx;background:var(--ink);color:var(--ondark);font-size:28rpx}.sbtn.ghost{background:rgba(118,112,104,.10);color:var(--ink)}.sbtn.off{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:12rpx;margin:16rpx 0}.chip{padding:10rpx 20rpx;border-radius:999rpx;background:rgba(118,112,104,.10);font-size:24rpx;color:var(--ink)}.chip.on{background:var(--warnbg);color:var(--warnfg)}.d1other{margin-top:8rpx;padding:16rpx;border-radius:16rpx;background:rgba(118,112,104,.06);font-size:26rpx}

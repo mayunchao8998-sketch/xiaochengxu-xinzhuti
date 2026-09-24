@@ -131,7 +131,8 @@ function sitesOf(action) {   // 全树找这个动作的所有调用：call(' / 
       fire: p => { p.setData({ summaryShow: true }); p.confirmSummary(); }, form: p => p.data.truck === '晋A1' || p.data.truck === '晋A2', change: p => p.setData({ truck: '晋A2' }), busy: p => !!p.data.saving },
     { name: 'custstock 库管确认（列表按钮）', rel: 'pages/custstock/index.js', action: 'confirmCustStock',
       reset: p => { p.load = () => {}; p.setData({ busyId: '', jobs: [{ _id: 'J1', code: 'KC-0924-07', direction: 'out', mismatch: false }] }); },
-      fire: p => p.confirm({ currentTarget: { dataset: { id: 'J1' } } }), form: p => (p.data.jobs || []).some(j => j._id === 'J1'), change: null, busy: p => !!p.data.busyId },
+      // 2026-09-24 第 6 批 D1：出库确认先开半屏，真正发出去的那一下是半屏里的「确认出账」（照建议，连点三下）
+      fire: p => { p.setData({ d1Open: true, d1Id: 'J1', d1Mode: 'sugg' }); p.d1Submit(); }, form: p => (p.data.jobs || []).some(j => j._id === 'J1'), change: null, busy: p => !!p.data.busyId },
     { name: 'custstock 领导批准（列表按钮）', rel: 'pages/custstock/index.js', action: 'reviewCustStock',
       reset: p => { p.load = () => {}; p.setData({ busyId: '', jobs: [{ _id: 'J2', code: 'KC-0924-08', direction: 'in' }] }); },
       fire: p => p.review({ currentTarget: { dataset: { id: 'J2', pass: '1' } } }), form: p => (p.data.jobs || []).some(j => j._id === 'J2'), change: null, busy: p => !!p.data.busyId },

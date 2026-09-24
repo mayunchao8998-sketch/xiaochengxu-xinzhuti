@@ -7644,6 +7644,14 @@ async function actQCustStockDoc(me, e) {
       canResolve: d.status === 'open' && (me.role === 'keeper' || me.role === 'admin'),
       canReview: d.status === 'review' && diffMayInternal(me) && String(d.resolvedByOpenid || '') !== String(me._openid || '') };
   });
+  // 2026-09-24 第 6 批 D1（规格 §1.4）：待库管确认的出库——给确认半屏带出此刻的建议批次（最早可用）和这几个规格名下有余额的批次（改批次时选）；只内部
+  if ((me.role === 'keeper' || me.role === 'admin') && j.direction === 'out' && j.status === 'keeper_confirm') {
+    const lg = await db.collection(CUST_STOCK_LEDGER).where(coKeyWhere(docCoKey(j), [j.customerOpenid], 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });
+    const rows0 = CUST.cleanRows(j.actualRows && j.actualRows.length ? j.actualRows : j.rows), bb = CUST.batchBalance(lg.data || []);
+    out.batchSuggest = [].concat.apply([], rows0.map(function (r) { return CUST.fifoAlloc(lg.data || [], r.spec, r.weight, r.pieces); }));
+    out.batchOptions = {};
+    rows0.forEach(function (r) { out.batchOptions[r.spec] = (bb[r.spec] || []).map(function (b) { return { batch: b.batch, slot: b.slot, weight: b.weight }; }); });
+  }
   // 2026-09-24 C2 批 1-2（C11，审核定只提醒不拦）：同车牌上一张客户存货单是别家的——库管 / 领导 / 运维看得到一行提醒（客户白名单不带）
   if (me.role !== 'guest' && j.truck) {
     const pq = await db.collection(CUST_STOCK_JOBS).where({ truck: String(j.truck) }).limit(100).get().catch(function () { return { data: [] }; });

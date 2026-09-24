@@ -27,7 +27,8 @@ Page({
     cars: [],   // 2026-09-24 第 6 批 D2：「再加一辆车」——第 2 辆起（第 1 辆就是上面那组车号、司机、电话、规格）
     summary: null, summaryShow: false,   // 2026-09-24 第 7 批 F3：点「提交」先出核对摘要，「确认提交」才生成操作 ID、才调接口
     sum: null, ledOpen: false, ledger: [],   // 2026-09-24 第 7 批 D7：三格汇总、台账流水
-    counts: null, cell: ''   // 2026-09-24 第 7 批 D4：库管七格、点哪格只看哪格
+    counts: null, cell: '',   // 2026-09-24 第 7 批 D4：库管七格、点哪格只看哪格
+    d1Open: false, d1Mode: 'sugg', d1Sugg: [], d1Opts: [], d1Why: '', d1Other: ''   // 2026-09-24 第 6 批 D1：出库确认半屏
   },
   onLoad(q) {
     this.setData({ role: getRole() });
@@ -308,7 +309,36 @@ Page({
         } });
       return;
     }
-    modal({ title: '确认出账', content: '确认后按闻喜库现场数量扣减客户存货，不能重复确认。', confirmText: '确认',
-      success: m => { if (m.confirm) go2(''); } });
+    // 2026-09-24 第 6 批 D1（规格 §1.3 / 1.4、审核 #249）：出库确认半屏——默认带出此刻的建议批次（照建议一个字不用填）；
+    // 和现场不同「改批次」（每个批次填实取吨数，原因选填）；认不出「批次不明」；确认按钮任何时候都不置灰
+    this._d1Note = cNote;
+    call('qCustStockDoc', { id: id }).then(d => {
+      const x = (d && d.job) || {};
+      const sugg = (x.batchSuggest || []).map(b => ({ spec: b.spec, batch: b.batch, slot: b.slot, w: Number(b.weight || 0).toFixed(3) }));
+      const opts = [];
+      Object.keys(x.batchOptions || {}).forEach(sp => (x.batchOptions[sp] || []).forEach(b => {
+        const hit = sugg.find(y => y.spec === sp && y.batch === b.batch && y.slot === b.slot);
+        opts.push({ spec: sp, batch: b.batch, slot: b.slot, have: Number(b.weight || 0).toFixed(3), w: hit ? hit.w : '' });
+      }));
+      this.setData({ d1Open: true, d1Id: id, d1Code: x.code || j.code || '', d1Sugg: sugg, d1Opts: opts, d1Mode: 'sugg', d1Why: '', d1Other: '' });
+    }).catch(err => alert('没取到这张单', err));
+  },
+  d1Close() { if (!this.data.busyId) this.setData({ d1Open: false }); },
+  d1Pick(e) { this.setData({ d1Mode: e.currentTarget.dataset.m }); },
+  d1Why(e) { this.setData({ d1Why: this.data.d1Why === e.currentTarget.dataset.t ? '' : e.currentTarget.dataset.t }); },
+  onD1Other(e) { this.setData({ d1Other: e.detail.value }); },
+  onD1W(e) { const i = Number(e.currentTarget.dataset.i); if (!(this.data.d1Opts || [])[i]) return; this.setData({ ['d1Opts[' + i + '].w']: e.detail.value }); },
+  d1Submit() {
+    const d = this.data, id = d.d1Id, j = (d.jobs || []).filter(x => x._id === id)[0] || {};
+    if (!id || d.busyId) return;
+    const ev = { id: id, note: this._d1Note || '' };
+    if (d.d1Mode === 'unknown') ev.batchUnknown = true;
+    if (d.d1Mode === 'edit') {
+      ev.batches = (d.d1Opts || []).filter(o => Number(o.w) > 0).map(o => ({ spec: o.spec, batch: o.batch, slot: o.slot, weight: Number(o.w) }));
+      const why = d.d1Why === '其他' ? ('其他' + (String(d.d1Other || '').trim() ? '：' + String(d.d1Other).trim() : '')) : d.d1Why;
+      if (why) ev.batchReason = why;
+    }
+    this.setData({ d1Open: false });
+    this._busy(id, '确认中…', () => submitFlow('confirmCustStock', ev).then(() => this._moved('已出账', id))).catch(err => alert('确认失败', err));
   }
 });

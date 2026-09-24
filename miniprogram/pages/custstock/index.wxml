@@ -105,3 +105,17 @@
     <view class="sbtn {{saving ? 'off' : ''}}" bindtap="confirmSummary">{{saving ? '提交中…' : '确认提交'}}</view>
   </view>
 </sheet>
+
+<!-- 2026-09-24 第 6 批 D1：出库确认半屏——按建议 / 改批次（每批实取吨数、原因选填）/ 批次不明；确认按钮不置灰 -->
+<sheet show="{{d1Open}}" title="确认出账" sub="{{d1Code}}" has-foot="{{true}}" mask-close="{{false}}" confirm-close="{{d1Mode === 'edit'}}" bind:close="d1Close">
+  <view class="seg"><view class="s {{d1Mode === 'sugg' ? 'on' : ''}}" data-m="sugg" bindtap="d1Pick">按建议</view><view class="s {{d1Mode === 'edit' ? 'on' : ''}}" data-m="edit" bindtap="d1Pick">改批次</view><view class="s {{d1Mode === 'unknown' ? 'on' : ''}}" data-m="unknown" bindtap="d1Pick">批次不明</view></view>
+  <block wx:if="{{d1Mode === 'sugg'}}">
+    <view class="row" wx:for="{{d1Sugg}}" wx:key="index"><text>{{item.spec}} · {{item.batch}}{{item.slot ? ' · ' + item.slot : ''}}</text><text>{{item.w}} 吨</text></view>
+  </block>
+  <block wx:if="{{d1Mode === 'edit'}}">
+    <view class="field" wx:for="{{d1Opts}}" wx:key="index"><text class="cn">{{item.spec}} · {{item.batch}}{{item.slot ? ' · ' + item.slot : ''}} · 余 {{item.have}}</text><input cursor-spacing="160" type="digit" value="{{item.w}}" data-i="{{index}}" bindinput="onD1W" placeholder="吨" /></view>
+    <view class="chips"><text class="chip {{d1Why === item ? 'on' : ''}}" wx:for="{{['现场取错位', '预分配批次压在下面取不出', '客户指定', '其他']}}" wx:key="*this" data-t="{{item}}" bindtap="d1Why">{{item}}</text></view>
+    <input wx:if="{{d1Why === '其他'}}" class="d1other" cursor-spacing="160" maxlength="40" value="{{d1Other}}" placeholder="依据" bindinput="onD1Other" />
+  </block>
+  <view slot="foot" class="sumfoot"><view class="sbtn {{busyId ? 'off' : ''}}" bindtap="d1Submit">确认出账</view></view>
+</sheet>

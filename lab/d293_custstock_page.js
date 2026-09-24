@@ -70,6 +70,36 @@ async function open(who, role) {
   pg.pickCell({ currentTarget: { dataset: { c: 'exception' } } });
   ok(!pg.data.cell && pg.data.jobs.length === 3, '再点一次：回全部');
 
+  console.log('\n四 · D1 出库确认半屏');
+  const seedD1 = () => {
+    seed();
+    S.customer_stock_ledger = [
+      { companyKey: A, customerOpenid: 'o-g', direction: 'in', spec: SP, pieces: 9, weight: 23.427, batch: 'KH-RK-0918-1', zone: 'A-01', date: '2026-09-18' },
+      { companyKey: A, customerOpenid: 'o-g', direction: 'in', spec: SP, pieces: 9, weight: 23.427, batch: 'KH-RK-0922-1', zone: 'A-02', date: '2026-09-22' }];
+    S.customer_stock_jobs = [{ _id: 'c1', code: 'KH-CK-T-1', customerOpenid: 'o-g', companyKey: A, company: A, direction: 'out', status: 'keeper_confirm', exported: true, truck: '晋测·C1',
+      rows: [{ spec: SP, pieces: 9, weight: 23.427 }], actualRows: [{ spec: SP, pieces: 9, weight: 23.427 }], wenxiBills: [{ ver: 1, current: true, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'] }], logs: [], rev: 3, createTime: new Date() }];
+  };
+  seedD1();
+  pg = await open('o-k', 'keeper');
+  pg.confirm({ currentTarget: { dataset: { id: 'c1' } } }); await flush(); await flush();
+  ok(pg.data.d1Open && pg.data.d1Mode === 'sugg' && pg.data.d1Sugg.length === 1 && pg.data.d1Sugg[0].batch === 'KH-RK-0918-1' && pg.data.d1Opts.length === 2, '确认出账半屏：默认按建议（0918 批 23.427），可选两个批次');
+  pg.d1Submit(); await flush(); await flush(); await flush();
+  ok(S.customer_stock_ledger.some(x => x.jobId === 'c1' && x.batch === 'KH-RK-0918-1') && !S.customer_stock_jobs[0].batchChanged, '按建议确认：一个字不用填，扣 0918 批');
+  seedD1();
+  pg = await open('o-k', 'keeper');
+  pg.confirm({ currentTarget: { dataset: { id: 'c1' } } }); await flush(); await flush();
+  pg.d1Pick({ currentTarget: { dataset: { m: 'edit' } } });
+  pg.onD1W({ currentTarget: { dataset: { i: 0 } }, detail: { value: '' } }); pg.onD1W({ currentTarget: { dataset: { i: 1 } }, detail: { value: '23.427' } });
+  pg.d1Submit(); await flush(); await flush(); await flush();
+  const J1 = S.customer_stock_jobs[0];
+  ok(J1.status === 'completed' && S.customer_stock_ledger.some(x => x.jobId === 'c1' && x.batch === 'KH-RK-0922-1') && J1.batchChanged && J1.batchNoReason, '改批次、不选原因：照样确认，扣 0922 批，挂「库管未写原因」');
+  seedD1();
+  pg = await open('o-k', 'keeper');
+  pg.confirm({ currentTarget: { dataset: { id: 'c1' } } }); await flush(); await flush();
+  pg.d1Pick({ currentTarget: { dataset: { m: 'unknown' } } });
+  pg.d1Submit(); await flush(); await flush(); await flush();
+  ok(S.customer_stock_ledger.some(x => x.jobId === 'c1' && x.batch === '批次不明') && S.customer_stock_jobs[0].batchUnknown === true, '批次不明：照记车和吨数');
+
   console.log(bad ? '\n❌ d293 有 ' + bad + ' 处不对' : '\n✅ d293 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
