@@ -8151,7 +8151,7 @@ async function actExportNoticeV2(me, e) {
   if (!dr || !dr.fileID) return fail('请先生成并打开新版通知单');
   { const rg = await revGate(me, 'exportNoticeV2', e, j); if (rg) return rg; }
   Object.assign(dr, { status: 'active', sentBy: String(me.name || ''), sentAt: new Date() });
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1), notices: ns, noticeVer: dr.ver, noticeFileID: dr.fileID, qrScene: String(dr.scene || ''),
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1), notices: ns, noticeVer: dr.ver, noticeCode: String(dr.code || ''), noticeFileID: dr.fileID, qrScene: String(dr.scene || ''),
     logs: _.push([logOf(me, '导出第 ' + dr.ver + ' 版通知单转闻喜库', '')]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '通知单第 ' + dr.ver + ' 版', title: (CN.whoLabel('', 'guest', j.company) + ' 客户存货').slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}

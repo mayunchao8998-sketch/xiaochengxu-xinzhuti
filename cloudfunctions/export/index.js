@@ -1869,24 +1869,43 @@ exports.main = async (event) => {
         if (!cars.some(function (x) { return String(x._id) === String(j._id); })) cars = [j].concat(cars);
       }
       event.__csCars = cars.map(function (x) { return String(x._id); });
+      // 2026-09-24 第 8 批 D5（3-2）/ D16：每车这一版的扫码码 scene（不可猜，二维码只带它，不带单号明文、客户信息）和核验码——
+      // 同一版重新生成 / 重新下载沿用原来的（版本号、核验码、扫码码都不变）；新的一版才换
+      const metaOf = function (x) {
+        const ns = Array.isArray(x.notices) ? x.notices : [];
+        const reuse = x.status === 'keeper_export' ? ns.filter(function (n) { return n && Number(n.ver) === 1 && n.status !== 'draft'; })[0] : ns.filter(function (n) { return n && n.status === 'draft'; })[0];
+        const sc = (reuse && reuse.scene) || require('crypto').randomBytes(12).toString('hex');
+        return { ver: nextVer, scene: sc, code: (reuse && reuse.code) || require('crypto').createHash('sha1').update(String(x._id) + '|' + nextVer + '|' + sc).digest('hex').slice(0, 8).toUpperCase() };
+      };
+      event.__csMeta = {};
+      cars.forEach(function (x) { event.__csMeta[String(x._id)] = metaOf(x); });
       const aoa = [
         [title],
         ['业务编号', j.applyCode && cars.length > 1 ? j.applyCode + '（' + cars.length + ' 车）' : (j.code || ''), '日期', j.date || ''],
         // 2026-09-23 待办 1.10（D13，用户定，覆盖 D11）：客户这一格恢复「公司 · 姓名」
-        ['客户', CN.whoLabel(j.customerName, 'guest', j.company)]
+        ['客户', CN.whoLabel(j.customerName, 'guest', j.company)],
+        ['版本', '第 ' + nextVer + ' 版', '核验码', event.__csMeta[String(j._id)].code]
       ];
       cars.forEach(function (x) {
-        aoa.push(['车号', x.truck || '', '司机', x.driver || '']);
-        if (cars.length > 1) aoa.push(['按车单号', x.code || '']);
-        aoa.push(['规格', '件数', '重量（吨）']);
+        // D5：司机电话全号（闻喜库照着联系）；客户存货不收证件号（Codex 09-24 结案 2-15），没有这一栏
+        aoa.push(['车号', x.truck || '', '司机', x.driver || '', '电话', x.driverPhone || '']);
+        if (cars.length > 1) aoa.push(['按车单号', x.code || '', '核验码', event.__csMeta[String(x._id)].code]);
+        // D5 / D1：出库按预分配逐批次一行（货位、批次，闻喜库照着去哪儿取）；入库照旧按规格
+        const al = x.direction === 'out' && Array.isArray(x.alloc) && x.alloc.length ? x.alloc : null;
+        aoa.push(al ? ['规格', '件数', '重量（吨）', '货位', '批次'] : ['规格', '件数', '重量（吨）']);
         // D23：盘螺只写吨（件数格留空）
         // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
-        (x.rows || []).forEach(function (y) { aoa.push([y.spec || '', String(y.spec || '').indexOf('盘螺') >= 0 ? '' : Number(y.pieces || 0), Number(y.weight || 0)]); });
+        (x.rows || []).forEach(function (y) {
+          const coil = String(y.spec || '').indexOf('盘螺') >= 0;
+          const mine = al ? al.filter(function (a) { return (a.spec || (x.rows.length === 1 ? y.spec : '')) === y.spec; }) : [];
+          if (!mine.length) { aoa.push([y.spec || '', coil ? '' : Number(y.pieces || 0), Number(y.weight || 0)]); return; }
+          mine.forEach(function (a) { aoa.push([y.spec || '', coil ? '' : Number(a.pieces !== undefined ? a.pieces : ''), Number(a.weight || 0), String(a.slot || ''), String(a.batch || '')]); });
+        });
       });
       aoa.push(['说明', '客户货权，独立存放，不进入公司经营库存']);
       ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
-      ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 22 }];
+      ws['!cols'] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 22 }, { wch: 10 }, { wch: 16 }];   // 2026-09-24 D5：多了电话 / 货位、批次两列
       name = j.direction === 'in' ? '入库通知单' : '提货通知单';
       fileTag = String(j.code || '').replace(/[^0-9A-Za-z\-]/g, '');
     } else if (type === 'sfc') {
@@ -2091,17 +2110,18 @@ exports.main = async (event) => {
     if (type === 'custstocknotice') {
       // 2026-09-24 第 6 批 D2：多车申请同一份文件写到各车（各车版本表都是第 1 版）
       for (const sid of (event.__csCars || []).filter(function (x) { return x !== String(event.jobId || ''); })) {
-        const sc = require('crypto').randomBytes(12).toString('hex');   // D16：每车各一个码
+        const m2 = (event.__csMeta || {})[sid] || {}, sc = m2.scene;   // D16 / D5：每车各一个扫码码、核验码（同一版重生成沿用）
         await db.collection('customer_stock_jobs').where({ _id: sid, status: 'keeper_export' }).update({ data: {
-          noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: sc }], qrScene: sc } }).catch(function () {});
+          noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, noticeCode: m2.code, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: sc, code: m2.code }], qrScene: sc } }).catch(function () {});
       }
       // 2026-09-24 第 5 批 F6 3-1：写版本表。第 1 版（待库管导出）照旧写 noticeFileID；第 2 版起记 draft，不动当前版的 noticeFileID（导出新版时才换）
       const rj = await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).get().catch(function () { return null; });
       const jj = (rj && rj.data) || {};
       const ns = (Array.isArray(jj.notices) ? jj.notices : []).filter(function (n) { return n && n.status !== 'draft'; });
-      const ent = { fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: require('crypto').randomBytes(12).toString('hex') };   // 2026-09-24 第 8 批 D16：每一版一个不可猜的扫码码（D5 印二维码）
+      const mt = (event.__csMeta || {})[String(event.jobId || '')] || {};
+      const ent = { fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: mt.scene, code: mt.code };   // 2026-09-24 第 8 批 D5 / D16：这一版的扫码码、核验码（同一版重生成沿用）
       const data = jj.status === 'keeper_export'
-        ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [Object.assign({ ver: 1, status: 'active' }, ent)], qrScene: ent.scene }
+        ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, noticeCode: mt.code, notices: [Object.assign({ ver: 1, status: 'active' }, ent)], qrScene: ent.scene }
         : { notices: ns.concat([Object.assign({ ver: (ns.length ? Math.max.apply(null, ns.map(function (n) { return Number(n.ver || 1); })) : 1) + 1, status: 'draft' }, ent)]) };
       // 不加 rev：生成文件不是业务改动（加了会让库管「生成 → 转闻喜库」被自己刚生成的那一下判成过期，同原来）
       await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).update({ data: data });
