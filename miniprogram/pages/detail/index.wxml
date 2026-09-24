@@ -837,6 +837,14 @@
     <view class="line carhd {{cs.plateNote ? '' : 'last'}}"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
     <view class="line last platenote" wx:if="{{cs.plateNote}}">{{cs.plateNote}}</view><!-- 2026-09-24 C11：琥珀一行只提醒，确认按钮照亮 -->
   </view>
+  <!-- 2026-09-24 第 3-4 批 F8 / F9：差异事项（三方数并排、处理人、处置；库管点「处置 ›」、另一人点「复核 ›」） -->
+  <view class="card" wx:if="{{cs.diffs.length}}">
+    <view class="sec-title">差异事项</view>
+    <view class="line {{index === cs.diffs.length - 1 ? 'last' : ''}}" wx:for="{{cs.diffs}}" wx:key="id" data-i="{{index}}" bindtap="dfAct">
+      <text class="k">{{item.t}}<text class="cw" wx:if="{{item.src}}"> {{item.src}}</text><text class="cw" wx:if="{{item.res}}"> · {{item.res}}</text></text>
+      <text class="v">{{item.st}}{{item.who ? ' · ' + item.who : ''}}{{item.canResolve ? ' · 处置 ›' : (item.canReview ? ' · 复核 ›' : '')}}</text>
+    </view>
+  </view>
   <!-- 2026-09-24 C9：现场凭证（复用出库单那块的缩略图样式）。客户只见车头、车尾；内部四组；没传的格写「未上传」 -->
   <view class="card" wx:if="{{cs.photoGroups.length}}">
     <view class="psub">现场凭证</view>
@@ -878,6 +886,17 @@
     <view class="abtn pri {{csBusy ? 'off' : ''}}" bindtap="csPrimary">{{csPri.label}}</view>
   </view>
 </view>
+<!-- 2026-09-24 第 3-4 批 F8 / F9：差异处置半屏——四选一胶囊 + 退库 / 调整写几件 + 原因，没填齐置灰 -->
+<sheet show="{{dfOpen}}" title="处置" sub="{{dfT}}" has-foot="{{true}}" mask-close="{{false}}" confirm-close="{{!!dfWhy}}" bind:close="dfClose">
+  <view class="c8chips">
+    <text class="c8chip {{item === dfRes ? 'on' : ''}}" wx:for="{{['维持', '补发', '退库', '调整']}}" wx:key="*this" data-t="{{item}}" bindtap="dfPick">{{item}}</text>
+  </view>
+  <input wx:if="{{dfRes === '退库' || dfRes === '调整'}}" class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{dfN}}" placeholder="件数" placeholder-class="sph" bindinput="onDfN" bindblur="kbBlur" bindfocus="kbFocus" />
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{dfWhy}}" placeholder="原因" placeholder-class="sph" bindinput="onDfWhy" />
+  <view slot="foot" class="foot">
+    <view class="fixsub {{csBusy || !dfRes || dfWhy.length < 2 || ((dfRes === '退库' || dfRes === '调整') && !dfN) ? 'off' : ''}}" bindtap="dfSubmit">{{csBusy ? '提交中…' : '处置'}}</view>
+  </view>
+</sheet>
 <!-- 2026-09-24 第 3-4 批 C8 / F7 / F8：客户存货「更多」——点哪项就地展开（类型胶囊 + 说明框 + 按钮，没填齐置灰） -->
 <sheet show="{{c8Open}}" title="更多" sub="{{cs.code}}" has-foot="{{!!c8Key}}" mask-close="{{false}}" confirm-close="{{!!c8Why || !!c8N}}" bind:close="c8Close">
   <view class="morerow {{item.key === c8Key ? 'on' : ''}}" wx:for="{{csMoreList}}" wx:key="key" data-i="{{index}}" bindtap="c8Pick"><text class="mrl {{item.red ? 'red-text' : ''}}">{{item.t}}</text></view>

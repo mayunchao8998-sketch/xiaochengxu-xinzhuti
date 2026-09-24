@@ -19,6 +19,7 @@ const PAGE_OF = {
   // 这里的兜底仍指流水页——宿主没接住时行为和改之前一模一样，不会点了没反应。
   verify:      '/pages/list/index',
   recon:       '/pages/import/index?recon=1',            // 库房台账对不上（2026-09-23 待办 4.3）：导入页上半段列着，就地处理
+  custstock:   '/pages/custstock/index',                  // 2026-09-24 第 3-4 批：差异事项、缺证例外（客户存货页）
   list:        '/pages/list/index'
 };
 

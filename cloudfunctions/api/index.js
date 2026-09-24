@@ -7590,12 +7590,23 @@ async function actQCustStockDoc(me, e) {
   if (me.role === 'boss' && !((j.status === 'pending_approval' && j.direction === 'in') || j.gapPending === true || (j.reviewByOpenid ? String(j.reviewByOpenid) === String(me._openid || '') : (j.reviewBy && j.reviewBy === me.name)))) return fail('无权限或不存在');   // 2026-09-24 4-8：在等公司领导接受缺证的也放他看
   await claimSt('custstock', j, me);   // 2026-09-24 C7 1.1
   const out = dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me) }));
-  if (me.role === 'guest') return done({ job: custGuestJob(out) });
+  if (me.role === 'guest') {
+    // 2026-09-24 第 3-4 批 F8：客户看自己报的差异——只岗位名、处理中 / 已处理（diffGuestView 同一份）
+    const gd = ((await db.collection(DIFF_CASES).where({ bizId: String(j._id) }).limit(50).get().catch(function () { return { data: [] }; })).data || []).map(diffGuestView);
+    return done({ job: Object.assign(custGuestJob(out), { diffs: gd }) });
+  }
   // 内部岗：操作记录经办过 custname（客户显示公司名）
   // 2026-09-24 设计第六批 ②：note 下发前打码，只有库管 / 运维点了「显示」（showPii）给原文
   const rawCs = e.showPii === true && PII.canFullPii(me, j, 'custstock');   // 个人信息出口 #15：同一个判定
   out.logs = (j.logs || []).map(function (l) { return Object.assign({}, l, { by: lblAny(l.by, l.byRole, j.company), note: rawCs ? l.note : PII.maskText(l.note) }); });   // 2026-09-23 待办 1.10（D13）
   if (j.excBy) out.excByLabel = lbl(j.excBy, 'keeper');   // 2026-09-24 第 3-4 批 C8：异常横幅「单位 · 姓名」（D13）
+  // 2026-09-24 第 3-4 批 F8 / F9：这一单的差异事项（内部：三方数、处理人、处置、能不能处置 / 复核）
+  out.diffs = ((await db.collection(DIFF_CASES).where({ bizId: String(j._id) }).limit(50).get().catch(function () { return { data: [] }; })).data || []).map(function (d) {
+    return { _id: d._id, code: d.code, kind: d.kind, spec: d.spec, status: d.status, sources: d.sources || {}, handler: d.handler ? lbl(d.handler, d.handlerRole) : '',
+      result: d.result || '', resultNote: PII.maskText(d.resultNote || ''), frozen: d.frozen || null,
+      canResolve: d.status === 'open' && (me.role === 'keeper' || me.role === 'admin'),
+      canReview: d.status === 'review' && diffMayInternal(me) && String(d.resolvedByOpenid || '') !== String(me._openid || '') };
+  });
   // 2026-09-24 C2 批 1-2（C11，审核定只提醒不拦）：同车牌上一张客户存货单是别家的——库管 / 领导 / 运维看得到一行提醒（客户白名单不带）
   if (me.role !== 'guest' && j.truck) {
     const pq = await db.collection(CUST_STOCK_JOBS).where({ truck: String(j.truck) }).limit(100).get().catch(function () { return { data: [] }; });
@@ -10026,6 +10037,23 @@ async function actQTodo(me, e) {
       mine.push({ who: role, whoName: ROLE_LABEL[role], label: '库房台账有对不上的',
         hint: '已照实记下，不拦任何单；查清一条写一句怎么处理的就销号', go: 'recon', n: rx.length, weight: 0,
         maxDays: ds.length ? Math.max.apply(null, ds) : 0, items: [] });
+    }
+  }
+  // 2026-09-24 第 3-4 批（F8 / F9 / F7 / F10）：差异事项、缺证例外、停用后待转派进对应岗位的待办。旧前端认不得新跳转（同 recon），只给新前端
+  if (await gateMode(e) === 'new') {
+    if (role === 'keeper' || role === 'admin') {
+      const dc = (await db.collection(DIFF_CASES).where({ status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; })).data || [];
+      const dOpen = dc.filter(function (d) { return d.status === 'open'; });
+      const dRev = dc.filter(function (d) { return d.status === 'review' && String(d.resolvedByOpenid || '') !== String(me._openid || ''); });
+      if (dOpen.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等处置', hint: '', go: 'custstock', n: dOpen.length, weight: 0,
+        maxDays: Math.max.apply(null, dOpen.map(function (d) { return daysSince(d.createdAt || ''); }).concat([0])), items: [] });
+      if (dRev.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等复核', hint: '', go: 'custstock', n: dRev.length, weight: 0, maxDays: 0, items: [] });
+    }
+    if (role === 'admin' || (role === 'boss' && !unitScope(me))) {
+      const gp = (await db.collection(CUST_STOCK_JOBS).where({ gapPending: true }).limit(200).get().catch(function () { return { data: [] }; })).data || [];
+      if (gp.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '缺证例外等我接受', hint: '', go: 'custstock', n: gp.length, weight: 0, maxDays: 0, items: [] });
+      const pq = (await db.collection(PENDING_REASSIGN).where({ status: 'open' }).limit(100).get().catch(function () { return { data: [] }; })).data || [];
+      if (pq.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '停用后在途待转派', hint: '', go: 'approve', n: pq.length, weight: 0, maxDays: 0, items: [] });
     }
   }
   // 月末装订提醒（2026-09-18 马超：单位要求每个自然月装订一本盖章的出库单、提货单）。

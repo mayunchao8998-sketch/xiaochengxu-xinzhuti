@@ -1098,6 +1098,16 @@ Page({
           exc: j.status === 'exception' && j.excType ? { t: j.excType + '：' + maskText(j.excNote || ''), by: j.excByLabel || '', at: stamp(j.excAt) } : null,
           gap: j.evidenceGap === true ? { pending: j.gapPending === true, why: this._guest ? '' : maskText(j.gapReason || ''), acc: j.gapAccepted && !this._guest ? (j.gapAccepted.by || '') + ' · ' + stamp(j.gapAccepted.at) : '' } : null,
           specs: (j.actualRows && j.actualRows.length ? j.actualRows : (j.rows || [])).map(x => ({ k: x.spec, t: specShort(x.spec) })),
+          // 2026-09-24 第 3-4 批 F8 / F9：差异事项（内部：三方数、处理人、处置、能不能处置 / 复核；客户：岗位名、处理中 / 已处理）
+          diffs: (j.diffs || []).map(d => {
+            const s0 = d.sources || {};
+            const src = this._guest ? '' : [s0.apply !== undefined && s0.apply !== null ? '申请 ' + s0.apply : '', s0.wenxi !== undefined && s0.wenxi !== null ? '闻喜库 ' + s0.wenxi : '',
+              s0.keeper !== undefined && s0.keeper !== null ? '库管 ' + s0.keeper : '', s0.customer !== undefined && s0.customer !== null ? '客户 ' + s0.customer : ''].filter(Boolean).join(' · ');
+            return { id: d._id, code: d.code || '', t: (d.spec ? specShort(d.spec) + ' ' : '') + (d.kind || ''), src: src,
+              st: this._guest ? (d.statusLabel || '') : ({ open: '待处置', review: '待复核', closed: '已关闭' }[d.status] || ''),
+              who: this._guest ? '' : (d.handler || ''), res: d.result ? d.result + (d.resultNote ? '：' + d.resultNote : '') : '',
+              canResolve: !!d.canResolve, canReview: !!d.canReview };
+          }),
           redo: this._guest && j.st && j.st.code === 'rejected' && j.st.role === 'guest',   // C9：客户不再拿 currentRole，按 st 认
           // 2026-09-24 C9：现场凭证——客户只有车头、车尾（服务端白名单 photos）；内部四组（单据、章面、车头、车尾，取当前有效那份）。没传的格写「未上传」
           photoGroups: (function () {
@@ -1209,6 +1219,34 @@ Page({
     if (!act) return;
     this.setData({ csBusy: true });
     submitFlow(act, ev).then(() => { this.setData({ csBusy: false, c8Open: false }); this.okSign(ok); this.load(); })
+      .catch(err => { this.setData({ csBusy: false }); alert('没办成', err); });
+  },
+  // ── 2026-09-24 第 3-4 批 F8 / F9：差异事项处置（四选一 + 原因必填，退库 / 调整要写几件）、复核（处置人以外；退回重办要写一句） ──
+  dfAct(e) {
+    const d = (this.data.cs.diffs || [])[e.currentTarget.dataset.i];
+    if (!d || this.data.csBusy) return;
+    if (d.canResolve) { this.setData({ dfOpen: true, dfId: d.id, dfT: d.code + ' ' + d.t, dfRes: '', dfN: '', dfWhy: '' }); return; }
+    if (!d.canReview) return;
+    wx.showActionSheet({ itemList: ['复核通过', '退回重办'], success: r => {
+      const pass = r.tapIndex === 0;
+      const run = note => { this.setData({ csBusy: true }); submitFlow('reviewDiff', { id: d.id, pass: pass, note: note || '' }).then(() => { this.setData({ csBusy: false }); this.okSign(pass ? '已关闭' : '已退回'); this.load(); })
+        .catch(err => { this.setData({ csBusy: false }); alert('没办成', err); }); };
+      if (pass) { run(''); return; }
+      modal({ title: '退回重办', editable: true, placeholderText: '原因', confirmText: '退回', success: m => {
+        if (!m.confirm) return; const n = String(m.content || '').trim();
+        if (n.length < 2) { wx.showToast({ title: '写一句为什么', icon: 'none' }); return; } run(n); } });
+    } });
+  },
+  dfClose() { if (!this.data.csBusy) this.setData({ dfOpen: false }); },
+  dfPick(e) { this.setData({ dfRes: e.currentTarget.dataset.t }); },
+  onDfN(e) { this.setData({ dfN: e.detail.value }); },
+  onDfWhy(e) { this.setData({ dfWhy: e.detail.value }); },
+  dfSubmit() {
+    const d = this.data, why = String(d.dfWhy || '').trim(), n = Math.round(Number(d.dfN) || 0);
+    if (!d.dfId || !d.dfRes || why.length < 2 || d.csBusy) return;
+    if ((d.dfRes === '退库' && !(n > 0)) || (d.dfRes === '调整' && !n)) return;
+    this.setData({ csBusy: true });
+    submitFlow('resolveDiff', { id: d.dfId, result: d.dfRes, reason: why, pieces: n || undefined }).then(() => { this.setData({ csBusy: false, dfOpen: false }); this.okSign('已处置'); this.load(); })
       .catch(err => { this.setData({ csBusy: false }); alert('没办成', err); });
   },
   csPrimary() {
