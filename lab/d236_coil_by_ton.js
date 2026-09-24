@@ -190,7 +190,10 @@ const rowOf = sp => (bill().rows || []).find(r => r.spec === sp) || {};
   // 2026-09-24 第 5 批 F6 2-12（已批例外「锁定行只文字」）：「上传凭证」位置多一行停用车锁定字——同 D10 先去掉再比（preflight【五十四】另核）
   const F6 = /        <view class="wt-lockrow" wx:elif="\{\{t\.stopped\}\}"><text class="wt-donetag">\{\{t\.lockText\}\}<\/text><\/view>\n/;
   ok(F6.test(W0), 'P-7 前置：F6 那一行在、只文字（服务端给字）');
-  const CURW = W0.replace(D10, '').replace(F6, '').split('\n');
+  // 2026-09-24 第 8 批 D16（已批例外「只多认一个参数」）：任务卡 class 多一段扫码命中柔光——还原成原样再比
+  const D16 = " {{hl && hl === t._id ? 'todofocus-wrap' : ''}}";
+  ok(W0.indexOf(D16) > 0, 'P-7 前置：D16 那一段在（只在扫码命中时加柔光）');
+  const CURW = W0.replace(D10, '').replace(F6, '').replace(D16, '').split('\n');
   const rowLine = l => /wt-actrow|wt-plan|wt-actin|待办 D23/.test(l);
   const a7 = SNAP.filter(l => !rowLine(l)).join('\n'), b7 = CURW.filter(l => !rowLine(l)).join('\n');
   ok(a7 === b7 && CURW.length - SNAP.length === 2, '★ P-7 wxtask.wxml 和 D23 前快照整份比：只有实发那一行（行容器 class、计划字、输入框）不同，其余逐字一致');

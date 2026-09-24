@@ -42,7 +42,7 @@
   <view class="wt-empty" wx:if="{{tab !== 'stock' && error}}" bindtap="retry">没加载出来，点此重试</view>
 
   <!-- 一张单一张卡；卡内按车列 -->
-  <view class="wt-card {{t.isNew ? 'wt-new' : ''}}" wx:for="{{list}}" wx:for-item="t" wx:key="_id">
+  <view class="wt-card {{t.isNew ? 'wt-new' : ''}} {{hl && hl === t._id ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:for-item="t" wx:key="_id">
     <view class="wt-newrib" wx:if="{{t.isNew}}">新任务</view>
     <view class="wt-head">
       <text class="wt-code nb">{{t.code}}</text>

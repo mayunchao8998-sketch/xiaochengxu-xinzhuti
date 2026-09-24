@@ -90,6 +90,24 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   const a1 = await call('o-w', { action: 'qWenxiLocate', scene: s1 }), a2 = await call('o-w', { action: 'qWenxiLocate', scene: s2 });
   ok(s2 && s2 !== s1 && !a1.ok && a1.msg === '码已失效' && a2.ok && a2.data.seg === 'pending', '导出第 2 版：新码定位到这一车，旧码照旧失效');
 
+  console.log('\n四 · 闻喜库页扫码进来（冻结页已批例外：只多认一个参数）');
+  const { mkPage } = require('./mpload');
+  const H = { call: async (a, d) => { as('o-w'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; }, askNotice: async () => true, alert: () => {} };
+  const toasts = [];
+  global.wx.showToast = o => toasts.push(o.title);
+  global.wx.pageScrollTo = o => { toasts.push('scroll:' + o.selector); };
+  let wp = mkPage('pages/wxtask/index.js', H); wp.getTabBar = () => ({ loadTodo() {}, refresh() {}, setData() {} });
+  wp.onLoad({ scene: encodeURIComponent(s2) }); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 30));
+  ok(wp.data.tab === 'pending' && wp.data.hl === 'cs_t2' && toasts.indexOf('scroll:.todofocus-wrap') >= 0, '带码进来：切到待上传、这一车柔光、滚过去');
+  toasts.length = 0; wp.load(null, true); for (let i = 0; i < 3; i++) await new Promise(r => setTimeout(r, 30));
+  ok(!toasts.some(t => /scroll/.test(t)), '下拉 / 静默重取：不再滚');
+  wp = mkPage('pages/wxtask/index.js', H); wp.getTabBar = () => ({ loadTodo() {}, refresh() {}, setData() {} }); toasts.length = 0;
+  wp.onLoad({ scene: 'NOPE' }); for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 30));
+  ok(toasts.length === 1 && toasts[0] === '无权限或不存在' && !wp.data.hl && (wp.data.pending || []).length === 1, '乱码：只说一句，列表照常');
+  wp = mkPage('pages/wxtask/index.js', H); wp.getTabBar = () => ({ loadTodo() {}, refresh() {}, setData() {} }); toasts.length = 0;
+  wp.onLoad({}); for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 30));
+  ok(!toasts.length && !wp.data.hl, '不带码进来：和原来一样（不问、不滚）');
+
   console.log(bad ? '\n❌ d292 有 ' + bad + ' 处不对' : '\n✅ d292 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

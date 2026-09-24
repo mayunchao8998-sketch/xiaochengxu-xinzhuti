@@ -51,8 +51,20 @@ Page({
     cur: null, busy: false
   },
 
-  onLoad() {
-    this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); this.load(); },
+  onLoad(q) {
+    // 2026-09-24 第 8 批 D16（闻喜库冻结页的已批例外：只多认一个参数）：扫通知单二维码进来带 scene——列表取回后问一次服务端定位，
+    // 切到那一段、滚到这一车、柔光一次；下拉、切走切回不再滚。无权 / 失效只说一句，列表照常
+    this._scene = q && q.scene ? decodeURIComponent(String(q.scene)) : '';
+    this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); this.load(() => this._locate()); },
+  _locate() {
+    const sc = this._scene; this._scene = '';
+    if (!sc) return;
+    call('qWenxiLocate', { scene: sc }).then(r => {
+      const tab = r && r.seg === 'done' ? 'done' : 'pending';
+      this.setData({ tab: tab, list: tab === 'done' ? this.data.done : this.data.pending, hl: String((r && r.taskId) || '') });
+      wx.nextTick(() => wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }));
+    }).catch(err => wx.showToast({ title: String((err && err.message) || err || '无权限或不存在').slice(0, 20), icon: 'none' }));
+  },
   onShow() {
     var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh();
     if (this._loaded) this.load(null, true);
