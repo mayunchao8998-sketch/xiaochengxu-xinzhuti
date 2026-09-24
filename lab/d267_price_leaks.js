@@ -95,8 +95,14 @@ function seed() {
   const txt = doc ? Buffer.from(doc).toString('utf8') : '';
   ok(e.ok && /ZZ1/.test(txt) && /ZZ5/.test(txt) && !/ZZ2|ZZ3|ZZ4/.test(txt), '★ 分公司领导 Word：只留已知节（概况、要点），批次、无键、怪键的节全丢');
   S.__uploads = [];
+  // 2026-09-24 D25 ⑥（Codex 第七八轮）：公司领导那一节也不信前端内容——带凭证换成服务端算的，不带整节丢
   as('o-top'); e = await ex.main({ type: 'report', report: { title: 't', sections: [{ key: 'batchpnl', h: '批次价格涨跌', lines: ['批次ZZ2'] }] } });
-  ok(e.ok && /ZZ2/.test(Buffer.from((S.__uploads.pop() || {}).content || '').toString('utf8')), '公司领导 Word：批次那一节照出');
+  const tNo = Buffer.from((S.__uploads.pop() || {}).content || '').toString('utf8');
+  as('o-top'); const vq = await api.main({ action: 'qBatchPnl', start: '2026-09-01', end: '2026-09-24' });
+  S.__uploads = [];
+  as('o-top'); e = await ex.main({ type: 'report', batchVoucher: vq.ok ? vq.data.voucher : '', report: { title: 't', sections: [{ key: 'batchpnl', h: '批次价格涨跌', lines: ['批次ZZ2'] }] } });
+  const tV = Buffer.from((S.__uploads.pop() || {}).content || '').toString('utf8');
+  ok(e.ok && !/ZZ2/.test(tNo) && !/ZZ2/.test(tV) && (!(vq.data && vq.data.specs && vq.data.specs.length) || /先进先出测算/.test(tV)), '公司领导 Word：批次那一节不收前端写的（不带凭证整节丢；带凭证换成服务端算的）');
   const RJ = require('fs').readFileSync(path.join(__dirname, '..', 'miniprogram/pages/report/index.js'), 'utf8');
   const hs = (RJ.match(/P\.push\(\{ [^}]*?h: '[^']+'/g) || []);
   ok(hs.length >= 9 && hs.every(x => /key: '/.test(x)), '报告页每一节都带 key（' + hs.length + ' 节）');

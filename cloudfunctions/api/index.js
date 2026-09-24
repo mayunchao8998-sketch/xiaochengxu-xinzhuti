@@ -119,6 +119,7 @@ const PII = require('./pii.js');   // 2026-09-24 设计第六批 ②：隐私打
 // 2026-09-23 待办 C1：计划详情「审批要看的」盈亏小票——和审批列表卡同一份算法（planpl / price 逐字镜像，preflight【十二】查）
 const PLPL = require('./planpl.js');
 const PRICE = require('./price.js');
+const { SPEC_NAMES: SPEC_NAMES_B, normSpec: normSpecB } = require('./specs.js');   // 2026-09-24 D25：批次涨跌出表用规格全名（和小程序报告页同一份）
 const DQ = require('./dailyquote.js');   // 2026-09-23 待办 1.14（D15）：每日指导价报价（与小程序 utils 逐字镜像）
 const FREIGHT = require('./freight.js').FREIGHT;
 // 2026-09-23 待办 1.10（D13）：人员一律按「单位 · 姓名」/「公司 · 姓名」称呼。单据、日志里只存了姓名字符串，显示时按账号名录补——
@@ -9257,7 +9258,24 @@ async function actQBatchPnl(me, e) {
   let prev = null;
   const ps = ymd(e && e.pStart), pe = ymd(e && e.pEnd);
   if (!all && ps && pe) prev = PRICE.batchLots(orders, prices, { start: ps, end: pe, today: today }).sum;
-  return done({ specs: cur.specs, sum: cur.sum, prev: prev, start: start, end: end, all: all });
+  // 2026-09-24 D25 ⑤⑥（Codex 第七八轮正式回复）：取数截至、版本号；同一期间上次算的版本不一样 → 标「重估版」（暂估转结算、补单、订正都会变）。
+  // 算完存一张服务端结果凭证（exports 集合，type batchpnlv：谁、哪一段、截至、版本、排好的 Excel 行和 Word 一节），export 只认凭证排版，不收前端给的行
+  const asOf = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
+  const ver = PRICE.batchPnlVer(cur);
+  const nameOf = function (k) { return SPEC_NAMES_B.filter(function (x) { return normSpecB(x) === k; })[0] || k; };
+  let rev = '';
+  const last = await db.collection('exports').where({ type: 'batchpnlv', start: start, end: end, all: all }).orderBy('atMs', 'desc').limit(1).get().catch(function () { return { data: [] }; });
+  const lv = ((last && last.data) || [])[0];
+  if (lv && lv.ver && lv.ver !== ver) rev = '重估版（上次版本 ' + lv.ver + '，取数截至 ' + String(lv.asOf || '') + '；暂估转结算或单据有变动）';
+  else if (lv && lv.rev) rev = String(lv.rev);
+  const meta = { all: all, asOf: asOf, ver: ver, rev: rev };
+  let voucher = '';
+  try {
+    const w = await db.collection('exports').add({ data: { type: 'batchpnlv', openid: String(me._openid || ''), start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev,
+      header: PRICE.BATCH_HEADER, rows: PRICE.batchPnlRows(cur, nameOf), doc: PRICE.batchDocLines(cur, nameOf, meta), atMs: Date.now(), at: db.serverDate() } });
+    voucher = String((w && w._id) || '');
+  } catch (err) { console.error('[批次涨跌] 结果凭证没存上（导出会拒）', err && err.message); }
+  return done({ method: cur.method, specs: cur.specs, sum: cur.sum, prev: prev, start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev, voucher: voucher });
 }
 async function actQTrace(me, e) {
   // pii-whitelist: 操作记录只拿来数人，不下发 note

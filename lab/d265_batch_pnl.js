@@ -1,140 +1,237 @@
-// d265 · 经营报告「批次价格涨跌」（规格-周报批次价格涨跌-20260924 §一～§七；审核 09-24 定 A；用户直接下令）
-// 三层：① utils/price.js batchLots 真本（小程序 / 云函数逐字同一份）算法；② 服务端 qBatchPnl 与 export batchpnl / report 的权限；③ 报告页排版、Excel 行、Word 一节
+// d265 · 经营报告「批次价格涨跌」（规格-周报批次价格涨跌-20260924，审核 09-24 定稿；设计草稿，给代码抄进 lab/）
+// 2026-09-24 云会话代码抄进 lab（替换原 lab/d265，原来的报告页那层挪到 d278）：C 层按 D25 ⑥ 改——导出不收前端的行，只认 api.qBatchPnl 存的服务端结果凭证；
+// 补 Codex 三个反例（前端把毛利改大、拿旧查询结果导新日期、别人的凭证）；列名、标签按 ③ 改（先进先出测算、测算毛利（未扣资金成本）、匹配方式、取数截至）
+// 三层：
+//   A 算法：utils/price.js 新函数 batchLots（名字 TODO）——先进先出分摊和 fifoRemain 对得上、一行拆两批、同单同规格合一批、
+//     估标记、超卖单列、缺售价不算毛利、作废 / 直发不算、区间挑批次（本期 / 全部在库）
+//   B 服务端：api.qBatchPnl 只给公司领导 / 运维（分公司领导、业务经理、库管「无权限或不存在」）；顶上「赚 N 批 · 亏 N 批」，不放总毛利；
+//     batchLots 小程序 / api 两份逐字一致；页面静态（标签、导出 Excel 按钮、不写说明句）
+//   C 导出：Excel 新类型（名字 TODO）服务端只放公司领导 / 运维；Word 报告分公司领导照导，但服务端把「批次价格涨跌」那一节丢掉
+// 先红后绿。09-24 按代码定名对齐：batchLots(orders, prices, {start,end,all,today}) → { specs:[{spec, lots, unmatched}], sum:{n, earn, lose, guide} }；
+// Codex 第七八轮正式回复（09-24）补 A2 反证：先出后入进「未对上」、同日先后不明不按单号猜、半批缺成本标「成本待核」不进赚 / 亏批数。
+//   lot 字段 code / inDate / inW / cost / est / g0 / gLast / gChg / outs[{code,date,w,sale,g,hi}] / outW / left / gpTon / gpSum；api 动作 qBatchPnl；Excel type 'batchpnl'、rows 是按 17 列顺序的数组
 const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
-const { load, S, as } = require('./load');
+const fs = require('fs');
+const XLSX = require('xlsx');
 const { mkPage } = require('./mpload');
+const { load, S, as } = require('./load');
+const SDK = require('wx-server-sdk');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
-const flush = () => new Promise(r => setTimeout(r, 5));
-global.wx = global.wx || {};
-const P = require('../cloudfunctions/api/price.js');
-const SP = 'Φ20×12 HRB400E', SPK = P.normSpec ? P.normSpec(SP) : 'Φ20×12HRB400E';
-const PR = [{ diameter: 20, category: '螺纹钢', date: '2026-09-10', mill: 3500, spread: 100 },
-            { diameter: 20, category: '螺纹钢', date: '2026-09-16', mill: 3600, spread: 100 },
-            { diameter: 20, category: '螺纹钢', date: '2026-09-22', mill: 3550, spread: 100 }];
-const IN = (code, date, w, x) => Object.assign({ code: code, mode: 'in', date: date, items: [Object.assign({ spec: SP, weight: w }, x || {})] });
-const OUT = (code, date, w, sale, x) => Object.assign({ code: code, mode: 'out', date: date, items: [{ spec: SP, weight: w, saleAmount: sale === null ? 0 : w * sale }] }, x || {});
+const near = (a, b, e) => Math.abs(Number(a) - Number(b)) <= (e || 0.01);
+
+// ── 造数（全部工作日，避开 priceOf 周末归周五）──
+// 指导价 = mill − spread。Φ20 螺纹钢：09-10 3380、09-16 3440、09-17 3450、09-18 3470、09-22 3500；Φ12 螺纹钢：09-10 3580、09-15 3620
+const P = (dia, date, guide) => ({ diameter: dia, category: '螺纹钢', date, mill: guide + 103, spread: 103 });
+const PRICES = [P(20, '2026-09-10', 3380), P(20, '2026-09-16', 3440), P(20, '2026-09-17', 3450), P(20, '2026-09-18', 3470), P(20, '2026-09-22', 3500),
+  P(12, '2026-09-10', 3580), P(12, '2026-09-15', 3620)];
+const S20 = 'Φ20×12000', S12 = 'Φ12×12000';
+const IN = (id, code, date, items) => ({ _id: id, code, mode: 'in', date, items });
+const OUT = (id, code, date, spec, w, sale, x) => Object.assign({ _id: id, code, mode: 'out', date, items: [Object.assign({ spec, weight: w }, sale ? { saleAmount: Number((w * sale).toFixed(2)) } : {})] }, x || {});
+const ORDERS = [
+  // 批 A：同单同规格两行合一批 30.100 吨，已结算 3420
+  IN('i1', 'SJ-RK0911-03', '2026-09-11', [{ spec: S20, weight: 20, settled: true, costPrice: 3420 }, { spec: S20, weight: 10.1, settled: true, costPrice: 3420 }]),
+  // 批 B：没结算，按 09-17 指导价 3450 暂估
+  IN('i2', 'SJ-RK0917-01', '2026-09-17', [{ spec: S20, weight: 28.6 }]),
+  // 批 C：Φ12 5 吨，已结算 3610
+  IN('i3', 'SJ-RK0910-01', '2026-09-10', [{ spec: S12, weight: 5, settled: true, costPrice: 3610 }]),
+  OUT('o1', 'XS-0916-01', '2026-09-16', S20, 12, 3560),
+  OUT('o2', 'XS-0918-01', '2026-09-18', S20, 8, 3590),
+  OUT('o3', 'XS-0922-01', '2026-09-22', S20, 20, 3540),     // 一行拆两批：A 剩 10.1 + B 9.9
+  OUT('o4', 'XS-0923-01', '2026-09-23', S20, 5, 0),         // 缺售价：吨照分摊到 B，不算毛利
+  OUT('o5', 'XS-0915-01', '2026-09-15', S12, 7, 3600),      // 超卖：C 5 吨 + 未对上批次 2 吨
+  OUT('o6', 'XS-0922-09', '2026-09-22', S20, 3, 3600, { voided: true }),   // 作废：不算
+  { _id: 'd1', code: 'ZF-0922-01', mode: 'direct', date: '2026-09-22', items: [{ spec: S20, weight: 30, saleAmount: 106800 }] }   // 直发：不成批
+];
+// 期望（手算）：
+//   A 30.1 吨 成本 3420：09-16 12@3560 指导 3440；09-18 8@3590 指导 3470；09-22 10.1@3540 指导 3500 → 已出 30.1 剩 0，合计 12×140+8×170+10.1×120 = 4252，每吨 141.26，指导价 3380→3500 ↑120
+//   B 28.6 吨 成本 3450 估：09-22 9.9@3540；09-23 5 吨无售价 → 已出 14.9 剩 13.7，合计 9.9×90 = 891（5 吨不算），每吨 90
+//   C 5 吨 成本 3610：09-15 5@3600 → 合计 −50，每吨 −10；Φ12 未对上批次 2 吨 @3600
+//   赚 2（A、B）· 亏 1（C）；fifoRemain：Φ20 剩 13.7、Φ12 剩 0 超卖 2
+const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon: 141.26, n: 3 }, B: { in: 28.6, cost: 3450, outW: 14.9, left: 13.7, gpSum: 891, gpTon: 90, n: 2 }, C: { in: 5, cost: 3610, outW: 5, left: 0, gpSum: -50, gpTon: -10, n: 1 } };
 
 (async () => {
   console.log('\n【d265】批次价格涨跌');
 
-  console.log('\n① batchLots 算法（utils/price.js 真本）');
-  const ORD = [
-    IN('RK-B', '2026-09-12', 10, { settled: true, costPrice: 3420 }),
-    IN('RK-A', '2026-09-12', 5),                                          // 同一天：按单号 A 先出
-    IN('RK-C', '2026-09-17', 20),
-    Object.assign(IN('RK-C2', '2026-09-17', -2), { correctsCode: 'RK-C' }),   // 订正笔：抵回 RK-C 这一批，不另成一批
-    OUT('CK-1', '2026-09-16', 8, 3560),                                    // 拆两批：RK-A 5 + RK-B 3
-    OUT('CK-2', '2026-09-18', 10, null),                                   // 没售价：分摊、不算毛利
-    OUT('CK-3', '2026-09-23', 20, 3400),                                   // 拆：RK-C 剩 15（18−3）；多出 5 → 未对上批次
-    Object.assign(IN('RK-V', '2026-09-12', 99), { voided: true }),         // 作废不算
-    { code: 'ZF-1', mode: 'direct', date: '2026-09-12', items: [{ spec: SP, weight: 50, saleAmount: 50 * 3600 }] },   // 直发不算
-    IN('RK-LATE', '2026-09-30', 30)                                        // 期末之后：截断
-  ];
-  const r = P.batchLots(ORD, PR, { start: '2026-09-01', end: '2026-09-24', today: '2026-09-24' });
-  const lots = (r.specs[0] || {}).lots || [];
-  const by = c => lots.filter(L => L.code === c)[0] || {};
-  ok(lots.map(L => L.code).join() === 'RK-A,RK-B,RK-C', '批次：同日按单号（A 先 B 后）、作废 / 直发 / 期末之后都不成批、订正笔不另成一批（' + lots.map(L => L.code).join() + '）');
-  ok(by('RK-A').outs.length === 1 && by('RK-A').outs[0].w === 5 && by('RK-B').outs[0].code === 'CK-1' && by('RK-B').outs[0].w === 3, '先进先出：CK-1 的 8 吨拆成 RK-A 5 + RK-B 3');
-  ok(by('RK-C').inW === 18, '订正笔抵回原批：RK-C 20 − 2 = 18（' + by('RK-C').inW + '）');
-  ok(by('RK-A').est === true && by('RK-B').est === false && by('RK-B').cost === 3420 && by('RK-A').cost === 3400, '成本：已结算按结算价、没结算按入库日指导价挂「估」');
-  ok(by('RK-B').gpTon === 140 && by('RK-B').gpSum === 420, '缺售价的 7 吨照分摊、不算毛利：RK-B 只算 CK-1 那 3 吨（每吨 +140、合计 +420）');
-  const um = (r.specs[0] || {}).unmatched || [];
-  ok(um.length === 1 && um[0].code === 'CK-3' && um[0].w === 5 && by('RK-C').gpSum === 15 * (3400 - 3500), '超卖：CK-3 多出 5 吨进「未对上批次」、不进毛利（RK-C 只算 15 吨）');
-  ok(by('RK-C').gpTon === -100 && r.sum.earn === 2 && r.sum.lose === 1 && r.sum.n === 3, '顶上：赚 2 批、亏 1 批（每吨毛利正负），共 3 批');
-  ok(by('RK-A').g0 === 3400 && by('RK-A').gLast === 3500 && by('RK-A').gChg === 100 && by('RK-C').gLast === 3450, '指导价：入库日 → 最后一次出库日（RK-C 最后出 09-23 取 3450）');
-  const r2 = P.batchLots(ORD.concat([Object.assign(IN('RK-D', '2026-09-24', 6), { items: [{ spec: 'Φ16×12 HRB400E', weight: 6 }] })]), PR, { start: '2026-09-01', end: '2026-09-24', today: '2026-09-24' });
-  const D = r2.specs.reduce((a, sp) => a.concat(sp.lots), []).filter(L => L.code === 'RK-D')[0];   // 另一个规格，免得把 CK-3 超卖那 5 吨接走
-  ok(D && D.gpTon === null && D.gToday === true && r2.sum.n === 4 && r2.sum.earn === 2 && r2.sum.lose === 1, '没出库的批次：取今日指导价、写「未出库」，不算赚也不算亏');
-  // 本期 / 全部在库
-  const rW = P.batchLots(ORD, PR, { start: '2026-09-18', end: '2026-09-24', today: '2026-09-24' });
-  ok(rW.specs[0].lots.map(L => L.code).join() === 'RK-B,RK-C', '本期批次：本期有出库（09-18 CK-2 在 RK-B、09-23 在 RK-C）或本期入库的批次，RK-A 不在（' + rW.specs[0].lots.map(L => L.code).join() + '）');
-  const rA = P.batchLots(ORD.concat([Object.assign(IN('RK-D', '2026-09-24', 6), { items: [{ spec: 'Φ16×12 HRB400E', weight: 6 }] })]), PR, { end: '2026-09-24', all: true, today: '2026-09-24' });
-  ok(rA.specs[0].lots.map(L => L.code).join() === 'RK-D', '全部在库：只剩还有余量的批次（RK-D）');
-  // 期末截断：历史区间不被后来的出库改写
-  const rH = P.batchLots(ORD, PR, { start: '2026-09-01', end: '2026-09-17', today: '2026-09-24' });
-  const Bh = rH.specs[0].lots.filter(L => L.code === 'RK-B')[0];
-  ok(Bh && Bh.outW === 3 && Bh.left === 7, '期末截断：09-17 看 RK-B，只认到那天的出库（已出 3、剩 7）');
-  // 和 fifoRemain 同源：逐规格剩余吨、超卖一致
-  const fr = P.fifoRemain(ORD.filter(o => String(o.date) <= '2026-09-24'), PR);
-  const rAll = P.batchLots(ORD, PR, { end: '2026-09-24', all: true });
-  const leftSum = rAll.specs.reduce((s, sp) => s + sp.lots.reduce((a, L) => a + L.left, 0), 0);
-  const overSum = rAll.specs.reduce((s, sp) => s + sp.unmatched.reduce((a, u) => a + u.w, 0), 0);
-  ok(Math.abs(leftSum - fr[SPK].weight) < 0.001 && Math.abs(overSum - fr[SPK].over) < 0.001, '和 fifoRemain 同源：剩余 ' + leftSum.toFixed(3) + ' / ' + fr[SPK].weight + '，超卖 ' + overSum.toFixed(3) + ' / ' + fr[SPK].over);
-  const srcP = require('fs').readFileSync(path.join(__dirname, '..', 'miniprogram/utils/price.js'), 'utf8');
-  const fifoBody = srcP.slice(srcP.indexOf('function fifoRemain'), srcP.indexOf('function fifoCmp'));
-  ok(/g\.ins\.sort\(fifoCmp\)/.test(fifoBody) && /g\.lots\.sort\(fifoCmp\); g\.outs\.sort\(fifoCmp\)/.test(srcP), '同一个先后：fifoRemain、batchLots 都用 fifoCmp（不另写一套）');
-  // 同日按单号：fifoRemain 剩的是哪一批的成本也跟着一样（B 结算 3420、A 估 3400；出 5 吨后剩 B 的 10 吨）
-  const fr2 = P.fifoRemain([IN('RK-B', '2026-09-12', 10, { settled: true, costPrice: 3420 }), IN('RK-A', '2026-09-12', 5), OUT('CK-1', '2026-09-16', 5, 3560)], PR);
-  ok(fr2[SPK].cost === 34200, 'fifoRemain 同日也按单号先出 A：剩 B 10 吨 × 3420 = 34200（' + fr2[SPK].cost + '）');
+  // ════ A 算法 ════
+  console.log('\nA · 算法（utils/price.js）');
+  const PR = require('../miniprogram/utils/price.js');
+  const batchLots = PR.batchLots;   // TODO 名字按代码定
+  ok(typeof batchLots === 'function', '有 batchLots（和 fifoRemain 放在一起）');
+  const R = typeof batchLots === 'function' ? (batchLots(ORDERS, PRICES, { start: '2026-09-15', end: '2026-09-24', all: false }) || {}) : {};
+  const spOf = (RR, sp) => ((RR && RR.specs) || []).find(x => x.spec === sp) || {};
+  const lotsOf = sp => (spOf(R, sp).lots || []);
+  const lot = code => [S20, S12].map(lotsOf).reduce((a, b) => a.concat(b), []).find(l => l.code === code) || null;
+  const A = lot('SJ-RK0911-03'), B = lot('SJ-RK0917-01'), C = lot('SJ-RK0910-01');
+  ok(A && near(A.inW, EXP.A.in) && lotsOf(S20).filter(l => l.code === 'SJ-RK0911-03').length === 1, '同单同规格两行合成一批（A 30.100 吨，只一批）');
+  ok(A && near(A.cost, 3420) && !A.est, 'A 已结算：成本 3420，不带「估」');
+  ok(B && near(B.cost, 3450) && B.est === true, 'B 没结算：按入库日指导价 3450 暂估，带「估」');
+  ok(A && near(A.g0, 3380) && B && near(B.g0, 3450), '入库日指导价：A 3380（09-11 沿用 09-10）、B 3450');
+  const o3 = [A, B].map(l => ((l && l.outs) || []).find(o => o.code === 'XS-0922-01')).filter(Boolean);
+  ok(o3.length === 2 && near(o3[0].w + o3[1].w, 20) && o3.some(o => near(o.w, 10.1)) && o3.some(o => near(o.w, 9.9)), '一行出库拆两批：XS-0922-01 20 吨 = A 10.1 + B 9.9（先进先出）');
+  ok(A && near(A.outW, 30.1) && near(A.left, 0) && B && near(B.outW, 14.9) && near(B.left, 13.7), '已出 / 剩余：A 30.1 / 0，B 14.9 / 13.7');
+  ok(A && near(A.gpSum, EXP.A.gpSum) && near(A.gpTon, EXP.A.gpTon, 0.02), 'A 合计毛利 4252、每吨 141.26（按每次分摊售价 − 成本）');
+  ok(B && near(B.gpSum, EXP.B.gpSum) && near(B.gpTon, EXP.B.gpTon, 0.02), 'B 缺售价的 5 吨不算毛利：合计 891、每吨 90（吨照分摊）');
+  const o4 = B && (B.outs || []).find(o => o.code === 'XS-0923-01');
+  ok(o4 && near(o4.w, 5) && !(Number(o4.sale) > 0), 'B 缺售价那次出库：吨数照分摊 5 吨，售价空');
+  // 审核 09-24 定（#249 第 2 件，Codex 正式回复优先）：主指标 = 按每次分摊出库吨加权的出库日指导价 − 入库日指导价；最后一次出库日价另列「末次参考」
+  //   A：(12×3440 + 8×3470 + 10.1×3500) ÷ 30.1 − 3380 = 88.11
+  ok(A && near(A.gChg, 88.11) && near(A.gLast, 3500), '指导价入→出：A 主指标按分摊吨加权 ↑88.11；末次参考 3500（现在 gChg=' + (A && A.gChg) + '）');
+  const um = (spOf(R, S12).unmatched || []);
+  ok(C && near(C.gpSum, -50) && um.length === 1 && near(um[0].w, 2), '超卖：C 5 吨进批次（−50），多出的 2 吨单列「未对上批次」，不进任何批次毛利');
+  const allCodes = JSON.stringify(R);
+  ok(typeof batchLots === 'function' && !/XS-0922-09/.test(allCodes) && !/ZF-0922-01/.test(allCodes), '作废单、直发单不算（不出现在任何批次里）');
+  // 同源：和 fifoRemain 逐规格剩余吨一致
+  const FR = PR.fifoRemain ? PR.fifoRemain(ORDERS, PRICES) : {};
+  const Rall = typeof batchLots === 'function' ? (batchLots(ORDERS, PRICES, { start: '0000-00-00', end: '2026-09-24', all: false }) || {}) : {};
+  const left20 = (spOf(Rall, S20).lots || []).reduce((s, l) => s + Number(l.left || 0), 0);
+  ok(typeof batchLots === 'function' && near(left20, (FR[S20] || {}).weight) && near((spOf(Rall, S12).unmatched || []).reduce((s, x) => s + Number(x.w || 0), 0), (FR[S12] || {}).over),
+    '同源：Φ20 剩余合计 = fifoRemain 13.7；Φ12 未对上 = fifoRemain 超卖 2（排序、扣减顺序同一套）');
+  // 区间挑批次
+  const R2 = typeof batchLots === 'function' ? (batchLots(ORDERS, PRICES, { start: '2026-09-15', end: '2026-09-24', all: true }) || {}) : {};
+  const allLots = [S20, S12].map(sp => (spOf(R2, sp).lots || [])).reduce((a, b) => a.concat(b), []);
+  ok(allLots.length === 1 && allLots[0].code === 'SJ-RK0917-01', '「全部在库」：只剩余 > 0 的批次（B）');
+  const R3 = typeof batchLots === 'function' ? (batchLots(ORDERS, PRICES, { start: '2026-09-19', end: '2026-09-21', all: false }) || {}) : {};
+  const n3 = [S20, S12].map(sp => (spOf(R3, sp).lots || []).length).reduce((a, b) => a + b, 0);
+  ok(typeof batchLots === 'function' && n3 === 0, '本期挑批次：09-19～09-21 没有出库也没有入库 → 0 批');
+  const R4 = typeof batchLots === 'function' ? (batchLots(ORDERS, PRICES, { start: '2026-09-15', end: '2026-09-16', all: false }) || {}) : {};
+  const A4 = (spOf(R4, S20).lots || []).find(l => l.code === 'SJ-RK0911-03');
+  ok(A4 && near(A4.outW, 12) && !(spOf(R4, S20).lots || []).some(l => l.code === 'SJ-RK0917-01'), '期末截断：截到 09-16，A 只算 09-16 那 12 吨；09-17 入库的 B 不出现');
 
-  console.log('\n② 服务端权限（qBatchPnl、export batchpnl / report）');
+  ok(R.sum && Number(R.sum.earn) === 2 && Number(R.sum.lose) === 1, '顶上「赚 2 批 · 亏 1 批」（A、B 赚，C 亏；未出库的不算）');
+  ok(R.sum && !Object.keys(R.sum).some(k => /gp|gross|profit|毛利/i.test(k)), '顶上不放总毛利（和经营概况对不上，审核定）');
+  const src = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const fnText = t => { const i = t.indexOf('function batchLots('); if (i < 0) return ''; let d = 0, j = t.indexOf('{', i); for (let k = j; k < t.length; k++) { if (t[k] === '{') d++; else if (t[k] === '}') { d--; if (!d) return t.slice(i, k + 1); } } return ''; };
+  const f1 = fnText(src('miniprogram/utils/price.js')), f2 = fnText(src('cloudfunctions/api/price.js'));
+  ok(f1 && f1 === f2, 'batchLots 小程序 / api 两份逐字一致（' + (f1 ? (f2 ? (f1 === f2 ? '一致' : '不一致') : 'api 没有') : '小程序没有') + '）');
+
+  // ════ A2 反证（Codex 第七八轮正式回复（09-24）第 3 部分两个阻断项 + 同日先后）════
+  console.log('\nA2 · 反证：先出后入、同日先后、半批缺成本');
+  const BL = (ords, prs, o) => typeof batchLots === 'function' ? (batchLots(ords, prs, o) || {}) : {};
+  const lotsAll = RR => ((RR && RR.specs) || []).reduce((a, sp) => a.concat(sp.lots || []), []);
+  const umAll = RR => ((RR && RR.specs) || []).reduce((a, sp) => a.concat(sp.unmatched || []), []);
+  const flagged = y => !!(y && (y.pending || y.uncertain || y.unsure || y.sameDay));   // 字段名代码定：待定 / 先后不明标记
+  const pendAll = RR => ((RR && RR.specs) || []).reduce((a, sp) => a.concat(sp.pending || []), []).concat((RR && RR.pending) || []);   // 审核 09-24 定：同日先后不明单列「待定」（字段名代码定）
+  // ① 先出后入：09-01 出 1 吨，09-02 才入同规格 1 吨 → 这笔出库进「未对上」，不进 09-02 批次
+  const S25 = 'Φ25×12000';
+  const PR25 = [P(25, '2026-09-01', 3300)];
+  const Rf = BL([IN('f-i', 'SJ-RK0902-01', '2026-09-02', [{ spec: S25, weight: 1, settled: true, costPrice: 3300 }]), OUT('f-o', 'XS-0901-01', '2026-09-01', S25, 1, 3500)],
+    PR25, { start: '2026-09-01', end: '2026-09-24', all: false });
+  const Lf = lotsAll(Rf).find(l => l.code === 'SJ-RK0902-01');
+  ok(typeof batchLots === 'function' && !(Lf && (Lf.outs || []).some(y => y.code === 'XS-0901-01')), '先出后入：09-01 的出库不许分进 09-02 才入库的批次');
+  ok(umAll(Rf).some(u => u.code === 'XS-0901-01' && near(u.w, 1)), '先出后入：09-01 出库 1 吨列「未对上」（现在：unmatched=' + JSON.stringify(umAll(Rf).map(u => u.code)) + '）');
+  ok(Lf && near(Lf.outW, 0) && near(Lf.left, 1), '先出后入：09-02 批次已出 0、剩 1 吨（后来的入库不回填早先出库）');
+  // ② 同日先后：09-03 同一天入 1 吨、出 1 吨，此前没货、没有现场时刻 → 不按单号猜先后
+  const Rs = BL([IN('s-i', 'SJ-RK0903-02', '2026-09-03', [{ spec: S25, weight: 1, settled: true, costPrice: 3300 }]), OUT('s-o', 'XS-0903-01', '2026-09-03', S25, 1, 3500)],
+    PR25, { start: '2026-09-01', end: '2026-09-24', all: false });
+  const Ls = lotsAll(Rs).find(l => l.code === 'SJ-RK0903-02');
+  const ys = Ls && (Ls.outs || []).find(y => y.code === 'XS-0903-01');
+  ok(typeof batchLots === 'function' && !(ys && !flagged(ys)), '同日先后不明：出库不许静默分进同日单号更大的入库批次（进了就得带待定标记）');
+  ok(pendAll(Rs).some(u => u.code === 'XS-0903-01') && !umAll(Rs).some(u => u.code === 'XS-0903-01') && !ys, '同日先后不明（审核 09-24 定）：这笔出库单列「待定」，不进任何批次、也不算「未对上」（现在：待定 ' + JSON.stringify(pendAll(Rs).map(u => u.code)) + '、未对上 ' + JSON.stringify(umAll(Rs).map(u => u.code)) + '）');
+  ok(Rs.sum && Number(Rs.sum.earn) === 0 && Number(Rs.sum.lose) === 0, '同日先后不明：待定的不算进任何批次毛利、赚 / 亏批数（现在：赚 ' + (Rs.sum && Rs.sum.earn) + '）');
+  // ③ 半批缺成本：同单同规格 2 吨，1 吨结算 3000、1 吨缺价（Φ16 无指导价）；出 2 吨售 4000 → 不许报「赚 1 批、合计 2000」
+  const S16 = 'Φ16×12000';
+  const Rh = BL([IN('h-i', 'SJ-RK0908-01', '2026-09-08', [{ spec: S16, weight: 1, settled: true, costPrice: 3000 }, { spec: S16, weight: 1 }]), OUT('h-o', 'XS-0909-01', '2026-09-09', S16, 2, 4000)],
+    [], { start: '2026-09-01', end: '2026-09-24', all: false });
+  const Lh = lotsAll(Rh).find(l => l.code === 'SJ-RK0908-01');
+  ok(Lh && !near(Lh.gpSum, 2000), '半批缺成本：整批合计毛利不许报 2000（缺价吨不能用有价吨的 3000 顶）（现在：' + (Lh && Lh.gpSum) + '）');
+  const cov = Lh ? [Lh.pricedW, Lh.costW, Lh.coverW].find(v => v !== undefined && v !== null) : undefined;
+  ok(Lh && (Lh.costPending === true || Lh.costTbd === true) && near(cov, 1), '半批缺成本：标「成本待核」，可计毛利只覆盖 1 吨（字段名代码定）');
+  ok(Rh.sum && Number(Rh.sum.earn) === 0 && Number(Rh.sum.lose) === 0, '半批缺成本：不算进赚 / 亏批数（现在：赚 ' + (Rh.sum && Rh.sum.earn) + '）');
+
+  // ════ B 服务端权限 + 页面静态 ════
+  console.log('\nB · 服务端 qBatchPnl 权限、页面静态');
   const api = load('cloudfunctions/api/index.js');
-  const ex = load('cloudfunctions/export/index.js');
-  const U = (id, role, x) => Object.assign({ _id: 'u' + id, _openid: 'o-' + id, name: '人' + id, role: role, status: 'active', phoneVerified: true }, x || {});
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
-  S.users = [U('top', 'boss', { orgUnit: '公司领导' }), U('old', 'boss', { orgUnit: '' }), U('br', 'boss', { orgUnit: '电商分公司' }), U('ad', 'admin'),
-    U('s', 'sales', { orgUnit: '电商分公司' }), U('p', 'purchase'), U('k', 'keeper'), U('g', 'guest', { company: '山西测试甲', companyKey: '山西测试甲' }), U('w', 'wenxi')];
-  S.orders = ORD.filter(o => o.mode !== 'direct').map((o, i) => Object.assign({ _id: 'o' + i, createTime: new Date() }, o, { voided: o.voided === true }));
-  S.orders.filter(o => o.code === 'CK-1')[0].ticketNo = 'SJTH-202609-001';
-  S.prices = PR.map((p, i) => ({ _id: 'pp' + i, date: p.date, spread: p.spread, items: [{ diameter: p.diameter, category: p.category, mill: p.mill }] }));
-  const Q = { action: 'qBatchPnl', start: '2026-09-01', end: '2026-09-24' };
-  as('o-top'); let q = await api.main(Q);
-  ok(q.ok && q.data.sum.n === 3 && q.data.specs[0].lots.length === 3, '公司领导：拿到（' + (q.ok ? q.data.sum.n + ' 批' : q.msg) + '）');
-  const outCodes = q.ok ? q.data.specs[0].lots[0].outs.map(y => y.code) : [];
-  ok(outCodes.indexOf('SJTH-202609-001') >= 0 && outCodes.indexOf('CK-1') < 0, '出库单号按对外单号（提货单号）显示');
-  as('o-old'); q = await api.main(Q); ok(q.ok, '没填单位的老领导（按公司领导算）：拿到');
-  as('o-ad'); q = await api.main(Q); ok(q.ok, '运维：拿到');
-  const deny = [];
-  for (const who of ['br', 's', 'p', 'k']) { as('o-' + who); const x = await api.main(Q); if (x.ok || x.msg !== '无权限或不存在') deny.push(who + ':' + (x.ok ? 'ok' : x.msg)); }
-  ok(!deny.length, '★ 分公司领导、业务经理、物采、库管：一律「无权限或不存在」（漏的：' + (deny.join('、') || '无') + '）');
-  const gw = [];
-  for (const who of ['g', 'w']) { as('o-' + who); const x = await api.main(Q); if (x.ok) gw.push(who); }
-  ok(!gw.length, '客户、闻喜库：拿不到（在总闸就拦下）');
-  const ROW = ['Φ20×12 HRB400E', 'RK-A', '2026-09-12', 5, 3400, '估', 3400, '2026-09-16', 'SJTH-202609-001', 5, 3560, 3500, 60, 100, 160, 800, 0];
-  as('o-br'); let e = await ex.main({ type: 'batchpnl', start: '2026-09-01', end: '2026-09-24', rows: [ROW] });
-  ok(!e.ok && e.msg === '无权限或不存在', '★ 分公司领导导 Excel：拒「无权限或不存在」');
-  as('o-s'); e = await ex.main({ type: 'batchpnl', start: '2026-09-01', end: '2026-09-24', rows: [ROW] });
-  ok(!e.ok, '业务经理导 Excel：拒');
-  as('o-top'); e = await ex.main({ type: 'batchpnl', start: '2026-09-01', end: '2026-09-24', rows: [ROW] });
-  ok(e.ok && /^经营报告-批次价格涨跌-20260901-20260924\.xlsx$/.test(e.fileName || ''), '公司领导导 Excel：出「批次价格涨跌」（' + (e.ok ? e.fileName : e.msg) + '）');
-  // Word：分公司领导那一节服务端丢掉
-  const srcEx = require('fs').readFileSync(path.join(__dirname, '..', 'cloudfunctions/export/index.js'), 'utf8');
-  ok(/const BRANCH_KEYS = \[[^\]]*\]/.test(srcEx) && !/BRANCH_KEYS = \[[^\]]*batchpnl/.test(srcEx), /* 2026-09-24 改白名单（§128-3），行为在 d267 ④ 实跑 */ 'Word：分公司领导导出时服务端把「批次价格涨跌」一节丢掉（防前端带进来）');
-  as('o-br'); e = await ex.main({ type: 'report', report: { title: 't', sections: [{ key: 'batchpnl', h: '四、批次价格涨跌', lines: ['x'] }, { h: '一、经营概况', lines: ['y'] }] } });
-  ok(e.ok, '分公司领导 Word 报告照旧能导');
+  const U0 = (id, role, x) => Object.assign({ _id: 'u-' + id, _openid: 'o-' + id, name: id, role: role, status: 'active', phoneVerified: true }, x || {});
+  S.users = [U0('bt', 'boss', { orgUnit: '公司领导' }), U0('bb', 'boss', { orgUnit: '电商分公司' }), U0('a', 'admin'), U0('s', 'sales', { orgUnit: '电商分公司' }), U0('k', 'keeper'), U0('p', 'purchase'),
+    U0('g', 'guest', { company: '山西测试甲钢铁有限公司', companyKey: '山西测试甲钢铁有限公司' })];
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = [];
+  const q = async who => { as(who); return api.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); };
+  let rq = await q('o-bt');
+  ok(rq && rq.ok && rq.data && Array.isArray(rq.data.specs), '公司领导 qBatchPnl：拿得到（' + ((rq && rq.msg) || 'ok') + '）');
+  rq = await q('o-a'); ok(rq && rq.ok, '运维 qBatchPnl：拿得到');
+  for (const who of ['o-bb', 'o-s', 'o-k', 'o-p', 'o-g']) {
+    rq = await q(who);
+    ok(rq && !rq.ok && !/SJ-RK/.test(JSON.stringify(rq)), who + ' qBatchPnl：拒，不带任何批次（' + ((rq && rq.msg) || 'ok') + '）');
+  }
+  const rq0 = await q('o-bt');
+  ok(rq0 && rq0.ok && !/driver|Phone|party|customer|salesOpenid/.test(JSON.stringify(rq0.data || {})), 'qBatchPnl 只下发单号、日期、吨、价，不带客户、司机、电话、经办人');
+  const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/report/index.wxml'), 'utf8');
+  ok(/批次价格涨跌/.test(W) && /先进先出测算/.test(W) && /测算毛利（未扣资金成本）/.test(W) && /导出 Excel/.test(W), '静态：块标题、「先进先出测算」标签、「测算毛利（未扣资金成本）」、「导出 Excel」按钮都在（D25 ③）');
+  ok(!/这是分摊|不是实物|仅供参考/.test(W), '静态：不写说明句（分摊口径只在规格里）');
 
-  console.log('\n③ 报告页');
-  const mkR = (me, resp) => {
-    const calls = [];
-    wx.cloud = Object.assign({}, wx.cloud, { callFunction: async o => ({ result: { ok: true, data: { user: me } } }) });
-    const pg = mkPage('pages/report/index.js', { me: me, call: async (a, d) => { calls.push(a); if (a === 'qBatchPnl') { if (resp === 'err') throw new Error('网络'); return resp; } return {}; } });
-    pg.setData({ start: '2026-09-01', end: '2026-09-24' });
-    return { pg, calls };
-  };
-  const TOP = S.users[0], BR = S.users[2];
-  as('o-top'); const resp = (await api.main(Q)).data;
-  let t = mkR(TOP, resp); t.pg.loadBatch(); await flush(); await flush();
-  ok(t.pg.data.bpOn && t.pg.data.bp && t.pg.data.bp.n === 3 && t.pg.data.bp.earn === 2 && t.pg.data.bp.lose === 1, '公司领导：出这一块，顶上 3 批 · 赚 2 · 亏 1');
-  const lotA = t.pg.data.bp.specs[0].lots[0];
-  ok(lotA.est === true && lotA.cost === '3,400' && /^↑/.test(lotA.gChg) && lotA.gCls === 'up' && lotA.gpCls === 'up', '批次行：成本挂「估」、指导价涨绿、毛利绿');
-  ok(t.pg.data.bp.specs[0].bars.length === 3 && t.pg.data.bp.specs[0].um.length === 1, '迷你柱一批一根；未对上批次单列');
-  const rows = t.pg.batchRows();
-  ok(rows.length && rows.every(x => x.length === 17) && rows.filter(x => x[1] === '未对上批次').length === 1 && rows.filter(x => x[1] === 'RK-B').length === 2, 'Excel：17 列、一行一次分摊（RK-B 两次出库两行）、未对上批次单独一行');
-  const doc = t.pg.batchDocLines();
-  ok(doc && doc.key === 'batchpnl' && /赚 2 批、亏 1 批/.test(doc.lines[0].t), 'Word 一节：key=batchpnl、写赚 / 亏');
-  ok(!/总毛利/.test(JSON.stringify(t.pg.data.bp)), '顶上不放总毛利');
-  t = mkR(BR, resp); t.pg.loadBatch(); await flush(); await flush();
-  ok(t.pg.data.bpOn === false && t.calls.indexOf('qBatchPnl') < 0 && t.pg.batchDocLines() === null, '★ 分公司领导：这一块不出、不去取、Word 不带这一节');
-  t = mkR(TOP, 'err'); t.pg.loadBatch(); await flush(); await flush();
-  ok(t.pg.data.bpErr && !t.pg.data.bp, '取不到：出「没加载出来，点此重试」');
-  const W = require('fs').readFileSync(path.join(__dirname, '..', 'miniprogram/pages/report/index.wxml'), 'utf8');
-  const i3 = W.indexOf('<!-- 三 · 价格 -->'), iB = W.indexOf('批次价格涨跌'), i4 = W.indexOf('<!-- 四 · 库存与周转 -->');
-  ok(i3 < iB && iB < i4 && /先进先出分摊/.test(W) && /没加载出来，点此重试/.test(W), '位置：「价格与成本传导」之后、「库存与周转」之前；标签「先进先出分摊」');
+  // ════ C 导出 ════
+  console.log('\nC · 导出（export 云函数）');
+  const ex = load('cloudfunctions/export/index.js');
+  const up = []; const _up = SDK.uploadFile; SDK.uploadFile = async o => { up.push(o); return _up(o); };
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  const U = (id, role, x) => Object.assign({ _id: 'u-' + id, _openid: 'o-' + id, name: id, role: role, status: 'active', phoneVerified: true }, x || {});
+  S.users = [U('bt', 'boss', { orgUnit: '公司领导' }), U('bb', 'boss', { orgUnit: '电商分公司' }), U('a', 'admin'), U('s', 'sales'), U('k', 'keeper')];
+  S.orders = []; S.oplogs = []; S.exportLogs = [];
+  // 2026-09-24 D25 ⑥：先按各人身份调 api.qBatchPnl 拿凭证（服务端算好、存进 exports），导出只传凭证号
+  const apiC = load('cloudfunctions/api/index.js');
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = [];
+  S.users.push(U('bt2', 'boss', { orgUnit: '公司领导' }));
+  const vOf = async who => { as(who); const q0 = await apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); return (q0 && q0.ok && q0.data && q0.data.voucher) || ''; };
+  const vTop = await vOf('o-bt'), vAdm = await vOf('o-a');
+  ok(!!vTop && !!vAdm, 'qBatchPnl 回凭证号（' + vTop + '）');
+  const q1 = (await (async () => { as('o-bt'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
+  ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(q1.asOf || '') && /^[0-9a-f]{8}$/.test(q1.ver || '') && q1.method === '先进先出测算', 'D25 ⑤：qBatchPnl 带取数截至、版本号、匹配方式（' + q1.asOf + ' / ' + q1.ver + '）');
+  // D25 ⑤ 重估版：B 批暂估转结算（3450 估 → 结算 3465）后同一期间再查，版本变、标「重估版」，写明上次版本和取数时刻
+  const iB = S.orders.find(o => o._id === 'i2'); const it0 = JSON.stringify(iB.items);
+  iB.items = [{ spec: S20, weight: 28.6, settled: true, costPrice: 3465 }];
+  const q2 = (await (async () => { as('o-bt'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
+  ok(q2.ver && q2.ver !== q1.ver && /重估版（上次版本 /.test(q2.rev || '') && q2.rev.indexOf(q1.ver) >= 0, 'D25 ⑤：暂估转结算后再查 → 版本变、标「重估版」（' + q2.rev + '）');
+  iB.items = JSON.parse(it0);
+  const XT = 'batchpnl';
+  const FAKE = [['Φ20×12000', 'SJ-RK0911-03', '先进先出测算', '2026-09-11', 30.1, 3420, '', '', 3380, '2026-09-16', 'XS-0916-01', 12, 3560, 3440, 120, 88.11, '', 987654, 987654321, 0]];
+  const xls = async (who, v, extra) => { up.length = 0; as(who); return ex.main(Object.assign({ type: XT, voucher: v, rows: FAKE, fileName: '批次价格涨跌' }, extra || {})); };
+  const readX = () => { try { const o = up[up.length - 1]; if (o && o.fileContent) { const wb = XLSX.read(o.fileContent, { type: 'buffer' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }); } } catch (e) {} return []; };
+  let r = await xls('o-bt', vTop, { start: '2026-01-01', end: '2026-12-31' });
+  let aoa = readX();
+  const hdrRow = aoa.findIndex(x => (x || []).indexOf('规格') >= 0 && (x || []).some(c => /批次/.test(String(c))));   // 表头上面有标题行、说明行
+  const hdr = hdrRow >= 0 ? aoa[hdrRow].join('|') : '';
+  const txt = aoa.map(x => (x || []).join('|')).join('\n');
+  ok(r && r.ok && up.length === 1, '公司领导导出 Excel：成功（' + ((r && r.msg) || 'ok') + '）');
+  ok(['规格', '批次', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌（按出库吨加权）', '参考指导价（末次 / 今日）',
+    '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'].every(h => hdr.indexOf(h) >= 0), 'Excel 列齐（D25 ③④⑥：加「匹配方式」「成本待核」「参考指导价」，毛利叫测算毛利（未扣资金成本））');
+  ok(/取数截至 \d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(txt) && /版本 [0-9a-f]{8}/.test(txt) && /先进先出测算/.test(txt), '表头上带「取数截至」「版本」「先进先出测算」（D25 ⑤⑥）');
+  ok(hdrRow >= 0 && aoa.length - 1 - hdrRow >= 7 && /未对上批次/.test(txt), 'Excel 一行一次分摊（≥ 7 行），「未对上批次」单列');
+  ok(!/987654/.test(txt), '★ 反例：前端把毛利改大塞进 rows —— 服务端不收，表里没有 987654（D25 ⑥）');
+  ok(/统计期间：2026-09-15 至 2026-09-24/.test(txt) && r.fileName && /20260915-20260924/.test(r.fileName), '★ 反例：拿本期凭证、事件里改成全年 —— 表和文件名都按凭证的期间（' + (r.fileName || '') + '）');
+  r = await xls('o-a', vAdm); ok(r && r.ok, '运维导出 Excel：成功');
+  r = await xls('o-bt2', vTop);
+  ok(r && !r.ok && up.length === 0, '★ 反例：拿别人的凭证导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
+  const V = (S.exports || []).find(x => x._id === vTop); const at0 = V && V.atMs; if (V) V.atMs = Date.now() - 31 * 60000;
+  r = await xls('o-bt', vTop);
+  ok(r && !r.ok && up.length === 0, '★ 反例：拿 31 分钟前的旧查询结果导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
+  if (V) V.atMs = at0;
+  r = await xls('o-bt', '');
+  ok(r && !r.ok && up.length === 0, '　不带凭证只带 rows：拒');
+  for (const who of ['o-bb', 'o-s', 'o-k']) {
+    r = await xls(who, vTop);
+    ok(r && !r.ok && r.msg === '无权限或不存在' && up.length === 0, who + ' 导出 Excel：服务端拒「无权限或不存在」，不生成文件（现在：' + ((r && r.msg) || 'ok') + '）');
+  }
+  // Word：分公司领导照导，但「批次价格涨跌」那一节服务端丢掉
+  const SEC = '批次价格涨跌';   // TODO 那一节的标题
+  const REP = { title: '经营报告', sub: '09-15 — 09-24', sections: [{ key: 'sum', h: '经营概况', lines: ['x'] }, { key: 'batchpnl', h: '四、' + SEC, lines: ['前端写的 987654 元'] }] };
+  // export 的 buildReportDocx 用 zipStore 存（不压缩），document.xml 原样在包里；lab 的 adm-zip 版本没有 getEntry / readAsText，直接读原文（以后改成压缩的话换 fflate 解）
+  const docText = () => { const o = up[up.length - 1]; return o && o.fileContent ? Buffer.from(o.fileContent).toString('utf8') : ''; };
+  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REP, batchVoucher: vTop, fileName: '经营报告' });
+  const tTop = docText();
+  ok(r && r.ok && tTop.indexOf(SEC) >= 0, '公司领导导出 Word：有「批次价格涨跌」这一节');
+  ok(tTop.indexOf('987654') < 0 && tTop.indexOf('SJ-RK0911-03') >= 0 && /先进先出测算/.test(tTop) && /取数截至/.test(tTop), '★ Word 这一节按凭证换成服务端算的（前端写的 987654 不在，批次单号、先进先出测算、取数截至在）（D25 ⑥）');
+  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REP, batchVoucher: 'nope', fileName: '经营报告' });
+  ok(r && r.ok && docText().indexOf(SEC) < 0 && docText().indexOf('987654') < 0, '　凭证不对：这一节整节丢掉，别的照导');
+  up.length = 0; as('o-bb'); r = await ex.main({ type: 'report', report: REP, batchVoucher: vTop, fileName: '经营报告' });
+  const tBr = docText();
+  ok(r && r.ok && tBr.indexOf('经营概况') >= 0, '分公司领导导出 Word：整份照旧能导');
+  ok(tTop.indexOf(SEC) >= 0 && tBr.indexOf(SEC) < 0, '分公司领导的 Word 没有这一节：前端带进来也被服务端丢掉（前提：公司领导那份有）');
+  SDK.uploadFile = _up;
 
   console.log(bad ? '\n❌ d265 有 ' + bad + ' 处不对' : '\n✅ d265 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
-function r3x(n) { return Math.round(n * 100) / 100; }

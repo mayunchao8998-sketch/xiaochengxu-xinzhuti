@@ -2,7 +2,7 @@
 //   做了多少（结果）、为什么是这个数（归因）、接下来要注意什么（风险）。
 // 口径全部复用 utils/price.js 的 lineCost / priceOf，与看板、库存页、导出完全一致，
 // 不另写一套算法——报表和看板对不上，比报表难看严重得多。
-const { loadPriced, lineCost, normSpec, priceOf, diaOf, catOf, stockRemain, fundUsed } = require('../../utils/price.js');
+const { loadPriced, lineCost, normSpec, priceOf, diaOf, catOf, stockRemain, fundUsed, batchDocLines: batchDocOf } = require('../../utils/price.js');
 const { specShort } = require('../../utils/specs.js');
 const { today } = require('../../utils/fmt.js');
 const { exportDocx } = require('../../utils/xls.js');
@@ -864,58 +864,43 @@ Page({
           : { h: Math.max(12, Math.round(Math.abs(L.gpTon) / mx * 88)), cls: L.gpTon >= 0 ? 'pos' : 'neg', lbl: sg(L.gpTon), d: md(L.inDate) }),
         lots: sp.lots.map(L => ({
           k: sp.spec + '|' + L.code, inDate: md(L.inDate), code: L.code, inW: t3(L.inW), cost: p0(L.cost), est: L.est,
-          g0: p0(L.g0), gLast: p0(L.gLast), gToday: L.gToday, gChg: L.gChg ? sign(L.gChg) + p0(Math.abs(L.gChg)) : '', gCls: L.gToday ? '' : UPDN(L.gChg, true),
+          // 2026-09-24 D25 ④：主指标按出库吨加权（gChg）；末次出库日价只作「末次参考」，没出库的只作「今日参考」
+          g0: p0(L.g0), gLast: p0(L.gLast), gToday: L.gToday, gChg: L.gChg ? sign(L.gChg) + p0(Math.abs(L.gChg)) : '', gCls: L.gChg ? UPDN(L.gChg, true) : '',
+          gRef: L.gToday && L.gRefChg ? sign(L.gRefChg) + p0(Math.abs(L.gRefChg)) : '',
+          costPending: !!L.costPending, pricedW: t3(L.pricedW), held: L.held > 0.0005 ? t3(L.held) : '',
           outs: L.outs.map(y => ({ d: md(y.date), w: t3(y.w), sale: y.sale > 0 ? p0(y.sale) : '—', g: p0(y.g),
             hi: y.hi === null ? '' : (y.hi >= 0 ? '高 ' : '低 ') + p0(Math.abs(y.hi)), hiCls: y.hi === null ? '' : UPDN(y.hi, true) })),
           outW: t3(L.outW), left: t3(L.left), sold: L.gpTon !== null,
           gpTon: L.gpTon === null ? '' : sg(L.gpTon), gpSum: L.gpSum === null ? '' : sg(L.gpSum), gpCls: L.gpTon === null ? '' : UPDN(L.gpTon, true)
         })),
-        um: sp.unmatched.map(u => ({ d: md(u.date), code: u.code, w: t3(u.w), sale: u.sale > 0 ? p0(u.sale) : '—' }))
+        um: sp.unmatched.map(u => ({ d: md(u.date), code: u.code, w: t3(u.w), sale: u.sale > 0 ? p0(u.sale) : '—' })),
+        // 2026-09-24 D25 ①：同一天入库又出库、先后不明的，单列「同日待定」，不进批次
+        pd: (sp.pending || []).map(u => ({ d: md(u.date), code: u.code, w: t3(u.w), sale: u.sale > 0 ? p0(u.sale) : '—' }))
       };
     });
     const s0 = (r && r.sum) || {}, pv = r && r.prev;
     const g = s0.guide;
     return {
-      specs: specs, n: s0.n || 0, earn: s0.earn || 0, lose: s0.lose || 0,
+      specs: specs, n: s0.n || 0, earn: s0.earn || 0, lose: s0.lose || 0, costPending: s0.costPending || 0,
+      asOf: (r && r.asOf) || '', ver: (r && r.ver) || '', rev: (r && r.rev) || '',   // 2026-09-24 D25 ⑤：取数截至、版本、重估版
       guide: g === null || g === undefined ? '—' : sign(g) + p0(Math.abs(g)), gCls: g ? UPDN(g, true) : '',
       dN: pv ? (s0.n - pv.n ? sign(s0.n - pv.n) + Math.abs(s0.n - pv.n) : '') : '',
       empty: !specs.length
     };
   },
-  // Excel：一行一次分摊（规格 §六-3 列序）；没出库的批次一行、出库几列空；未对上批次单独几行
-  batchRows() {
-    const r = this._bpRaw; if (!r) return [];
+  // 2026-09-24 D25 ⑥（Codex 第七八轮正式回复）：Excel 由服务端按凭证重算排版，页面只传凭证号（qBatchPnl 回的 voucher），不传行
+  exportBatchXls() {
+    const r = this._bpRaw;
+    if (!r || !(r.specs || []).length) { wx.showToast({ title: '这一段没有批次', icon: 'none' }); return; }
+    require('../../utils/xls.js').exportXls({ type: 'batchpnl', voucher: r.voucher || '' });
+  },
+  // Word 报告这一节（公司领导、运维才有数；key 给服务端认，服务端按凭证换成自己算的那一节，分公司领导那头整节丢掉）
+  batchDocLines() {
+    const b = this.data.bpOn && this.data.bp, r = this._bpRaw;
+    if (!b || b.empty || !r) return null;
     const { SPEC_NAMES } = require('../../utils/specs.js');
     const nameOf = k => SPEC_NAMES.filter(x => normSpec(x) === k)[0] || k;
-    const rows = [];
-    (r.specs || []).forEach(sp => {
-      sp.lots.forEach(L => {
-        const head = [nameOf(sp.spec), L.code, L.inDate, L.inW, L.cost, L.est ? '估' : '', L.g0];
-        const tail = [L.gChg, L.gpTon === null ? '' : L.gpTon, L.gpSum === null ? '' : L.gpSum, L.left];
-        if (!L.outs.length) rows.push(head.concat(['', '', '', '', '', '', tail[0], '', '', tail[3]]));
-        L.outs.forEach(y => rows.push(head.concat([y.date, y.code, y.w, y.sale > 0 ? y.sale : '', y.g, y.hi === null ? '' : y.hi], tail)));
-      });
-      sp.unmatched.forEach(u => rows.push([nameOf(sp.spec), '未对上批次', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '']));
-    });
-    return rows;
-  },
-  exportBatchXls() {
-    const rows = this.batchRows();
-    if (!rows.length) { wx.showToast({ title: '这一段没有批次', icon: 'none' }); return; }
-    require('../../utils/xls.js').exportXls({ type: 'batchpnl', start: this.data.start, end: this.data.end, rows: rows });
-  },
-  // Word 报告这一节（公司领导、运维才有数；key 给服务端认，分公司领导那头整节丢掉）
-  batchDocLines() {
-    const b = this.data.bpOn && this.data.bp;
-    if (!b || b.empty) return null;
-    const L = [];
-    L.push({ t: (this.data.bpAll ? '在库批次 ' : '本期涉及 ') + b.n + ' 批，赚 ' + b.earn + ' 批、亏 ' + b.lose + ' 批；指导价入→出（按出库吨加权）' + b.guide + ' 元/吨。出库按先进先出分摊到批次。', bold: true });
-    b.specs.forEach(sp => {
-      L.push({ t: sp.spec + '（' + sp.n + ' 批）', bold: true });
-      sp.lots.forEach(x => L.push({ t: x.inDate + ' 入 ' + x.code + ' ' + x.inW + ' 吨 · 成本 ' + x.cost + (x.est ? '（估）' : '') + ' · 指导价 ' + x.g0 + ' → ' + (x.gToday ? '今日 ' : '') + x.gLast + (x.gChg ? ' ' + x.gChg : '') + ' · 已出 ' + x.outW + ' 剩 ' + x.left + ' 吨' + (x.sold ? ' · 每吨 ' + x.gpTon + ' 合计 ' + x.gpSum : ' · 未出库'), indent: true }));
-      sp.um.forEach(u => L.push({ t: '未对上批次 ' + u.d + ' ' + u.code + ' ' + u.w + ' 吨', indent: true, warn: true }));
-    });
-    return { key: 'batchpnl', h: '批次价格涨跌', lines: L };
+    return batchDocOf(r, nameOf, { all: this.data.bpAll, asOf: r.asOf, ver: r.ver, rev: r.rev });
   },
   exportDoc() {
     const d = this.data;
@@ -1030,6 +1015,7 @@ Page({
     const CN = '一二三四五六七八九十';
     P.forEach(function (sec, i) { sec.h = CN[i] + '、' + sec.h; });
     exportDocx({
+      batchVoucher: (this._bpRaw && this._bpRaw.voucher) || '',   // 2026-09-24 D25 ⑥：批次涨跌那一节服务端按凭证重排
       fileName: '山晋国际贸易（海南）有限公司' + kindTxt + '-' + d.label.replace(/[\/\\:*?"<>|]/g, '-'),
       report: {
         // 2026-09-23 待办 1.7 U8：导出的 Word 是对外产物，标题/文件名加单位名要用户点头——先不改，已报审核

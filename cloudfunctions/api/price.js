@@ -244,16 +244,24 @@ function fifoRemain(orders, prices) {
 }
 
 // 2026-09-24 先进先出的先后（fifoRemain、batchLots 共用这一个，不另写一套）：入库日早的先出；同一天按入库单号
+// （D25 起 batchLots 另加「出库只分到此前已入库的批次」；fifoRemain 按总量扣，不看出库日——两边只在先出后入、同日进出时不一样）
 function fifoCmp(a, b) {
   const d = String(a.date || '').localeCompare(String(b.date || ''));
   return d !== 0 ? d : String(a.code || '').localeCompare(String(b.code || ''));
 }
 
-// 2026-09-24 经营报告「批次价格涨跌」（规格-周报批次价格涨跌 §一～§四；用户直接下令）。纯函数：小程序、云函数 api / ai 逐字同一份。
+// 2026-09-24 经营报告「批次价格涨跌」（规格-周报批次价格涨跌 §一～§四；用户直接下令）。纯函数：小程序、云函数 api / ai / export 逐字同一份。
+// 这是**先进先出测算**（method），不是实物批次：不能说「这车实际来自这批」，也不能和经营概况的加权平均毛利加总。
 // 一批 = 一张入库单 × 一个规格（同单同规格多行合一批；订正笔按 correctsCode 抵回原批）。直发、作废不算。
-// 出库按 fifoCmp 先进先出分摊到批次（和 fifoRemain 同一顺序、同一扣法：不看出库日早于入库日，按总量从最老一批扣起）；
-// 一次出库（出库单 × 规格，订正笔并回原出库单）可拆到两批；扣完还剩的进「未对上批次」，不进毛利。
-// 成本 = 这批各行 lineCost 的加权单价（只算取到价的吨）；有没结算的行挂 est（「估」）。
+// 2026-09-24 D25（Codex 第七八轮正式回复第 3 部分，审核定）：
+//  ① 出库只分到**此前已入库**的批次（入库日 < 出库日），按 fifoCmp 从最老的扣；后来的入库不回填早先的出库——
+//     此前没货的那部分列「未对上」（unmatched）；只剩同一天入库的货能对（当天先后不明，不按单号猜）→ 列「待定」（pending），
+//     待定的吨不进任何批次毛利，但把同日那批的货先扣住（held），别再被后面的出库算一遍
+//  ② 一批里有吨取不到成本价（半批缺价）：标 costPending、可计吨 pricedW，不算这批毛利（gpTon / gpSum 为 null），不进赚 / 亏批数；
+//     缺价吨不拿有价吨的单价顶
+//  ④ 指导价入→出主指标 gChg = 按每次分摊出库吨加权的出库日指导价 − 入库日指导价；末次出库日价 gLast 只作「末次参考」；
+//     完全没出库的 gToday=true、gLast 是今日价、gRefChg = 今日 − 入库日，只作「今日参考」，gChg 为 null，不和已出库的混算
+// 一次出库（出库单 × 规格，订正笔并回原出库单）可拆到两批。成本 = 这批取到价那部分吨的加权单价；有没结算的行挂 est（「估」）。
 // 售价 = 这次出库的 saleAmount ÷ 吨；没售价的吨照样分摊，不算毛利。
 // opt：{ start, end, all, today }。end 期末截断（只认 ≤ end 的入库和出库）；all=true 取剩余 > 0 的全部批次，否则取本期有入库或有出库的批次。
 function batchLots(orders, prices, opt) {
@@ -295,49 +303,114 @@ function batchLots(orders, prices, opt) {
     const g = specs[k];
     g.lots.sort(fifoCmp); g.outs.sort(fifoCmp);
     const lots = g.lots.map(b => ({ code: b.code, inDate: b.date, inW: b.w, cost: b.pricedW > 0 ? b.costAmt / b.pricedW : 0, est: b.est,
-      g0: priceOf(prices, k, b.date), outs: [], left: b.w }));
-    const unmatched = [];
-    let i = 0;
+      pricedW: Math.min(b.pricedW, b.w), costPending: b.pricedW < b.w - 0.0005, g0: priceOf(prices, k, b.date), outs: [], left: b.w, held: 0 }));
+    const unmatched = [], pending = [];
     g.outs.forEach(x => {
       let need = x.w;
       const unit = x.saleW > 0.0005 ? x.sale / x.saleW : 0;
-      while (need > 0.0005 && i < lots.length) {
+      for (let i = 0; i < lots.length && need > 0.0005; i++) {
         const L = lots[i];
-        if (L.left <= 0.0005) { i++; continue; }
+        if (!(L.inDate < x.date) || L.left <= 0.0005) continue;   // ① 只认此前已入库的批次
         const take = Math.min(need, L.left);
         L.left -= take; need -= take;
         L.outs.push({ code: x.code, date: x.date, w: take, sale: unit, g: priceOf(prices, k, x.date) });
       }
+      // ① 同一天入库的货：先后不明，这部分列「待定」，同日那几批按先进先出扣住
+      let pw = 0;
+      for (let i = 0; i < lots.length && need > 0.0005; i++) {
+        const L = lots[i];
+        if (L.inDate !== x.date || L.left <= 0.0005) continue;
+        const take = Math.min(need, L.left);
+        L.left -= take; L.held += take; need -= take; pw += take;
+      }
+      if (pw > 0.0005) pending.push({ code: x.code, date: x.date, w: r3(pw), sale: r2(unit), inPeriod: inP(x.date) });
       if (need > 0.0005) unmatched.push({ code: x.code, date: x.date, w: r3(need), sale: r2(unit), inPeriod: inP(x.date) });
     });
     const out = lots.map(L => {
       const outW = L.outs.reduce((s, y) => s + y.w, 0);
-      let soldW = 0, gp = 0;
-      L.outs.forEach(y => { if (y.sale > 0 && L.cost > 0) { soldW += y.w; gp += y.w * (y.sale - L.cost); } });
+      let soldW = 0, gp = 0, gw = 0, gs = 0;
+      L.outs.forEach(y => {
+        if (y.sale > 0 && L.cost > 0) { soldW += y.w; gp += y.w * (y.sale - L.cost); }
+        if (y.g > 0) { gw += y.w; gs += y.w * y.g; }
+      });
       const last = L.outs.length ? L.outs[L.outs.length - 1].date : '';
       const gLast = priceOf(prices, k, last || today);
+      const gOut = gw > 0.0005 ? gs / gw : 0;
+      const ok2 = soldW > 0.0005 && !L.costPending;   // ② 半批缺价：不算这批毛利
       return {
-        code: L.code, inDate: L.inDate, inW: r3(L.inW), cost: r2(L.cost), est: L.est, g0: L.g0,
-        gLast: gLast, gToday: !last, gChg: (gLast && L.g0) ? r2(gLast - L.g0) : 0,
+        code: L.code, inDate: L.inDate, inW: r3(L.inW), cost: r2(L.cost), est: L.est, costPending: L.costPending, pricedW: r3(L.pricedW), g0: L.g0,
+        gLast: gLast, gToday: !last, gChg: (last && gOut && L.g0) ? r2(gOut - L.g0) : null, gRefChg: (gLast && L.g0) ? r2(gLast - L.g0) : null,
         outs: L.outs.map(y => ({ code: y.code, date: y.date, w: r3(y.w), sale: r2(y.sale), g: y.g, hi: (y.sale > 0 && y.g > 0) ? r2(y.sale - y.g) : null, inPeriod: inP(y.date) })),
-        outW: r3(outW), left: r3(Math.max(0, L.inW - outW)),
-        gpTon: soldW > 0.0005 ? r2(gp / soldW) : null, gpSum: soldW > 0.0005 ? r2(gp) : null,
+        outW: r3(outW), held: r3(L.held), left: r3(Math.max(0, L.inW - outW - L.held)),
+        gpTon: ok2 ? r2(gp / soldW) : null, gpSum: ok2 ? r2(gp) : null,
         inPeriod: inP(L.inDate) || L.outs.some(y => inP(y.date))
       };
     });
     const pick = out.filter(L => o0.all ? L.left > 0.0005 : L.inPeriod);
     const um = o0.all ? unmatched : unmatched.filter(u => u.inPeriod);
-    if (pick.length || um.length) res.push({ spec: k, lots: pick, unmatched: um });
+    const pd = o0.all ? pending : pending.filter(u => u.inPeriod);
+    if (pick.length || um.length || pd.length) res.push({ spec: k, lots: pick, unmatched: um, pending: pd });
   });
-  // 顶上三格：批数、赚 / 亏（每吨毛利正负，未出库不算）、指导价入→出（按出库吨加权；本期只算本期那几次出库）
-  let n = 0, earn = 0, lose = 0, gw = 0, gd = 0;
+  // 顶上几格：批数、赚 / 亏（每吨毛利正负；未出库、成本待核的不算）、成本待核批数、指导价入→出（按出库吨加权；本期只算本期那几次出库）
+  let n = 0, earn = 0, lose = 0, costPending = 0, gw = 0, gd = 0;
   res.forEach(sp => sp.lots.forEach(L => {
     n++;
+    if (L.costPending) costPending++;
     if (L.gpTon !== null && L.gpTon > 0) earn++;
     else if (L.gpTon !== null && L.gpTon < 0) lose++;
     L.outs.forEach(y => { if ((o0.all || y.inPeriod) && y.g > 0 && L.g0 > 0) { gw += y.w; gd += y.w * (y.g - L.g0); } });
   }));
-  return { specs: res, sum: { n: n, earn: earn, lose: lose, guide: gw > 0.0005 ? r2(gd / gw) : null } };
+  return { method: '先进先出测算', specs: res, sum: { n: n, earn: earn, lose: lose, costPending: costPending, guide: gw > 0.0005 ? r2(gd / gw) : null } };
+}
+
+// 2026-09-24 D25 ③⑤⑥（Codex 第七八轮正式回复第 2、3 部分，审核定）：批次涨跌的 Excel 行、Word 一节、版本号——小程序页面和 export 云函数用同一份，
+// 服务端按期间自己重算（不收前端给的行），页面、Excel、Word 三处的列名、标签一致：逐行标「匹配方式」，毛利一律叫「测算毛利（未扣资金成本）」，
+// 指导价主指标按出库吨加权，末次出库日价只作「末次参考」、没出库的只作「今日参考」
+const BATCH_HEADER = ['规格', '批次（入库单号）', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核（可计吨）', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低',
+  '指导价涨跌（按出库吨加权）', '参考指导价（末次 / 今日）', '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'];
+function batchRefTxt(L) { return L.gLast ? (L.gToday ? '今日 ' : '末次 ') + L.gLast + (L.gToday && L.gRefChg !== null && L.gRefChg !== undefined ? '（' + (L.gRefChg > 0 ? '+' : '') + L.gRefChg + '）' : '') : ''; }
+function batchPnlRows(res, nameOf) {
+  const nm = typeof nameOf === 'function' ? nameOf : (k => k);
+  const rows = [];
+  ((res && res.specs) || []).forEach(sp => {
+    (sp.lots || []).forEach(L => {
+      const head = [nm(sp.spec), L.code, '先进先出测算', L.inDate, L.inW, L.cost, L.est ? '估' : '', L.costPending ? '成本待核（' + L.pricedW + ' 吨）' : '', L.g0];
+      const tail = [L.gChg === null ? '' : L.gChg, batchRefTxt(L), L.gpTon === null ? '' : L.gpTon, L.gpSum === null ? '' : L.gpSum, L.left];
+      if (!(L.outs || []).length) rows.push(head.concat(['', '', '', '', '', ''], tail));
+      (L.outs || []).forEach(y => rows.push(head.concat([y.date, y.code, y.w, y.sale > 0 ? y.sale : '', y.g, y.hi === null ? '' : y.hi], tail)));
+    });
+    (sp.pending || []).forEach(u => rows.push([nm(sp.spec), '同日待定', '当天先后不明', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '']));
+    (sp.unmatched || []).forEach(u => rows.push([nm(sp.spec), '未对上批次', '此前无入库', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '']));
+  });
+  return rows;
+}
+// 版本号：结果内容的短指纹（纯 JS，小程序和云函数一样算）。暂估转结算、补单、订正后重算，指纹就变——导出据此标「重估版」
+function batchPnlVer(res) {
+  const t = JSON.stringify({ s: (res && res.specs) || [], m: (res && res.sum) || {} });
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+// Word 一节（key 给服务端认；分公司领导那头整节丢掉）。meta：{ all, asOf, ver, rev }
+function batchDocLines(res, nameOf, meta) {
+  const nm = typeof nameOf === 'function' ? nameOf : (k => k);
+  const m = meta || {}, s0 = (res && res.sum) || {};
+  const specs = (res && res.specs) || [];
+  if (!specs.length) return null;
+  const L = [];
+  const g = s0.guide;
+  L.push({ t: '先进先出测算（不是实物批次）· 取数截至 ' + (m.asOf || '') + ' · 版本 ' + (m.ver || batchPnlVer(res)) + (m.rev ? ' · ' + m.rev : ''), small: true });
+  L.push({ t: (m.all ? '在库批次 ' : '本期涉及 ') + (s0.n || 0) + ' 批，赚 ' + (s0.earn || 0) + ' 批、亏 ' + (s0.lose || 0) + ' 批' + (s0.costPending ? '、成本待核 ' + s0.costPending + ' 批' : '') +
+    '；指导价入→出（按出库吨加权）' + (g === null || g === undefined ? '—' : (g > 0 ? '+' : '') + g) + ' 元/吨。毛利是测算毛利（未扣资金成本）。', bold: true });
+  specs.forEach(sp => {
+    L.push({ t: nm(sp.spec) + '（' + (sp.lots || []).length + ' 批）', bold: true });
+    (sp.lots || []).forEach(x => L.push({ t: x.inDate + ' 入 ' + x.code + ' ' + x.inW + ' 吨 · 成本 ' + x.cost + (x.est ? '（估）' : '') +
+      ' · 指导价 ' + x.g0 + (x.gChg !== null ? ' → 出库加权 ' + (x.gChg > 0 ? '+' : '') + x.gChg : '') + ' · ' + batchRefTxt(x).replace(/^末次/, '末次参考').replace(/^今日/, '今日参考') +
+      ' · 已出 ' + x.outW + ' 剩 ' + x.left + ' 吨' + (x.costPending ? ' · 成本待核，可计毛利仅覆盖 ' + x.pricedW + ' 吨' : (x.gpTon !== null ? ' · 测算毛利每吨 ' + x.gpTon + ' 合计 ' + x.gpSum : ' · 未出库')), indent: true }));
+    (sp.pending || []).forEach(u => L.push({ t: '同日待定 ' + u.date + ' ' + u.code + ' ' + u.w + ' 吨（当天先后不明，不算进批次）', indent: true, warn: true }));
+    (sp.unmatched || []).forEach(u => L.push({ t: '未对上批次 ' + u.date + ' ' + u.code + ' ' + u.w + ' 吨（此前无入库）', indent: true, warn: true }));
+  });
+  return { key: 'batchpnl', h: '批次价格涨跌', lines: L };
 }
 
 // 在库结存与成本（全系统「在库货值 / 资金占用」唯一口径，2026-08-28 定）：加权平均。
@@ -475,6 +548,7 @@ module.exports = { r2, r3,
   normSpec, diaOf, catOf, priceOf, millOf, lineCost,
   fetchPricesFor, fetchOrders, loadPriced, expandPrices, fifoRemain, stockRemain,
   fifoCmp, batchLots,   // 2026-09-24 经营报告批次价格涨跌
+  BATCH_HEADER, batchPnlRows, batchPnlVer, batchDocLines,   // 2026-09-24 D25：Excel 行、版本号、Word 一节，页面和 export 同一份
   fundUsed,
   // 2026-09-20 导出：取价日归一（非工作日→前一个工作日）要能被演练直接调用验，
   // 只靠正则匹配源码等于「看着像对」，不是「真跑出来是对的」

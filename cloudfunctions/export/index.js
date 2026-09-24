@@ -41,6 +41,17 @@ function hasVoucher(o, it) {
   return hit ? '有' : '缺';
 }
 
+// 2026-09-24 D25 ⑥：批次涨跌的服务端结果凭证（api.qBatchPnl 存在 exports，type batchpnlv）——只认本人、30 分钟内的
+const BATCH_VOUCHER_MS = 30 * 60000;
+async function batchVoucher(id, openid) {
+  const k = String(id || '');
+  if (!k || !openid) return null;
+  const r = await db.collection('exports').doc(k).get().catch(function () { return null; });
+  const v = r && r.data;
+  if (!v || v.type !== 'batchpnlv' || String(v.openid || '') !== String(openid)) return null;
+  if (!(Date.now() - Number(v.atMs || 0) <= BATCH_VOUCHER_MS)) return null;
+  return v;
+}
 function showCode(o) {
   if (!o) return '';
   const t = String(o.ticketNo || '').trim();
@@ -1777,6 +1788,13 @@ exports.main = async (event) => {
       if (_role === 'boss' && unitScopeOf(_u.data[0])) {
         const BRANCH_KEYS = ['sum', 'sales', 'attr', 'price', 'inv', 'fund', 'stockcost', 'recon', 'points'];
         rep.sections = (rep.sections || []).filter(function (sec) { return sec && BRANCH_KEYS.indexOf(String(sec.key || '')) >= 0; });
+      } else {
+        // 2026-09-24 D25 ⑥（Codex 第七八轮正式回复）：批次涨跌这一节不信前端带来的内容——按凭证换成服务端算好的那一节；凭证不对（别人的、过期、没有）整节丢掉
+        const bv = await batchVoucher(event.batchVoucher, _openid);
+        rep.sections = (rep.sections || []).map(function (sec) {
+          if (!sec || String(sec.key || '') !== 'batchpnl') return sec;
+          return bv && bv.doc ? Object.assign({}, bv.doc, { key: 'batchpnl', h: String(sec.h || bv.doc.h || '') }) : null;   // 标题沿用页面编好的节号
+        }).filter(Boolean);
       }
       const buf = buildReportDocx(rep);
       const fname = (event.fileName || '经营报告') + '.docx';
@@ -1876,13 +1894,18 @@ exports.main = async (event) => {
       // 2026-09-24 经营报告「批次价格涨跌」单出 Excel（规格 §六-3）：一行一次分摊。行是前端从 api.qBatchPnl（同样只给公司领导 / 运维）取来的，
       // 这里只排版；服务端照样核人：只放公司领导（boss 且没有单位范围）和运维，其余一律「无权限或不存在」
       if (!(_role === 'admin' || (_role === 'boss' && !unitScopeOf(_u.data[0])))) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 C7 批 E4：无权与不存在同一句
-      const H = ['规格', '批次（入库单号）', '入库日', '入库吨', '成本价', '暂估', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌', '每吨毛利', '合计毛利', '剩余吨'];
+      // 2026-09-24 D25 ⑥（Codex 第七八轮正式回复）：不收前端给的行（event.rows 一律不看）——只认 api.qBatchPnl 存的服务端结果凭证：
+      // 本人算的、30 分钟内、期间用凭证里的（前端改不了日期），行和表头都是服务端排好的；凭证不对就拒，不出貌似正式的表
+      const bv = await batchVoucher(event.voucher, _openid);
+      if (!bv) return { ok: false, msg: '数据已过期，请回到报告页刷新后再导出' };
+      const H = Array.isArray(bv.header) ? bv.header.map(String) : [];
       const cell = function (v) { return (typeof v === 'number' && isFinite(v)) ? v : (v === null || v === undefined ? '' : String(v).slice(0, 60)); };
-      const rowsB = (Array.isArray(event.rows) ? event.rows : []).slice(0, 20000).map(function (r) { return H.map(function (h, i) { return cell(Array.isArray(r) ? r[i] : ''); }); });
-      if (!rowsB.length) return { ok: false, msg: '这一段没有批次' };
-      ws = build('批次价格涨跌', '统计期间：' + start + ' 至 ' + end + ' · 先进先出分摊 · 制表：' + operator, H, rowsB, [16, 18, 12, 10, 10, 6, 12, 12, 18, 10, 10, 12, 10, 10, 10, 12, 10]);
+      const rowsB = (Array.isArray(bv.rows) ? bv.rows : []).slice(0, 20000).map(function (r) { return H.map(function (h, i) { return cell(Array.isArray(r) ? r[i] : ''); }); });
+      if (!H.length || !rowsB.length) return { ok: false, msg: '这一段没有批次' };
+      ws = build('批次价格涨跌', '统计期间：' + bv.start + ' 至 ' + bv.end + ' · 先进先出测算（不是实物批次）· 取数截至 ' + bv.asOf + ' · 版本 ' + bv.ver + (bv.rev ? ' · ' + bv.rev : '') + ' · 制表：' + operator,
+        H, rowsB, H.map(function (h, i) { return i === 1 || i === 10 ? 18 : (h.length > 8 ? 16 : 11); }));
       name = '批次价格涨跌';
-      fileTag = String(start).replace(/-/g, '') + '-' + String(end).replace(/-/g, '');
+      fileTag = String(bv.start).replace(/-/g, '') + '-' + String(bv.end).replace(/-/g, '');
     } else if (type === 'settle') {
       ws = sheetSettle(event.data || {}, operator);
       name = '结算对账表';

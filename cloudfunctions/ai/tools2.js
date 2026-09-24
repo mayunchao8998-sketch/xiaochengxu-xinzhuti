@@ -146,9 +146,12 @@ async function margin(me, args, today, env) {
     if (!rows.length) return { text: '这段时间没有涉及的批次。', table: [] };
     const sold = rows.filter(L => L.gpTon !== null);
     const earn = sold.filter(L => L.gpTon > 0).length, lose = sold.filter(L => L.gpTon < 0).length;
-    return { text: a + ' 至 ' + b + (s ? ' ' + s : '') + ' 涉及 ' + rows.length + ' 批，赚 ' + earn + ' 批、亏 ' + lose + ' 批（出库按先进先出分摊到批次）。',
-      table: rows.slice(0, 20).map(L => ({ 规格: L.spec, 批次: L.code, 入库日: L.inDate, 成本价: L.cost + (L.est ? '（估）' : ''), 已出吨: t3(L.outW), 每吨毛利: L.gpTon === null ? '未出库' : L.gpTon, 合计毛利: L.gpSum === null ? '' : L.gpSum })),
-      data: { n: rows.length, earn: earn, lose: lose, lots: rows.map(L => ({ spec: L.spec, code: L.code, cost: L.cost, gpTon: L.gpTon, gpSum: L.gpSum })) } };
+    const tbd = rows.filter(L => L.costPending).length;
+    // 2026-09-24 D25 ③⑦（Codex 第七八轮正式回复）：AI 和页面、Excel、Word 同一套标签——逐行标「先进先出测算」，毛利叫「测算毛利（未扣资金成本）」，半批缺价的写「成本待核」
+    return { text: a + ' 至 ' + b + (s ? ' ' + s : '') + ' 涉及 ' + rows.length + ' 批，赚 ' + earn + ' 批、亏 ' + lose + ' 批' + (tbd ? '、成本待核 ' + tbd + ' 批' : '') + '（先进先出测算，不是实物批次；测算毛利未扣资金成本）。',
+      table: rows.slice(0, 20).map(L => ({ 规格: L.spec, 批次: L.code, 匹配方式: '先进先出测算', 入库日: L.inDate, 成本价: L.cost + (L.est ? '（估）' : ''), 已出吨: t3(L.outW),
+        '每吨测算毛利（未扣资金成本）': L.costPending ? '成本待核（可计 ' + t3(L.pricedW) + ' 吨）' : (L.gpTon === null ? '未出库' : L.gpTon), '合计测算毛利（未扣资金成本）': L.gpSum === null ? '' : L.gpSum })),
+      data: { n: rows.length, earn: earn, lose: lose, costPending: tbd, method: '先进先出测算', lots: rows.map(L => ({ spec: L.spec, code: L.code, cost: L.cost, costPending: !!L.costPending, gpTon: L.gpTon, gpSum: L.gpSum })) } };
   }
   // 成本按公司一本账的加权均价（同经营报告、core.bizWindow）；卖出的单按范围（名下 / 本单位 / 全部）
   const avg = core.avgAsOf((await env.orders()).filter(o => o && !o.voided), ps, b);
