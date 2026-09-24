@@ -7818,6 +7818,7 @@ async function actExportCustStock(me, e) {
   const j = c && c.data;
   if (j && j.status === 'canceled') return fail('客户已撤单');   // 2026-09-24 第 5 批 F5 2-7：撤单在前，导出回准话
   if (!j || j.status !== 'keeper_export') return fail('当前状态不能导出通知单');
+  if (j.changePending) return fail('客户有改单在等处理，先处理改单');   // 2026-09-24 第 5 批 F5：别按旧内容转给闻喜库
   if (j.noticeGenerated !== true || !j.noticeFileID) return fail('请先成功生成并打开通知单，再转给闻喜库');
   { const rg = await revGate(me, 'exportCustStock', e, j); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
   const next = CUST.transition(j.direction, j.status, 'export');

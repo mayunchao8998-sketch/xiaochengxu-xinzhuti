@@ -95,6 +95,7 @@
             <view class="wt-need" wx:if="{{tr.retake && tr.retake.status === 'refused'}}">库管未同意重传：{{tr.retake.note}}</view>
           </block>
         </block>
+        <view class="wt-lockrow" wx:elif="{{t.stopped}}"><text class="wt-donetag">{{t.lockText}}</text></view>
         <view class="wt-btn" wx:else data-oid="{{t._id}}" data-truck="{{tr.truck}}" bindtap="openTruck">上传凭证</view>
       </view>
     </view>

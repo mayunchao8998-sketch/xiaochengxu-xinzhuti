@@ -826,6 +826,9 @@
   <!-- 2026-09-24 第 3-4 批 C8：异常横幅（红左条，类型：说明 / 谁 · 时间；客户没有这一块） -->
   <view class="sealed warn c8exc" wx:if="{{cs.exc}}"><view class="sealt">{{cs.exc.t}}</view><view class="seald">{{cs.exc.by}}{{cs.exc.by && cs.exc.at ? ' · ' : ''}}{{cs.exc.at}}</view></view>
   <!-- 2026-09-24 第 3-4 批 F7：证据未补齐（永久标记，接受了也在） -->
+  <!-- 2026-09-24 第 5 批 F5：改单被退回（客户看得到原因）；F6：通知单版本条（第 2 版起、或当前版作废中 / 已停用） -->
+  <view class="sealed warn" wx:if="{{cs.ret}}"><view class="sealt">{{cs.ret}}</view></view>
+  <view class="sealed" wx:if="{{cs.ntc}}"><view class="sealt">{{cs.ntc.t}}{{cs.ntc.st ? ' · ' + cs.ntc.st : ''}}</view><view class="seald" wx:if="{{cs.ntc.how}}">{{cs.ntc.how}}</view></view>
   <view class="sealed warn" wx:if="{{cs.gap}}"><view class="sealt">证据未补齐{{cs.gap.pending ? ' · 待接受' : ''}}</view><view class="seald" wx:if="{{cs.gap.why}}">{{cs.gap.why}}</view><view class="seald" wx:if="{{cs.gap.acc}}">接受：{{cs.gap.acc}}</view></view>
   <view class="card">
     <view class="line"><text class="k">客户</text><text class="v">{{cs.company}}</text></view>
@@ -836,6 +839,14 @@
   <view class="card" wx:if="{{cs.truck}}">
     <view class="line carhd {{cs.plateNote ? '' : 'last'}}"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
     <view class="line last platenote" wx:if="{{cs.plateNote}}">{{cs.plateNote}}</view><!-- 2026-09-24 C11：琥珀一行只提醒，确认按钮照亮 -->
+  </view>
+  <!-- 2026-09-24 第 5 批 F5：改单记录（最近的在上；每版改了哪几格、谁、原因、状态） -->
+  <view class="card" wx:if="{{cs.vers.length}}">
+    <view class="sec-title">改单记录</view>
+    <view class="line {{index === cs.vers.length - 1 ? 'last' : ''}}" wx:for="{{cs.vers}}" wx:key="ver">
+      <text class="k">第 {{item.ver}} 版 · {{item.who}}<text class="cw" wx:for="{{item.d}}" wx:for-item="x" wx:key="*this"> {{x}}</text><text class="cw" wx:if="{{item.why}}"> · {{item.why}}</text></text>
+      <text class="v">{{item.st}}</text>
+    </view>
   </view>
   <!-- 2026-09-24 第 3-4 批 F8 / F9：差异事项（三方数并排、处理人、处置；库管点「处置 ›」、另一人点「复核 ›」） -->
   <view class="card" wx:if="{{cs.diffs.length}}">
@@ -907,11 +918,16 @@
     <view class="c8chips" wx:if="{{c8Key === 'diff' && cs.specs.length > 1}}">
       <text class="c8chip {{item.k === c8Spec ? 'on' : ''}}" wx:for="{{cs.specs}}" wx:key="k" data-k="{{item.k}}" bindtap="c8PickSpec">{{item.t}}</text>
     </view>
+    <view class="line" wx:if="{{c8Key === 'chg'}}" wx:for="{{c8Rows}}" wx:key="spec">
+      <text class="k">{{item.t}}</text>
+      <input class="fixwhy c8n" type="number" cursor-spacing="160" value="{{item.p}}" placeholder="件数" placeholder-class="sph" data-i="{{index}}" data-f="p" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
+      <input class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{item.w}}" placeholder="吨" placeholder-class="sph" data-i="{{index}}" data-f="w" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
+    </view>
     <input wx:if="{{c8Key === 'diff'}}" class="fixwhy c8n" type="number" cursor-spacing="160" value="{{c8N}}" placeholder="差几件" placeholder-class="sph" bindinput="onC8N" bindblur="kbBlur" bindfocus="kbFocus" />
     <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{c8Why}}" placeholder="{{c8Key === 'back' || c8Key === 'exc' || c8Key === 'diff' ? '说明' : '原因'}}" placeholder-class="sph" bindinput="onC8Why" />
   </block>
   <view slot="foot" class="foot" wx:if="{{c8Key}}">
-    <view class="fixsub {{csBusy || ((c8Key === 'back' || c8Key === 'exc') && (!c8Type || c8Why.length < 2)) || ((c8Key === 'endrt' || c8Key === 'gap') && c8Why.length < 2) || (c8Key === 'diff' && (!c8Type || !c8N)) ? 'off' : ''}}" bindtap="c8Submit">{{csBusy ? '提交中…' : c8Btn}}</view>
+    <view class="fixsub {{csBusy || ((c8Key === 'back' || c8Key === 'exc') && (!c8Type || c8Why.length < 2)) || ((c8Key === 'endrt' || c8Key === 'gap') && c8Why.length < 2) || (c8Key === 'diff' && (!c8Type || !c8N)) || ((c8Key === 'chg' || c8Key === 'ccl' || c8Key === 'pause' || c8Key === 'cancel') && !c8Why) ? 'off' : ''}}" bindtap="c8Submit">{{csBusy ? '提交中…' : c8Btn}}</view>
   </view>
 </sheet>
 <sheet show="{{csRejOpen}}" title="更多" sub="{{cs.code}}" mask-close="{{false}}" confirm-close="{{!!csRejWhy}}" bind:close="csRejClose">

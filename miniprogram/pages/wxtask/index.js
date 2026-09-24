@@ -75,6 +75,7 @@ Page({
           projectName: t.projectName, projectAddress: t.projectAddress,
           date: t.date, exportText: fmtTime(t.exportTime),
           wxStatus: t.wxStatus, locked: !!t.locked,
+          stopped: !!t.stopped, lockText: String(t.lockText || ''),   // 2026-09-24 第 5 批 F6 2-12（闻喜库冻结的已批例外：锁定行只文字）：本车已停用，等库管新通知单
           trucks: (t.trucks || []).map(tr => ({
             truck: tr.truck, done: tr.done, mismatch: !!tr.mismatch, by: tr.by, atText: fmtTime(tr.at),
             rows: (tr.rows || []).map(r => ({
@@ -184,7 +185,7 @@ Page({
   openTruck(e) {
     const { oid, truck } = e.currentTarget.dataset;
     const t = this.data.list.filter(x => x._id === oid)[0];
-    if (!t) return;
+    if (!t || t.stopped) return;   // 2026-09-24 第 5 批 F6：停用的车上传弹层打不开（服务端不拒，真传进来按旧版提交留存）
     const tr = (t.trucks || []).filter(x => x.truck === truck)[0];
     if (!tr) return;
     // 实发件数逐规格填。件重 = 计划吨 ÷ 计划件，用来把实发件数换算成实发吨数（只作展示，最终以服务端算的为准）

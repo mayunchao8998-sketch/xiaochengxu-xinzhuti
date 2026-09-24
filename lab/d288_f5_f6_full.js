@@ -50,6 +50,8 @@ const UP = x => Object.assign({ action: 'uploadWenxiBill', id: 'cs_ex', pieces: 
   ok(J('ne').status === 'keeper_export' && J('ne').rows[0].weight === 12 && /改单待核对/.test(fl('ne')), '主状态不动、原内容不动，标「改单待核对」（' + fl('ne') + '）');
   r = await call('o-g', { action: 'applyCustChange', id: 'ne', rows: [W1], reason: '少要点', reqId: 'rq-d288-0000000001' });
   ok((J('ne').versions || []).length === 2, '同一 reqId 断网重交：不多一版');
+  r = await call('o-k', { action: 'exportCustStock', id: 'ne' });
+  ok(!r.ok && r.msg === '客户有改单在等处理，先处理改单' && J('ne').status === 'keeper_export', '改单在等：库管转闻喜库拒（别按旧内容发出去）');
   const rev0 = J('ne').rev;
   r = await call('o-g', { action: 'applyCustChange', id: 'ne', rows: [{ spec: SP, pieces: 20, weight: 8 }], reason: '再少点', reqId: 'rq-d288-0000000002' });
   ok(r.ok && J('ne').versions.length === 3 && J('ne').versions[1].status === 'superseded', '改了内容换新键：多一版（第 3 版），第 2 版标已被替换');
