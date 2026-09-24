@@ -8018,6 +8018,45 @@ async function actReviewDiff(me, e) {
   await oplog(me, pass ? '差异复核通过' : '差异退回重办', d.code + (note ? '　' + note : '')).catch(function () {});
   return done({ id: d._id, status: pass ? 'closed' : 'open' });
 }
+// 2026-09-24 第 3-4 批 4-12（Codex 第八轮第六节第 6 问，审核定）：运维补账——只修「状态与台账不一致」那一类差异事项。
+// 只运维；入参 diffId；唯一业务键 = 原单 id + 方向（台账行 _id 固定 repair_<单>_<方向>_<序>，同键再补落不进第二次、回第一次的结果）；
+// 只补缺的那几行（按原单 actualRows），不重发通知、不改原确认时间 confirmTime；单上 ledgered 补成 true（rev +1）；记审计；差异事项进待复核（另一人复核才关）
+async function actRepairCustLedger(me, e) {
+  if (!isActive(me) || me.role !== 'admin') return fail(NOPE_MSG);
+  const d = await diffLoad(me, e.diffId);
+  if (!d || d.kind !== '状态与台账不一致' || d.bizType !== 'custstock') return fail(NOPE_MSG);
+  const reason = c8Note(e.reason);
+  if (!reason) return fail('写一句依据');
+  const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
+  const j = jg && jg.data;
+  if (!j) return fail(NOPE_MSG);
+  const key = 'repair_' + j._id + '_' + j.direction;
+  const had = await db.collection(CUST_STOCK_LEDGER).where({ repairKey: key }).limit(50).get().catch(function () { return { data: [] }; });
+  if ((had.data || []).length) return done({ id: d._id, again: true, rows: (had.data || []).length });
+  if (d.status !== 'open') return fail(d.status === 'closed' ? '这件已关闭' : '已处置，等复核');
+  if (j.status !== 'completed') return fail('这张单不是已完成，不用补账');
+  const lg = await db.collection(CUST_STOCK_LEDGER).where({ jobId: j._id }).limit(50).get().catch(function () { return { data: [] }; });
+  if ((lg.data || []).some(function (x) { return x && x.kind !== 'zoneFix' && x.kind !== 'diffCase'; })) return fail('台账里已有这张单的记录，不用补');
+  const rows = CUST.cleanRows(j.actualRows);
+  if (!rows.length) return fail('这张单没有实际数量，补不了');
+  let n = 0;
+  for (let i = 0; i < rows.length; i++) {
+    try {
+      await db.collection(CUST_STOCK_LEDGER).add({ data: { _id: key + '_' + i, kind: 'repair', repairKey: key, diffId: d._id, diffCode: d.code,
+        customerOpenid: j.customerOpenid, customerName: j.customerName || '', company: j.company || '', companyKey: docCoKey(j), jobId: j._id, code: j.code || '',
+        ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库', direction: j.direction, truck: j.truck || '', spec: rows[i].spec, pieces: rows[i].pieces, weight: rows[i].weight,
+        zone: String(j.zone || ''), reason: reason, confirmBy: String(j.confirmBy || ''), confirmTime: j.confirmTime || null, repairBy: me.name, repairAt: db.serverDate() } });
+      n++;
+    } catch (err) { if (!(err && Number(err.errCode) === -502001)) throw err; }   // 同键并发：别人刚补上这一行
+  }
+  await db.collection(CUST_STOCK_JOBS).where({ _id: j._id, ledgered: _.neq(true) }).update({ data: { rev: _.inc(1), ledgered: true, logs: _.push([logOf(me, '运维补账', d.code + '　' + reason)]) } });
+  await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: '调整', resultNote: '补账：' + reason, resultPieces: 0,
+    resolvedBy: String(me.name || ''), resolvedByOpenid: String(me._openid || ''), resolvedAt: db.serverDate(),
+    handler: d.handler || String(me.name || ''), handlerOpenid: d.handlerOpenid || String(me._openid || ''), handlerRole: d.handlerRole || me.role,
+    events: _.push([{ t: '处置', by: String(me.name || ''), role: me.role, at: new Date(), result: '补账', note: reason }]) } });
+  await oplog(me, '运维补账', d.code + '　' + j.code + ' 补 ' + n + ' 行（' + rows.map(function (x) { return x.spec + ' ' + x.pieces + ' 件 ' + x.weight + ' 吨'; }).join('、') + '）　依据：' + reason);
+  return done({ id: d._id, rows: n });
+}
 // 超时：open 超 24 工作小时没处置 → 记一条「已知会领导」（只是记录，不关、不改状态）并提醒公司领导；48 工作小时再记一次升级
 async function diffOverdueSweep(nowMs) {
   const r = await db.collection(DIFF_CASES).where({ status: 'open' }).limit(200).get().catch(function () { return { data: [] }; });
@@ -11692,6 +11731,7 @@ exports.main = async (event) => {
       case 'qDiffCase':     return await actQDiffCase(me, event);
       case 'resolveDiff':   return await actResolveDiff(me, event);
       case 'reviewDiff':    return await actReviewDiff(me, event);
+      case 'repairCustLedger': return await actRepairCustLedger(me, event);   // 2026-09-24 第 3-4 批 4-12
       case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修
       case 'noteCustMismatch': return await actNoteCustMismatch(me, event);   // 2026-09-23 F1 返修：事后补写说明

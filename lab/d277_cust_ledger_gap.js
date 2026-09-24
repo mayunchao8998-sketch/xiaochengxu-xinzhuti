@@ -49,6 +49,27 @@ const J = () => S.customer_stock_jobs[0];
   ok(r.ok && (r.data || []).some(x => x._id === 'csledger_cs1' && x.kindText === '状态与台账不一致'), '　库管的对账异常待办里看得到');
   S.__missing = [];
 
+  console.log('\n4-12 运维补账（第 3-4 批）');
+  seed();
+  as('o-k'); await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  const dg = S.diff_cases[0]._id, ct0 = String(J().confirmTime), sent0 = stub.__sent().length;
+  for (const who of ['o-k', 'o-g']) { as(who); r = await api.main({ action: 'repairCustLedger', diffId: dg, reason: '核实确实缺账' }); ok(!r.ok && S.customer_stock_ledger.length === 0, who + ' 补账：拒（只运维）（' + r.msg + '）'); }
+  as('o-a'); r = await api.main({ action: 'repairCustLedger', diffId: dg, reason: '' });
+  ok(!r.ok && S.customer_stock_ledger.length === 0, '不写依据：拒');
+  as('o-a'); r = await api.main({ action: 'repairCustLedger', diffId: dg, reason: '核实确实缺账' });
+  const L = S.customer_stock_ledger;
+  ok(r.ok && L.length === 1 && L[0].kind === 'repair' && L[0].spec === 'Φ20×12' && L[0].pieces === 64 && L[0].weight === 25.6 && L[0].direction === 'in' && J().ledgered === true, '★ 运维补账：只补缺的那一笔（Φ20×12 64 件 25.6 吨），单上 ledgered 补成 true');
+  ok(String(J().confirmTime) === ct0 && stub.__sent().length === sent0, '★ 不改原确认时间、不重发通知');
+  ok(S.diff_cases[0].status === 'review' && (S.oplogs || []).some(l => /运维补账/.test(l.act) && /依据/.test(l.note)), '差异事项进待复核；记审计（谁、依据、补了多少）');
+  as('o-a'); r = await api.main({ action: 'repairCustLedger', diffId: dg, reason: '再点一次' });
+  ok(r.ok && r.data.again && S.customer_stock_ledger.length === 1, '★ 同键再补：回第一次的结果，不重复（台账还是 1 行）');
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  ok(r.ok && S.customer_stock_ledger.length === 1, '补完再点确认：回已确认，不再开差异、不再记账');
+  as('o-a'); r = await api.main({ action: 'reviewDiff', id: dg, pass: true });
+  ok(!r.ok, '补账的运维自己复核：拒');
+  as('o-k'); r = await api.main({ action: 'reviewDiff', id: dg, pass: true });
+  ok(r.ok && S.diff_cases[0].status === 'closed', '库管复核通过：关闭');
+
   console.log('\n护栏');
   seed({ ledgered: true });
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });

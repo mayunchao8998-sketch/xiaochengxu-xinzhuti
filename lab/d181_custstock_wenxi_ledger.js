@@ -52,12 +52,18 @@ const ROOT = path.join(__dirname, '..');
   const rdFn = apiSrc0.slice(apiSrc0.indexOf('async function actResolveDiff'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actResolveDiff')));
   const rdLine = rdFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actResolveDiff')).split('\n').length : -1;
   const rdEnd = rdLine + rdFn.split('\n').length;
-  const inRd = h => { const ln = Number(h.split('@')[1]); return /^api\/index\.js:add@/.test(h) && ln >= rdLine && ln <= rdEnd; };
+  // 4-12 运维补账：第四处 add 只许在 actRepairCustLedger 里，紧跟 _id 固定键 + kind:'repair' + repairKey（唯一业务键防重）
+  const rpFn = apiSrc0.slice(apiSrc0.indexOf('async function actRepairCustLedger'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actRepairCustLedger')));
+  const rpLine = rpFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actRepairCustLedger')).split('\n').length : -1;
+  const rpEnd = rpLine + rpFn.split('\n').length;
+  const inRp = h => { const ln = Number(h.split('@')[1]); return /^api\/index\.js:add@/.test(h) && ln >= rpLine && ln <= rpEnd; };
+  const inRd = h => { const ln = Number(h.split('@')[1]); return (/^api\/index\.js:add@/.test(h) && ln >= rdLine && ln <= rdEnd) || inRp(h); };
+  ok(hits.filter(inRp).length === 1 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{ _id: key \+ '_' \+ i, kind: 'repair', repairKey: key,/.test(rpFn), '运维补账那一处只在 actRepairCustLedger、固定 _id + kind repair + repairKey（第 3-4 批 4-12）');
   const bal = hits.filter(h => { const ln = Number(h.split('@')[1]); return !(/^api\/index\.js:add@/.test(h) && ln >= zfLine && ln <= zfEnd) && !inRd(h); });
   ok(bal.length === 1 && /^api\/index\.js:add@/.test(bal[0]), '动余额的台账写入只有一处：api 确认入账里的 add（' + bal.join('；') + '）');
-  ok(hits.filter(inRd).length === 1 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'diffCase', diffId: d\._id,/.test(rdFn), '差异处置那一处只在 actResolveDiff、紧跟 kind diffCase + diffId（第 3-4 批 4-4）');
+  ok(hits.filter(inRd).length === 2 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'diffCase', diffId: d\._id,/.test(rdFn), '差异处置那一处只在 actResolveDiff、紧跟 kind diffCase + diffId（第 3-4 批 4-4）');
   // 1.11 返修三 ④（审核）：留痕行的字段必须**紧跟**在那一处 add({ data: { 后面——不能是函数里别处凑巧出现的字样
-  ok(hits.length === 3 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'zoneFix',[^}]{0,300}spec: '', pieces: 0, weight: 0,/.test(zfFn), '另一处只是改库区的留痕行（紧跟 add 的就是 kind zoneFix、spec 空、吨件 0，进不了余额）');
+  ok(hits.length === 4 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'zoneFix',[^}]{0,300}spec: '', pieces: 0, weight: 0,/.test(zfFn), '另一处只是改库区的留痕行（紧跟 add 的就是 kind zoneFix、spec 空、吨件 0，进不了余额）');
   // 用变量别名写台账（const L = CUST_STOCK_LEDGER / 'customer_stock_ledger' 另起名字）会绕过上面按名字数的检查——一处都不许有
   const alias = [];
   for (const fn of fs.readdirSync(path.join(ROOT, 'cloudfunctions'))) {
