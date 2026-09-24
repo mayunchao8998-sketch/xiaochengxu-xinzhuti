@@ -346,6 +346,7 @@ const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 
   'applyOrgProfile', 'myProfileReq',
   'custStockList', 'submitCustStock',
   'cancelCustStock',   // 2026-09-24 第 1-2 批 D8 2-7：客户撤还没导出给闻喜库的存货单（动作里按本公司限）
+  'reportDiff', 'qDiffCase',   // 2026-09-24 第 3-4 批 4-4：客户对已完成的本公司存货报差异、看差异事项（动作里按本公司限、客户只给白名单视图）
   'qPlanDoc',   // 2026-09-23 待办 3.3：客户看本公司计划的详情页
   // 2026-09-23 待办 1.4：公司成员、主账号批/拒/移除员工、申请人撤回加入申请
   'qCompanyStaff', 'reviewCompanyJoin', 'removeCompanyStaff', 'cancelJoin',
@@ -7236,6 +7237,13 @@ async function custAvailable(me) {
     balance[spec].weight = Number((balance[spec].weight + x.weight).toFixed(3));
     balance[spec].pieces += x.pieces;
   });
+  // 2026-09-24 第 3-4 批 4-4：差异事项冻结的数量（open / review）从可用里扣住——账面（custBalance、台账）不动，复核通过关了就解冻
+  const fz = await diffFrozenOf(coKeyOf(me));
+  Object.keys(fz).forEach(function (spec) {
+    if (!balance[spec]) balance[spec] = { weight: 0, pieces: 0 };
+    balance[spec].weight = Number((balance[spec].weight - fz[spec].weight).toFixed(3));
+    balance[spec].pieces -= fz[spec].pieces;
+  });
   return balance;
 }
 // 客户看客户存货：**白名单**。整份 job 里有 reviewBy（领导）、exportBy / confirmBy（库管）、wxUploadBy、wenxiBills[].by（闻喜库）
@@ -7823,6 +7831,12 @@ async function actNoteCustMismatch(me, e) {
 // 第 3-4 批 diff_cases 建好后按施工单 4-11 挪过去，补账动作（4-12）也在那边做；这里只记，不改单、不补账、不发通知
 const CUST_LEDGER_GAP_MSG = '状态与台账不一致，已转运维核实';
 async function custLedgerGap(me, j) {
+  // 2026-09-24 第 3-4 批 4-11：差异事项建好了——先开 diffCase（类型「状态与台账不一致」，稳定 ID = 原单 + 类型）；diff_cases 集合还没建的才落 recon_exceptions
+  try {
+    const d = await openDiff(me, { bizType: 'custstock', bizId: j._id, code: j.code, truck: '', spec: '', kind: '状态与台账不一致', companyKey: docCoKey(j), customerOpenid: j.customerOpenid,
+      sources: { status: String(j.status || ''), ledgered: j.ledgered === true, wenxiVer: Array.isArray(j.wenxiBills) ? j.wenxiBills.length : 0 } });
+    if (!d.missing) { await oplog(me, '客户存货状态与台账不一致', String(j.code || j._id || '')); return; }
+  } catch (err) { console.error('[客户存货] 差异事项没开上，退回对账异常', err && err.message); }
   const id = 'csledger_' + String(j._id || '');
   try {
     const old = await db.collection('recon_exceptions').doc(id).get().catch(function () { return null; });
@@ -7838,6 +7852,186 @@ async function custLedgerGap(me, j) {
     }
     await oplog(me, '客户存货状态与台账不一致', String(j.code || j._id || ''));
   } catch (err) { console.error('[客户存货] 差异事项没记上', err && err.message); }
+}
+// ═══ 2026-09-24 第 3-4 批 4-4 / 4-5（F8 / F9 差异事项 diffCase，规格-F8F9F13、演练断言 4.2）═══════════════════════
+// 一件差异 = diff_cases 一条：_id 稳定（原单 + 车 + 规格 + 类型 → cy_ + 摘要），同一件再报 / 断网重试回同一件；
+// status：open（待处理）→ review（已处置、待复核）→ closed（另一人复核通过）；复核不通过回 open 重办。
+// 开了先冻结（客户报的少 / 多：该规格可用余额扣住，账面不扣；custAvailable 认 frozen）；接手即落人（库管 / 运维第一次打开）；
+// 「已知会领导」只是一条事件，不关、不改状态；处置四选一（维持 / 补发 / 退库 / 调整），原因必填，都写一条新流水（客户存货台账 kind:'diffCase'），原单一个字不改；
+// 处置人不能复核；客户只见岗位名，看不到内部说明和「已知会领导」；分公司领导不给（客户存货归公司领导）。
+// 集合 diff_cases 上线前要建（交付包「要建的集合」加这一条）；没建时系统自动开的只记日志不拦业务，报差异回「差异事项还没开通」
+const DIFF_CASES = 'diff_cases';
+const DIFF_RESULTS = ['维持', '补发', '退库', '调整'];
+const DIFF_REPORT_KINDS = ['少', '多', '错规格', '破损'];   // 人报的；系统开的另有：现场与申请不一致、超账面出库、状态与台账不一致、车辆不匹配、证据未补齐件数不同
+function diffIdOf(bizId, truck, spec, kind) { return 'cy_' + crypto.createHash('sha256').update([String(bizId || ''), String(truck || ''), String(spec || ''), String(kind || '')].join('|')).digest('hex').slice(0, 24); }
+function diffCodeOf(id) { return 'CY-' + String(id || '').slice(3, 11).toUpperCase(); }
+// 开一件（或回同一件）。o：{ bizType, bizId, code, truck, spec, kind, sources, companyKey, customerOpenid, freeze, note }
+async function openDiff(me, o) {
+  const id = diffIdOf(o.bizId, o.truck, o.spec, o.kind);
+  let old = null;
+  try { old = await db.collection(DIFF_CASES).doc(id).get(); } catch (err) {
+    if (err && Number(err.errCode) === -502005) return { missing: true, id: id };
+    old = null;
+  }
+  if (old && old.data) {
+    await db.collection(DIFF_CASES).doc(id).update({ data: { lastSeenAt: db.serverDate(), seen: _.inc(1) } }).catch(function () {});
+    return { id: id, again: true, doc: old.data };
+  }
+  const who = { by: String((me && me.name) || '系统'), role: String((me && me.role) || 'system'), at: new Date() };
+  const doc = { bizType: String(o.bizType || ''), bizId: String(o.bizId || ''), bizCode: String(o.code || ''), truck: String(o.truck || ''), spec: String(o.spec || ''),
+    kind: String(o.kind || ''), code: diffCodeOf(id), status: 'open', sources: o.sources || {}, companyKey: String(o.companyKey || ''), customerOpenid: String(o.customerOpenid || ''),
+    frozen: o.freeze || null, note: String(o.note || '').slice(0, 60), handler: '', handlerOpenid: '', handlerRole: '', takeAt: null,
+    foundBy: who.by, foundRole: who.role, foundOpenid: String((me && me._openid) || ''), events: [Object.assign({ t: '发现' }, who)],
+    createdAt: db.serverDate(), atMs: Date.now(), seen: 1, rev: 1 };
+  try { await db.collection(DIFF_CASES).add({ data: Object.assign({ _id: id }, doc) }); }
+  catch (err) {
+    if (err && Number(err.errCode) === -502005) return { missing: true, id: id };
+    if (err && Number(err.errCode) === -502001) return { id: id, again: true };   // 并发同一件：别人先开了
+    throw err;
+  }
+  await oplog(me || { name: '系统', role: 'admin' }, '开差异事项', doc.code + '　' + doc.bizCode + ' ' + doc.spec + ' ' + doc.kind).catch(function () {});
+  return { id: id, created: true, doc: doc };
+}
+// 冻结中的（open / review）按规格汇总——custAvailable 从可用里扣
+async function diffFrozenOf(coKey) {
+  if (!coKey) return {};
+  const r = await db.collection(DIFF_CASES).where({ companyKey: coKey, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; });
+  const out = {};
+  (r.data || []).forEach(function (d) {
+    const f = d && d.frozen;
+    if (!f || !f.spec) return;
+    if (!out[f.spec]) out[f.spec] = { weight: 0, pieces: 0 };
+    out[f.spec].weight = Number((out[f.spec].weight + Number(f.weight || 0)).toFixed(3));
+    out[f.spec].pieces += Math.max(0, Math.round(Number(f.pieces) || 0));
+  });
+  return out;
+}
+function diffMayInternal(me) { return !!me && (me.role === 'keeper' || me.role === 'admin' || (me.role === 'boss' && !unitScope(me))); }
+// 客户看的：只岗位名，没有内部说明、没有「已知会领导」、没有处置原因
+function diffGuestView(d) {
+  const RL = { keeper: '库管', admin: '运维', boss: '领导', guest: '客户', wenxi: '闻喜库', system: '系统' };
+  return { _id: d._id, code: d.code, bizCode: d.bizCode, spec: d.spec, kind: d.kind, status: d.status,
+    statusLabel: { open: '处理中', review: '处理中', closed: '已处理' }[d.status] || '处理中',
+    customerSays: d.sources && d.sources.customer !== undefined ? d.sources.customer : null,
+    result: d.status === 'closed' ? String(d.result || '') : '',
+    events: (d.events || []).filter(function (x) { return x && x.t !== '已知会领导'; }).map(function (x) { return { t: x.t, who: RL[x.role] || '', at: x.at }; }) };
+}
+async function diffLoad(me, id) {
+  const g = id ? await db.collection(DIFF_CASES).doc(String(id)).get().catch(function () { return null; }) : null;
+  const d = g && g.data;
+  if (!d) return null;
+  if (me.role === 'guest') { await loadCoIds(me); return (d.companyKey && coKeyOf(me) === d.companyKey) || (!d.companyKey && coIn(me).indexOf(d.customerOpenid) >= 0) ? d : null; }
+  return diffMayInternal(me) ? d : null;
+}
+// 客户报差异（已完成的客户存货）；库管 / 运维也能开（开差错单）
+async function actReportDiff(me, e) {
+  if (!isActive(me) || !(me.role === 'guest' || me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
+  const id = String(e.id || '');
+  const g = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = g && g.data;
+  if (!j) return fail(NOPE_MSG);
+  if (me.role === 'guest') { await loadCoIds(me); if (!coDocOk(me, j, 'customerOpenid')) return fail(NOPE_MSG); }
+  if (j.status !== 'completed') return fail('这张单还没完成，有问题找库管');
+  const kind = String(e.kind || '').trim(), spec = String(e.spec || '').trim();
+  if (DIFF_REPORT_KINDS.indexOf(kind) < 0) return fail('选一类差异');
+  const row = (j.actualRows || []).filter(function (x) { return x && x.spec === spec; })[0];
+  if (!row) return fail('这张单没有这个规格');
+  const pcs = Math.round(Number(e.pieces) || 0);
+  if (!(pcs > 0) || pcs > 100000) return fail('写差几件');
+  const keeperN = Math.round(Number(row.pieces) || 0);
+  const wb = curWxBill(j.wenxiBills), wrow = wb && (wb.rows || []).filter(function (x) { return x && x.spec === spec; })[0];
+  const perW = keeperN > 0 ? Number(row.weight || 0) / keeperN : 0;
+  const freeze = kind === '少' || kind === '多' ? { spec: spec, pieces: pcs, weight: Number((perW * pcs).toFixed(3)) } : null;
+  const r = await openDiff(me, { bizType: 'custstock', bizId: j._id, code: j.code, truck: j.truck, spec: spec, kind: kind, companyKey: docCoKey(j), customerOpenid: j.customerOpenid,
+    sources: { wenxi: wrow ? Math.round(Number(wrow.pieces) || 0) : null, keeper: keeperN, customer: kind === '少' ? keeperN - pcs : (kind === '多' ? keeperN + pcs : null) },
+    freeze: freeze, note: me.role === 'guest' ? '' : c8Note(e.note) });
+  if (r.missing) return fail('差异事项还没开通，请联系运维');
+  if (r.created) {
+    try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '报差异', title: ('客户存货差异 ' + spec + ' ' + kind + ' ' + pcs + ' 件').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
+  }
+  return done({ id: r.id, code: diffCodeOf(r.id), again: !!r.again });
+}
+// 看一件：库管 / 运维第一次打开就接手（处理人落人，同 C7 claim）；客户只给白名单
+async function actQDiffCase(me, e) {
+  if (!isActive(me)) return fail('账号未启用');
+  const d = await diffLoad(me, e.id);
+  if (!d) return fail(NOPE_MSG);
+  if (me.role === 'guest') return done(diffGuestView(d));
+  if ((me.role === 'keeper' || me.role === 'admin') && d.status === 'open' && !d.handlerOpenid) {
+    const t = { t: '接手', by: String(me.name || ''), role: me.role, at: new Date() };
+    const u = await db.collection(DIFF_CASES).where({ _id: d._id, handlerOpenid: '' }).update({ data: { rev: _.inc(1), handler: String(me.name || ''), handlerOpenid: String(me._openid || ''), handlerRole: me.role, takeAt: db.serverDate(), events: _.push([t]) } }).catch(function () { return null; });
+    if (u && u.stats && u.stats.updated) Object.assign(d, { handler: t.by, handlerOpenid: String(me._openid || ''), handlerRole: me.role, events: (d.events || []).concat([t]) });
+  }
+  return done(Object.assign({}, d, { handler: d.handler ? lblAny(d.handler, d.handlerRole, '') : '', events: (d.events || []).map(function (x) { return Object.assign({}, x, { by: lblAny(x.by, x.role, '') }); }) }));
+}
+// 处置：四选一 + 原因必填；写一条新流水（原单不改），进待复核
+async function actResolveDiff(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
+  const d = await diffLoad(me, e.id);
+  if (!d) return fail(NOPE_MSG);
+  if (d.status !== 'open') return fail(d.status === 'closed' ? '这件已关闭' : '已处置，等复核');
+  const result = String(e.result || '').trim(), reason = c8Note(e.reason);
+  if (DIFF_RESULTS.indexOf(result) < 0) return fail('选一种处置');
+  if (!reason) return fail('写一句原因');
+  let adj = 0;
+  if (result === '退库') adj = Math.round(Number(e.pieces) || (d.frozen && d.frozen.pieces) || 0);
+  if (result === '调整') adj = Math.round(Number(e.pieces) || 0);
+  if ((result === '退库' && !(adj > 0)) || (result === '调整' && !adj)) return fail('写调整几件');
+  // 新流水：客户存货台账追加一条 kind:'diffCase'（维持 / 补发件数记 0——补发的实物在原单已扣过账；退库记入库 +N；调整按正负记入 / 出）
+  let flowId = '';
+  if (d.bizType === 'custstock') {
+    const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
+    const j = jg && jg.data;
+    if (!j) return fail(NOPE_MSG);
+    const row = (j.actualRows || []).filter(function (x) { return x && x.spec === d.spec; })[0] || {};
+    const perW = Number(row.pieces) > 0 ? Number(row.weight || 0) / Number(row.pieces) : 0;
+    const n = Math.abs(adj);
+    const w = await db.collection(CUST_STOCK_LEDGER).add({ data: {
+      kind: 'diffCase', diffId: d._id, diffCode: d.code, result: result, customerOpenid: j.customerOpenid, customerName: j.customerName || '', company: j.company || '', companyKey: docCoKey(j),
+      jobId: j._id, code: j.code || '', ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库',
+      direction: adj > 0 ? 'in' : (adj < 0 ? 'out' : 'diffNote'), truck: j.truck || '', spec: d.spec, pieces: n, weight: Number((perW * n).toFixed(3)),
+      reason: reason, confirmBy: me.name, confirmTime: db.serverDate() } });
+    flowId = String((w && w._id) || '');
+  }
+  const ev = { t: '处置', by: String(me.name || ''), role: me.role, at: new Date(), result: result, note: reason };
+  const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: result, resultNote: reason, resultPieces: adj,
+    resolvedBy: String(me.name || ''), resolvedByOpenid: String(me._openid || ''), resolvedAt: db.serverDate(), flowId: flowId,
+    handler: d.handler || String(me.name || ''), handlerOpenid: d.handlerOpenid || String(me._openid || ''), handlerRole: d.handlerRole || me.role, events: _.push([ev]) } });
+  if (!u.stats.updated) return fail('这件刚被处理过，请刷新');
+  await oplog(me, '差异处置', d.code + '　' + result + '：' + reason).catch(function () {});
+  return done({ id: d._id, status: 'review', flowId: flowId });
+}
+// 复核：处置人以外的库管、公司领导、运维；通过 → closed、解冻；不通过 → 回 open 重办（要写一句）
+async function actReviewDiff(me, e) {
+  if (!isActive(me) || !diffMayInternal(me)) return fail(NOPE_MSG);
+  const d = await diffLoad(me, e.id);
+  if (!d) return fail(NOPE_MSG);
+  if (d.status !== 'review') return fail(d.status === 'closed' ? '这件已关闭' : '还没处置');
+  if (String(d.resolvedByOpenid || '') === String(me._openid || '')) return fail('处置人不能自己复核，请换一个人');
+  const pass = e.pass === true, note = String(e.note || '').trim().slice(0, 60);
+  if (!pass && note.length < 2) return fail('退回重办要写一句为什么');
+  const ev = { t: pass ? '复核通过' : '退回重办', by: String(me.name || ''), role: me.role, at: new Date(), note: note };
+  const data = pass ? { status: 'closed', reviewer: String(me.name || ''), reviewerOpenid: String(me._openid || ''), reviewNote: note, closedAt: db.serverDate() }
+    : { status: 'open', reviewNote: note, result: '', resultNote: '', resultPieces: 0 };
+  const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'review' }).update({ data: Object.assign({ rev: _.inc(1), events: _.push([ev]) }, data) });
+  if (!u.stats.updated) return fail('这件刚被处理过，请刷新');
+  await oplog(me, pass ? '差异复核通过' : '差异退回重办', d.code + (note ? '　' + note : '')).catch(function () {});
+  return done({ id: d._id, status: pass ? 'closed' : 'open' });
+}
+// 超时：open 超 24 工作小时没处置 → 记一条「已知会领导」（只是记录，不关、不改状态）并提醒公司领导；48 工作小时再记一次升级
+async function diffOverdueSweep(nowMs) {
+  const r = await db.collection(DIFF_CASES).where({ status: 'open' }).limit(200).get().catch(function () { return { data: [] }; });
+  let n = 0;
+  for (const d of (r.data || [])) {
+    const told = (d.events || []).filter(function (x) { return x && x.t === '已知会领导'; }).length;
+    const ms = workMsBetween(Number(d.atMs) || 0, Number(nowMs) || Date.now());   // 同 overdueSweep：周末法定假不计，一档 = OD_DAY
+    const need = ms > 2 * OD_DAY ? 2 : (ms > OD_DAY ? 1 : 0);
+    if (need <= told) continue;
+    await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { events: _.push([{ t: '已知会领导', by: '系统', role: 'system', at: new Date(), note: need === 2 ? '超 48 工作小时' : '超 24 工作小时' }]) } }).catch(function () {});
+    try { await sendApproveNotice(await informSigners(), { orderCode: d.code, result: '事后知会', title: ('差异事项超时未处置 ' + d.code).slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
+    n++;
+  }
+  return n;
 }
 async function actConfirmCustStock(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('客户存货由库管确认');
@@ -7882,12 +8076,13 @@ async function actConfirmCustStock(me, e) {
       // 2026-09-23 返修 K1（口径审核员抓：违反 §12.y 事后只能记）：闻喜库已传齐、货已出库，确认时余额不够**照实入账**，
       // 不拦——拦住＝逼人造假、账实不符再也查不出来。把超出多少记在单上（界面琥珀提示），给领导发事后知会。
       // 事前那道（actSubmitCustStock 提交时按可用存货校验）照旧拦。
-      let over = 0;
+      let over = 0, overBal = null;
       if (j.direction === 'out') {
         // 2026-09-24 I8 返修 4：余额按这张单的 companyKey 查台账（和人现在在哪家无关）；老单才退回按人认
         const lr = await tx.collection(CUST_STOCK_LEDGER).where(coKeyWhere(docCoKey(j), cids.length ? cids : [j.customerOpenid], 'customerOpenid')).limit(1000).get();
         const bal = CUST.balanceFromLedger(lr.data || []);
         rows.forEach(function (r) { over += Math.max(0, Number(r.weight || 0) - Number((bal[r.spec] || {}).weight || 0)); });
+        overBal = bal;   // 2026-09-24 4-5：超账面出库开差异事项时并排放当时账面
         over = Number(over.toFixed(3));
       }
       for (const row of rows) await tx.collection(CUST_STOCK_LEDGER).add({ data: {
@@ -7905,7 +8100,7 @@ async function actConfirmCustStock(me, e) {
         confirmedOnVer: curWxVer(j.wenxiBills),   // 2026-09-24 §九 9-6：确认时依据的是第几版现场资料（F7 confirmedOn 前置）
         confirmNote: j.mismatch === true ? note.slice(0, 120) : '', rowsOverridden: overridden, overrideReason: overridden ? why.slice(0, 120) : '' },   // F1
         over > 0.0005 ? { overdrawW: over } : {})) });
-      return { already: false, job: j, over: over, mismatch: j.mismatch === true };
+      return { already: false, job: j, over: over, mismatch: j.mismatch === true, rows: rows, bal: j.direction === 'out' ? overBal : null };
     });
     // 2026-09-23 F1 返修（审核）：现场与申请不一致照实入账后，事后知会领导（同 K1 超出可用的受众）
     if (!out.already && out.mismatch) {
@@ -7919,6 +8114,27 @@ async function actConfirmCustStock(me, e) {
         await oplog(me, '客户存货出账超出可用', out.job.code + ' 超出 ' + out.over.toFixed(3) + ' 吨');
         await sendApproveNotice(await informSigners(), { orderCode: out.job.code, result: '事后知会', title: ('客户存货出账超出可用 ' + out.over.toFixed(3) + ' 吨').slice(0, 20), page: 'pages/custstock/index' });   // 返修 8
       } catch (err) {}
+    }
+    // 2026-09-24 第 3-4 批 4-3 后半 / 4-5：照实入账**不变**（事后只能记），另开差异事项——现场与申请不一致按规格一件、超账面出库按规格一件（没冻结：都是已发生的事实）
+    if (!out.already) {
+      const J0 = out.job, byP = function (list, sp) { const x = (list || []).filter(function (r) { return r && r.spec === sp; })[0]; return x ? Math.round(Number(x.pieces) || 0) : null; };
+      const wb0 = curWxBill(J0.wenxiBills);
+      if (out.mismatch) {
+        for (const r of (out.rows || [])) {
+          const plan = byP(J0.rows, r.spec);
+          if (plan !== null && plan === Math.round(Number(r.pieces) || 0)) continue;
+          await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: r.spec, kind: '现场与申请不一致', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
+            sources: { apply: plan, wenxi: byP(wb0 && wb0.rows, r.spec), keeper: Math.round(Number(r.pieces) || 0) } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+        }
+      }
+      if (out.over > 0.0005 && out.bal) {
+        for (const r of (out.rows || [])) {
+          const have = Number((out.bal[r.spec] || {}).weight || 0);
+          if (Number(r.weight || 0) - have <= 0.0005) continue;
+          await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: r.spec, kind: '超账面出库', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
+            sources: { ledgerW: Number(have.toFixed(3)), outW: Number(Number(r.weight || 0).toFixed(3)) } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+        }
+      }
     }
     if (!out.already) {
       // I8：提交人已换公司的不发他，改发这家公司的主账号
@@ -11333,9 +11549,11 @@ exports.main = async (event) => {
       // 2026-09-23 待办 4.2：同一个每小时的定时器顺带扫超时（工作日白天才发）
       let od = null;
       try { od = await overdueSweep(event.now); } catch (err) { console.error('超时提醒没跑成', err); }
+      let dv = null;   // 2026-09-24 第 3-4 批 4-4：差异事项超时记「已知会领导」，失败不影响别的
+      try { dv = await diffOverdueSweep(event.now); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('差异超时没跑成', err); }
       let rs = null;   // F11：reqResults 30 天清理，失败不影响别的
       try { rs = await reqResultsSweep(event.nowMs); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('reqResults 清理没跑成', err); }
-      return done({ expired: n, overdue: od, reqSwept: rs });
+      return done({ expired: n, overdue: od, reqSwept: rs, diffTold: dv });
     }
     const openid = cloud.getWXContext().OPENID;
     action = event.action || '';
@@ -11469,6 +11687,11 @@ exports.main = async (event) => {
       case 'cancelCustStock':  return await actCancelCustStock(me, event);   // 2026-09-24 第 1-2 批 D8
       case 'markCustException': return await actMarkCustException(me, event);
       case 'returnForMore': return await actReturnForMore(me, event);   // 2026-09-24 第 3-4 批 4-1
+      // 2026-09-24 第 3-4 批 4-4：差异事项
+      case 'reportDiff':    return await actReportDiff(me, event);
+      case 'qDiffCase':     return await actQDiffCase(me, event);
+      case 'resolveDiff':   return await actResolveDiff(me, event);
+      case 'reviewDiff':    return await actReviewDiff(me, event);
       case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修
       case 'noteCustMismatch': return await actNoteCustMismatch(me, event);   // 2026-09-23 F1 返修：事后补写说明

@@ -1,0 +1,134 @@
+// d281 · 2026-09-24 云会话代码：第 3-4 批 4-4 / 4-5（F8 / F9 差异事项 diffCase，演练断言-第3-4批 4.2）
+// 开一件（稳定 ID、三方数、open）→ 冻结可用（账面不动）→ 接手落人 → 超时只记「已知会领导」不关 → 处置四选一都写新流水、原单不改、进待复核
+// → 处置人不能复核 → 另一人复核通过 closed、解冻；越权；客户只见岗位名；4-5 接入：现场与申请不一致、超账面出库各开一件
+const path = require('path');
+process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
+require('module').Module._initPaths();
+const { load, S, as } = require('./load');
+const api = load('cloudfunctions/api/index.js');
+let bad = 0;
+const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
+const A = '山西测试甲钢铁有限公司', B = '山西测试乙建材有限公司', SP = 'Φ12×9000';
+const PW = 2.597, W = n => Number((n * PW).toFixed(3));   // Φ12×9000 一件约 2.597 吨（按件核重的闸要对得上）
+const U = (id, role, x) => Object.assign({ _id: 'u-' + id, _openid: 'o-' + id, name: '人' + id, role, status: 'active', phoneVerified: true }, x || {});
+function seed() {
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.__missing = [];
+  S.users = [U('a', 'admin'), U('bt', 'boss', { orgUnit: '公司领导' }), U('bE', 'boss', { orgUnit: '电商分公司' }), U('k', 'keeper', { name: '李建军' }), U('k2', 'keeper', { name: '王库管' }),
+    U('w', 'wenxi'), U('s', 'sales'), U('g', 'guest', { company: A, companyKey: A, companyRole: 'owner' }), U('h', 'guest', { company: B, companyKey: B, companyRole: 'owner' })];
+  S.customer_stock_jobs = [{ _id: 'cs1', code: 'KH-CK-01', customerOpenid: 'o-g', companyKey: A, company: A, direction: 'out', status: 'completed', ledgered: true, truck: '晋测·A0001',
+    rows: [{ spec: SP, pieces: 36, weight: W(36) }], actualRows: [{ spec: SP, pieces: 36, weight: W(36) }],
+    wenxiBills: [{ ver: 1, current: true, rows: [{ spec: SP, pieces: 36, weight: W(36) }], bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], by: '闻喜库', at: new Date() }], logs: [], rev: 5 }];
+  S.customer_stock_ledger = [{ customerOpenid: 'o-g', companyKey: A, direction: 'in', spec: SP, pieces: 60, weight: W(60) }, { customerOpenid: 'o-g', companyKey: A, direction: 'out', spec: SP, pieces: 36, weight: W(36), jobId: 'cs1' }];
+  ['orders', 'plans', 'requests', 'counters', 'oplogs', 'reqResults', 'diff_cases', 'recon_exceptions'].forEach(c => { S[c] = []; });
+}
+const D = () => S.diff_cases[0] || {};
+const J = () => S.customer_stock_jobs[0];
+const avail = async () => { as('o-g'); const r = await api.main({ action: 'custStockList' }); const b = (r.data && r.data.balance) || {}; return b[SP] ? Number(b[SP].pieces) : NaN; };
+const book = () => S.customer_stock_ledger.filter(x => x.spec === SP).reduce((s, x) => s + (x.direction === 'out' ? -1 : (x.direction === 'in' ? 1 : 0)) * Number(x.pieces || 0), 0);
+const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 };
+
+(async () => {
+  console.log('\n【d281】差异事项 diffCase（第 3-4 批 4-4 / 4-5）');
+
+  console.log('\n一 · 开一件、稳定 ID、冻结');
+  seed();
+  const av0 = await avail(), bk0 = book(), job0 = JSON.stringify(J());
+  as('o-g'); let r = await api.main(REP);
+  const d1 = D();
+  ok(r.ok && S.diff_cases.length === 1 && /^cy_/.test(d1._id) && d1.status === 'open' && /^CY-/.test(d1.code), '客户报「少 2 件」：开一件，稳定 _id、编号 CY-、状态 open（' + (r.msg || d1.code) + '）');
+  ok(d1.sources && d1.sources.wenxi === 36 && d1.sources.keeper === 36 && d1.sources.customer === 34, '三方数并排：闻喜库 36 / 库管 36 / 客户 34');
+  as('o-g'); r = await api.main(REP);
+  ok(r.ok && r.data.again && S.diff_cases.length === 1 && r.data.id === d1._id, '再报一次一样的：回同一件（不多开）');
+  const av1 = await avail();
+  ok(av1 === av0 - 2 && book() === bk0 && JSON.stringify(J()) === job0, '冻结：可用少 2 件（' + av0 + '→' + av1 + '），账面不变（' + bk0 + '），原单一个字没改');
+  as('o-g'); r = await api.main({ action: 'submitCustStock', direction: 'out', truck: '晋测·B0002', driver: '老王', driverPhone: '13800000000', rows: [{ spec: SP, pieces: 23, weight: W(23) }] });
+  ok(!r.ok && /可用存货不足/.test(r.msg || ''), '冻结的 2 件提不走：按可用 22 件，申请 23 件被拒（' + r.msg + '）');
+
+  console.log('\n二 · 接手、已知会领导');
+  as('o-k'); r = await api.main({ action: 'qDiffCase', id: d1._id });
+  ok(r.ok && D().handlerOpenid === 'o-k' && D().handler === '李建军' && (D().events || []).some(x => x.t === '接手'), '库管第一次打开：接手落人（李建军）');
+  as('o-k2'); r = await api.main({ action: 'qDiffCase', id: d1._id });
+  ok(r.ok && D().handlerOpenid === 'o-k', '另一个库管再打开：处理人不变');
+  const far = Date.now() + 10 * 86400000;
+  D().atMs = Date.now() - 10 * 86400000;
+  as(''); r = await api.main({ Type: 'Timer', now: far, nowMs: far });
+  ok(r.ok && D().status === 'open' && (D().events || []).some(x => x.t === '已知会领导'), '超时：记「已知会领导」，状态仍 open（不算解决）（' + JSON.stringify(r.data && r.data.diffTold) + '）');
+
+  console.log('\n三 · 处置 → 复核 → 关闭');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: d1._id, result: '补发', reason: '' });
+  ok(!r.ok && D().status === 'open', '处置不写原因：拒（' + r.msg + '）');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: d1._id, result: '赔钱', reason: '少装两件' });
+  ok(!r.ok, '处置不在四种里：拒（' + r.msg + '）');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: d1._id, result: '补发', reason: '少装两件补发' });
+  const flow = S.customer_stock_ledger.find(x => x.kind === 'diffCase');
+  ok(r.ok && D().status === 'review' && flow && flow.result === '补发' && flow.diffId === d1._id && JSON.stringify(J()) === job0, '处置「补发」：写一条新流水（kind diffCase），原单不改，状态待复核');
+  ok(book() === bk0 && (await avail()) === av0 - 2, '　补发不动账面（实物在原单已扣过），待复核期间仍冻结');
+  as('o-k'); r = await api.main({ action: 'reviewDiff', id: d1._id, pass: true });
+  ok(!r.ok && D().status === 'review', '★ 处置人自己复核：拒（' + r.msg + '）');
+  as('o-k2'); r = await api.main({ action: 'reviewDiff', id: d1._id, pass: false, note: '' });
+  ok(!r.ok && D().status === 'review', '退回重办不写一句：拒');
+  as('o-k2'); r = await api.main({ action: 'reviewDiff', id: d1._id, pass: true });
+  ok(r.ok && D().status === 'closed' && (await avail()) === av0, '另一个库管复核通过：closed，解冻（可用回到 ' + av0 + '）');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: d1._id, result: '维持', reason: '再处置一次' });
+  ok(!r.ok, '关了的不能再处置');
+
+  console.log('\n四 · 四种结果都写新流水');
+  for (const [res, x, want] of [['维持', {}, 0], ['退库', { pieces: 2 }, 2], ['调整', { pieces: -3 }, -3], ['补发', {}, 0]]) {
+    seed(); as('o-g'); await api.main(REP);
+    const bk = book();
+    as('o-k'); r = await api.main(Object.assign({ action: 'resolveDiff', id: D()._id, result: res, reason: '演练' + res }, x));
+    const f = S.customer_stock_ledger.filter(y => y.kind === 'diffCase');
+    ok(r.ok && f.length === 1 && f[0].result === res && book() - bk === want && D().status === 'review', res + '：一条新流水，账面变动 ' + (book() - bk) + '（应 ' + want + '）');
+  }
+  seed(); as('o-g'); await api.main(REP);
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '调整', reason: '盘点' });
+  ok(!r.ok && D().status === 'open', '调整不写几件：拒');
+  as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: '核实无误' });
+  as('o-k2'); r = await api.main({ action: 'reviewDiff', id: D()._id, pass: false, note: '照片看着少' });
+  ok(r.ok && D().status === 'open' && !D().result, '复核退回重办：回 open，处置清空');
+  as('o-bt'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: 'x' });
+  ok(D().status === 'open', '领导不能处置（处置是库管的事）');
+  as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: '再核一遍无误' });
+  as('o-bt'); r = await api.main({ action: 'reviewDiff', id: D()._id, pass: true });
+  ok(r.ok && D().status === 'closed', '公司领导能复核');
+
+  console.log('\n五 · 越权、客户视图');
+  seed(); as('o-g'); await api.main(REP);
+  as('o-k'); await api.main({ action: 'qDiffCase', id: D()._id });
+  as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '补发', reason: '司机漏装两件' });
+  as('o-h'); r = await api.main({ action: 'qDiffCase', id: D()._id });
+  as('o-h'); const r2 = await api.main(Object.assign({}, REP));
+  ok(!r.ok && r.msg === '无权限或不存在' && !r2.ok && r2.msg === '无权限或不存在', '测试乙客户查 / 报测试甲的：「无权限或不存在」');
+  as('o-bE'); r = await api.main({ action: 'qDiffCase', id: D()._id });
+  ok(!r.ok && r.msg === '无权限或不存在', '分公司领导：「无权限或不存在」（客户存货归公司领导）');
+  for (const who of ['o-w', 'o-s']) { as(who); r = await api.main({ action: 'qDiffCase', id: D()._id }); ok(!r.ok, who + ' 看不了'); }
+  as('o-g'); r = await api.main({ action: 'qDiffCase', id: D()._id });
+  const gv = JSON.stringify(r.data || {});
+  ok(r.ok && !/李建军|司机漏装|sources|handler|已知会领导/.test(gv) && /库管/.test(gv) && r.data.statusLabel === '处理中', '客户看：只岗位名，没有内部说明、处理人姓名、三方数（' + gv.slice(0, 80) + '…）');
+  seed(); as('o-g'); r = await api.main(Object.assign({}, REP, { pieces: 0 }));
+  ok(!r.ok && !S.diff_cases.length, '不写差几件：拒');
+  J().status = 'keeper_confirm';
+  as('o-g'); r = await api.main(REP);
+  ok(!r.ok && !S.diff_cases.length, '没完成的单不能报差异（' + r.msg + '）');
+  seed(); S.__missing = ['diff_cases'];
+  as('o-g'); r = await api.main(REP);
+  ok(!r.ok && /还没开通/.test(r.msg || ''), '集合没建：回「差异事项还没开通」（' + r.msg + '）');
+  S.__missing = [];
+
+  console.log('\n六 · 4-5 接入');
+  seed();
+  Object.assign(J(), { direction: 'in', status: 'keeper_confirm', ledgered: false, mismatch: true, rows: [{ spec: SP, pieces: 36, weight: W(36) }], actualRows: [{ spec: SP, pieces: 34, weight: W(34) }],
+    wenxiBills: [{ ver: 1, current: true, rows: [{ spec: SP, pieces: 34, weight: W(34) }], bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], by: '闻喜库', at: new Date() }] });
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', zone: 'A1' });
+  ok(r.ok && J().status === 'completed' && S.diff_cases.length === 1 && D().kind === '现场与申请不一致' && D().sources.apply === 36 && D().sources.wenxi === 34 && D().sources.keeper === 34 && !D().frozen,
+    '现场与申请不一致：照实入账，另开 1 件（类型对、申请 36 / 闻喜库 34 / 库管 34，不冻结）');
+  seed();
+  Object.assign(J(), { status: 'keeper_confirm', ledgered: false, rows: [{ spec: SP, pieces: 30, weight: W(30) }], actualRows: [{ spec: SP, pieces: 30, weight: W(30) }] });
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  ok(r.ok && J().status === 'completed' && S.diff_cases.length === 1 && D().kind === '超账面出库' && D().sources.ledgerW === W(24) && D().sources.outW === W(30),
+    '超账面出库：照实入账，另开 1 件（账面 24 件的吨数 / 出 30 件的吨数）（' + (r.msg || 'ok') + '）');
+
+  console.log(bad ? '\n❌ d281 有 ' + bad + ' 处不对' : '\n✅ d281 全部通过');
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

@@ -157,18 +157,20 @@ class Query {
   async update(o){ crashHook(o);
     const rows = col(this.name).filter(d=>match(d,this.w)); rows.forEach(d=>applyUpd(d,o.data)); return { stats:{updated:rows.length} }; }
   async remove(){ const c=col(this.name); let n=0; for(let i=c.length-1;i>=0;i--) if(match(c[i],this.w)){c.splice(i,1);n++;} return { stats:{removed:n} }; }
-  async add(o){ assertDefined(o.data, 'add.data'); const d = clone(o.data)||{}; if(!d._id) d._id=nid();
+  // 2026-09-24 第 3-4 批 4-4：S.__missing 对 add、doc().get() 也生效（原来只 where().get() 认）——真机上集合没建，读写都报 -502005
+  async add(o){ missingHook(this.name); assertDefined(o.data, 'add.data'); const d = clone(o.data)||{}; if(!d._id) d._id=nid();
     // 与真机对齐（2026-09-23 F2）：显式 _id 已存在时整条写入失败（云库唯一主键，errCode -502001）——占位锁、幂等都靠它
     if (col(this.name).some(x=>x._id===d._id)) { const e = new Error('database.add:fail -502001 duplicate key error'); e.errCode = -502001; throw e; }
     col(this.name).push(d); return { _id:d._id }; }
   doc(id){ const self=this; return {
     // 2026-09-24：S.__throwOn = { 集合名: '报错原文' } 模拟读超时 / 没权限这类「不是不存在」的错
-    async get(){ await holdHook(self.name); if (STORE.__throwOn && STORE.__throwOn[self.name]) { const e0 = new Error(STORE.__throwOn[self.name]); e0.errCode = -501001; throw e0; } const d = col(self.name).find(x=>x._id===id); if(!d){ const e=new Error('document.get document does not exist'); e.errCode=-1; throw e; } return { data: clone(d) }; },
+    async get(){ await holdHook(self.name); missingHook(self.name); if (STORE.__throwOn && STORE.__throwOn[self.name]) { const e0 = new Error(STORE.__throwOn[self.name]); e0.errCode = -501001; throw e0; } const d = col(self.name).find(x=>x._id===id); if(!d){ const e=new Error('document.get document does not exist'); e.errCode=-1; throw e; } return { data: clone(d) }; },
     async update(o){ const d = col(self.name).find(x=>x._id===id); if(!d) return {stats:{updated:0}}; applyUpd(d,o.data); return {stats:{updated:1}}; },
     async set(o){ let d = col(self.name).find(x=>x._id===id); if(!d){ d={_id:id}; col(self.name).push(d);} Object.keys(d).forEach(k=>{if(k!=='_id')delete d[k];}); applyUpd(d,o.data); return {stats:{updated:1}}; },
     async remove(){ const c=col(self.name); const i=c.findIndex(x=>x._id===id); if(i>=0)c.splice(i,1); return {stats:{removed:i>=0?1:0}}; },
   }; }
 }
+function missingHook(name) { if ((STORE.__missing || []).indexOf(name) >= 0) { const e = new Error('database collection not exists'); e.errCode = -502005; throw e; } }
 async function holdHook(name) { const h = STORE.__hold; if (h && h.col === name) { if (h.skip > 0) { h.skip--; return; } STORE.__hold = null; await h.p; } }   // skip：先放过前几次读
 function crashHook(o) {
   const h = STORE.__crashAfterWrite, rid = o && o.data && o.data.doneReqId;
