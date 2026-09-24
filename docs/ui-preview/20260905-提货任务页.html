@@ -1,0 +1,350 @@
+<title>提货任务页 · C-01</title>
+<style>
+html,body{margin:0;padding:0;width:750px}
+*{box-sizing:border-box}
+div{display:block}span{display:inline}
+body{font:28px/1.6 "Noto Sans CJK SC","Noto Sans SC",sans-serif}
+ body{
+  --bg:      #F5F3EE;   
+  --card:    #FFFDFA;   
+  --ink:     #1F1E1D;   
+  --numink:  #2A251C;   
+  --ink2:    #3D3A35;
+  --gray:    #8C867C;   
+  --gray2:   #A8A199;
+  --faint:   #C4BDB2;
+  --line:    #EBE6DD;   
+  --border:  #E3DED3;
+  --in:      #4A7C59;   
+  --out:     #C96442;   
+  --direct:  #5C6B8A;   
+  --red:     #BC4C3C;
+  --warnbg:  #FBF1E3;
+  --warnfg:  #96601F;
+  --ondark:  #FDFBF7;   
+
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 30px;   
+  -webkit-font-smoothing: antialiased;
+}
+
+button::after { border: none; }
+
+
+
+
+.bglow{
+  position:fixed; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none;
+  will-change:transform;
+  
+  transition:transform .5s cubic-bezier(.2,0,0,1);
+}
+
+.bgin{
+  position:absolute; left:-8%; top:-8%; right:-8%; bottom:-8%;
+  will-change:transform;
+  animation:bgdrift 22s ease-in-out infinite;
+  background:
+    radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),
+    radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),
+    radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),
+    linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+}
+
+@keyframes bgdrift{
+  0%  { transform:translate3d(0,0,0); }
+  25% { transform:translate3d(-22px,18px,0); }
+  50% { transform:translate3d(14px,-22px,0); }
+  75% { transform:translate3d(22px,14px,0); }
+  100%{ transform:translate3d(0,0,0); }
+}
+
+
+.pagein{ animation:pagein .28s cubic-bezier(.05,.7,.1,1); }
+@keyframes pagein{
+  from{ opacity:0; transform:translateY(14px); }
+  to  { opacity:1; transform:translateY(0); }
+}
+
+
+.plate {
+  display: inline-block;
+  font-size: 26px; font-weight: 600; letter-spacing: 2px;
+  color: var(--ondark);
+  padding: 8px 16px; border-radius: 8px;
+  white-space: nowrap; flex-shrink: 0;
+  background: linear-gradient(180deg, #3B74C0 0%, #1F5099 52%, #17427F 100%);
+  text-shadow: 0 1px 0 rgba(0,0,0,.40), 0 -1px 0 rgba(255,255,255,.20);
+  box-shadow:
+    inset 0 0 0 2px #23539C,                  
+    inset 0 0 0 3.5px rgba(255,255,255,.62),  
+    inset 0 2px 1px rgba(255,255,255,.20),
+    inset 0 -2px 2px rgba(0,0,0,.26),
+    0 2px 5px rgba(28,48,88,.26);
+}
+
+
+
+
+.payrow{ margin-top:32px; }
+.lever{ flex:1; position:relative; height:80px; border-radius:20px; display:flex;
+  background:linear-gradient(180deg, rgba(226,221,212,.9) 0%, rgba(240,236,229,.78) 100%);
+  box-shadow:inset 0 4px 8px rgba(70,60,50,.16), inset 0 -2px 0 rgba(255,255,255,.7),
+             inset 0 0 0 1px rgba(120,110,96,.12); }
+.knob{ position:absolute; top:8px; left:8px; width:calc(50% - 8px); height:64px; border-radius:16px;
+  transition:left .22s cubic-bezier(.3,.8,.3,1);
+  background:linear-gradient(180deg,#FDFBF7 0%,#F2EEE6 52%,#E8E3D9 100%);
+  box-shadow:0 4px 10px rgba(70,60,50,.20), 0 1px 3px rgba(70,60,50,.14),
+             inset 0 2px 0 rgba(255,255,255,.96), inset 0 -2px 0 rgba(255,255,255,.6),
+             inset 0 0 0 1px rgba(120,110,96,.14); }
+.lever.r .knob{ left:50%; }
+
+.knob::after{ content:''; position:absolute; left:50%; top:50%; width:24px; height:16px; margin:-8px 0 0 -12px;
+  background:repeating-linear-gradient(90deg, rgba(120,110,96,.18) 0 2px, transparent 2px 10px); }
+.lv{ flex:1; position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  font-size:26px; color:var(--gray2); }
+.lv.on{ color:var(--numink); font-weight:600; }
+.lever.r .lv.on{ color:var(--warnfg); }
+
+.paytip{ font-size:24px; color:var(--ink2); line-height:1.6;
+  margin:0 0 24px; padding:16px 24px; border-radius:16px;
+  background:linear-gradient(180deg, rgba(251,241,227,.9) 0%, rgba(251,244,233,.7) 100%);
+  box-shadow:inset 0 0 0 1px rgba(150,96,31,.14); }
+
+
+.expbtn{ flex:none; display:flex; align-items:center;
+  height:56px; padding:0 24px; border-radius:999px;
+  font-size:24px; color:var(--warnfg); font-weight:500; line-height:56px;
+  background:linear-gradient(180deg, rgba(253,246,234,.95) 0%, rgba(251,241,227,.75) 100%);
+  box-shadow: inset 0 0 0 1px rgba(150,96,31,.16), 0 2px 6px rgba(60,50,40,.05); }
+.expbtn:active{ transform:scale(.97); }
+
+.expi{ position:relative; flex:none; width:26px; height:22px; margin-right:8px;
+  border-radius:5px; box-shadow:inset 0 0 0 2px var(--warnfg); }
+.expi::after{ content:''; position:absolute; left:4px; bottom:3px;
+  border-left:7px solid transparent; border-right:7px solid transparent;
+  border-bottom:9px solid var(--warnfg); }
+
+
+
+.nb{ white-space:nowrap; }
+
+
+.page .card{ animation:cardin .30s cubic-bezier(.05,.7,.1,1) both; }
+@keyframes cardin{
+  from{ opacity:0; transform:translateY(18px); }
+  to  { opacity:1; transform:translateY(0); }
+}
+.page .card:nth-child(2){ animation-delay:.03s; }
+.page .card:nth-child(3){ animation-delay:.09s; }
+.page .card:nth-child(4){ animation-delay:.15s; }
+.page .card:nth-child(5){ animation-delay:.21s; }
+.page .card:nth-child(6){ animation-delay:.27s; }
+.page .card:nth-child(7){ animation-delay:.33s; }
+.page .card:nth-child(8){ animation-delay:.38s; }
+.page .card:nth-child(9){ animation-delay:.42s; }
+
+
+
+/* ---- page ---- */
+
+
+.page{
+  min-height:100vh; box-sizing:border-box;
+  padding:16px 24px 160px;
+  background:transparent;   
+}
+
+
+.wt-tabs{ display:flex; border-radius:28px; padding:8px; margin-bottom:24px;
+  background:linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,.14));
+  backdrop-filter:blur(20px) saturate(1.6); -webkit-backdrop-filter:blur(20px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.72),
+    inset 0 1.5px .5px rgba(255,255,255,.88),
+    inset 0 -1.5px 3px rgba(140,128,112,.10);
+}
+
+.wt-tab{ flex:1; display:flex; align-items:center; justify-content:center; gap:12px;
+  padding:32px 0; font-size:34px; font-weight:500;
+  color:var(--gray); border-radius:20px; box-sizing:border-box; }
+.wt-tab.on{ color:var(--numink); font-weight:600;
+  background:linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.40));
+  backdrop-filter:blur(16px) saturate(1.5); -webkit-backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.95),
+    inset 0 0 0 2.4px rgba(255,255,255,.30),
+    inset 0 1.5px .5px rgba(255,255,255,1),
+    inset 0 -1.5px 3px rgba(140,128,112,.12),
+    0 2px 6px rgba(70,60,50,.10);
+}
+.wt-tab:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+.wt-cnt{ min-width:36px; padding:0 12px; height:36px; line-height:36px; text-align:center;
+  font-size:22px; font-weight:600; color:var(--ondark);
+  background:var(--out); border-radius:18px; }
+
+.wt-empty{ text-align:center; color:var(--gray2); font-size:30px; padding:120px 64px; line-height:1.8; }
+
+
+.wt-card{
+  position:relative; border-radius:44px; padding:40px; margin-bottom:32px;
+  background:
+    radial-gradient(120% 80% at 12% 0%, rgba(255,255,255,.34) 0, transparent 54%),
+    radial-gradient(96% 100% at 86% -30%, rgba(255,255,255,.38) 0, transparent 46%),
+    linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.16) 100%);
+  backdrop-filter:blur(30px) saturate(1.7) brightness(1.04);
+  -webkit-backdrop-filter:blur(30px) saturate(1.7) brightness(1.04);
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.88),
+    inset 0 0 0 3px rgba(255,255,255,.24),
+    inset 0 1.5px .5px rgba(255,255,255,1),
+    inset 0 -1.5px 3px rgba(140,128,112,.12),
+    0 2px 6px rgba(70,60,50,.08),
+    0 16px 40px rgba(70,60,50,.08);
+}
+
+
+.wt-head{ display:flex; align-items:baseline; }
+.wt-code{ font-size:34px; font-weight:600; color:var(--numink); }
+
+.wt-prog{ margin-left:auto; font-size:26px; color:var(--gray); font-weight:500; }
+
+.wt-party{ font-size:30px; color:var(--ink); margin-top:16px; }
+.wt-meta{ font-size:24px; color:var(--gray2); margin-top:8px; line-height:1.6; }
+
+
+.wt-truck{
+  margin-top:24px; padding:24px; border-radius:24px;
+  background:linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.22));
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.72),
+    inset 0 1.2px .4px rgba(255,255,255,.92);
+}
+
+.wt-truck.done{ filter:opacity(.58) saturate(.85); }
+
+.wt-truck.done .wt-thumb{ width:96px; height:96px; border-radius:12px; }
+
+.wt-truck-hd{ display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
+
+.wt-drv{ font-size:26px; color:var(--direct); }
+.wt-drv:active{ opacity:.6; }
+.wt-sum{ margin-left:auto; font-size:26px; font-weight:600; color:var(--numink); }
+
+
+.wt-row{ display:flex; align-items:baseline; gap:12px;
+  padding:16px 0; border-top:1px solid rgba(120,110,96,.16); margin-top:16px; }
+.wt-row:first-of-type{ margin-top:16px; }
+.wt-spec{ font-size:30px; color:var(--ink2); }
+.wt-grade{ font-size:22px; color:var(--gray2); }
+.wt-qty{ margin-left:auto; font-size:26px; color:var(--numink); font-weight:500; }
+
+.wt-act{ margin-top:24px; }
+.wt-donetag{ display:block; font-size:24px; color:var(--gray2); margin-bottom:16px; }
+
+
+.wt-thumbs{ display:flex; flex-wrap:wrap; gap:16px; }
+.wt-thumb{ width:156px; height:156px; border-radius:16px; display:block;
+  background:rgba(255,255,255,.34);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.72), 0 1px 3px rgba(70,60,50,.10); }
+.wt-thumbw{ position:relative; width:156px; height:156px; }
+.wt-thumbw .wt-thumb{ width:100%; height:100%; }
+
+.wt-x{ position:absolute; right:-8px; top:-8px;
+  width:40px; height:40px; line-height:38px; text-align:center;
+  font-size:26px; color:var(--ondark);
+  background:rgba(46,40,32,.72); border-radius:50%;
+  box-shadow:0 1px 3px rgba(30,26,20,.30); }
+
+.wt-add{ width:156px; height:156px; border-radius:16px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:56px; font-weight:300; color:var(--gray2);
+  background:linear-gradient(180deg, rgba(120,110,96,.05), rgba(120,110,96,.09));
+  box-shadow:inset 0 0 0 2px rgba(120,110,96,.16), inset 0 1.2px .4px rgba(255,255,255,.70); }
+.wt-add:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+
+.wt-btn{ height:112px; border-radius:28px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  font-size:34px; font-weight:600; color:var(--ondark);
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.26),0 6px 18px rgba(72,96,72,.28),0 1px 3px rgba(72,96,72,.20); }
+.wt-btn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+.wt-btn.ghost{ color:var(--ink2); font-weight:500;
+  background:linear-gradient(180deg, rgba(255,255,255,.52), rgba(120,110,96,.06));
+  box-shadow:inset 0 0 0 2px rgba(120,110,96,.14), inset 0 1.2px .4px rgba(255,255,255,.92), 0 1px 3px rgba(70,60,50,.06); }
+.wt-btn.off{ background:#D9D2C6; color:#F6F1E9; box-shadow:none; }
+
+.wt-foot{ text-align:center; padding:48px 0 0; }
+.wt-out{ font-size:26px; color:var(--gray2); padding:16px 32px; }
+.wt-out:active{ opacity:.6; }
+
+
+.wt-mask{ position:fixed; left:0; top:0; right:0; bottom:0;
+  background:rgba(30,26,22,.42); z-index:120; }
+.wt-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:121;
+  box-sizing:border-box; max-height:88vh; overflow-y:auto;
+  background:#FFFDF9; border-radius:36px 36px 0 0;
+  padding:40px 40px calc(40px + env(safe-area-inset-bottom));
+  box-shadow:0 -8px 40px rgba(60,50,40,.16); }
+.wt-sheet-hd{ display:flex; align-items:center; gap:16px;
+  font-size:34px; font-weight:600; color:var(--numink); }
+.wt-sheet-sub{ font-size:24px; color:var(--gray2); margin-top:16px; line-height:1.6; }
+
+.wt-grp{ margin-top:32px; }
+.wt-grp-hd{ display:flex; align-items:baseline; margin-bottom:16px; }
+.wt-grp-name{ font-size:30px; font-weight:500; color:var(--ink); }
+
+.wt-grp-st{ margin-left:auto; font-size:24px; color:var(--gray2); }   
+.wt-grp-st.ok{ color:var(--in); font-weight:600; }                     
+
+.wt-sheet-act{ display:flex; gap:24px; margin-top:40px; }
+.wt-sheet-act .wt-btn{ flex:1; }
+
+
+/* —— 预览壳，跟小程序无关 —— */
+html,body{width:auto;background:#EDEAE4}
+body{font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#1F1E1D}
+.doc{max-width:1180px;margin:0 auto;padding:30px 24px 60px}
+h1{font-size:25px;margin:0 0 4px;font-weight:600;letter-spacing:-.2px}
+.sub{color:#8C867C;font-size:13.5px;margin:0 0 18px}
+.doc p{margin:0 0 8px;color:#3D3A35;max-width:74ch;font-size:15px}
+.muted{color:#8C867C;font-size:13.5px;line-height:1.7}
+.doc code{font-size:12.5px;background:#E3DFD8;padding:1px 5px;border-radius:4px}
+.row{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:28px}
+.dev{width:375px}
+.dev h3{font-size:13px;margin:0 0 8px;color:#8C867C;font-weight:500;text-align:center}
+.scr{width:375px;height:812px;overflow-y:auto;border-radius:26px;position:relative;
+  box-shadow:0 2px 6px rgba(70,60,50,.12),0 18px 44px rgba(70,60,50,.16);
+  background:linear-gradient(165deg,#F2F0EC 0%,#EAE7E2 58%,#E3DFD8 100%)}
+.scr .page{width:750px;transform:scale(.5);transform-origin:0 0}
+.scr.sh{overflow:hidden}
+.scr.tall{height:1160px}
+.scr.tall .wt-sheet{bottom:20px}
+.scr .wt-mask{position:absolute}
+.scr .wt-sheet{max-height:none;overflow:visible;position:absolute;left:0;right:auto;width:750px;transform:scale(.5);transform-origin:0 100%}
+.ph0{background:linear-gradient(140deg,#9AA6B4,#6E7C8C)!important}
+.ph1{background:linear-gradient(140deg,#C0AE93,#95826A)!important}
+.ph2{background:linear-gradient(140deg,#A8B49C,#7C8A72)!important}
+.ph3{background:linear-gradient(140deg,#B9A2A2,#8E7676)!important}
+</style>
+<div class="doc">
+<h1>提货任务页 · C-01</h1>
+<p class="sub">代码线只出了结构（37 个 wt-* 类），这是填完样式的样子。左边是列表，右边是上传弹层。</p>
+<p>用的人是库房，站在场地上、可能戴着手套、单手拿手机。所以整页比别的页<b>粗一档</b>：正文走 34rpx（§19 的「正文大」，对 Apple body 17px）而不是 30rpx，主按钮 112rpx 高，页签内片加高到 32rpx 上下留白，可点的东西一律 88rpx 以上。<b>全页没有任何价格位</b>。</p>
+<p class="muted">照片格子 156rpx（78px）见方、间距 16rpx——WeUI uploader 是 79px / 9px，Ant Design Mobile ImageUploader 是 80px / 12px，取在两家中间。一行摆几个交给 flex-wrap 自己算：卡里和弹层里可用宽度不一样，写死列数必然有一头对不上。<br>
+加图那格 WeUI 用虚线框，这里换成淡玻璃 + 一道内描边——实底加 1rpx 灰边是网页做法，压在液态玻璃背板上就是一块补丁。<br>
+删除叉 40rpx，比叉号本身大一圈，那是给手指留的。<br>
+传完的车整块压到 58%，剩下没传的才显眼；压暗用 filter 不逐个改颜色，否则车牌那种拟物件会被改脏。</p>
+<p class="muted">分段控件、卡片玻璃配方、44rpx 圆角、E 档绿主按钮、蓝车牌，全部复用全局那一套，这页一个新配方都没造。<br>
+闸门：uicheck 0 / 撞车 0 / 短名 0 / 一致性 0 / preflight 十项全过；渲染量几何 横向溢出 0、错边 0、孤字 0。<br>
+容器渲染，字体是 Noto 不是苹方；照片格子里是占位色块，真机是照片。</p>
+<div class="row">
+  <div class="dev"><h3>待上传列表</h3><div class="scr"><div class="page"><div class="wt-card"><div class="wt-head"><span class="wt-code nb">SJTH-202609-006</span><span class="wt-prog">1 / 3 车已传</span></div><div class="wt-party">山西立昂建设工程有限公司</div><div class="wt-meta">太原西山煤电安置区二期 · 万柏林区西矿街 128 号</div><div class="wt-meta">提货日期 2026-09-05 · 发库房 09-05 09:12</div><div class="wt-truck done"><div class="wt-truck-hd"><span class="plate">晋L77415</span><span class="wt-drv">张建国 138 3591 2260</span><span class="wt-sum nb">13 件 · 33.839 吨</span></div><div class="wt-row"><span class="wt-spec">Φ12×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">8 件 · 20.776 吨</span></div><div class="wt-row"><span class="wt-spec">Φ14×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">3 件 · 7.809 吨</span></div><div class="wt-row"><span class="wt-spec">Φ20×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">2 件 · 5.254 吨</span></div><div class="wt-act"><span class="wt-donetag">已上传 · 王库管 09-05 14:22</span><div class="wt-thumbs"><div class="wt-thumb ph0"></div><div class="wt-thumb ph1"></div><div class="wt-thumb ph2"></div><div class="wt-thumb ph3"></div><div class="wt-thumb ph0"></div><div class="wt-thumb ph1"></div><div class="wt-thumb ph2"></div></div><div class="wt-btn ghost">补传 / 更换</div></div></div><div class="wt-truck "><div class="wt-truck-hd"><span class="plate">晋L52480</span><span class="wt-drv">李红兵 139 3468 7712</span><span class="wt-sum nb">9 件 · 23.412 吨</span></div><div class="wt-row"><span class="wt-spec">Φ16×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">5 件 · 13.005 吨</span></div><div class="wt-row"><span class="wt-spec">Φ18×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">4 件 · 10.407 吨</span></div><div class="wt-act"><div class="wt-btn">上传凭证</div></div></div><div class="wt-truck "><div class="wt-truck-hd"><span class="plate">晋LC1554</span><span class="wt-drv">武占彪 135 0357 4498</span><span class="wt-sum nb">6 件 · 15.618 吨</span></div><div class="wt-row"><span class="wt-spec">Φ20×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">6 件 · 15.618 吨</span></div><div class="wt-act"><div class="wt-btn">上传凭证</div></div></div></div><div class="wt-card"><div class="wt-head"><span class="wt-code nb">SJTH-202609-007</span><span class="wt-prog">0 / 1 车已传</span></div><div class="wt-party">中铁十二局集团第二工程有限公司</div><div class="wt-meta">提货日期 2026-09-05 · 发库房 09-05 10:40</div><div class="wt-truck "><div class="wt-truck-hd"><span class="plate">晋M44702</span><span class="wt-drv">赵爱军 136 6350 1187</span><span class="wt-sum nb">4 件 · 10.408 吨</span></div><div class="wt-row"><span class="wt-spec">Φ25×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">4 件 · 10.408 吨</span></div><div class="wt-act"><div class="wt-btn">上传凭证</div></div></div></div><div class="wt-foot"><span class="wt-out">退出登录</span></div></div></div></div>
+  <div class="dev"><h3>上传弹层（车头 / 车尾还没传，提交是灰的）</h3><div class="scr sh tall"><div class="page"><div class="wt-card"><div class="wt-head"><span class="wt-code nb">SJTH-202609-006</span><span class="wt-prog">1 / 3 车已传</span></div><div class="wt-party">山西立昂建设工程有限公司</div><div class="wt-meta">太原西山煤电安置区二期 · 万柏林区西矿街 128 号</div><div class="wt-meta">提货日期 2026-09-05 · 发库房 09-05 09:12</div><div class="wt-truck done"><div class="wt-truck-hd"><span class="plate">晋L77415</span><span class="wt-drv">张建国 138 3591 2260</span><span class="wt-sum nb">13 件 · 33.839 吨</span></div><div class="wt-row"><span class="wt-spec">Φ12×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">8 件 · 20.776 吨</span></div><div class="wt-row"><span class="wt-spec">Φ14×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">3 件 · 7.809 吨</span></div><div class="wt-row"><span class="wt-spec">Φ20×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">2 件 · 5.254 吨</span></div><div class="wt-act"><span class="wt-donetag">已上传 · 王库管 09-05 14:22</span><div class="wt-thumbs"><div class="wt-thumb ph0"></div><div class="wt-thumb ph1"></div><div class="wt-thumb ph2"></div><div class="wt-thumb ph3"></div><div class="wt-thumb ph0"></div><div class="wt-thumb ph1"></div><div class="wt-thumb ph2"></div></div><div class="wt-btn ghost">补传 / 更换</div></div></div><div class="wt-truck "><div class="wt-truck-hd"><span class="plate">晋L52480</span><span class="wt-drv">李红兵 139 3468 7712</span><span class="wt-sum nb">9 件 · 23.412 吨</span></div><div class="wt-row"><span class="wt-spec">Φ16×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">5 件 · 13.005 吨</span></div><div class="wt-row"><span class="wt-spec">Φ18×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">4 件 · 10.407 吨</span></div><div class="wt-act"><div class="wt-btn">上传凭证</div></div></div><div class="wt-truck "><div class="wt-truck-hd"><span class="plate">晋LC1554</span><span class="wt-drv">武占彪 135 0357 4498</span><span class="wt-sum nb">6 件 · 15.618 吨</span></div><div class="wt-row"><span class="wt-spec">Φ20×9000</span><span class="wt-grade">HRB400E</span><span class="wt-qty nb">6 件 · 15.618 吨</span></div><div class="wt-act"><div class="wt-btn">上传凭证</div></div></div></div></div><div class="wt-mask"></div><div class="wt-sheet st"><div class="wt-sheet-hd"><span class="nb">SJTH-202609-006</span><span class="plate">晋L52480</span></div><div class="wt-sheet-sub">山西立昂建设工程有限公司 · 四组照片缺一不可</div><div class="wt-grp"><div class="wt-grp-hd"><span class="wt-grp-name">盖章提货单</span><span class="wt-grp-st ok">2 张</span></div><div class="wt-thumbs"><div class="wt-thumbw"><div class="wt-thumb ph0"></div><span class="wt-x">×</span></div><div class="wt-thumbw"><div class="wt-thumb ph1"></div><span class="wt-x">×</span></div><div class="wt-add">＋</div></div></div><div class="wt-grp"><div class="wt-grp-hd"><span class="wt-grp-name">盖章图片</span><span class="wt-grp-st ok">1 张</span></div><div class="wt-thumbs"><div class="wt-thumbw"><div class="wt-thumb ph0"></div><span class="wt-x">×</span></div><div class="wt-add">＋</div></div></div><div class="wt-grp"><div class="wt-grp-hd"><span class="wt-grp-name">车头照片</span><span class="wt-grp-st ">未上传</span></div><div class="wt-thumbs"><div class="wt-add">＋</div></div></div><div class="wt-grp"><div class="wt-grp-hd"><span class="wt-grp-name">车尾照片</span><span class="wt-grp-st ">未上传</span></div><div class="wt-thumbs"><div class="wt-add">＋</div></div></div><div class="wt-sheet-act"><div class="wt-btn ghost">取消</div><div class="wt-btn off">提交</div></div></div></div></div>
+</div>
+</div>

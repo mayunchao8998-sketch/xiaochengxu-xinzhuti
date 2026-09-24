@@ -1,0 +1,289 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <view class="seg">
+    <view class="s {{kind === 'week' ? 'on' : ''}}" bindtap="pickWeek">周报</view>
+    <view class="s {{kind === 'month' ? 'on' : ''}}" bindtap="pickMonth">月报</view>
+    <view class="s {{kind === 'custom' ? 'on' : ''}}" bindtap="pickCustom">自定义</view>
+  </view>
+
+  <view class="dates" wx:if="{{kind === 'custom'}}">
+    <picker class="dcell" mode="date" value="{{cStart}}" end="{{maxDate}}" bindchange="onCStart">
+      <view class="dbox"><view class="dk">起</view><view class="dv">{{cStart}}</view></view>
+    </picker>
+    <view class="dsep">—</view>
+    <picker class="dcell" mode="date" value="{{cEnd}}" end="{{maxDate}}" bindchange="onCEnd">
+      <view class="dbox"><view class="dk">止</view><view class="dv">{{cEnd}}</view></view>
+    </picker>
+  </view>
+
+  <view class="range" wx:if="{{sum}}">{{label}} · 共 {{sum.days}} 天 · 对比 {{sum.prevLabel}}</view>
+  <view class="range" wx:else>{{label}}</view>
+
+  <view class="tip" wx:if="{{loading}}">正在汇总…</view>
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{ready}}">
+
+    <!-- AI 研判（2026-09-17，预生成，只读） -->
+    <ai-card wx:if="{{ai && ai.text}}" title="经营研判" tag="AI 研判" date="{{ai.gen}}" stale="{{ai.stale}}">
+      <text class="aiin">{{ai.text}}</text>
+    </ai-card>
+    <ai-note wx:if="{{ai && ai.fundNote}}" text="{{ai.fundNote}}" />
+    <ai-note wx:if="{{ai && ai.alertNote}}" text="{{ai.alertNote}}" />
+
+    <!-- 一 · 经营结果 -->
+    <view class="card">
+      <view class="sec"><view class="sico s1"></view><text>经营概况</text></view>
+      <view class="hero">
+        <view class="hk">毛利</view>
+        <view class="hv {{sum.grossUp ? '' : 'down'}}">{{sum.gross}}<text class="hu">万元</text></view>
+        <view class="hs">毛利率 {{sum.rate}} · 较上期 <text class="{{sum.dRateCls}}">{{sum.dRate}}</text></view>
+        <!-- ★ 异常：毛利率跌超阈值时当面说一句，并说清跌了多少。
+             阈值写在 js 顶上的 ALERT_RATE_DROP，不硬编码在这儿。 -->
+        <view class="alarm" wx:if="{{sum.rateAlert}}">⚠ 毛利率较上期下滑 {{sum.rateDrop}}</view>
+      </view>
+      <view class="grid">
+        <view class="g3">
+          <view class="gv">{{sum.inW}}<text class="gc">{{sum.dInW}}</text></view>
+          <view class="gk">进货（吨）· {{sum.inCars}} 车</view>
+        </view>
+        <view class="g3">
+          <view class="gv">{{sum.outW}}<text class="gc">{{sum.dOutW}}</text></view>
+          <view class="gk">出库（吨）· {{sum.outCars}} 车</view>
+        </view>
+        <view class="g3">
+          <view class="gv">{{sum.sale}}<text class="gc {{sum.dSaleCls}}">{{sum.dSale}}</text></view>
+          <view class="gk">销售额 · 万元</view>
+        </view>
+      </view>
+      <view class="note" wx:if="{{sum.hasDirect}}">其中直发 {{sum.dW}} 吨（{{sum.dCars}} 车，较上期 {{sum.dDW}}）</view>
+    </view>
+
+    <!-- 一点五 · 业务经理业绩 -->
+    <view class="card" wx:if="{{salesPerf.length}}">
+      <view class="sec"><view class="sico s1"></view><text>业务人员业绩</text></view>
+      <!-- 走查 T8/T9：表头只写短词，单位统一写在表上方，窄列不折行 -->
+      <view class="spunit">单位：吨 / 万元</view>
+      <view class="sphead">
+        <text class="sph1">经理</text>
+        <text class="sph2">出货</text>
+        <text class="sph2">车数</text>
+        <text class="sph2">销售</text>
+        <text class="sph2">毛利</text>
+        <text class="sph2">利率</text>
+      </view>
+      <!-- 点一行展开这个人卖给了谁（2026-09-20）。明细在 salesPerf 里算好了，**点开不重新取数**。
+           › 转 90° 表示展开态 —— 它不跳页，所以不用跳页那种 ›（跳转总则第 4 条）。 -->
+      <block wx:for="{{salesPerf}}" wx:key="name">
+        <view class="sprow can" data-name="{{item.name}}" bindtap="toggleSalesDetail">
+          <text class="spn">{{item.name}}<text class="spar {{item.open ? 'on' : ''}}">›</text></text>
+          <text class="spv">{{item.w}}</text>
+          <text class="spv">{{item.cars}}</text>
+          <text class="spv">{{item.sale}}</text>
+          <text class="spv">{{item.gross}}</text>
+          <text class="spv">{{item.rate}}</text>
+        </view>
+        <view class="spdet" wx:if="{{item.open}}">
+          <view class="spdrow" wx:for="{{item.parties}}" wx:for-item="p" wx:key="name">
+            <text class="spdn">{{p.name}}</text>
+            <text class="spdv">{{p.w}} 吨 · {{p.cars}} 车</text>
+            <text class="spdv b">{{p.sale}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 二 · 毛利归因 -->
+    <view class="card">
+      <view class="sec"><view class="sico s2"></view><text>毛利变动分析</text></view>
+      <block wx:if="{{attr.valid}}">
+        <view class="attrhd">
+          较上期 <text class="{{attr.dGrossSign === '−' ? 'down' : 'up'}}">{{attr.dGrossSign}}{{attr.dGrossAbs}} 万元</text>，拆成三个因子：
+        </view>
+        <view class="arow" wx:for="{{attr.rows}}" wx:key="k">
+          <view class="ak">{{item.k}}</view>
+          <view class="abwrap">
+            <view class="ab {{item.up ? 'up' : 'down'}}" style="width:{{item.bar}}%"></view>
+          </view>
+          <view class="av {{item.up ? 'up' : 'down'}}">{{item.s}}{{item.a}}</view>
+        </view>
+      </block>
+      <view class="note" wx:else>{{attr.note}}</view>
+    </view>
+
+    <!-- 三 · 价格 -->
+    <view class="card">
+      <view class="sec"><view class="sico s3"></view><text>价格与成本传导</text></view>
+      <view class="prow"><text class="pk">基准品种</text><text class="pv">{{price.bench}}</text></view>
+      <view class="prow"><text class="pk">本期变价</text><text class="pv">{{price.n}} 次 · 累计 {{price.sum}} 元/吨</text></view>
+      <view class="pstep" wx:for="{{price.steps}}" wx:key="d">
+        <text class="psd">{{item.d}}</text>
+        <text class="pst">{{item.txt}}</text>
+        <text class="psc">{{item.chg}}</text>
+      </view>
+      <view class="prow"><text class="pk">当前挂牌</text><text class="pv">{{price.now}} 元/吨</text></view>
+      <view class="prow" wx:if="{{price.hasUnit}}"><text class="pk">出库单位成本</text><text class="pv">{{price.unitCostNow}} 元/吨<text class="pd {{price.dUnitCostCls}}"> · {{price.dUnitCost}}</text></text></view>
+      <view class="prow last" wx:if="{{price.hasUnit}}"><text class="pk">单位售价</text><text class="pv">{{price.unitSaleNow}} 元/吨<text class="pd {{price.dUnitSaleCls}}"> · {{price.dUnitSale}}</text></text></view>
+      <view class="prow last" wx:if="{{!price.hasUnit}}"><text class="pk">单位成本 / 售价</text><text class="pv cn">本期无出货，算不出</text></view>
+      <view class="warnbox" wx:if="{{price.lag}}">
+        {{price.lagBench}} 进价本期累计 {{price.lagMill}} 元/吨，售价仅调整 {{price.lagSale}} 元/吨，单位毛利收窄
+      </view>
+    </view>
+
+    <!-- 四 · 库存与周转 -->
+    <view class="card">
+      <view class="sec"><view class="sico s4"></view><text>库存与周转</text></view>
+      <view class="prow"><text class="pk">期初 → 期末</text><text class="pv">{{inv.begin}} → {{inv.end}} 吨<text class="pd"> · {{inv.dW}}</text></text></view>
+      <view class="prow" wx:if="{{inv.hasOver}}"><text class="pk">账面超卖</text><text class="pv down">{{inv.over}} 吨<text class="pd"> · {{inv.overN}} 个规格，出库多于在库</text></text></view>
+      <view class="prow last"><text class="pk">周转天数</text><text class="pv {{inv.hasTurn ? '' : 'cn'}} {{inv.turnAlert ? 'warn' : ''}}">{{inv.turnTxt}}</text></view>
+      <view class="alarm" wx:if="{{inv.turnAlert}}">⚠ 超过 {{inv.turnLimit}} 天，这批货压得久了</view>
+      <view class="subt" wx:if="{{inv.hasMovers}}">周转较快品种</view>
+      <view class="mrow2" wx:for="{{inv.movers}}" wx:key="name">
+        <view class="ml2">
+          <view class="mn2">{{item.name}}</view>
+          <view class="mc2" wx:if="{{item.empty}}">已售罄</view>
+          <view class="mc2" wx:elif="{{item.coverTxt}}">余 {{item.left}} 吨 · {{item.coverTxt}}</view>
+          <view class="mc2" wx:else>余 {{item.left}} 吨</view>
+        </view>
+        <view class="mw2">{{item.w}}<text class="mu2">吨</text></view>
+      </view>
+      <block wx:if="{{inv.hasIdle}}">
+        <view class="subt">本期未动销品种</view>
+        <view class="mrow" wx:for="{{inv.idle}}" wx:key="name">
+          <text class="mn">{{item.name}}</text>
+          <text class="mw">{{item.left}} 吨</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 五 · 资金 -->
+    <view class="card">
+      <view class="sec"><view class="sico s5"></view><text>预付额度与资金占用</text></view>
+      <view class="hero sm">
+        <view class="hv">{{fund.avail}}<text class="hu">万元可用</text></view>
+        <view class="hs">已预付 {{fund.limit}} · 已用 {{fund.used}} · 使用率 <text class="{{fund.pctAlert ? 'warn' : ''}}">{{fund.pct}}%</text></view>
+        <view class="alarm" wx:if="{{fund.pctAlert}}">⚠ 使用率超过 {{fund.pctLimit}}%，再进货前先看额度</view>
+        <view class="hs">存货占用 {{fund.stock}} · 应收 {{fund.recv}}</view>
+      </view>
+    </view>
+
+    <!-- 五点二五 · 在库成本明细 -->
+    <view class="card" wx:if="{{stockDetail.length}}">
+      <view class="sec"><view class="sico s5"></view><text>期末库存成本明细</text></view>
+      <view class="spunit">单位：吨 / 元 / 万元</view>
+      <view class="sphead">
+        <text class="sph1">规格</text>
+        <text class="sph2">吨数</text>
+        <text class="sph2">均价（元/吨）</text>
+        <text class="sph2">货值</text>
+      </view>
+      <view class="sprow" wx:for="{{stockDetail}}" wx:key="name">
+        <text class="spn">{{item.name}}</text>
+        <text class="spv">{{item.w}}</text>
+        <text class="spv">{{item.avg}}</text>
+        <text class="spv">{{item.cost}}</text>
+      </view>
+    </view>
+
+    <!-- 五点五 · 批次勾稽 -->
+    <view class="card" wx:if="{{recon}}">
+      <view class="sec"><view class="sico s5"></view><text>结算核对 · 采购 {{recon.buyN}} / 出库 {{recon.outN}} 批</text></view>
+
+      <view class="rcrow">
+        <view class="rcl">
+          <view class="rcn">采购结算</view>
+          <view class="rcm" wx:if="{{recon.noBuy}}">本期无采购批次</view>
+          <view class="rcm" wx:elif="{{recon.settleMissN}}"><text class="rcamber">未结 {{recon.settleMissN}} 批</text> · {{recon.settleMissDates}}</view>
+          <view class="rcm" wx:else>全部结清</view>
+        </view>
+        <view class="rcr">{{recon.settleOk}}<text class="rcu">/ {{recon.buyN}} 批已结</text></view>
+      </view>
+
+      <view class="rcrow">
+        <view class="rcl">
+          <view class="rcn">进项发票</view>
+          <view class="rcm" wx:if="{{recon.noBuy}}">本期无采购批次</view>
+          <view class="rcm" wx:elif="{{recon.invNoneN || recon.invPartN}}"><text class="rcamber nb" wx:if="{{recon.invNoneN}}">未收 {{recon.invNoneN}} 批</text><text wx:if="{{recon.invNoneN && recon.invPartN}}"> · </text><text class="rcamber nb" wx:if="{{recon.invPartN}}">部分 {{recon.invPartN}} 批</text></view>
+          <view class="rcm" wx:else>全部已核销</view>
+        </view>
+        <view class="rcr">{{recon.invGotN}}<text class="rcu">/ {{recon.buyN}} 批已核</text></view>
+      </view>
+
+      <!-- 「磅单核实」对账行撤（2026-09-19 用户定：磅单不再在界面体现）。撤后 进项发票 → 销售结算 仍连续 -->
+
+      <view class="rcrow">
+        <view class="rcl">
+          <view class="rcn">销售结算</view>
+          <view class="rcm" wx:if="{{recon.noOut}}">本期无出库批次</view>
+          <view class="rcm" wx:elif="{{recon.saleSetMissN}}"><text class="rcamber">未结 {{recon.saleSetMissN}} 批</text> · {{recon.saleSetMissDates}}</view>
+          <view class="rcm" wx:else>全部结清</view>
+        </view>
+        <view class="rcr">{{recon.saleSetN}}<text class="rcu">/ {{recon.outN}} 批已结</text></view>
+      </view>
+
+      <view class="rcrow">
+        <view class="rcl">
+          <view class="rcn">销项发票</view>
+          <view class="rcm" wx:if="{{recon.noOut}}">本期无出库批次</view>
+          <view class="rcm" wx:elif="{{recon.saleNoneN}}"><text class="rcamber nb">未开 {{recon.saleNoneN}} 批</text></view>
+          <view class="rcm" wx:else>全部已开</view>
+        </view>
+        <view class="rcr">{{recon.saleInvN}}<text class="rcu">/ {{recon.outN}} 批已开</text></view>
+      </view>
+    </view>
+
+    <!-- 六 · 人员：谁干了什么、干了多少、这条链卡在谁那儿 -->
+    <view class="card">
+      <view class="sec"><view class="sico s6"></view><text>人员工作情况</text></view>
+
+      <view class="tperr" wx:if="{{traceErr}}">{{traceErr}}</view>
+      <!-- 走查 J35：页顶已经有一句「正在汇总…」，这里再来一句「读取中」是两处异步各喊各的。
+           整页还在汇总时这一节不用另说；只有整页出完、单这一节还没回来，才提示它自己那一句。 -->
+      <view class="tperr" wx:elif="{{!trace && !loading}}">人员数据还在读，稍等一下</view>
+
+      <block wx:if="{{trace}}">
+        <view class="tpl" wx:if="{{trace.n}}">本期工作记录</view>
+        <view class="tprow" wx:for="{{trace.people}}" wx:key="key">
+          <view class="tpl1">
+            <view class="tpn">{{item.name}}<text class="tpr">{{item.roleName}}</text></view>
+            <view class="tpa">
+              <text class="tpai" wx:for="{{item.top}}" wx:for-item="a" wx:key="act">{{a.act}} {{a.n}}</text>
+              <text class="tpai more" wx:if="{{item.more}}">等 {{item.more}} 项</text>
+            </view>
+          </view>
+          <view class="tpc">{{item.total}}<text class="tpcu">笔</text></view>
+        </view>
+        <view class="tpnone" wx:if="{{!trace.n}}">本期无操作记录。</view>
+
+        <view class="tpl" wx:if="{{trace.pending.length}}">滞留环节</view>
+        <view class="tpd" wx:for="{{trace.pending}}" wx:key="label">
+          <view class="tpdh">
+            <text class="tpdw">{{item.whoName}}</text>
+            <text class="tpdt">{{item.label}}</text>
+            <text class="tpdn">{{item.n}} 张{{item.wText ? ' · ' + item.wText + ' 吨' : ''}}</text>
+          </view>
+          <view class="tpdi" wx:if="{{item.items.length}}">{{item.items}}</view>
+          <view class="tpdhint" wx:if="{{item.hint}}">{{item.hint}}</view>
+        </view>
+        <view class="tpok" wx:if="{{trace.n && !trace.pending.length}}">本期各业务环节均已办结，无滞留事项。</view>
+      </block>
+    </view>
+
+    <!-- 七 · 要点 -->
+    <view class="card">
+      <view class="sec"><view class="sico s6"></view><text>重点事项与建议</text></view>
+      <view class="pt {{item.tone}}" wx:for="{{points}}" wx:key="index">
+        <view class="ptn">{{index + 1}}</view>
+        <view class="ptt">{{item.t}}</view>
+      </view>
+    </view>
+
+    <view class="copy" bindtap="exportDoc">导出 Word 报告</view>
+  </block>
+</view>
+
+<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
+     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
+<brandload show="{{loading}}" tip="正在载入经营报告…" />

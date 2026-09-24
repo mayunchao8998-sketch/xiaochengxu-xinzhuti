@@ -1,0 +1,1 @@
+<view class="ain {{level}} {{tight ? 'tight' : ''}}" wx:if="{{text}}">AI 提示：{{text}}（仅提示，不影响操作）<slot /></view>

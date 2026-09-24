@@ -1,0 +1,96 @@
+/* 2026-09-20：blur 2px → 16px（四处，含 -webkit- 前缀）。**这是补一条早就定过的走查，不是新主张**：
+   salesplan/index.wxss:89 的 .bottom-entry 注释原文「走查 X5：厚玻璃，正文从下面滚过不压字」——
+   X5 当年只修了底部操作条，没回头修页签条。全项目 blur 取值分布：30px 82 处、16px 14 处、10px 2 处，
+   而 2px 只有本文件这 4 处——**唯一一个永远浮在正文上方、正文永远要从它底下滚过去的元素，玻璃却最薄。**
+   与 .bottom-entry 对齐（同属 L1 浮层液态玻璃）。
+   **一次只改这一个变量**：背景 rgba(255,255,255,.62/.50) 也偏薄，但先不动——
+   一次改两个，分不清是哪个起的作用；等设计把那张滚动帧重渲，16px 不够再说。
+   （不加 padding-bottom：那只治静止态，治不了"滚动中途"那一段，而压字恰好发生在滚动中。）
+
+   iOS 27 · 浮层液态玻璃（2026-09-17 设计交接 ①）：贴底通栏 → 悬浮胶囊。
+   只动外观；选中块宽度仍由 js 按「100% ÷ 页签数」算，所以底栏本身不加内边距，
+   改由 .pillg 四边各缩 8rpx 做出「贴内边」的效果，js 的定位算法一个字不用动。 */
+.bar {
+  position: fixed; left: 40rpx; right: 40rpx;
+  bottom: calc(40rpx + env(safe-area-inset-bottom));
+  height: 116rpx;
+  border-radius: 58rpx;
+  display: flex;
+  background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.50));
+  backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  box-shadow:
+    inset 0 0 0 2rpx rgba(255,255,255,.55),
+    inset 4rpx 5rpx 2rpx -2rpx #fff,   /* PURE-OK 液态玻璃左上缘的镜面高光（设计交接 ①），是光不是底色 */
+    inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85),
+    inset 0 0 32rpx 4rpx rgba(255,255,255,.30),
+    0 0 0 1rpx rgba(60,50,40,.12),
+    0 16rpx 44rpx -8rpx rgba(40,30,20,.16);
+  z-index: 900;
+}
+.it {
+  flex: 1; position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.icwrap { position: relative; width: 46rpx; height: 46rpx; }
+.ic { width: 46rpx; height: 46rpx; }
+.dot {
+  position: absolute; top: -8rpx; right: -14rpx;
+  min-width: 16rpx; height: 28rpx; padding: 0 8rpx; box-sizing: border-box;
+  border-radius: 14rpx; background: #D9534F;
+  color: #FDFBF7; font-size:22rpx; line-height: 28rpx; text-align: center;   /* 暖白，同 --ondark；本组件不继承 page 上的变量，只能写字面值 */
+  border: 2rpx solid rgba(255,253,250,.9);
+}
+/* 行高必须写死。默认行高把 22rpx 的字撑成 33rpx 高的一行，
+   加上图标 46 和间距 6，内容一共 85rpx —— 比下面那块 84rpx 的胶囊还高，
+   字就顶在胶囊的下沿上，看着像掉出去了。这就是「看板」那一格一直不对劲的原因。 */
+.tx { font-size: 22rpx; line-height: 1.15; color: #766F65; margin-top: 6rpx; /* GRID-OK 图标与文字之间的光学间距，8rpx 太散、4rpx 太挤 */ }
+.tx.on { color: #1F1E1D; font-weight: 600; }
+
+/* 选中玻璃块：搁在半透玻璃 tab 栏上，透出下面页面 → 才像玻璃不糊。落地即到位不闪，仅点按时滑动 */
+.pillwrap {
+  position: absolute; top: 0; left: 0; height: 116rpx; z-index: 0; pointer-events: none;
+}
+.pillwrap.moving { transition: transform .32s cubic-bezier(.4,.82,.35,1); }
+/* 选中块：实色浅灰，不再叠玻璃；高 100rpx（116 − 上下各 8），圆角 50rpx */
+.pillg {
+  position: absolute; left: 8rpx; right: 8rpx; top: 8rpx; height: 100rpx; border-radius: 50rpx;
+  background: rgba(222,217,209,.72);
+}
+
+/* ── 「问AI」圆形入口（2026-09-17）：外观复用 L1 浮层配方，不另起一套 ── */
+.bar.withai { left: 172rpx; }
+.bar.anim { transition: left .25s ease; }
+.aib {
+  position: fixed; left: 40rpx; bottom: calc(40rpx + env(safe-area-inset-bottom));
+  width: 116rpx; height: 116rpx; border-radius: 50%;
+  /* 层级低于各页弹层 / 遮罩（最低的是 50），免得盖住弹层底部的按钮；高于普通内容（吸顶条 5、操作条 20） */
+  z-index: 40;
+  background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.50));
+  backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  box-shadow:
+    inset 0 0 0 2rpx rgba(255,255,255,.55),
+    inset 4rpx 5rpx 2rpx -2rpx #fff,   /* PURE-OK 液态玻璃左上缘的镜面高光（设计交接 ①），是光不是底色 */
+    inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85),
+    inset 0 0 32rpx 4rpx rgba(255,255,255,.30),
+    0 0 0 1rpx rgba(60,50,40,.12),
+    0 16rpx 44rpx -8rpx rgba(40,30,20,.16);
+}
+.aib.anim { animation: aibin .2s ease both; }
+@keyframes aibin { from { opacity: 0; } to { opacity: 1; } }
+.aib .well { position: absolute; top: 6rpx; right: 6rpx; bottom: 6rpx; left: 6rpx; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #E6EEFF, #C9D8F8 70%); }
+/* 裁剪框：比圆高出 60rpx 给头留地方；下半边圆角 = 圆的下半圆，身体只露在圆里 */
+.aib .fig { position: absolute; left: 0; top: -60rpx; width: 116rpx; height: 176rpx; overflow: hidden;
+  border-radius: 0 0 58rpx 58rpx; }
+.aib .rigbox { position: absolute; left: -6rpx; top: 42rpx; width: 128rpx; }
+.aib .tag { position: absolute; left: 50%; bottom: 6rpx; transform: translateX(-50%);
+  padding: 2rpx 12rpx; /* GRID-OK 标签内距（设计规格） */ border-radius: 16rpx;
+  background: #FFFFFF; /* PURE-OK 「问AI」标签白底（设计规格） */
+  font-size: 22rpx; line-height: 1.3; font-weight: 700; color: #3E6FD8; white-space: nowrap;
+  box-shadow: 0 2rpx 6rpx rgba(30,60,140,.25); }
+
+/* 键盘弹起时藏起来（设计 09-17 K1） */
+.kbhide{ opacity:0; pointer-events:none; transition:opacity .12s; }

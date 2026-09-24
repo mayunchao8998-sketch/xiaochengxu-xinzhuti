@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "AI 助手",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "ai-tag": "/components/ai-tag/index",
+    "ai-rig": "/components/ai-rig/index"
+  }
+}

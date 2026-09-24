@@ -1,0 +1,9 @@
+{
+  "name": "migrateSalesOwner0923",
+  "version": "1.0.0",
+  "description": "一次性：老单按业务经理名字补 salesOpenid（待办 0.9）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

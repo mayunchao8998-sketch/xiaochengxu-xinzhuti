@@ -1,0 +1,13 @@
+{
+  "navigationBarTitleText": "审批 · 计划单",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "custom-tab-bar": "/custom-tab-bar/index",
+    "ai-note": "/components/ai-note/index"
+  }
+}

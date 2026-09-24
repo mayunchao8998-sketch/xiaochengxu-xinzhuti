@@ -1,0 +1,9 @@
+{
+  "name": "migrateOrgUnit0923",
+  "version": "1.0.0",
+  "description": "一次性：老单按业务经理的所属单位补 orgUnit（待办 1.7）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

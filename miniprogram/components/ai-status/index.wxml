@@ -1,0 +1,1 @@
+<view class="ais {{small ? 'sm' : ''}}"><view class="ais-dot {{state}}"></view><text class="ais-t">{{label}}</text></view>

@@ -1,0 +1,370 @@
+/* 闻喜库 · 提货任务页（C-01，UI 线 2026-09-05 出样式）
+   用的人是库房，站在场地上、戴着手套、单手拿手机。所以整页比别的页粗一档：
+   正文走 34rpx（§19 的「正文大」，Apple body 17px）而不是 30rpx，
+   主按钮 112rpx 高（别的页 96~112 混着，这页一律取上限），可点的东西一律 88rpx 以上。
+   **这一页不出现任何价格**——功能线在需求里写死的，样式上也没给任何金额位留档。 */
+
+.page{
+  min-height:100vh; box-sizing:border-box;
+  padding:16rpx 32rpx calc(200rpx + env(safe-area-inset-bottom));   /* 悬浮页签条 + 安全区，最后一张卡不被挡（§11；闻喜库没有「问AI」按钮） */
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）*/
+}
+
+/* ── 顶部页签：全 app 唯一那套分段控件（§7.6）。轨道 28rpx / 内片 20rpx / 间距 8rpx ── */
+.wt-tabs{
+  display:flex;
+  border-radius:28rpx;
+  padding:8rpx;
+  margin-bottom:24rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+/* 内片比别的页高一档（padding 32 而不是 24）：这页的手指没那么准 */
+/* 走查 C33：分段控件统一档（每段 24rpx / 30rpx / 500）；数字徽标用外边距，不用 gap */
+.wt-tab{ flex:1; display:flex; align-items:center; justify-content:center;
+  padding:24rpx 0; font-size:30rpx; font-weight:500;
+  color:var(--gray); border-radius:20rpx; box-sizing:border-box; }
+.wt-tab.on{
+  color:var(--numink);
+  font-weight:600;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
+  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04);
+}
+.wt-tab:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+/* 待传件数：针尖大的一个数，语义色只在这儿用（§6）。有底色，不属于规矩 18 的整句 */
+.wt-cnt{ margin-left:16rpx; min-width:36rpx; padding:0 12rpx; /* GRID-OK 胶囊内距 */ height:36rpx; line-height:36rpx; text-align:center;
+  font-size:22rpx; font-weight:600; color:var(--ondark);
+  background:var(--out); border-radius:18rpx; }
+
+.wt-empty{ text-align:center; color:var(--gray2); font-size:26rpx; padding:120rpx 64rpx; line-height:1.7; }
+
+/* ── 一张提货单一张卡 ────────────────────────────────────────── */
+.wt-card{
+  position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:32rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）；走查 X1：循环卡片去毛玻璃 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+/* 单头：左边单号，右边进度。一行左右各一件事（§13.4） */
+.wt-head{ display:flex; align-items:baseline; }
+.wt-code{ font-size:34rpx; font-weight:600; color:var(--numink); }
+/* 进度用中性色：它是一句话不是一个点，语义色留给下面的状态标（§6 / 规矩 18） */
+.wt-prog{ margin-left:auto; font-size:26rpx; color:var(--gray); font-weight:500; }
+
+.wt-party{ font-size:30rpx; color:var(--ink); margin-top:16rpx; }
+.wt-meta{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; line-height:1.6; }
+
+/* ── 卡内一辆车一块：内嵌小模块用轻玻璃，不叠 backdrop-filter（§2）──
+   叠了会在玻璃上再糊一层玻璃，边界反而糊掉，安卓上还多一次重算。 */
+.wt-truck{
+  margin-top:24rpx; padding:24rpx; border-radius:24rpx;
+  /* ★ 撤底（2026-09-20）：这里面套着同值浅灰的 .wt-thumb —— 玻璃卡(L2) → 浅灰容器 → 浅灰控件，
+     三层浅色压一层，边界只有 1.12:1，用户那句「卡片有重叠，很丑」说的就是这一层。
+     和 plan .cbgoods 今天那处同一个形状，只是在外面一层。**换成一圈细描边**：
+     分组还在（一辆车＝一块），层数少了一层。**它不提高对比度**，只去掉一层。 */
+  background:none;
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16);
+}
+/* 传完的车不再抢注意力：整块压暗一档，剩下的活才显眼。
+   用 filter 不用逐个改颜色——里面有车牌那种拟物件，逐个改会把它改脏。
+   2026-09-18 检查点①：filter 会把整个子树一起压暗，**子元素没法把自己调回来**
+   （opacity() 超过 1 也无效）。而「申请重传 ›」是这张卡上唯一还能点的东西，
+   淡下去就等于没有。所以把 filter 挪到"不含那一行"的范围里：车头信息和缩略图压暗，
+   底下那一行状态与链接保持正常浓度。 */
+.wt-truck.done .wt-truck-hd,
+.wt-truck.done .wt-thumbs,
+.wt-truck.done .wt-st,
+.wt-truck.done .wt-donetag{ filter:opacity(.58) saturate(.85); }
+.wt-truck.done .wt-lockrow .wt-donetag{ filter:none; }
+/* 传完之后那几张图是回执，不是编辑区：缩到 96rpx。
+   不缩的话一辆传完的车能占掉大半屏，把还没传的车顶到屏幕外——
+   库房打开这一页是来传剩下那两辆的，不是来看已经传完那辆的。 */
+.wt-truck.done .wt-thumb{ width:96rpx; height:96rpx; border-radius:12rpx; }
+
+.wt-truck-hd{ display:flex; align-items:center; flex-wrap:wrap; gap:16rpx; }
+/* 司机名 + 电话是可拨的，用直发蓝当链接色。26rpx，不在规矩 18 的射程内，也不是整句 */
+.wt-drv{ font-size:26rpx; color:var(--direct); }
+.wt-drv:active{ opacity:.6; }
+.wt-sum{ margin-left:auto; font-size:26rpx; font-weight:600; color:var(--numink); }
+
+/* 规格行：裸行 + 细线，不再套框（§13.2 逐条罗列的内容不进框） */
+.wt-row{ display:flex; align-items:baseline; gap:16rpx;
+  padding:16rpx 0; border-top:1rpx solid rgba(120,110,96,.16); margin-top:16rpx; }
+.wt-row:first-of-type{ margin-top:16rpx; }
+.wt-spec{ font-size:30rpx; color:var(--ink2); }
+.wt-grade{ font-size:22rpx; color:var(--gray); }
+.wt-qty{ margin-left:auto; flex-shrink:0; white-space:nowrap; font-size:26rpx; color:var(--numink); font-weight:500; }
+
+.wt-act{ margin-top:24rpx; }
+.wt-donetag{ display:block; font-size:24rpx; color:var(--gray2); margin-bottom:16rpx; }
+
+/* ── 照片格子 ──────────────────────────────────────────────────
+   对标 WeUI uploader（79px 方格 / 9px 间距）与 Ant Design Mobile ImageUploader（80px / 12px）。
+   取 156rpx = 78px，落在两家中间；间距 16rpx = 8px。
+   一行摆得下几个交给 flex-wrap 自己算——卡里和弹层里可用宽度不一样，写死列数必然有一头对不上。 */
+.wt-thumbs{ display:flex; flex-wrap:wrap; gap:16rpx; }
+.wt-thumb{ width:156rpx; height:156rpx; border-radius:16rpx; display:block;
+  background:rgba(118,112,104,.10);
+  box-shadow:0 1rpx 3rpx rgba(70,60,50,.10); }
+.wt-thumbw{ position:relative; width:156rpx; height:156rpx; }
+.wt-thumbw .wt-thumb{ width:100%; height:100%; }
+/* 删除叉：右上角压在图上。40rpx 的圆比图标本身大，是给手指留的（Apple HIG 最小 44pt 的折中） */
+.wt-x{ position:absolute; right:-8rpx; top:-8rpx;
+  width:40rpx; height:40rpx; line-height:38rpx; text-align:center;
+  font-size:26rpx; color:var(--ondark);
+  background:rgba(46,40,32,.72); border-radius:50%;
+  box-shadow:0 1rpx 3rpx rgba(30,26,20,.30); }
+/* 加图：虚线框是 WeUI uploader 的原样做法，这里换成淡玻璃 + 一道内描边，
+   跟全页一套语言；实底 + 1rpx 灰边那种网页写法在背板上就是一块补丁（§2） */
+.wt-add{ width:156rpx; height:156rpx; border-radius:16rpx;
+  display:flex; align-items:center; justify-content:center;
+  font-size:56rpx; font-weight:300; color:var(--gray2);
+  background:linear-gradient(180deg, rgba(120,110,96,.05), rgba(120,110,96,.09));
+  box-shadow:inset 0 0 0 2rpx rgba(120,110,96,.16), inset 0 1.2rpx .4rpx rgba(255,255,255,.70); }
+.wt-add:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ── 按钮：E 档暖橄榄绿，全 app 同一套渐变和影子 ───────────────── */
+.wt-btn{ height:112rpx; border-radius:28rpx; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  font-size:34rpx; font-weight:600; color:var(--ondark);
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20); }
+.wt-btn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+/* 缩略图和下面那枚按钮之间的距离：原来靠 AI 提示条撑着，那块删掉后两者贴在一起（2026-09-18） */
+.wt-thumbs + .wt-btn{ margin-top:24rpx; }
+/* 次按钮：淡玻璃。亮边一圈是压在深底上才看得见的做法，
+   这颗按钮坐在浅玻璃块和白弹层上，纯白描边等于没有边——按钮看着像一片空白。
+   所以内圈换成一道极淡的暖灰（不是灰，是暖调中间色，§6.5），
+   白高光只留顶上那一条，玻璃的「壁厚」还在，但边界看得见了。 */
+/* 次按钮档（2026-09-20 定，全项目四处同一配方）。
+     为什么要有这一档：`.pbtn` 基类今天换成浅灰之后，**次按钮反而比主按钮还亮**，压淡压成了更亮。
+     而四处原来各写各的（四种白、三种描边、两种粗细）—— 不是四个人做错了，是没有这一档，各造一个。
+     白高光整条撤掉：那是「玻璃的壁厚」，L3 不用玻璃，壁厚就没出处。描边统一 1rpx。
+     **分界**：有描边 = 能点，无描边 = 能填。尺寸一律照 C30 原样不动。 */
+.wt-btn.ghost{ color:var(--ink2); font-weight:500;
+  background:rgba(118,112,104,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16), 0 1rpx 3rpx rgba(70,60,50,.06); }
+.wt-btn.off{ opacity:.45; pointer-events:none; }   /* 走查 C32 */
+
+.wt-foot{ text-align:center; padding:48rpx 0 0; }
+.wt-out{ font-size:26rpx; color:var(--gray2); padding:16rpx 32rpx; }
+.wt-out:active{ opacity:.6; }
+
+/* ── 上传弹层：跟建龙厂库存那张底部弹层同一套（别另起炉灶）───────── */
+.wt-mask{ position:fixed; left:0; top:0; right:0; bottom:0;
+  background:rgba(30,26,22,.42); z-index:120; }
+.wt-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:121;
+  box-sizing:border-box; max-height:88vh; display:flex; flex-direction:column;   /* 走查 V3：滚动交给里面的 scroll-view */
+  background:#FFFDF9; border-radius:36rpx 36rpx 0 0;
+  padding:40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-shadow:0 -8rpx 40rpx rgba(60,50,40,.16); }
+.wt-sheet-hd{ display:flex; align-items:center; gap:16rpx;
+  font-size:34rpx; font-weight:600; color:var(--numink); }
+.wt-sheet-sub{ font-size:24rpx; color:var(--gray2); margin-top:16rpx; line-height:1.6; }
+
+.wt-grp{ margin-top:32rpx; }
+.wt-grp-hd{ display:flex; align-items:baseline; margin-bottom:16rpx; }
+.wt-grp-name{ font-size:30rpx; font-weight:500; color:var(--ink); }
+/* 「未上传 / 3 张」是针尖大的状态标，不是整句提示，语义色留在这儿 */
+.wt-grp-st{ margin-left:auto; font-size:24rpx; color:var(--gray2); }   /* WARN-OK 两三个字的状态标，不是整句提示；规矩 18 管的是整句 */
+.wt-grp-st.ok{ color:var(--in); font-weight:600; }                     /* WARN-OK 同上：一个「3 张」的点状态 */
+
+.wt-sheet-act{ display:flex; flex-shrink:0; margin-top:40rpx; }
+/* 走查 X7：iOS 14.5 以下 gap 不生效，改外边距 */
+.wt-sheet-act .wt-btn + .wt-btn{ margin-left:24rpx; }
+.wt-sheet-sc{ flex:0 1 auto; min-height:0;
+  /* 真机修：scroll-view 要有确定高度才能滚。父层只有 max-height:88vh、没有确定 height，
+     flex:1 在 iOS 上解不出确定高度→scroll-view 变 auto 高→滑不动。这里给它自己的 max-height，
+     不再依赖 flex 对父层求解：88vh 减掉外部 chrome(顶 padding40 + 动作区 margin40+按钮112 + 底 padding40)+安全区。 */
+  max-height: calc(88vh - 240rpx - env(safe-area-inset-bottom)); }
+.wt-sheet-act .wt-btn{ flex:1; }
+
+/* ── C-06 实发件数（2026-09-06）─────────────────────────────
+   观感照 C-05 车卡那套：一块淡玻璃底、行与行之间一道极细的分隔、
+   数值格子是「凹进去」的白盘子。这里一行放得下，就不拆两行了。 */
+.wt-acts{ margin-top:32rpx; padding:24rpx; border-radius:28rpx;
+  /* ★ 撤底（2026-09-20）：同 .wt-truck —— 里面套着同值浅灰的 .wt-actin。
+     下面 .wt-actrow 那条分隔线保留。 */
+  background:none;
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16); }
+.wt-actrow{ display:flex; align-items:center; gap:16rpx;
+  padding-bottom:16rpx; margin-bottom:16rpx;
+  border-bottom:1rpx solid rgba(120,110,96,.14); }
+.wt-actrow:last-child{ padding-bottom:0; margin-bottom:0; border-bottom:none; }
+/* 四格一行的宽度是算过的（弹层内可用 622rpx）：
+   规格 150 + 计划 ~121 + 输入 160 + 间距 36 = 467，吨数还剩 155rpx；
+   最长的「123.45 吨」在 26rpx 下量得 127rpx，够，不用 nowrap（#33：加 nowrap 之前先量）。 */
+.wt-actrow .wt-spec{ flex:0 0 150rpx; }
+.wt-plan{ flex:0 0 auto; font-size:26rpx; color:var(--gray); }
+/* input 是替换元素，flex 项默认 min-width:auto 会按它自己的内在宽度撑开（约 200rpx），
+   把后面的吨数挤出屏幕。必须显式 min-width:0，flex-basis 才算数。 */
+.wt-actin{ flex:0 0 160rpx; min-width:0; height:72rpx; box-sizing:border-box;
+  text-align:center; font-size:34rpx; font-weight:600; color:var(--numink);
+  border-radius:18rpx; background:rgba(118,112,104,.10); }
+/* 与计划不符：琥珀。不是错，是「等会儿要转库管核实」，所以用提醒色不用红 */
+.wt-actin.diff{ color:var(--warnfg);
+  background:linear-gradient(180deg, rgba(150,96,31,.10), rgba(150,96,31,.05));
+  box-shadow:inset 0 0 0 1rpx rgba(150,96,31,.30); }
+/* 吨数是系统按件重算的，不是人填的 —— 用入库绿说明「这个数不归你管」 */
+.wt-actw{ flex:1 1 0; min-width:0; text-align:right;
+  font-size:26rpx; font-weight:500; color:var(--in); }
+.wt-actnote{ margin-top:16rpx; padding-right:100rpx;
+  font-size:22rpx; color:var(--gray); line-height:1.7; }
+/* padding-right 是孤字兜底：这句 28 个字在 622rpx 里正好排 616，只多出一个字掉到第二行
+   （渲染闸门量出来「末行 1 字」）。不改文案、不动字号，把量收窄到 522，
+   逼它断成 23+5 —— 跟 plan 页 .phint 同一副药。 */
+
+/* 三种核对状态标：两三个字的点状态，不是整句提示，语义色留在这儿 */
+.wt-st{ display:inline-block; font-size:22rpx; font-weight:500; line-height:1.2;
+  padding:8rpx 24rpx; border-radius:16rpx; margin-bottom:16rpx;
+  color:var(--gray); background:rgba(255,255,255,.5);
+  box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7); }                  /* WARN-OK 状态标，非整句 */
+.wt-st.ok{ color:var(--in); background:rgba(74,124,89,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(74,124,89,.22); }                   /* WARN-OK 同上 */
+.wt-st.back{ color:var(--warnfg); background:rgba(150,96,31,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(150,96,31,.26); }                   /* WARN-OK 同上 */
+
+/* 占位字「实发件数」四个字按 34rpx/600 排要 136rpx，塞在 160rpx 的格子里发挤，
+   而且占位字用粗体本来就不对（那是「还没填」，不是内容）。小程序不支持 ::placeholder，
+   只能靠 <input placeholder-class="wt-actph">，那是 wxml 属性 —— 已写进 U-07 请代码线加。
+   样式先备好，他们加了就生效，没加也不报错。 */
+.wt-actph{ font-size:26rpx; font-weight:400; color:var(--faint); }
+
+/* ── C-09 新到任务：拟物「回单夹」（2026-09-06，马在 A/B/C 三版里选的 C）───────
+   为什么不做斜角彩带：对了四家的做法（WeUI 通知条 / Ant NoticeBar / Apple 未读点 /
+   Arco Alert），一致是「淡底一条 + 一个未读点」，**没有一家用彩带**。彩带是营销件不是系统件。
+   真正让库房「一眼看出来活了」的不是角标，是**纸和玻璃的反差**：
+   没接的活是纸单，接过的退回玻璃卡，一屏扫过去不用读字就分得清。
+   纸用 stock 页那张现成的暖纸台账板配方（§11 #34：别新发明纸）。 */
+
+/* 通知条：纸质，跟下面的纸单同一种材料 */
+.wt-notice{ display:flex; align-items:center; gap:16rpx; margin-bottom:24rpx;
+  padding:24rpx 32rpx; border-radius:20rpx;
+  background:linear-gradient(180deg,#FFFDF9 0%,#F6F0E6 100%);
+  box-shadow: inset 0 1rpx 0 rgba(255,255,255,.95),
+              inset 0 0 0 1rpx rgba(90,78,62,.10),
+              0 4rpx 12rpx rgba(70,60,50,.10); }
+/* 未读点：针尖大的一个点，语义色只在这儿用（§6）。不做呼吸——规矩 18 说了别乱加发光 */
+.wt-notice-dot{ width:16rpx; height:16rpx; border-radius:50%; flex-shrink:0;
+  background:var(--out); box-shadow:0 0 0 6rpx rgba(201,100,66,.14); }
+.wt-notice-txt{ font-size:30rpx; color:var(--ink2); line-height:1.5;
+  text-shadow:0 1rpx 0 rgba(255,255,255,.9); }
+
+/* 新任务卡 = 一张纸 */
+.wt-card.wt-new{ padding-top:72rpx;
+  background:linear-gradient(180deg,#FFFDF9 0%,#F6F0E6 100%);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  box-shadow: inset 0 -2rpx 0 rgba(255,255,255,.6),
+              inset 0 0 0 1rpx rgba(90,78,62,.10),
+              0 10rpx 26rpx rgba(70,60,50,.14);
+  /* 上沿撕口：用 mask 咬出真缺口，不是拿页面底色画一排半圆盖上去——
+     这一页底下是 .bglow 那层会动的光斑，拿死色去盖，一动就穿帮。
+     两层 mask：上面 24rpx 是锯齿带，下面整块实心。
+     安卓老机型不支持 mask 时最坏情况是卡子没有齿、边还是直的，不会破版。 */
+  -webkit-mask-image:
+    radial-gradient(circle at 12rpx 0, transparent 0 11rpx, #000 11.5rpx),   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+    linear-gradient(#000,#000);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  -webkit-mask-size: 24rpx 24rpx, 100% calc(100% - 22rpx);
+  -webkit-mask-position: 0 0, 0 22rpx;
+  -webkit-mask-repeat: repeat-x, no-repeat;
+  mask-image:
+    radial-gradient(circle at 12rpx 0, transparent 0 11rpx, #000 11.5rpx),   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+    linear-gradient(#000,#000);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  mask-size: 24rpx 24rpx, 100% calc(100% - 22rpx);
+  mask-position: 0 0, 0 22rpx;
+  mask-repeat: repeat-x, no-repeat; }
+
+/* 订书钉：真订书钉是两道平行的短金属条，不是一根。第二根用 box-shadow 复制。 */
+.wt-card.wt-new::after{ content:""; position:absolute; left:40rpx; top:42rpx;
+  width:52rpx; height:7rpx; border-radius:3rpx; transform:rotate(-40deg);
+  background:linear-gradient(180deg,#D3CDC0 0%,#A9A296 45%,#847D71 100%);
+  box-shadow:
+    0 1rpx 0 rgba(255,255,255,.85),
+    0 13rpx 0 #A9A296,
+    0 14rpx 0 rgba(70,60,50,.10),
+    0 3rpx 5rpx rgba(70,60,50,.26); }
+
+/* 「新任务 · 待接收」：印字条，不是彩带。底纹是极淡的机打条纹，字用赤陶偏暗一档。
+   它是两三个字的状态标、有底色，不属于规矩 18 管的「整句提示」。 */
+.wt-newrib{ position:absolute; left:104rpx; top:30rpx;
+  font-size:22rpx; font-weight:600; letter-spacing:2rpx; line-height:1.2;
+  color:#8A4A34; padding:8rpx 24rpx; border-radius:4rpx;               /* WARN-OK 状态标，非整句 */
+  background:repeating-linear-gradient(90deg,
+    rgba(188,90,54,.13) 0 6rpx, rgba(188,90,54,.07) 6rpx 12rpx);
+  box-shadow:inset 0 0 0 1rpx rgba(188,90,54,.26); }
+
+/* 纸上的车块不能再用半透玻璃：纸是实的，透不出东西来，透了就是一块脏斑 */
+.wt-card.wt-new .wt-truck{ background:rgba(255,255,255,.55); }
+
+/* ── C-17 库存页签：台账拟物（暖纸 + 回形针）+ 吨数放大（2026-09-10，马定版）──
+   跟新任务卡同一个暖纸底色配方，拟物件不同：
+   新任务 = 撕边 + 订书钉（刚到的单子）；库存 = 回形针（常驻参考件）。
+   不用玻璃——库存是参考查阅、不是交互卡，纸质更安静。 */
+.wt-card.wt-stock{ position:relative;
+  background:linear-gradient(180deg,#FFFDF9 0%,#F6F0E6 100%);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  box-shadow: inset 0 1rpx 0 rgba(255,255,255,.95),
+              inset 0 0 0 1rpx rgba(90,78,62,.10),
+              0 10rpx 26rpx rgba(70,60,50,.10);
+  overflow:hidden; }
+
+/* 回形针：金属质感渐变，::after 画。
+   跟订书钉同一套材料语言（金属渐变 #D3CDC0→#A9A296→#847D71），
+   形状不同：订书钉是两道平行短金属条，回形针是弯折的线材。
+   用 border 画比 SVG 轻——wxss 里不能内联 SVG，但 border 够用。 */
+.wt-clip{ position:absolute; right:32rpx; top:-8rpx; width:40rpx; height:88rpx; z-index:2; }
+.wt-clip::before{ content:""; position:absolute; left:0; top:0;
+  width:36rpx; height:80rpx;
+  border:3rpx solid #B8B0A4; border-radius:18rpx;
+  border-bottom-color:transparent;
+  background:linear-gradient(180deg, rgba(255,255,255,.6) 0%, transparent 40%); }
+.wt-clip::after{ content:""; position:absolute; left:8rpx; top:14rpx;
+  width:20rpx; height:58rpx;
+  border:3rpx solid #A9A296; border-radius:10rpx;
+  border-top-color:transparent;
+  box-shadow:0 2rpx 4rpx rgba(70,60,50,.12); }
+
+/* 库存行：规格左对齐，件数小灰字，吨数放大加粗右对齐 */
+.wt-srow{ display:flex; align-items:baseline; padding:24rpx 0;
+  border-bottom:1rpx solid rgba(120,110,96,.08); }
+.wt-srow:last-of-type{ border-bottom:none; }
+/* .wt-spec 复用已有定义（30rpx / --ink2） */
+.wt-spcs{ flex-shrink:0; white-space:nowrap; font-size:24rpx; color:var(--gray); margin-left:auto; margin-right:24rpx; }
+.wt-stons{ flex-shrink:0; white-space:nowrap; font-size:34rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; }
+.wt-sunit{ font-size:24rpx; font-weight:400; color:var(--gray); margin-left:4rpx; }
+
+/* 2026-09-20：`.wt-snote`（底部那条常驻小字的药丸）随那句话一起撤了 ——
+   文案挪进上传弹层的副标题，这条规则就没人用了。改口径要连孤儿样式一起清（同 d126 ⑦）。 */
+
+/* 点击热区（2026-09-17 设计交接·上线前检查）：目标不小于 44pt≈88rpx。
+   用透明 ::after 往外扩可点范围，不动 padding/margin，所以带底色的胶囊视觉大小不变。 */
+.wt-drv{ position:relative; }
+.wt-drv::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-0; right:-0; }
+
+/* AI 核对（2026-09-17）：纸质卡片里不上玻璃，胶囊浅灰底即可 */
+
+/* 按吨计的行（盘螺/高线）：不用填件数（设计 09-17） */
+.wt-actin.fixed{ display:flex; align-items:center; justify-content:center; font-size:24rpx; font-weight:400; color:var(--gray); background:rgba(118,112,104,.08); box-shadow:none; }
+
+/* 走查 W25：规格占剩余宽度，件数、吨数不换行 */
+.wt-srow .wt-spec, .wt-row .wt-spec{ flex:1; min-width:0; }
+/* 走查 W27：删除叉扩大点击区 */
+.wt-x::after{ content:''; position:absolute; top:-20rpx; right:-20rpx; bottom:-8rpx; left:-8rpx; }
+/* 走查 R4：预览出口（同 sfc .note） */
+.note{ position:relative; overflow:hidden; font-size:24rpx; color:var(--ink2); line-height:1.6; padding:16rpx 24rpx; margin-bottom:32rpx; border-radius:16rpx; background:rgba(118,112,104,.08); }
+.note::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; background:var(--in); border-radius:16rpx 0 0 16rpx; }
+
+/* 规格②：锁定车卡上的「申请重传」。左边一句状态、右边一个链接，热区补到 88rpx */
+.wt-lockrow{ display:flex; justify-content:space-between; align-items:center; }
+.wt-relink{ position:relative; flex-shrink:0; margin-left:24rpx; font-size:26rpx; font-weight:500; color:var(--ink2); }
+.wt-relink::after{ content:''; position:absolute; left:-16rpx; right:-16rpx; top:-24rpx; bottom:-24rpx; }
+.wt-relink:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+/* 状态说明：灰底 + 左一道琥珀竖标，正文中性字（规矩 3/18） */
+.wt-need{ position:relative; overflow:hidden; margin-top:12rpx; padding:16rpx 20rpx 16rpx 28rpx;
+  border-radius:12rpx; background:rgba(118,112,104,.08); font-size:24rpx; line-height:1.6; color:var(--ink2);
+  word-break:break-all; overflow-wrap:anywhere; }   /* 装库管重传原因等自由文本，长度不可控，必须折行不然横向撑破卡 */
+.wt-need::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--warnfg); border-radius:12rpx 0 0 12rpx; }

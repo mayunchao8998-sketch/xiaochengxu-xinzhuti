@@ -1,0 +1,24 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <view class="hero" wx:if="{{b && !error}}"><!-- 2026-09-24 设计 6.3 第二轮 18：只有有数据时才出这块（出错、空时顶上不再多一块空白卡） -->
+    <text class="hname">{{b.title || '行情详情'}}</text>
+    <!-- 2026-09-19：删死标记——客户侧不给绝对挂牌价，b.mill 服务端已不下发、恒空。
+         行情详情只留涨跌翻牌（下方 board）。 -->
+    <view class="board {{tone}}" wx:if="{{hasChg}}">
+      <text class="arr">{{chgArrow}}</text>
+      <view class="flaps">
+        <text class="flap sym">{{chgSign}}</text>
+        <text class="flap" wx:for="{{chgDigits}}" wx:key="index">{{item}}</text>
+      </view>
+      <view class="cap"><text class="capm">元/吨</text><text class="caps">较上期</text></view>
+    </view>
+  </view>
+
+  <!-- 走查 L36：出错时不显示免责声明；2026-09-24 设计 6.3 第二轮 19：自己拼的「返回现货行情」删掉，走原生返回 -->
+  <view class="errbox" wx:if="{{error}}">
+    <view class="tip err">{{error}}</view>
+  </view>
+  <view class="judge {{tone}}" wx:if="{{judge}}">{{judge}}</view>
+  <view class="mk-empty" wx:if="{{!loading && !error && !b}}">暂无行情</view><!-- 2026-09-23 渲染复核 6.3：空数据补状态 -->
+</view>

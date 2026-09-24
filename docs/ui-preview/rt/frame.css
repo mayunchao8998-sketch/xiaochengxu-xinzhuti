@@ -1,0 +1,70 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:#2A251C;background:#DAD6CF;padding:40px 16px 64px;-webkit-font-smoothing:antialiased}
+.x-intro{max-width:1800px;margin:0 auto 8px}
+.x-intro h1{font-size:28px;font-weight:600;margin:0}
+.x-intro p{font-size:15px;color:#5E574C;margin:8px 0 0;line-height:1.6;max-width:1000px}
+.x-layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1100px;margin-top:16px}
+.x-layers div{background:rgba(255,255,255,.5);border-radius:16px;padding:12px 16px;font-size:13px;line-height:1.6;color:#5E574C}
+.x-layers b{display:block;font-size:15px;color:#2A251C;margin-bottom:4px}
+.x-rolehd{max-width:1800px;margin:40px auto 16px;display:flex;align-items:baseline;gap:16px}
+.x-rolehd h2{font-size:22px;font-weight:600;margin:0}
+.x-rolehd span{font-size:13px;color:#5E574C}
+.x-row{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;max-width:1800px;margin:0 auto}
+.x-cap{font-size:13px;color:#5E574C;text-align:center;margin-top:16px;max-width:402px;line-height:1.5}
+.x-cap b{color:#2A251C;font-weight:600}
+.x-phone{width:402px;height:874px;border-radius:60px;position:relative;overflow:hidden;transform:translateZ(0);background:#F2F0EC;
+  box-shadow:0 0 0 10px #1c1b1a,0 0 0 11px #3a3836,0 30px 60px rgba(40,30,20,.35)}
+.x-island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:60}
+.x-sbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:4px 32px 0 40px;font-size:17px;font-weight:600;z-index:55}
+.x-sbar i{display:flex;gap:6px;align-items:center}
+.x-wxnav{position:absolute;top:54px;left:0;right:0;height:44px;z-index:55;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:500}
+.x-capsule{position:absolute;right:8px;top:6px;width:87px;height:32px;border-radius:16px;border:.5px solid rgba(0,0,0,.12);background:rgba(255,255,255,.6);display:flex;align-items:center}
+.x-capsule b{flex:1;display:flex;justify-content:center;align-items:center;gap:3px}
+.x-capsule b i{width:5px;height:5px;border-radius:3px;background:#000}
+.x-capsule b i:nth-child(2){width:6px;height:6px}
+.x-capsule s{width:.5px;height:18px;background:rgba(0,0,0,.15)}
+.x-capsule u{flex:1;display:grid;place-items:center}
+.x-capsule u::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid #000;box-shadow:inset 0 0 0 2.5px #fff, inset 0 0 0 6px #000}
+.x-scroll{position:absolute;inset:0;overflow-y:auto;padding-top:98px;scrollbar-width:none}
+.x-scroll::-webkit-scrollbar{display:none}
+.x-tabpad{height:120px}
+.x-homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#1c1b1a;z-index:70}
+.x-inp{display:block}
+.x-ph{color:#C4BDB2}
+.x-switch{display:inline-block;width:51px;height:31px;border-radius:16px;background:rgba(118,112,104,.2);position:relative;vertical-align:middle}
+.x-switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.x-switch.on{background:#3b362d}.x-switch.on::after{left:22px}
+
+/* navigateTo 打开的页面，微信自己画的返回箭头（这个渲染框架原来一直没画它，
+   所以 2026-09-20 之前所有出图都把「二级页」画成了「页签页」的样子）。
+   位置/尺寸照微信 iOS：左 12px、与标题同一基线、约 11x20 的 chevron。
+   配置里给 back:true 就画。（设计 0 2026-09-20 补，设计 1 从它的临时目录并回项目） */
+.x-navback{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:11px;height:20px;z-index:55}
+.x-navback::before{content:"";position:absolute;left:2px;top:4px;width:9px;height:9px;
+  border-left:2px solid #1c1b1a;border-bottom:2px solid #1c1b1a;transform:rotate(45deg);border-radius:1px}
+
+/* ── 弹层壳（components/sheet）的 vh 在预览里是错的，必须折算 ────────────────
+   壳里写的是 max-height:88vh 和 calc(88vh - 240rpx - safe-area)。
+   真机上 vh = 手机屏高；**预览里 vh = 浏览器窗口高**（出图时窗口高 3000px），
+   于是弹层被撑到 2640px、从手机框底一直顶到框外，图上只剩最后一截，
+   看起来像"弹层排版崩了"——其实是单位换算问题，不是组件的问题。
+   按手机内高 874px 折算：88% ≈ 769px；内部滚动区再减 240rpx（≈128px）≈ 641px。
+   （2026-09-20 设计 1 查出并补。动 sheet 的高度账时这两个数要跟着改。） */
+.x-phone .mp .sheet{max-height:769px!important}
+.x-phone .mp .sheet-sc{max-height:641px!important;overflow-y:auto;scrollbar-width:none}
+.x-phone .mp .sheet-sc::-webkit-scrollbar{display:none}
+
+/* ── 开屏页的 vw / vh（2026-09-20 设计 1 查出，和 .sheet 那条同一个病）──────────
+   `pages/welcome/index.wxss`：`.wrap{ width:100vw; height:100vh }`、`.verdict{ bottom:12vh }`。
+   预览里 vw/vh 是**浏览器窗口**的宽高（出图时 4000×1500），于是：
+     · `.wrap` 被撑成 4000px 宽 → `align-items:center` 把那块字居中到 4000px 的中间，
+       **实测 x = −232、宽只剩 94px、高 476px（一个字一行）—— 整块字落在手机框外面**；
+     · `.wrap` 被撑成 1500px 高 → `.verdict{bottom:12vh}` 落到可视区以下。
+   **图上看着就是"这一页还是一个字都没有"——而那正是这一组要验的东西本身。**
+   按手机折算：宽 100%、高 874 − 顶部 98 的导航区 = 776px、12% ≈ 93px。
+   ★ 判据（写给下一个人）：**wxss 里凡是 vw/vh，在这个渲染器里一律是错的，必须折算。**
+      已知两处：`components/sheet`（88vh）、`pages/welcome`（100vw/100vh/12vh）。
+      **动一个新页面之前先 `grep -n "vh\|vw" 那一页的 wxss`。** */
+.x-phone .mp .wrap{width:100%!important; height:776px!important}
+.x-phone .mp .verdict,
+.x-phone .mp .neterr{bottom:93px!important}

@@ -1,0 +1,151 @@
+.page { padding: 24rpx 24rpx calc(152rpx + env(safe-area-inset-bottom)); box-sizing: border-box; min-height: 100vh;
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+.banner { position: relative; overflow: hidden; border-radius: 16rpx; padding: 24rpx 32rpx; margin-bottom: 24rpx; background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+/* 走查 L38：竖条改 ::before（不在圆角上成弧），标题用近黑 */
+.banner::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6rpx; background: var(--gray); }
+.banner.void::before { background: var(--red); }
+.banner.unsettle::before { background: var(--warnfg); }
+.b1 { font-size: 30rpx; font-weight: 600; color: var(--numink); }
+
+.card {
+  position:relative; border-radius:40rpx; padding: 0 40rpx; margin-bottom: 32rpx;   /* 卡片统一 */
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）；走查 X1：循环卡片去毛玻璃 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+.field { display: flex; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
+.field.last { border-bottom: none; }
+.k { width: 200rpx; color: var(--gray); font-size: 30rpx; flex-shrink: 0; }
+.v { flex: 1; min-width: 0; font-size:30rpx; color: var(--ink); text-align: right; }   /* 走查 C35 */
+.input { height: 104rpx; line-height: 104rpx; }
+.ph { color: var(--faint); }
+.unit { color: var(--gray); font-size:30rpx; margin-left: 8rpx; }
+.arrow { color: var(--faint); font-size:34rpx; margin-left: 8rpx; }
+
+.chan{
+  display:flex; flex:1; min-width:0;
+  border-radius:28rpx;
+  padding:8rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.ch{ flex:1; text-align:center; padding:24rpx 0; font-size:30rpx; font-weight:500;
+  color:var(--gray); border-radius:20rpx; box-sizing:border-box; }
+.ch.on{
+  color:var(--numink);
+  font-weight:600;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
+  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04);
+}
+
+.items-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 8rpx 16rpx 16rpx; font-size:30rpx; color: var(--ink2); font-weight: 600;
+}
+
+.item { padding-top: 8rpx; }
+.item-top { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 0 8rpx; }
+.item-top .no { font-size: 24rpx; color: var(--gray2); }
+.lockmark { font-size: 22rpx; color: var(--in); }
+.item-top .del-row { position: relative; font-size: 26rpx; color: var(--red); padding: 8rpx 16rpx; }
+
+.add-item {
+  text-align: center; padding: 32rpx 0; margin-bottom: 16rpx;
+  background: var(--card); border: 1rpx solid var(--line); border-radius: 20rpx;
+  color: var(--in); font-size: 30rpx;
+}
+
+
+.reason-card { padding: 40rpx; }
+.rk { display: flex; justify-content: space-between; font-size:26rpx; color: var(--gray); margin-bottom: 16rpx; }
+.rcnt { font-size: 22rpx; color: var(--gray2); }
+.rt { width: 100%; height: 160rpx; font-size: 30rpx; color: var(--ink); line-height: 1.6; }
+
+.save {
+  height: 112rpx; border-radius: 28rpx; padding: 0; box-sizing: border-box;   /* 走查 C30 */
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34rpx; font-weight: 600;    margin: 32rpx 0;
+  /* 主操作按钮：E 档暖橄榄绿（2026-09-04 用户从五档里选的）。
+     影子换成配套那套——原来那圈冷蓝暖粉的虹彩内影是另一套语言，跟绿按钮凑一起是脏的 */
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
+}
+/* 走查 C31：危险操作玻璃底 + 红字（同 myplan .danger） */
+.save.void, .save.unsettle { color: var(--red); background: rgba(178,74,56,.07);
+  box-shadow: inset 0 0 0 1rpx rgba(178,74,56,.28), 0 2rpx 8rpx rgba(70,60,50,.06); }
+.save::after { border: none; }
+
+.hint { text-align: center; color: var(--gray2); font-size:24rpx; padding: 32rpx 32rpx 48rpx; line-height: 1.7; }
+
+.tip.err { margin: 120rpx 48rpx; text-align: center; color: var(--red); font-size:30rpx; }
+
+.item.locked { opacity: 0.7; }
+
+
+/* 撤销结算：破坏性但不如作废终局，用琥珀与「作废红」区分 */
+
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.add-item:active,.ch:active,.save:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 走查 W27：删除扩大点击区 */
+.item-top .del-row::after { content: ''; position: absolute; top: -24rpx; bottom: -24rpx; left: -16rpx; right: -16rpx; }
+
+/* 走查 L38：分段标签、返回链接 */
+.segrow { display: flex; align-items: center; margin-bottom: 16rpx; }
+.segk { width: 160rpx; flex-shrink: 0; font-size: 26rpx; color: var(--gray); }
+.backlink { text-align: center; font-size: 26rpx; color: var(--gray); padding: 16rpx 0; margin-top: -88rpx; }
+
+/* 「本次改动」汇总卡（2026-09-18 规格①）：对照样式和审批页逐字一致，一套写法两处用 */
+.sumcard{ padding-bottom: 16rpx; }
+.diffs{ margin-top: 8rpx; }
+.df{ display:flex; align-items:flex-start; padding:16rpx 0; border-bottom:1rpx solid var(--line); }
+.df:last-child{ border-bottom:none; }
+.dl{ width:150rpx; flex-shrink:0; font-size:24rpx; color:var(--gray); }
+.dv{ flex:1; min-width:0; }
+.dvl{ display:flex; align-items:flex-start; }
+.da{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2); text-decoration:line-through; word-break:break-all; }
+.dm{ margin:0 16rpx; font-size:24rpx; color:var(--faint); }
+.db{ flex:1; min-width:0; font-size:26rpx; font-weight:600; color:var(--ink); word-break:break-all; }
+.df.money{ padding-left:12rpx; margin-left:-16rpx; border-left:4rpx solid var(--red); }
+/* 价差注默认中性：涨价也是改，整行红会让每条价格改动都像报警；只有影响金额为负才琥珀 */
+.dnote{ margin-top:6rpx; font-size:22rpx; color:var(--gray); line-height:1.5; font-variant-numeric:tabular-nums; }
+.dnote.down{ color:var(--warnfg); }
+.nochg{ padding:24rpx 8rpx; text-align:center; font-size:24rpx; color:var(--gray); }
+.save.off{ opacity:.45; pointer-events:none; }
+/* 字段行下方的「原值」：只在这一项真改了时才出现，没改的不要摆出来（会把页面撑成对照表） */
+.was{ padding:0 0 12rpx 200rpx; font-size:22rpx; color:var(--gray); font-variant-numeric:tabular-nums; }
+.was.down{ color:var(--warnfg); }
+
+/* 提交结果卡（2026-09-20 撤掉自动退页之后的落地处）。版面细节等设计规格，这里只保证能用、不新造值。 */
+.rqdone{ margin-top:32rpx; padding:40rpx; border-radius:44rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  box-shadow:0 8rpx 28rpx rgba(40,30,20,.08); }
+.rqdt{ font-size:34rpx; font-weight:600; color:var(--numink); }
+.rqds{ margin-top:12rpx; font-size:24rpx; color:var(--gray); line-height:1.6; }
+/* 结果卡里的「改成什么」：和上面那张汇总卡同一套 .diffs，只把外边距接上 */
+/* 单号跟在类型后面，同一行、同字号，只是不加粗：它是给他回头对账用的那串号，不是标题 */
+.rqdc{ font-weight:400; color:var(--ink2); }
+.rqdd{ margin-top:24rpx; padding-top:24rpx; border-top:1rpx solid var(--line); }
+.rqdb{ margin-top:32rpx; height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx;
+  font-size:30rpx; font-weight:600; color:#FBF3EC;
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.rqdb:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 2026-09-23 1.16 回补（审核：被拦时的出路 / 动作前的后果警示留）：这几条样式删前那一版没留备份，取自最近能找到的旧份 _bak/rollout-20260905/request/index.wxss，可能与删前不完全一样 ；09-23 设计已按清单定稿 */
+.b2 { font-size:24rpx; color: var(--gray); margin-top: 8rpx; line-height: 1.6; }
+/* 2026-09-23 待办 1.16 尾巴（设计清单 回补提示语样式 #2）*/
+.chan-tip{ position:relative; overflow:hidden; margin:0 0 24rpx; padding:16rpx 24rpx; border-radius:16rpx; background:rgba(118,112,104,.08); font-size:24rpx; color:var(--ink2); line-height:1.6; }
+.chan-tip::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; background:var(--warnfg); border-radius:16rpx 0 0 16rpx; }
+.lockbar {
+  background: var(--warnbg); color: var(--warnfg);
+  border-radius: 16rpx; padding: 16rpx 24rpx; margin-bottom: 24rpx; /* 2026-09-23 待办 1.16 尾巴 #3 */
+  font-size:24rpx; line-height: 1.6;
+}

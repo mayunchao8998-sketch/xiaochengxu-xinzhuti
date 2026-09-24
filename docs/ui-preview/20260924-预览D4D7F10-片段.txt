@@ -1,0 +1,283 @@
+===== 镜像页 pages/mockD/index.wxml（只在渲染镜像里，不进小程序代码）
+<view class="page {{lo ? 'lo' : ''}}">
+  <view class="bgl"></view>
+  <!-- D7 客户 · 我的存货 -->
+  <block wx:if="{{view === 'guest'}}">
+    <view class="dsum">
+      <view class="dsum-hd"><text class="dsum-co">{{company}}</text><text class="dsum-tag">闻喜库 · 客户存货</text></view>
+      <view class="dsum-kv">
+        <view class="dk"><view class="dl">账面余额</view><view class="dn {{err ? 'dash' : ''}}">{{err ? '—' : sum.book}}<text class="du">吨</text></view></view>
+        <view class="dk"><view class="dl">可用</view><view class="dn {{err ? 'dash' : ''}}">{{err ? '—' : sum.avail}}<text class="du">吨</text></view></view>
+      </view>
+      <view class="dsum-ln" wx:if="{{!err}}"><text>入库中 {{sum.inW}} 吨 · {{sum.inN}} 车</text><text>待出库 {{sum.outW}} 吨 · {{sum.outN}} 车</text></view>
+    </view>
+    <view class="derr2" wx:if="{{err}}">没加载出来，点此重试</view>
+    <view class="dacts">
+      <view class="dbtn gl"><view class="dbi in">入</view><text>申请入库</text></view>
+      <view class="dbtn gl"><view class="dbi out">出</view><text>申请出库</text></view>
+    </view>
+    <block wx:if="{{!err}}">
+      <view class="dsec"><text>各规格余额</text><text class="dsec-r">台账流水 ›</text></view>
+      <view class="gl dlist">
+        <view class="dbal" wx:for="{{bal}}" wx:key="spec">
+          <view class="dbs">{{item.spec}}<text class="dbp">{{item.batches}} 个批次</text></view>
+          <view class="dbw"><view>{{item.book}} 吨</view><view class="dbav {{item.lock ? 'warn' : ''}}">可用 {{item.avail}}</view></view>
+        </view>
+      </view>
+      <view class="dsec"><text>在办</text></view>
+      <view class="gl djob" wx:for="{{jobs}}" wx:key="code" style="margin-bottom:16rpx">
+        <view class="djt"><text class="djc">{{item.dir}} · {{item.code}}</text><text class="djs"><text class="sdot {{item.dot}}"></text>{{item.st}}</text></view>
+        <view class="djm">{{item.cars}}</view>
+        <view class="djp" wx:if="{{item.prog}}">{{item.prog}}</view>
+      </view>
+    </block>
+  </block>
+  <!-- D7 台账流水 -->
+  <block wx:if="{{view === 'ledger'}}">
+    <view class="lchips"><text class="lchip {{item.on ? 'on' : ''}}" wx:for="{{chips}}" wx:key="t">{{item.t}}</text></view>
+    <block wx:for="{{days}}" wx:for-item="d" wx:key="day">
+      <view class="lday">{{d.day}}</view>
+      <view class="gl klist">
+        <view class="lrow" wx:for="{{d.rows}}" wx:for-item="r" wx:key="no">
+          <view class="ldir {{r.dir}}">{{r.dir === 'in' ? '入' : '出'}}</view>
+          <view class="lmid"><view class="l1">{{r.spec}} · {{r.batch}}</view><view class="l2">{{r.slot}} · {{r.truck}} · {{r.no}}</view></view>
+          <view><view class="lw {{r.dir}}">{{r.w}}</view><view class="lbal {{r.neg ? 'neg' : ''}}">批次余 {{r.bal}}</view></view>
+        </view>
+      </view>
+    </block>
+  </block>
+  <!-- D4 库管 · 客户存货工作台 -->
+  <block wx:if="{{view === 'keeper'}}">
+    <view class="kgrid">
+      <view class="kgl">入库</view>
+      <view class="kc {{item.on ? 'on' : ''}} {{item.act ? 'act' : ''}}" wx:for="{{kin}}" wx:key="t"><view class="kn">{{item.n}}</view><view class="kt">{{item.t}}</view></view>
+      <view class="kgl">出库</view>
+      <view class="kc {{item.on ? 'on' : ''}} {{item.act ? 'act' : ''}}" wx:for="{{kout}}" wx:key="t"><view class="kn">{{item.n}}</view><view class="kt">{{item.t}}</view></view>
+      <view class="kc exc {{excOn ? 'on' : ''}} {{excN > 0 ? 'act' : ''}}"><view class="kn">{{excN}}</view><view class="kt">异常</view></view>
+    </view>
+    <view class="kerr gl" wx:if="{{err}}">没加载出来，点此重试</view>
+    <block wx:if="{{!err}}">
+      <view class="dsec"><text>{{kTitle}}</text></view>
+      <view class="kmoved" wx:if="{{moved}}">{{moved}}</view>
+      <view class="kstate" wx:if="{{!kjobs.length}}">没有</view>
+      <view class="gl klist" wx:if="{{kjobs.length}}">
+        <view class="krow" wx:for="{{kjobs}}" wx:key="code">
+          <view class="djt"><text class="djc">{{item.co}}</text><text class="djs">{{item.code}}</text></view>
+          <view class="djm">{{item.cars}}</view>
+          <view class="djp">{{item.slot}}</view>
+          <view class="kact"><text class="c1go">看详情 ›</text><view class="kbtn">{{item.btn}}</view></view>
+        </view>
+      </view>
+    </block>
+  </block>
+  <!-- F10 人员与改单审批（底）+ 交接半屏 / 强制停用确认 -->
+  <block wx:if="{{view === 'staff'}}">
+    <view class="dsec"><text>在册人员</text></view>
+    <view class="gl klist">
+      <view class="prow" wx:for="{{people}}" wx:key="n"><view class="pav">{{item.a}}</view><view class="pn"><view class="pn1">{{item.n}}</view><view class="pn2">{{item.u}} · {{item.r}}</view></view><text class="c1go">交接 ›</text></view>
+    </view>
+    <view class="mask" wx:if="{{sheet || confirm}}"></view>
+    <view class="hsheet" wx:if="{{sheet}}">
+      <view class="hgrab"></view>
+      <view class="hid"><view class="pav">王</view><view class="pn"><view class="pn1">电商分公司 · 王磊</view><view class="pn2">业务经理 · 名下在途 7 项</view></view></view>
+      <view class="hseg"><view class="hs {{item.on ? 'on' : ''}} {{item.danger ? 'danger' : ''}}" wx:for="{{kinds}}" wx:key="t">{{item.t}}</view></view>
+      <view class="hgrp">名下在途</view>
+      <view class="hitem" wx:for="{{items}}" wx:key="k"><text>{{item.k}}</text><text class="hv">{{item.v}}</text></view>
+      <view class="hfld"><text class="hk">接手人</text><text class="hv2">电商分公司 · 杨晓锋 ›</text></view>
+      <view class="hfld"><text class="hk">原因</text><text class="{{why ? 'hv2' : 'ph'}}">{{why || '原因'}}</text></view>
+      <view class="hbtn {{why ? '' : 'dis'}}">{{btn}}</view>
+    </view>
+    <view class="cfm" wx:if="{{confirm}}">
+      <view class="cfm-t">强制停用 电商分公司 · 王磊？</view>
+      <view class="cfm-b">停用后立刻不能登录。</view><view class="cfm-b2">名下 7 项在途转本单位领导逐单接管。</view>
+      <view class="cfm-f"><view class="cfm-btn cfm-c">取消</view><view class="cfm-btn cfm-d">强制停用</view></view>
+    </view>
+  </block>
+  <!-- 差异列表（F8 / F9 预览） -->
+  <block wx:if="{{view === 'dclist'}}">
+    <view class="hseg"><view class="hs {{item.on ? 'on' : ''}}" wx:for="{{segs}}" wx:key="t">{{item.t}}</view></view>
+    <view class="gl klist" style="margin-top:16rpx">
+      <view class="krow" wx:for="{{cases}}" wx:key="no">
+        <view class="djt"><text class="djc">{{item.no}}</text><text class="djs"><text class="sdot2 {{item.tone}}"></text>{{item.st}}</text></view>
+        <view class="djm">{{item.src}}</view>
+        <view class="djp">{{item.diff}} · {{item.who}}</view>
+      </view>
+    </view>
+  </block>
+  <!-- 详情页（C8 / F6 预览） -->
+  <block wx:if="{{view === 'det'}}">
+    <view class="did"><view class="did1">{{idTitle}}</view><view class="did2">{{idSub}}</view><view class="dtag" wx:if="{{ver}}">通知单第 {{ver}} 版</view></view>
+    <view class="dst gl"><view class="dst1"><text class="sdot2 {{stTone}}"></text>{{st}}</view><view class="dst2" wx:if="{{st2}}">{{st2}}</view></view>
+    <view class="dban {{banTone}}" wx:if="{{ban}}"><view class="db1">{{ban}}</view><view class="db2" wx:if="{{ban2}}">{{ban2}}</view><view class="dbgo" wx:if="{{banGo}}">{{banGo}} ›</view></view>
+    <view class="gl cmp" wx:if="{{cmp}}">
+      <view class="cmph"><text class="cmpt">{{cmp.title}}</text><text class="cmpw">{{cmp.who}}</text></view>
+      <view class="cmpr" wx:for="{{cmp.rows}}" wx:key="k"><text class="cmpk">{{item.k}}</text><text class="cmpo">{{item.o}}</text><text class="cmpa">→</text><text class="cmpn">{{item.n}}</text></view>
+      <view class="cmpy">{{cmp.why}}</view>
+    </view>
+    <view class="dsec" wx:if="{{cars.length}}"><text>{{carsTitle}}</text></view>
+    <view class="gl klist" wx:if="{{cars.length}}"><view class="carr" wx:for="{{cars}}" wx:key="p"><view class="carl"><view class="carp">{{item.p}}</view><view class="carm">{{item.m}}</view></view><text class="cars {{item.tone}}"><text class="sdot2 {{item.tone}}"></text>{{item.s}}</text></view></view>
+    <view class="dsec" wx:if="{{alloc.length}}"><text>{{allocTitle}}</text></view>
+    <view class="gl klist" wx:if="{{alloc.length}}">
+      <view class="alr hd"><text class="alc a0">规格</text><text class="alc">批次</text><text class="alc">货位</text><text class="alc">吨</text></view>
+      <view class="alr {{item.chg ? 'chg' : ''}}" wx:for="{{alloc}}" wx:key="b"><text class="alc a0">{{item.s}}</text><text class="alc">{{item.b}}</text><text class="alc">{{item.z}}</text><text class="alc aw">{{item.w}}</text></view>
+    </view>
+    <view class="gl stp" wx:if="{{steps.length}}"><view class="stc" wx:for="{{steps}}" wx:key="t"><view class="stdot {{item.s}}"></view><text class="stt {{item.s}}">{{item.t}}</text></view></view>
+    <view class="dsec" wx:if="{{rows.length}}"><text>{{rowsTitle || '货物'}}</text></view>
+    <view class="gl klist" wx:if="{{rows.length}}"><view class="dr" wx:for="{{rows}}" wx:key="k"><text class="drk">{{item.k}}</text><text class="drv {{item.tone}}">{{item.v}}</text></view></view>
+    <view class="dsec" wx:if="{{logs.length}}"><text>处置记录</text></view>
+    <view class="gl klist" wx:if="{{logs.length}}"><view class="lg" wx:for="{{logs}}" wx:key="t"><view class="lgt">{{item.t}}</view><view class="lgw">{{item.w}}</view></view></view>
+    <view class="dsec" wx:if="{{vers.length}}"><text>通知单版本</text></view>
+    <view class="gl klist" wx:if="{{vers.length}}"><view class="vr" wx:for="{{vers}}" wx:key="n"><text class="vn">第 {{item.n}} 版</text><text class="vs {{item.tone}}">{{item.s}}</text><text class="vt">{{item.t}}</text></view></view>
+    <view class="pin" wx:if="{{pin}}"><view class="pmore">{{pinLeft || '更多 ···'}}</view><view class="pmain {{pinTone}}">{{pin}}</view></view>
+    <view class="mask" wx:if="{{more || stop}}"></view>
+    <view class="hsheet" wx:if="{{more}}">
+      <view class="hgrab"></view>
+      <block wx:if="{{more === 'list'}}">
+        <view class="mi" wx:for="{{moreList}}" wx:key="t"><text class="{{item.red ? 'mred' : ''}}">{{item.t}}</text><text class="mgo">›</text></view>
+      </block>
+      <block wx:if="{{more === 'dispose'}}">
+        <view class="mt">处置 · {{idTitle}}</view>
+        <view class="hseg"><view class="hs {{item.on ? 'on' : ''}}" wx:for="{{ways}}" wx:key="t">{{item.t}}</view></view>
+        <view class="hfld" wx:if="{{wayFld}}"><text class="hk">{{wayFld.k}}</text><text class="hv2">{{wayFld.v}}</text></view>
+        <view class="mnote {{note ? '' : 'ph'}}">{{note || '原因'}}</view>
+        <view class="hbtn {{note ? '' : 'dis'}}">确认处置</view>
+      </block>
+      <block wx:if="{{more === 'pick'}}">
+        <view class="mt">从我的余额里选</view>
+        <view class="mi" wx:for="{{bal}}" wx:key="spec"><text>{{item.spec}}</text><text class="pk-a">可用 {{item.avail}} 吨</text></view>
+      </block>
+      <block wx:if="{{more === 'fifo'}}">
+        <view class="mt">确认出库 · {{fifoTruck}}</view>
+        <view class="alr hd"><text class="alc a0">规格</text><text class="alc">批次</text><text class="alc">货位</text><text class="alc">吨</text></view>
+        <view class="alr {{item.chg ? 'chg' : ''}}" wx:for="{{alloc2}}" wx:key="b"><text class="alc a0">{{item.s}}</text><text class="alc">{{item.b}}</text><text class="alc">{{item.z}}</text><text class="alc aw">{{item.w}}</text></view>
+        <view class="hgrp">为什么换了批次 / 货位</view>
+        <view class="c8chips mchips"><text class="c8chip {{item.on ? 'on' : ''}}" wx:for="{{whyChips}}" wx:key="t">{{item.t}}</text></view>
+        <view class="mnote {{note ? '' : 'ph'}}">{{note || '依据'}}</view>
+        <view class="hbtn">按实取确认出库</view>
+      </block>
+      <block wx:if="{{more === 'back' || more === 'exc'}}">
+        <view class="mt">{{more === 'back' ? '退回补充' : '标为异常'}}</view>
+        <view class="hseg" wx:if="{{more === 'back'}}"><view class="hs {{item.on ? 'on' : ''}}" wx:for="{{toList}}" wx:key="t">{{item.t}}</view></view>
+        <view class="hgrp">哪类问题</view>
+        <view class="c8chips mchips"><text class="c8chip {{item.on ? 'on' : ''}}" wx:for="{{types}}" wx:key="t">{{item.t}}</text></view>
+        <view class="hgrp" wx:if="{{plates.length}}">哪一车</view>
+        <view class="c8chips mchips" wx:if="{{plates.length}}"><text class="c8chip {{item.on ? 'on' : ''}}" wx:for="{{plates}}" wx:key="t">{{item.t}}</text></view>
+        <view class="mnote {{note ? '' : 'ph'}}">{{note || '说明'}}</view>
+        <view class="hbtn {{more === 'exc' ? 'red' : ''}} {{note ? '' : 'dis'}}">{{more === 'back' ? '退回' : '标为异常'}}</view>
+      </block>
+    </view>
+    <view class="hsheet" wx:if="{{stop}}">
+      <view class="hgrab"></view>
+      <view class="mt">现场已停用 · 第 1 版</view>
+      <view class="hgrp">怎么通知的</view>
+      <view class="hseg"><view class="hs {{item.on ? 'on' : ''}}" wx:for="{{how}}" wx:key="t">{{item.t}}</view></view>
+      <view class="hfld"><text class="hk">通知了谁</text><text class="{{who ? 'hv2' : 'ph'}}">{{who || '通知了谁'}}</text></view>
+      <view class="hbtn {{who ? '' : 'dis'}}">确认已停用</view>
+    </view>
+  </block>
+</view>
+
+===== index.wxss 追加段
+/* ==== 09-24 预览（设计）：液态玻璃 / 不套卡 / 降级帧 ==== */
+.gl{ position:relative; border-radius:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), 0 0 0 1rpx rgba(120,108,92,.16), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.bgl{ position:fixed; left:-20%; right:-20%; top:-10%; height:70%; z-index:0; background:radial-gradient(60% 50% at 30% 30%, rgba(214,190,150,.45), rgba(214,190,150,0) 70%), radial-gradient(50% 40% at 80% 60%, rgba(160,184,160,.35), rgba(160,184,160,0) 70%); }
+.page > view, .page > block{ position:relative; z-index:1; }
+/* D4 格子：玻璃；选中＝品牌绿液态玻璃块 */
+.kc{ background:linear-gradient(180deg, rgba(255,255,255,.70), rgba(255,255,255,.48)); backdrop-filter:blur(26px) saturate(1.5); -webkit-backdrop-filter:blur(26px) saturate(1.5);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 1rpx rgba(120,108,92,.14), 0 14rpx 40rpx -14rpx rgba(60,50,40,.12); }
+.kc.on{ color:#F5F1EA; background:linear-gradient(160deg, rgba(94,120,94,.92), rgba(62,86,64,.90)); box-shadow:inset 0 2rpx 0 rgba(235,250,235,.45), inset 0 0 0 2rpx rgba(220,240,220,.18), 0 18rpx 40rpx -16rpx rgba(52,80,56,.55); }
+.kc.on .kn, .kc.on .kt{ color:#F5F1EA; }
+.kc.exc.on{ background:linear-gradient(160deg, rgba(178,74,56,.9), rgba(140,56,42,.9)); }
+.klist{ padding:0 28rpx; }
+.krow{ padding:24rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); } .krow:last-child{ border-bottom:0; }
+.kstate{ margin:40rpx 8rpx; text-align:center; font-size:26rpx; color:var(--gray); }
+.kmoved{ margin:8rpx 8rpx 0; font-size:24rpx; color:var(--in); }
+.kerr{ margin:40rpx 0; padding:28rpx; text-align:center; font-size:27rpx; color:var(--ink2); }
+/* D7 出错态 */
+.dsum .dn.dash{ letter-spacing:4rpx; }
+.derr{ margin-top:18rpx; font-size:26rpx; color:rgba(253,251,247,.92); }
+/* D7 台账流水 */
+.lchips{ display:flex; gap:14rpx; margin:4rpx 0 18rpx; } .lchip{ padding:12rpx 26rpx; border-radius:999rpx; font-size:25rpx; color:var(--ink2); background:rgba(118,112,104,.10); }
+.lchip.on{ color:#F5F1EA; background:linear-gradient(160deg, rgba(132,108,86,.95), rgba(96,77,60,.95)); }
+.lday{ margin:22rpx 8rpx 6rpx; font-size:24rpx; color:var(--gray); }
+.lrow{ display:flex; align-items:center; gap:18rpx; padding:22rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); } .lrow:last-child{ border-bottom:0; }
+.ldir{ width:52rpx; height:52rpx; line-height:52rpx; text-align:center; border-radius:16rpx; font-size:24rpx; font-weight:700; } .ldir.in{ background:rgba(67,110,77,.12); color:var(--in); } .ldir.out{ background:rgba(178,74,56,.10); color:#B24A38; }
+.lmid{ flex:1; min-width:0; } .l1{ font-size:28rpx; font-weight:600; } .l2{ margin-top:6rpx; font-size:23rpx; color:var(--gray); }
+.lw{ text-align:right; font-size:29rpx; font-weight:650; font-variant-numeric:tabular-nums; } .lw.in{ color:var(--in); } .lw.out{ color:var(--ink); }
+.lbal{ font-size:22rpx; font-weight:400; color:var(--gray); margin-top:4rpx; } .lbal.neg{ color:var(--red); }
+/* F10 人员页（底）+ 交接半屏 */
+.prow{ display:flex; align-items:center; gap:20rpx; padding:24rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); } .prow:last-child{ border-bottom:0; }
+.pav{ width:72rpx; height:72rpx; line-height:72rpx; text-align:center; border-radius:24rpx; background:rgba(94,120,94,.16); color:var(--in); font-weight:700; }
+.pn{ flex:1; } .pn1{ font-size:29rpx; font-weight:600; } .pn2{ font-size:23rpx; color:var(--gray); margin-top:4rpx; }
+.hsheet{ position:fixed; left:0; right:0; bottom:0; z-index:11; padding:24rpx 32rpx calc(28rpx + env(safe-area-inset-bottom)); border-radius:48rpx 48rpx 0 0;
+  background:linear-gradient(180deg, rgba(252,250,246,.94), rgba(246,242,235,.96)); backdrop-filter:blur(40px) saturate(1.6); -webkit-backdrop-filter:blur(40px) saturate(1.6);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), 0 -20rpx 60rpx -20rpx rgba(40,32,24,.3); }
+.hgrab{ width:72rpx; height:10rpx; margin:0 auto 18rpx; border-radius:10rpx; background:rgba(118,112,104,.3); }
+.hid{ display:flex; align-items:center; gap:20rpx; padding:22rpx 26rpx; border-radius:32rpx; color:#F5F1EA;
+  background:linear-gradient(155deg, rgba(94,120,94,.94), rgba(58,82,60,.94)); box-shadow:inset 0 2rpx 0 rgba(235,250,235,.4), 0 18rpx 40rpx -18rpx rgba(52,80,56,.55); }
+.hid .pav{ background:rgba(255,255,255,.18); color:#F5F1EA; } .hid .pn2{ color:rgba(245,241,234,.78); }
+.hseg{ display:flex; margin:22rpx 0 6rpx; padding:6rpx; border-radius:24rpx; background:rgba(118,112,104,.10); }
+.hs{ flex:1; text-align:center; padding:14rpx 0; border-radius:18rpx; font-size:25rpx; color:var(--ink2); } .hs.on{ background:var(--card); color:var(--ink); font-weight:650; box-shadow:0 4rpx 12rpx rgba(59,48,36,.1); } .hs.danger{ color:var(--red); }
+.hgrp{ margin-top:18rpx; font-size:24rpx; color:var(--gray); }
+.hitem{ display:flex; justify-content:space-between; padding:16rpx 4rpx; font-size:27rpx; border-bottom:1rpx solid rgba(120,108,92,.12); } .hitem .hv{ color:var(--ink2); }
+.hfld{ display:flex; justify-content:space-between; align-items:center; padding:22rpx 4rpx; border-bottom:1rpx solid rgba(120,108,92,.12); font-size:27rpx; } .hfld .hk{ color:var(--gray); } .hfld .hv2{ font-weight:600; } .hfld .ph{ color:var(--gray2); }
+.hbtn{ margin-top:26rpx; padding:28rpx; text-align:center; border-radius:999rpx; font-size:30rpx; font-weight:650; color:#F5F1EA; background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 10rpx 24rpx rgba(72,96,72,.28); }
+/* 强制停用确认（系统级确认框） */
+.cfm{ position:fixed; left:64rpx; right:64rpx; top:30%; z-index:12; border-radius:40rpx; padding:40rpx 36rpx 24rpx; text-align:center;
+  background:linear-gradient(180deg, rgba(252,250,246,.96), rgba(246,242,235,.96)); backdrop-filter:blur(40px); -webkit-backdrop-filter:blur(40px); box-shadow:inset 0 2rpx 0 #fff, 0 30rpx 80rpx -20rpx rgba(40,32,24,.4); }
+.cfm-t{ font-size:32rpx; font-weight:700; } .cfm-b{ margin-top:18rpx; font-size:27rpx; color:var(--ink2); line-height:1.6; }
+.cfm-f{ display:flex; gap:16rpx; margin-top:30rpx; } .cfm-f view{ flex:1; padding:24rpx 0; border-radius:999rpx; font-size:28rpx; font-weight:650; } .cfm-c{ background:rgba(118,112,104,.12); color:var(--ink); } .cfm-d{ background:linear-gradient(180deg,#C0553F,#A2412F); color:#FFF6F2; }
+/* 降级帧：不支持 backdrop-filter 的机子——一律实色，字照样清楚 */
+.page.lo .gl, .page.lo .kc{ backdrop-filter:none; -webkit-backdrop-filter:none; background:#FBF8F3; box-shadow:0 0 0 1rpx rgba(120,108,92,.18); }
+.page.lo .kc.on{ background:#4F6B51; } .page.lo .kc.exc.on{ background:#9E4432; }
+.page.lo .dsum{ backdrop-filter:none; -webkit-backdrop-filter:none; background:#6B5645; box-shadow:none; } .page.lo .dsum::before{ display:none; }
+.page.lo .hsheet, .page.lo .cfm{ backdrop-filter:none; -webkit-backdrop-filter:none; background:#F6F2EB; }
+.page.lo .hid{ background:#4F6B51; box-shadow:none; } .page.lo .lchip.on{ background:#6B5645; } .page.lo .bgl{ display:none; }
+.cfm-b2{ margin-top:6rpx; font-size:27rpx; color:var(--ink2); line-height:1.6; }
+.cfm-btn{ flex:1; padding:24rpx 0; border-radius:999rpx; font-size:28rpx; font-weight:650; text-align:center; }
+.l2{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.derr2{ margin:0 8rpx 22rpx; padding:4rpx 0; text-align:center; font-size:26rpx; color:var(--ink2); }
+.hbtn.dis{ color:rgba(61,58,53,.45); background:rgba(118,112,104,.14); box-shadow:none; }
+.page.lo .hbtn.dis{ background:#E6E1D8; }
+/* 详情（C8 / F6 预览） */
+.did{ position:relative; padding:28rpx 30rpx; border-radius:36rpx; color:#F5F1EA; background:linear-gradient(155deg, rgba(94,120,94,.94), rgba(58,82,60,.94)); box-shadow:inset 0 2rpx 0 rgba(235,250,235,.4), 0 18rpx 40rpx -18rpx rgba(52,80,56,.55); }
+.did1{ font-size:32rpx; font-weight:700; } .did2{ margin-top:6rpx; font-size:24rpx; color:rgba(245,241,234,.8); }
+.dtag{ position:absolute; right:26rpx; top:26rpx; padding:6rpx 16rpx; border-radius:999rpx; font-size:22rpx; background:rgba(255,255,255,.18); }
+.dst{ margin-top:18rpx; padding:22rpx 28rpx; } .dst1{ font-size:30rpx; font-weight:650; } .dst2{ margin-top:6rpx; font-size:25rpx; color:var(--ink2); }
+.sdot2{ display:inline-block; width:14rpx; height:14rpx; border-radius:50%; margin-right:12rpx; vertical-align:middle; background:#C28A2E; } .sdot2.red{ background:var(--red); } .sdot2.ok{ background:var(--in); }
+.dban{ position:relative; margin-top:18rpx; padding:20rpx 26rpx 20rpx 34rpx; border-radius:24rpx; background:rgba(178,74,56,.08); }
+.dban::before{ content:''; position:absolute; left:0; top:14rpx; bottom:14rpx; width:8rpx; border-radius:8rpx; background:var(--red); }
+.dban.amber{ background:rgba(194,138,46,.10); } .dban.amber::before{ background:#C28A2E; }
+.db1{ font-size:27rpx; font-weight:650; color:var(--ink); } .db2{ margin-top:6rpx; font-size:24rpx; color:var(--ink2); } .dbgo{ margin-top:10rpx; font-size:25rpx; color:var(--red); font-weight:600; }
+.dr{ display:flex; justify-content:space-between; padding:20rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); font-size:27rpx; } .dr:last-child{ border-bottom:0; } .drk{ color:var(--gray); } .drv{ font-weight:600; }
+.vr{ display:flex; align-items:center; gap:20rpx; padding:20rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); font-size:27rpx; } .vr:last-child{ border-bottom:0; }
+.vn{ font-weight:650; } .vs{ flex:1; } .vs.ok{ color:var(--in); font-weight:600; } .vs.amber{ color:var(--warnfg); font-weight:600; } .vs.gone{ color:var(--gray2); text-decoration:line-through; } .vs.none{ color:var(--gray); } .vt{ font-size:23rpx; color:var(--gray); }
+.pin{ position:fixed; left:24rpx; right:24rpx; bottom:calc(24rpx + env(safe-area-inset-bottom)); z-index:5; display:flex; gap:16rpx; padding:14rpx; border-radius:999rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.6)); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); box-shadow:inset 0 2rpx 0 #fff, 0 0 0 1rpx rgba(120,108,92,.16), 0 20rpx 50rpx -16rpx rgba(60,50,40,.25); }
+.pmore{ flex:1; text-align:center; padding:22rpx 0; font-size:27rpx; color:var(--ink2); border-radius:999rpx; background:rgba(118,112,104,.10); }
+.pmain{ flex:1.8; text-align:center; padding:22rpx 0; font-size:28rpx; font-weight:650; color:#F5F1EA; border-radius:999rpx; background:linear-gradient(180deg,#5E785E,#486048); } .pmain.red{ background:linear-gradient(180deg,#C0553F,#A2412F); }
+.mi{ display:flex; justify-content:space-between; padding:28rpx 6rpx; border-bottom:1rpx solid rgba(120,108,92,.12); font-size:29rpx; } .mi:last-child{ border-bottom:0; } .mred{ color:var(--red); } .mgo{ color:var(--gray2); }
+.mt{ font-size:32rpx; font-weight:700; margin:4rpx 0 12rpx; }
+.mchips{ margin-top:10rpx; }
+.mnote{ margin-top:22rpx; min-height:120rpx; padding:20rpx 24rpx; border-radius:22rpx; background:rgba(255,255,255,.8); box-shadow:inset 0 0 0 2rpx rgba(120,108,92,.14); font-size:27rpx; color:var(--ink); } .mnote.ph{ color:var(--gray2); }
+.hbtn.red{ background:linear-gradient(180deg,#C0553F,#A2412F); box-shadow:none; }
+.page.lo .did{ background:#4F6B51; box-shadow:none; } .page.lo .pin{ backdrop-filter:none; -webkit-backdrop-filter:none; background:#FBF8F3; } .page.lo .dst{ background:#FBF8F3; }
+.hbtn.red.dis{ color:rgba(61,58,53,.45); background:rgba(118,112,104,.14); }
+/* F5 改单对照 / D1D2 按车、批次 */
+.cmp{ margin-top:18rpx; padding:22rpx 28rpx; } .cmph{ display:flex; justify-content:space-between; align-items:baseline; } .cmpt{ font-size:28rpx; font-weight:700; } .cmpw{ font-size:23rpx; color:var(--gray); }
+.cmpr{ display:flex; align-items:center; gap:12rpx; padding:16rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); font-size:26rpx; } .cmpk{ width:150rpx; color:var(--gray); } .cmpo{ color:var(--gray2); text-decoration:line-through; } .cmpa{ color:var(--gray2); } .cmpn{ font-weight:650; color:var(--ink); }
+.cmpy{ padding-top:14rpx; font-size:25rpx; color:var(--ink2); }
+.carr{ display:flex; justify-content:space-between; align-items:center; padding:22rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); } .carr:last-child{ border-bottom:0; }
+.carp{ font-size:28rpx; font-weight:650; } .carm{ margin-top:4rpx; font-size:23rpx; color:var(--gray); } .cars{ font-size:25rpx; color:var(--ink2); } .cars.ok{ color:var(--in); }
+.alr{ display:flex; padding:18rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); font-size:25rpx; font-variant-numeric:tabular-nums; } .alr:last-child{ border-bottom:0; } .alr.hd{ font-size:22rpx; color:var(--gray); }
+.alc{ flex:1.3; text-align:left; } .alc.a0{ flex:0.9; font-weight:600; } .alc.aw{ flex:0.7; text-align:right; font-weight:600; } .alr.chg{ background:rgba(194,138,46,.10); border-radius:12rpx; }
+.alc{ white-space:nowrap; } .alc.a0{ flex:0 0 118rpx; } .alr .alc:nth-child(2){ flex:2.2; } .alr .alc:nth-child(3){ flex:0 0 90rpx; } .alc.aw{ flex:0 0 110rpx; }
+.cmpk{ width:190rpx; white-space:nowrap; }
+/* F8 / F9 差异 */
+.stp{ display:flex; justify-content:space-between; margin-top:18rpx; padding:22rpx 20rpx; }
+.stc{ flex:1; display:flex; flex-direction:column; align-items:center; gap:10rpx; } .stdot{ width:18rpx; height:18rpx; border-radius:50%; background:rgba(118,112,104,.25); } .stdot.done{ background:var(--in); } .stdot.now{ background:#C28A2E; box-shadow:0 0 0 6rpx rgba(194,138,46,.2); }
+.stt{ font-size:21rpx; color:var(--gray2); } .stt.done{ color:var(--in); } .stt.now{ color:var(--warnfg); font-weight:650; }
+.lg{ padding:18rpx 0; border-bottom:1rpx solid rgba(120,108,92,.14); } .lg:last-child{ border-bottom:0; } .lgt{ font-size:26rpx; color:var(--ink); } .lgw{ margin-top:4rpx; font-size:22rpx; color:var(--gray); }
+.drv.amber{ color:var(--warnfg); }

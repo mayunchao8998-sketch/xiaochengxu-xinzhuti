@@ -1,0 +1,24 @@
+<!-- 只有一个页签（闻喜库）就不出底栏：一个按钮的底栏没有意义 -->
+<view class="bar {{aiShow ? 'withai' : ''}} {{aiAnim ? 'anim' : ''}} {{kb || hide ? 'kbhide' : ''}}" wx:if="{{list.length > 1 && !stacked}}">
+  <view class="pillwrap {{moving ? 'moving' : ''}}" wx:if="{{list.length && selected >= 0}}" style="width:{{pillW}}%;transform:translateX({{selected*100}}%)">
+    <view class="pillg"></view>
+  </view>
+  <view class="it" wx:for="{{list}}" wx:key="path" data-i="{{index}}" bindtap="onTap" aria-role="tab" aria-selected="{{selected === index}}" aria-label="{{item.text}}">
+    <view class="icwrap">
+      <image class="ic" aria-hidden="true" src="/images/tab/{{item.icon}}{{selected === index ? '-on' : ''}}.png" />
+      <view class="dot" wx:if="{{item.path === '/pages/mine/index' && todo > 0}}">{{todo > 99 ? '99+' : todo}}</view>
+      <view class="dot" wx:if="{{item.path === '/pages/planapprove/index' && todoApprove > 0}}">{{todoApprove > 99 ? '99+' : todoApprove}}</view>
+      <!-- 2026-09-23 待办 1.4 K4：客户主账号，待批加入人数（员工拿到的永远是 0） -->
+      <view class="dot" wx:if="{{item.path === '/pages/myplan/index' && todoJoin > 0}}">{{todoJoin > 99 ? '99+' : todoJoin}}</view>
+    </view>
+    <text class="tx {{selected === index ? 'on' : ''}}">{{item.text}}</text>
+  </view>
+</view>
+
+<!-- 「问AI」圆形入口（2026-09-17 设计）：圆 116rpx 在页签条左边；闻喜库没有页签条，圆单独悬浮在左下角。
+     小人身体裹在圆里、头从上沿探出去：用「上方留空 + 下半圆角」的裁剪框实现，不依赖 clip-path -->
+<view class="aib {{aiAnim ? 'anim' : ''}} {{kb || hide ? 'kbhide' : ''}}" wx:if="{{aiShow && !stacked}}" bindtap="goAi" aria-role="button" aria-label="问AI">
+  <view class="well"></view>
+  <view class="fig" aria-hidden="true"><view class="rigbox"><ai-rig w="128rpx" lw="1.4rpx" /></view></view>
+  <text class="tag">问AI</text>
+</view>

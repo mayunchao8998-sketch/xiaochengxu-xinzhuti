@@ -1,0 +1,512 @@
+page {
+  --bg:      #F5F3EE;   /* 页面底色，暖白 */
+  --card:    #FFFDFA;   /* 卡片 */
+  --ink:     #1F1E1D;   /* 主文字，近黑不是纯黑 */
+  --numink:  #2A251C;   /* 数字/内容用的暖调近黑（全局：detail/prices/register 曾因本页未定义而回退失效）*/
+  --ink2:    #3D3A35;
+  --gray:    #766F65;   /* 二级文字（小字必须用它，对比度 4.5）2026-09-17 */
+  --gray2:   #8C867C;   /* 三级文字，只用于 24rpx 及以上 */
+  --faint:   #C4BDB2;
+  --line:    #EBE6DD;   /* 细线 */
+  --border:  #E3DED3;
+  --in:      #436E4D;   /* 进库 */
+  --out:     #BC5A36;   /* 出库 */
+  --direct:  #516180;   /* 直发 */
+  --red:     #B24A38;
+  --warnbg:  #FBF1E3;
+  --warnfg:  #96601F;
+  --ondark:  #FDFBF7;   /* 深底上的字：暖白，不用纯白 #FFF —— 纯白偏冷、发飘 */
+
+  font-variant-numeric: tabular-nums;   /* 走查 W2：数字等宽，上下对齐、跳动不抖 */
+  /* 底色直接用光斑层那张渐变的底（app.wxss .bgin 最后一层，逐字一致）：
+     页面重建时光斑层晚一帧才上，两者不同色就会闪一下（2026-09-18 马超报「切页签闪」）。
+     单色 var(--bg) 仍留给不铺光斑的组件/弹层取用。 */
+  background: linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%) fixed;
+  color: var(--ink);
+  font-size: 30rpx;   /* 正文档位(body 15px)，与 7 档字阶一致 */
+  -webkit-font-smoothing: antialiased;
+}
+
+button::after { border: none; }
+
+
+/* ==================== 底色光斑层 · 全项目一份 ====================
+   用法：每页 wxml 根 view 第一行放 <view class="bglow"></view>，页面 .page 背景改 transparent。
+   必须钉在视口上：radial-gradient 的百分比相对所在元素尺寸算，写在 .page 上时
+   .page 高 = 整页内容高（看板约 1800px），46% 变成 800 多 px，同样 alpha 摊两倍面积，
+   淡到看不见 —— 页面越长玻璃越废。收在这里一份，各页别再各写各的（会跟全局撞车）。 */
+/* ═══ 液态玻璃背板 · 两层 ═══
+   外层 .bglow 只管**跟着手机倾斜平移**（L7，transform 由页面数据给）；
+   内层 .bgin 铺光斑本体，并自己极慢地漂（L8）。
+   拆两层是因为一个元素只能有一个 transform：外层给内联 style 的倾斜位移，
+   内层给 CSS 动画的自漂，合在一起写会互相覆盖。
+
+   这两件都只动 transform，而且这一层在 z-index:-1、**不在任何 backdrop-filter 卡里面**，
+   不会触发毛玻璃重算。玻璃卡内部照旧不放常驻循环动画
+   —— 环形图那次跳动就是这条的代价，Apple 在液态玻璃指引里也明写
+   「Limit Continuous Animations / Avoid continuous rotation」。 */
+.bglow{
+  position:fixed; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none;
+  will-change:transform;
+  /* JS 采样是 200ms 一次，补间交给这道过渡，所以采样越省越好 */
+  transition:transform .5s cubic-bezier(.2,0,0,1);
+}
+/* 比视口四周各大出 8%：平移的时候不会把边缘的空白露出来 */
+.bgin{
+  position:absolute; left:-8%; top:-8%; right:-8%; bottom:-8%;
+  will-change:transform;
+  animation:bgdrift 22s ease-in-out infinite;
+  background:
+    radial-gradient(78% 46% at 14% 18%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),
+    radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),
+    radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),
+    linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+}
+/* L8 自漂：22 秒一个来回，位移 ±22rpx（2026-09-05 马选 B 档）。
+   仍然慢到不抢注意力，但坐着看两眼能觉出这一页在呼吸——
+   玻璃之所以是玻璃，就因为光在里面走 */
+@keyframes bgdrift{
+  0%  { transform:translate3d(0,0,0); }
+  25% { transform:translate3d(-22rpx,18rpx,0); }
+  50% { transform:translate3d(14rpx,-22rpx,0); }
+  75% { transform:translate3d(22rpx,14rpx,0); }
+  100%{ transform:translate3d(0,0,0); }
+}
+
+/* T1 进页转场：switchTab 是硬切，页面「啪」一下换掉。
+   navigateTo 本身有系统推入动画，不用补，所以这个只给 5 个页签页。
+   曲线用 Material 3 的强调减速 cubic-bezier(.05,.7,.1,1)。
+
+   **只做淡入，不做位移**（2026-09-06 改）：原来带 translateY(14rpx)。
+   但 `.bglow` 是 `position:fixed` 且长在 `.page` 里面——
+   **一旦 `.page` 上有 transform，它就变成 fixed 后代的包含块**，
+   那 280 毫秒里整层光斑会跟着页面一起挪、动画结束又弹回原位，进页时闪一下。
+   淡入本身就够解决「硬切」这件事，位移是锦上添花，为它换来一个闪不值。
+
+   注意：这条规则一直没生效——五个页签页的 wxml 都写着 `class="page {{pin}}"`，
+   但 `pin` 在各页 js 的 data 里恒为 `''`，从来没人 setData 过它。
+   要它真的动起来得在 onShow 里赋值，那是 .js、归代码线（已开 U-11）。 */
+.pagein{ animation:pagein .28s cubic-bezier(.05,.7,.1,1); }
+@keyframes pagein{
+  from{ opacity:.85; }
+  to  { opacity:1; }
+}
+
+/* ==================== 车牌 · 拟物蓝牌 ====================
+   真车牌是压制凸字的蓝底白牌：牌边内缩一圈白线，白字上缘受光、下缘带影，整块微微离面。
+   全 app 共用这一份，各页不要另写——五处车牌一旦分头改就会飘。
+   字距用正值（压制的方块字本来就分开排）；中文只是不许负字距，正的没问题。 */
+.plate {
+  display: inline-block;
+  font-size: 26rpx; font-weight: 600; letter-spacing: 2rpx;
+  color: var(--ondark);
+  padding: 8rpx 16rpx; border-radius: 8rpx;
+  white-space: nowrap; flex-shrink: 0;
+  background: linear-gradient(180deg, #3B74C0 0%, #1F5099 52%, #17427F 100%);
+  text-shadow: 0 1rpx 0 rgba(0,0,0,.40), 0 -1rpx 0 rgba(255,255,255,.20);
+  box-shadow:
+    inset 0 0 0 2rpx #23539C,                  /* 先盖一圈牌色，把白线顶进去 */
+    inset 0 0 0 3.5rpx rgba(255,255,255,.62),  /* 压制的白边框 */
+    inset 0 2rpx 1rpx rgba(255,255,255,.20),
+    inset 0 -2rpx 2rpx rgba(0,0,0,.26),
+    0 2rpx 5rpx rgba(28,48,88,.26);
+}
+
+
+/* ═══ 回款方式 · 实体拨杆（2026-08-30）═══════════════════════
+   计划页、出入库页、清单导入页三处共用同一个开关，样式只在这里定义一份。
+   凹槽（内阴影 + 底缘回光）里嵌一块金属滑块，滑块中间三道搓纹——
+   手指该搓哪儿一眼看得出。拨到右边（先货后款）字变琥珀色：赊账是要看见的。
+   为什么不用「对内/对外」那种分段控件：那个是选项，这个是会动账的开关，手感上就该有区别。 */
+/* ── 回款方式 · 实体拨杆 ───────────────────────────────────
+   凹槽（内阴影 + 底缘回光）里嵌一块金属滑块，滑块中间三道搓纹——
+   手指该搓哪儿一眼看得出。拨到右边字变琥珀色：赊账是要看见的。
+   为什么不用「提货方式」那种分段控件：那个是选项，这个是会动账的开关，
+   手感上就该有区别。 */
+.payrow{ margin-top:32rpx; }
+.lever{ flex:1; position:relative; height:80rpx; border-radius:20rpx; display:flex;
+  background:linear-gradient(180deg, rgba(226,221,212,.9) 0%, rgba(240,236,229,.78) 100%);
+  box-shadow:inset 0 4rpx 8rpx rgba(70,60,50,.16), inset 0 -2rpx 0 rgba(255,255,255,.7),
+             inset 0 0 0 1rpx rgba(120,110,96,.12); }
+.knob{ position:absolute; top:8rpx; left:8rpx; width:calc(50% - 8rpx); height:64rpx; border-radius:16rpx;
+  transition:left .22s cubic-bezier(.3,.8,.3,1);
+  background:linear-gradient(180deg,#FDFBF7 0%,#F2EEE6 52%,#E8E3D9 100%);
+  box-shadow:0 4rpx 10rpx rgba(70,60,50,.20), 0 1rpx 3rpx rgba(70,60,50,.14),
+             inset 0 2rpx 0 rgba(255,255,255,.96), inset 0 -2rpx 0 rgba(255,255,255,.6),
+             inset 0 0 0 1rpx rgba(120,110,96,.14); }
+.lever.r .knob{ left:50%; }
+/* 滑块中间三道压纹 */
+.knob::after{ content:''; position:absolute; left:50%; top:50%; width:24rpx; height:16rpx; margin:-8rpx 0 0 -12rpx;
+  background:repeating-linear-gradient(90deg, rgba(120,110,96,.18) 0 2rpx, transparent 2rpx 10rpx); }
+.lv{ flex:1; position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  font-size:26rpx; color:var(--gray2); }
+.lv.on{ color:var(--numink); font-weight:600; }
+.lever.r .lv.on{ color:var(--warnfg); }
+/* 提示条：淡琥珀玻璃底 + 深中性字（规矩 18，小字整句不许染语义色）。
+   原来是整句琥珀 + 左缩进 128rpx + 下边距 0 —— 缩进是第四条左轴，
+   下边距 0 让它紧贴着下面那张卡，看着就是挤在一起。 */
+.paytip{ font-size:24rpx; color:var(--ink2); line-height:1.6;
+  margin:0 0 24rpx; padding:16rpx 24rpx; border-radius:16rpx;
+  background:linear-gradient(180deg, rgba(251,241,227,.9) 0%, rgba(251,244,233,.7) 100%);
+  box-shadow:inset 0 0 0 1rpx rgba(150,96,31,.14); }
+
+/* 一键导出现货图的入口药丸。看板「规格结存」和库存页两处共用一份样式——
+   同一份数字两处显示，导出也是同一张图，样式各写一份迟早分叉。
+   2026-08-31 用户连着两次找不到入口：原来是右上角一行 26rpx 的文字链，
+   跟说明文字长得一样。加了图标和淡玻璃底，重量比正文重一档，但不抢库存数字。 */
+.expbtn{ flex:none; display:flex; align-items:center;
+  height:56rpx; padding:0 24rpx; border-radius:999rpx;
+  font-size:24rpx; color:var(--warnfg); font-weight:500; line-height:56rpx;
+  background:linear-gradient(180deg, rgba(253,246,234,.95) 0%, rgba(251,241,227,.75) 100%);
+  box-shadow: inset 0 0 0 1rpx rgba(150,96,31,.16), 0 2rpx 6rpx rgba(60,50,40,.05); }
+.expbtn:active{ transform:scale(.97); }
+/* 相片图标：一个圆角框 + 里面一座小山，纯 CSS 画，不另加图片资源 */
+.expi{ position:relative; flex:none; width:26rpx; height:22rpx; margin-right:8rpx;
+  border-radius:5rpx; box-shadow:inset 0 0 0 2rpx var(--warnfg); }
+.expi::after{ content:''; position:absolute; left:4rpx; bottom:3rpx;
+  border-left:7rpx solid transparent; border-right:7rpx solid transparent;
+  border-bottom:9rpx solid var(--warnfg); }
+
+
+/* ═══ 不许断开的最小单位（§13.35）═══
+   数字 + 单位、编号 + 后缀是一个整体：「37.439 吨」「3 车」「12 批」「SJTH-202609-004 · 4 车」。
+   中文没有连字保护，一折行就会把「吨」「车」「批」孤零零甩到第二行，
+   一句完整的话被撕成两半，读的时候要在空处停一下。
+   用法：<text class="nb">{{w}} 吨</text> —— 只包这一小截，别包整句（整句 nowrap 会横向溢出）。 */
+.nb{ white-space:nowrap; }
+
+/* ==================== T4 卡片入场编排（2026-09-05） ====================
+   原来一进页是 .pagein 把整页当一块板子淡入——板子在动，不是东西在动。
+   改成逐张升起：卡一张接一张落到位，人一眼就看出这一页是由几件东西组成的。
+   大厂对标（§19 的做法，先比再定）：
+     · Apple HIG「Choreograph transitions」——同屏多个元素依次而非同时，间隔 40~80ms；
+     · Material 3 强调减速曲线 cubic-bezier(.05,.7,.1,1)，进场用减速，和 .pagein 同一条；
+     · Ant Design Motion 位移取「一个字高」量级，这里 18rpx ≈ 半个字，收着来。
+   三条自己的约束：
+   1. 只动 transform 和 opacity。玻璃卡带 backdrop-filter，动别的属性会逼它整帧重算。
+   2. **一次性，不循环**。§8 那条「玻璃卡内部不放常驻循环动画」说的是常驻，入场不算。
+   3. 序号只要单调递增就够。.bglow 永远是 .page 的第一个子节点，所以 nth-child 的数
+      不等于视觉上的第几张；wx:if 关掉的节点整个不渲染，序会往前挪但不会乱。
+      封顶第 8 档：再往后等待感大于新鲜感，长页面不能让人干等一秒。
+   4. sticky 的段控（list / add 的 .seg）不参与——transform 会让 position:sticky 失效。 */
+.page .card{ animation:cardin .30s cubic-bezier(.05,.7,.1,1) both; }
+@keyframes cardin{
+  from{ opacity:0; transform:translateY(18rpx); }
+  to  { opacity:1; transform:translateY(0); }
+}
+.page .card:nth-child(2){ animation-delay:.03s; }
+.page .card:nth-child(3){ animation-delay:.09s; }
+.page .card:nth-child(4){ animation-delay:.15s; }
+.page .card:nth-child(5){ animation-delay:.21s; }
+.page .card:nth-child(6){ animation-delay:.27s; }
+.page .card:nth-child(7){ animation-delay:.33s; }
+.page .card:nth-child(8){ animation-delay:.38s; }
+.page .card:nth-child(9){ animation-delay:.42s; }
+
+/* 按压反馈：全 app 一个手感。原来散着 .98 / .985 / .97 / opacity:.6 四五种写法，
+   同一个 app 里按下去的力道不一样，人说不出哪儿别扭但就是别扭。
+   .985 是主的（24 处本来就这么写），其余的就地统一到它，曲线用同一条减速。
+   没有在这里加公共类 —— 加了得回各页 wxml 挂 class，那是另一条线的活，
+   而且「谁可点」本来就该各页自己声明。这里只留一句：改 :active 一律用下面这个值。
+       transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1);
+*/
+
+/* 客户页内切换条（.mp-tabbar）2026-09-18 删除：已由 custom-tab-bar 取代（走查 R20） */
+
+/* ══ 首屏视觉带 · 客户页 / 看板共用（2026-09-06 v3）══════════════════════════
+   马的四条意见，一条条对着改的：
+   ① **不要边框**：整幅出血到屏幕四边，没有圆角、没有描边、没有投影；
+      底部直接渐变成页面底色 var(--bg)，所以下边界根本不存在 —— 图是长在页面上的，
+      不是贴在页面上的一张卡。（原来那版是深底圆角卡，等于给图加了个相框。）
+   ② **要大**：主体按出血画，底部被画面裁掉。塔高 560rpx，占整幅九成。
+   ③ ④ **让主体自己动，不是在图片上加动效**：
+      原来那套 Ken Burns 缓推 + 光扫 + 整层横漂，动的是「图片」，图里的东西是死的。
+      现在整幅图不缩放不平移，动的是画里的东西：
+        · 一道光顺着塔身自下而上爬（遮罩带在动，塔没动）
+        · 上海三座楼的窗灯一层层亮起来（同一手法，遮罩自下而上推）
+        · 楼阁檐下两只灯笼各自摆动（真的在转，两只相位不同）
+        · 雾在山腰横过（这条是画里的天气，不是加在图上的滤镜）
+   六屏各 8 秒、1 秒交叉淡。全线稿 SVG，一张位图都没有。 */
+.sjhero{ position:relative; height:1160rpx; overflow:hidden;   /* 马超 2026-09-13：首页要放大图 */
+  margin:-16rpx -32rpx 8rpx;                 /* 抵消 .page 的内边距，出血到屏幕两边 */
+  /* 天光必须是**半透明**的，不能落到 var(--bg) 这种实色上。
+     页面底下还有一层全局光斑（app.wxss 的 .bglow），实色收尾会跟光斑差出一点点色，
+     在交界处显出一条横线 —— 马 2026-09-06 一眼看出来了。半透明收尾，底下透什么就是什么，
+     没有交界。 */
+  background:linear-gradient(180deg,
+    rgba(238,231,216,.92) 0%, rgba(242,237,226,.52) 44%, rgba(245,243,238,0) 74%);
+  /* 下沿用遮罩淡出，不用「盖一层页面底色」：盖色 = 又造了一条边。
+     遮罩是把这一带整体变透明，山脚和塔基就真的溶进页面里了。 */
+  -webkit-mask-image:linear-gradient(180deg, #000 0%, #000 55%, rgba(0,0,0,.55) 76%, rgba(0,0,0,.14) 90%, transparent 97%);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义 */
+  mask-image:linear-gradient(180deg, #000 0%, #000 55%, rgba(0,0,0,.55) 76%, rgba(0,0,0,.14) 90%, transparent 97%); }   /* PURE-OK 遮罩只吃 alpha，颜色没有意义 */
+
+.sjh-sc{ position:absolute; left:0; right:0; top:0; bottom:0;
+  opacity:0; visibility:hidden; animation:sjhfade 32s linear infinite;   /* 四幕 × 8 秒（iOS 27 ⑦ 删掉悬空寺、飞虹塔两幕） */
+  /* 马超 2026-09-13「首页要放大图」：整幕按底边为基准放大，山、塔、雾一起长大，
+     构图不变（只改倍数，不动每个景物的坐标，免得一处一处调出参差）。 */
+  transform:scale(1.18); transform-origin:50% 100%; }
+.sjh-s1{ animation-delay:0s; }
+.sjh-s2{ animation-delay:-8s; }
+.sjh-s3{ animation-delay:-16s; }
+.sjh-s6{ animation-delay:-24s; }
+@keyframes sjhfade{
+  0%       { opacity:1; visibility:visible }
+  25%      { opacity:0; visibility:hidden }
+  100%     { opacity:0; visibility:hidden }
+}
+
+
+
+/* ━━ 沿建筑外轮廓走的光点 ━━
+   路点是从描摹出来的**真实轮廓坐标**按弧长等距重采样生成的，所以光是真的绕着
+   建筑外缘走一圈，不是斜着扫过去。
+   动的只有 transform —— GPU 合成，不触发布局和重绘，也不产生离屏缓冲。
+   2026-09-11：v1 拿 SVG 当遮罩、八个图层，真机把微信整个带崩过；
+   v2 换成 linear-gradient 遮罩斜扫，便宜但没有「沿轮廓」的感觉。这是 v3。 */
+.sjh-dotwrap{ position:absolute; pointer-events:none; }
+.sjh-dot{ position:absolute; left:0; top:0; width:14rpx; height:14rpx;
+  margin:-7rpx 0 0 -7rpx; border-radius:50%;
+  animation-duration:26s; animation-timing-function:linear;
+  animation-iteration-count:infinite; }
+.sjh-dot-a{ background:radial-gradient(circle, #B0603F 0%, #B0603F 38%, rgba(176,96,63,0) 72%);
+  box-shadow:0 0 16rpx 4rpx #B0603F; opacity:.85; animation-delay:0s; }
+.sjh-dot-b{ background:radial-gradient(circle, #4E7050 0%, #4E7050 38%, rgba(176,96,63,0) 72%);
+  box-shadow:0 0 16rpx 4rpx #4E7050; opacity:.85; animation-delay:-8.7s; }
+.sjh-dot-c{ background:radial-gradient(circle, #516180 0%, #516180 38%, rgba(176,96,63,0) 72%);
+  box-shadow:0 0 16rpx 4rpx #516180; opacity:.85; animation-delay:-17.3s; }
+
+/* 鹳雀楼 */
+.sjh-dw-pav{ right:24rpx; bottom:-26rpx; width:560rpx; height:461rpx; }
+.sjh-dw-pav .sjh-dot{ animation-name:sjhdotpav; }
+@keyframes sjhdotpav{
+  0.00%{ transform:translate(62rpx,75rpx) }
+  3.57%{ transform:translate(78rpx,150rpx) }
+  7.14%{ transform:translate(29rpx,185rpx) }
+  10.71%{ transform:translate(74rpx,245rpx) }
+  14.29%{ transform:translate(73rpx,310rpx) }
+  17.86%{ transform:translate(35rpx,344rpx) }
+  21.43%{ transform:translate(10rpx,372rpx) }
+  25.00%{ transform:translate(14rpx,441rpx) }
+  28.57%{ transform:translate(87rpx,461rpx) }
+  32.14%{ transform:translate(177rpx,461rpx) }
+  35.71%{ transform:translate(266rpx,461rpx) }
+  39.29%{ transform:translate(356rpx,461rpx) }
+  42.86%{ transform:translate(446rpx,461rpx) }
+  46.43%{ transform:translate(536rpx,461rpx) }
+  50.00%{ transform:translate(558rpx,421rpx) }
+  53.57%{ transform:translate(541rpx,365rpx) }
+  57.14%{ transform:translate(558rpx,323rpx) }
+  60.71%{ transform:translate(508rpx,290rpx) }
+  64.29%{ transform:translate(518rpx,233rpx) }
+  67.86%{ transform:translate(522rpx,179rpx) }
+  71.43%{ transform:translate(500rpx,124rpx) }
+  75.00%{ transform:translate(483rpx,63rpx) }
+  78.57%{ transform:translate(412rpx,39rpx) }
+  82.14%{ transform:translate(385rpx,18rpx) }
+  85.71%{ transform:translate(303rpx,28rpx) }
+  89.29%{ transform:translate(238rpx,25rpx) }
+  92.86%{ transform:translate(181rpx,0rpx) }
+  96.43%{ transform:translate(145rpx,61rpx) }
+  100.00%{ transform:translate(62rpx,75rpx) }
+}
+/* 应县木塔 */
+.sjh-dw-pagoda{ right:100rpx; bottom:-20rpx; width:430rpx; height:574rpx; }
+.sjh-dw-pagoda .sjh-dot{ animation-name:sjhdotpagoda; }
+@keyframes sjhdotpagoda{
+  0.00%{ transform:translate(0rpx,107rpx) }
+  3.57%{ transform:translate(95rpx,120rpx) }
+  7.14%{ transform:translate(85rpx,198rpx) }
+  10.71%{ transform:translate(61rpx,260rpx) }
+  14.29%{ transform:translate(73rpx,302rpx) }
+  17.86%{ transform:translate(37rpx,338rpx) }
+  21.43%{ transform:translate(30rpx,374rpx) }
+  25.00%{ transform:translate(0rpx,449rpx) }
+  28.57%{ transform:translate(17rpx,506rpx) }
+  32.14%{ transform:translate(20rpx,562rpx) }
+  35.71%{ transform:translate(15rpx,574rpx) }
+  39.29%{ transform:translate(127rpx,574rpx) }
+  42.86%{ transform:translate(239rpx,574rpx) }
+  46.43%{ transform:translate(352rpx,574rpx) }
+  50.00%{ transform:translate(419rpx,563rpx) }
+  53.57%{ transform:translate(418rpx,510rpx) }
+  57.14%{ transform:translate(426rpx,410rpx) }
+  60.71%{ transform:translate(401rpx,367rpx) }
+  64.29%{ transform:translate(370rpx,323rpx) }
+  67.86%{ transform:translate(341rpx,328rpx) }
+  71.43%{ transform:translate(364rpx,252rpx) }
+  75.00%{ transform:translate(356rpx,174rpx) }
+  78.57%{ transform:translate(375rpx,127rpx) }
+  82.14%{ transform:translate(387rpx,111rpx) }
+  85.71%{ transform:translate(291rpx,78rpx) }
+  89.29%{ transform:translate(229rpx,23rpx) }
+  92.86%{ transform:translate(197rpx,69rpx) }
+  96.43%{ transform:translate(102rpx,91rpx) }
+  100.00%{ transform:translate(0rpx,107rpx) }
+}
+
+/* 天光：一团暖光挂在主体背后，6 秒一呼一吸。这是画里的光，不是给图加的发光 */
+.sjh-sun{ position:absolute; left:66%; top:34%; width:760rpx; height:760rpx;
+  transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(244,224,180,.60), rgba(244,224,180,0) 62%);
+  animation:sjhbr 6s ease-in-out infinite; }
+@keyframes sjhbr{ 0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(1)}
+                  50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)} }
+
+/* 山：远近两层，各走各的速度。这是「山后面的云在走」的横移，不是整幅图在平移 */
+.sjh-far{ position:absolute; left:0; bottom:96rpx; width:200%; height:220rpx;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201500%20220%22%3E%3Cpath%20d%3D%22M0%2C196%20L0%2C196%20L55%2C120%20L245%2C120%20L300%2C196%20L303%2C196%20L358%2C92%20L542%2C92%20L597%2C196%20L595%2C196%20L645%2C58%20L855%2C58%20L905%2C196%20L903%2C196%20L958%2C96%20L1142%2C96%20L1197%2C196%20L1200%2C196%20L1255%2C124%20L1445%2C124%20L1500%2C196%20L1500%2C196%20L1500%2C220%20L0%2C220%20Z%22%20fill%3D%22%23A79E90%22%20fill-opacity%3D%22.22%22%20stroke%3D%22%23A79E90%22%20stroke-opacity%3D%22.72%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") repeat-x; background-size:1500rpx 220rpx;
+  animation:sjhdrift 150s linear infinite; }
+.sjh-near{ position:absolute; left:0; bottom:0; width:200%; height:170rpx;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201500%20170%22%3E%3Cpath%20d%3D%22M0%2C150%20L0%2C150%20L90%2C110%20L390%2C110%20L480%2C150%20L532%2C150%20L620%2C86%20L900%2C86%20L988%2C150%20L1044%2C150%20L1134%2C104%20L1426%2C104%20L1516%2C150%20L1500%2C150%20L1500%2C170%20L0%2C170%20Z%22%20fill%3D%22%23A79E90%22%20fill-opacity%3D%22.16%22%20stroke%3D%22%23A79E90%22%20stroke-opacity%3D%22.42%22%20stroke-width%3D%222.0%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") repeat-x; background-size:1500rpx 170rpx;
+  animation:sjhdrift 220s linear infinite; }
+@keyframes sjhdrift{ from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* 建筑浮动：奈雪风格，缓缓浮动有呼吸感。三档幅度错开相位 */
+@keyframes sjhfloat{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16rpx)} }
+@keyframes sjhfloat2{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12rpx)} }
+@keyframes sjhfloat3{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8rpx)} }
+
+/* 雾：横穿山腰，也横穿塔身前面。走得很慢，是天气不是特效 */
+.sjh-mist{ position:absolute; left:0; width:200%; background-repeat:repeat-x; }
+.sjh-m1{ bottom:236rpx; height:64rpx; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20760%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%22.62%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22v%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%22760%22%20height%3D%2264%22%20fill%3D%22url%28%23v%29%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Crect%20width%3D%22760%22%20height%3D%2264%22%20fill%3D%22url%28%23g%29%22%20mask%3D%22url%28%23m%29%22%2F%3E%3C%2Fsvg%3E");
+  background-size:760rpx 64rpx; animation:sjhdrift 46s linear infinite; }
+.sjh-m2{ bottom:152rpx; height:64rpx; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20560%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%22.5%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FFFFFF%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22v%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%221%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23fff%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3Cmask%20id%3D%22m%22%3E%3Crect%20width%3D%22560%22%20height%3D%2264%22%20fill%3D%22url%28%23v%29%22%2F%3E%3C%2Fmask%3E%3C%2Fdefs%3E%3Crect%20width%3D%22560%22%20height%3D%2264%22%20fill%3D%22url%28%23g%29%22%20mask%3D%22url%28%23m%29%22%2F%3E%3C%2Fsvg%3E");
+  background-size:560rpx 64rpx; animation:sjhdrift 34s linear infinite reverse; }
+
+/* ── 主体：一律出血，底部被画面裁掉 ───────────────────────────── */
+.sjh-b{ position:absolute; background-repeat:no-repeat;
+  background-position:center bottom; background-size:auto 100%; }
+.sjh-ta{ right:32rpx; bottom:-46rpx; width:406rpx; height:560rpx;
+  animation:sjhfloat 12s ease-in-out infinite;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20164%22%20style%3D%22overflow%3Avisible%22%3E%3Ccircle%20cx%3D%2260.0%22%20cy%3D%224.5%22%20r%3D%222.8%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.9%22%2F%3E%3Cline%20x1%3D%2260%22%20y1%3D%227.3%22%20x2%3D%2260%22%20y2%3D%2211%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M48.0%2C11%20L72.0%2C11%20L74.0%2C22%20L46.0%2C22%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2249%22%20y1%3D%2222%22%20x2%3D%2249%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2252%22%20y1%3D%2222%22%20x2%3D%2252%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2255%22%20y1%3D%2222%22%20x2%3D%2255%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2258%22%20y1%3D%2222%22%20x2%3D%2258%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2261%22%20y1%3D%2222%22%20x2%3D%2261%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2264%22%20y1%3D%2222%22%20x2%3D%2264%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2267%22%20y1%3D%2222%22%20x2%3D%2267%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2270%22%20y1%3D%2222%22%20x2%3D%2270%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M50.0%2C22%20L70.0%2C22%20L74.0%2C54%20L46.0%2C54%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.7%22%20y1%3D%2225.2%22%20x2%3D%2269.3%22%20y2%3D%2225.2%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.3%22%20y1%3D%2228.4%22%20x2%3D%2269.7%22%20y2%3D%2228.4%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.9%22%20y1%3D%2231.6%22%20x2%3D%2270.1%22%20y2%3D%2231.6%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.5%22%20y1%3D%2234.8%22%20x2%3D%2270.5%22%20y2%3D%2234.8%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.1%22%20y1%3D%2238%22%20x2%3D%2270.9%22%20y2%3D%2238%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.7%22%20y1%3D%2241.2%22%20x2%3D%2271.3%22%20y2%3D%2241.2%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.3%22%20y1%3D%2244.4%22%20x2%3D%2271.7%22%20y2%3D%2244.4%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.9%22%20y1%3D%2247.6%22%20x2%3D%2272.1%22%20y2%3D%2247.6%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.5%22%20y1%3D%2250.8%22%20x2%3D%2272.5%22%20y2%3D%2250.8%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M45.0%2C54%20L51.0%2C54%20L55.0%2C59%20L65.0%2C59%20L69.0%2C54%20L75.0%2C54%20L86.0%2C66%20L34.0%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M40%2C66%20C31%2C74%2026%2C86%2026%2C99%20L26%2C117%20C26%2C124%2028%2C128%2032%2C128%20L88%2C128%20C92%2C128%2094%2C124%2094%2C117%20L94%2C99%20C94%2C86%2089%2C74%2080%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M23%2C127%20L97%2C127%20L97%2C134%20L23%2C134%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2C134%20L92%2C134%20L100%2C152%20L20%2C152%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2226%22%20y1%3D%22143%22%20x2%3D%2294%22%20y2%3D%22143%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2C152%20L106%2C152%20L108%2C161%20L12%2C161%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"); }
+/* 光爬塔身：同一座塔的一份亮拷贝，用一条横向遮罩带自下而上推。
+   **动的是遮罩，塔一动没动** —— 这就是「主体自己在亮」和「给图加个扫光」的区别。
+   老机型不支持 mask 时它会整座常亮，不破版，只是少了这层动。 */
+.sjh-talit{ right:32rpx; bottom:-46rpx; width:406rpx; height:560rpx;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20164%22%20style%3D%22overflow%3Avisible%22%3E%3Ccircle%20cx%3D%2260.0%22%20cy%3D%224.5%22%20r%3D%222.8%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.9%22%2F%3E%3Cline%20x1%3D%2260%22%20y1%3D%227.3%22%20x2%3D%2260%22%20y2%3D%2211%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.9%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M48.0%2C11%20L72.0%2C11%20L74.0%2C22%20L46.0%2C22%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2249%22%20y1%3D%2222%22%20x2%3D%2249%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2252%22%20y1%3D%2222%22%20x2%3D%2252%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2255%22%20y1%3D%2222%22%20x2%3D%2255%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2258%22%20y1%3D%2222%22%20x2%3D%2258%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2261%22%20y1%3D%2222%22%20x2%3D%2261%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2264%22%20y1%3D%2222%22%20x2%3D%2264%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2267%22%20y1%3D%2222%22%20x2%3D%2267%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2270%22%20y1%3D%2222%22%20x2%3D%2270%22%20y2%3D%2225%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M50.0%2C22%20L70.0%2C22%20L74.0%2C54%20L46.0%2C54%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.7%22%20y1%3D%2225.2%22%20x2%3D%2269.3%22%20y2%3D%2225.2%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.3%22%20y1%3D%2228.4%22%20x2%3D%2269.7%22%20y2%3D%2228.4%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.9%22%20y1%3D%2231.6%22%20x2%3D%2270.1%22%20y2%3D%2231.6%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.5%22%20y1%3D%2234.8%22%20x2%3D%2270.5%22%20y2%3D%2234.8%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.1%22%20y1%3D%2238%22%20x2%3D%2270.9%22%20y2%3D%2238%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.7%22%20y1%3D%2241.2%22%20x2%3D%2271.3%22%20y2%3D%2241.2%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.3%22%20y1%3D%2244.4%22%20x2%3D%2271.7%22%20y2%3D%2244.4%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.9%22%20y1%3D%2247.6%22%20x2%3D%2272.1%22%20y2%3D%2247.6%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.5%22%20y1%3D%2250.8%22%20x2%3D%2272.5%22%20y2%3D%2250.8%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M45.0%2C54%20L51.0%2C54%20L55.0%2C59%20L65.0%2C59%20L69.0%2C54%20L75.0%2C54%20L86.0%2C66%20L34.0%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M40%2C66%20C31%2C74%2026%2C86%2026%2C99%20L26%2C117%20C26%2C124%2028%2C128%2032%2C128%20L88%2C128%20C92%2C128%2094%2C124%2094%2C117%20L94%2C99%20C94%2C86%2089%2C74%2080%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M23%2C127%20L97%2C127%20L97%2C134%20L23%2C134%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2C134%20L92%2C134%20L100%2C152%20L20%2C152%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2226%22%20y1%3D%22143%22%20x2%3D%2294%22%20y2%3D%22143%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2C152%20L106%2C152%20L108%2C161%20L12%2C161%20Z%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3ELIT");
+  -webkit-mask-image:linear-gradient(180deg,
+    transparent 60%, rgba(0,0,0,.4) 68%, #000 74%, #000 80%, rgba(0,0,0,.4) 86%, transparent 94%);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  -webkit-mask-size:100% 300%; -webkit-mask-repeat:no-repeat;
+  mask-image:linear-gradient(180deg,
+    transparent 60%, rgba(0,0,0,.4) 68%, #000 74%, #000 80%, rgba(0,0,0,.4) 86%, transparent 94%);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  mask-size:100% 300%; mask-repeat:no-repeat;
+  animation:sjhclimb 5.6s cubic-bezier(.45,0,.55,1) infinite, sjhfloat 12s ease-in-out infinite; }
+/* 遮罩比盒子高两倍，窗口从遮罩顶滑到遮罩底；亮带做在遮罩下部，
+   所以它先从画面底下冒出来、再往上走 —— 方向搞反了灯就一次都不亮（第一版就这样）。 */
+@keyframes sjhclimb{ 0%{-webkit-mask-position:0 0%; mask-position:0 0%}
+                     100%{-webkit-mask-position:0 100%; mask-position:0 100%} }
+/* 宝珠：塔尖那一点，跟着光的节奏亮一下 */
+.sjh-bead{ position:absolute; right:214rpx; bottom:470rpx; width:44rpx; height:44rpx;
+  border-radius:50%; background:radial-gradient(circle, rgba(255,224,150,.9), rgba(255,224,150,0) 62%);
+  animation:sjhbead 5.6s ease-in-out infinite, sjhfloat 12s ease-in-out infinite; }
+@keyframes sjhbead{ 0%,62%{opacity:0;transform:scale(.7)} 76%{opacity:1;transform:scale(1.15)}
+                    100%{opacity:0;transform:scale(.9)} }
+
+/* 上海三件套：金茂 421 / 环球 492 / 上海中心 632，按真高排，底都裁在画面外。
+   照片外轮廓描摹、加粗（外轮廓 18 / 结构线 11，按 770 宽画布）；窗灯按描摹楼身逐行排，同画布同尺寸。马超 2026-09-11 定 */
+.sjh-jinmao { right:400rpx; bottom:-30rpx; width:131rpx; height:398rpx;
+  animation:sjhfloat2 15s ease-in-out infinite;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-107%20770%202345%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M370%2C917%20L370%2C938%20L370%2C920%20L376%2C920%20L378%2C936%20L380%2C919%20L380%2C938%20L383%2C930%20L387%2C940%20L376%2C942%20L380%2C962%20L367%2C962%20L374%2C958%20L366%2C955%20L366%2C962%20L381%2C964%20L381%2C972%20L368%2C977%20L387%2C981%20L368%2C983%20L370%2C1034%20L364%2C1039%20L383%2C1033%20L381%2C1012%20L370%2C1032%20L370%2C991%20L380%2C990%20L372%2C1005%20L392%2C1009%20L391%2C1073%20L417%2C1074%20L415%2C1051%20L422%2C1038%20L414%2C1038%20L415%2C1052%20L406%2C1054%20L411%2C1056%20L405%2C1065%20L396%2C1060%20L404%2C1054%20L396%2C1052%20L397%2C1044%20L400%2C1050%20L404%2C1045%20L402%2C1050%20L396%2C1038%20L404%2C1037%20L396%2C1034%20L409%2C1033%20L396%2C1011%20L404%2C1005%20L415%2C1010%20L415%2C999%20L402%2C995%20L415%2C996%20L419%2C967%20L413%2C960%20L420%2C959%20L407%2C955%20L421%2C949%20L407%2C941%20L405%2C962%20L382%2C962%20L389%2C958%20L380%2C954%20L389%2C953%20L383%2C944%20L389%2C943%20L389%2C919%20L392%2C939%20L393%2C919%20L395%2C938%20L400%2C939%20L400%2C919%20L411%2C921%20L413%2C941%20L419%2C934%20L439%2C934%20L419%2C934%20L417%2C918%20L417%2C938%20L411%2C937%20L409%2C919%20L370%2C918%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M590%2C1124%20L590%2C1139%20L575%2C1132%20L585%2C1138%20L573%2C1141%20L585%2C1144%20L575%2C1146%20L576%2C1159%20L584%2C1154%20L585%2C1160%20L587%2C1147%20L600%2C1153%20L592%2C1150%20L591%2C1212%20L589%2C1150%20L590%2C1212%20L594%2C1174%20L598%2C1193%20L598%2C1160%20L593%2C1165%20L592%2C1159%20L600%2C1159%20L601%2C1210%20L590%2C1216%20L600%2C1222%20L560%2C1231%20L568%2C1237%20L568%2C1261%20L559%2C1256%20L563%2C1282%20L557%2C1277%20L560%2C1292%20L554%2C1294%20L555%2C1265%20L562%2C1265%20L555%2C1256%20L555%2C1281%20L551%2C1272%20L553%2C1313%20L559%2C1286%20L564%2C1289%20L562%2C1295%20L561%2C1270%20L566%2C1267%20L566%2C1275%20L572%2C1267%20L570%2C1261%20L572%2C1267%20L566%2C1266%20L573%2C1247%20L568%2C1237%20L600%2C1236%20L594%2C1227%20L615%2C1226%20L600%2C1224%20L600%2C1146%20L592%2C1147%20L613%2C1145%20L607%2C1137%20L615%2C1133%20L605%2C1129%20L615%2C1124%20L604%2C1126%20L604%2C1133%20L615%2C1133%20L604%2C1135%20L606%2C1145%20L600%2C1132%20L590%2C1131%20L601%2C1125%20L591%2C1124%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M299%2C805%20L305%2C810%20L301%2C826%20L320%2C828%20L301%2C830%20L314%2C830%20L313%2C842%20L303%2C840%20L312%2C837%20L303%2C838%20L303%2C853%20L314%2C858%20L297%2C863%20L323%2C861%20L325%2C870%20L329%2C862%20L323%2C881%20L320%2C867%20L319%2C874%20L314%2C867%20L313%2C874%20L301%2C876%20L302%2C896%20L320%2C899%20L313%2C906%20L304%2C906%20L303%2C899%20L303%2C906%20L325%2C910%20L309%2C910%20L309%2C933%20L309%2C919%20L321%2C919%20L320%2C935%20L316%2C919%20L311%2C936%20L321%2C943%20L311%2C940%20L313%2C952%20L299%2C951%20L315%2C947%20L318%2C953%20L319%2C947%20L320%2C953%20L323%2C941%20L330%2C953%20L334%2C936%20L331%2C951%20L341%2C953%20L331%2C946%20L336%2C936%20L341%2C945%20L351%2C935%20L351%2C909%20L335%2C907%20L350%2C907%20L340%2C899%20L353%2C895%20L335%2C885%20L331%2C896%20L335%2C900%20L339%2C889%20L340%2C901%20L326%2C902%20L329%2C885%20L314%2C882%20L329%2C882%20L330%2C865%20L336%2C870%20L331%2C868%20L331%2C880%20L341%2C882%20L331%2C879%20L341%2C878%20L338%2C856%20L350%2C855%20L352%2C840%20L341%2C844%20L348%2C835%20L337%2C835%20L335%2C828%20L352%2C835%20L340%2C828%20L353%2C829%20L353%2C823%20L325%2C819%20L355%2C814%20L316%2C808%20L333%2C805%20L300%2C805%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M546%2C857%20L568%2C862%20L558%2C869%20L546%2C861%20L547%2C871%20L547%2C865%20L568%2C871%20L545%2C874%20L567%2C878%20L559%2C883%20L567%2C891%20L550%2C891%20L555%2C881%20L538%2C892%20L568%2C895%20L538%2C898%20L570%2C903%20L552%2C906%20L551%2C922%20L589%2C917%20L587%2C926%20L599%2C929%20L587%2C930%20L585%2C919%20L584%2C926%20L574%2C924%20L589%2C932%20L571%2C932%20L572%2C923%20L563%2C932%20L600%2C934%20L590%2C941%20L600%2C941%20L601%2C932%20L615%2C934%20L599%2C926%20L601%2C917%20L615%2C915%20L592%2C914%20L600%2C913%20L601%2C900%20L614%2C904%20L606%2C896%20L615%2C891%20L603%2C891%20L604%2C900%20L592%2C898%20L599%2C904%20L538%2C899%20L589%2C900%20L600%2C891%20L586%2C887%20L615%2C887%20L591%2C879%20L622%2C876%20L601%2C876%20L600%2C865%20L585%2C865%20L584%2C872%20L575%2C865%20L575%2C872%20L593%2C867%20L588%2C870%20L600%2C873%20L546%2C878%20L572%2C876%20L571%2C869%20L569%2C874%20L559%2C868%20L571%2C867%20L570%2C857%20L547%2C857%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M553%2C1014%20L545%2C1016%20L554%2C1022%20L553%2C1060%20L509%2C1063%20L552%2C1063%20L550%2C1074%20L564%2C1074%20L564%2C1068%20L563%2C1074%20L562%2C1068%20L553%2C1071%20L553%2C1051%20L570%2C1052%20L569%2C1096%20L568%2C1064%20L560%2C1061%20L568%2C1065%20L568%2C1099%20L562%2C1102%20L570%2C1105%20L562%2C1107%20L568%2C1112%20L562%2C1119%20L570%2C1123%20L560%2C1124%20L568%2C1131%20L559%2C1140%20L570%2C1140%20L561%2C1143%20L568%2C1144%20L561%2C1147%20L562%2C1160%20L565%2C1154%20L570%2C1160%20L571%2C1140%20L560%2C1136%20L571%2C1134%20L560%2C1133%20L572%2C1132%20L571%2C1119%20L585%2C1121%20L575%2C1128%20L585%2C1128%20L586%2C1119%20L615%2C1119%20L600%2C1116%20L600%2C1096%20L615%2C1093%20L600%2C1092%20L601%2C1040%20L575%2C1038%20L600%2C1045%20L575%2C1046%20L571%2C1061%20L570%2C1046%20L553%2C1045%20L554%2C1014%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M414%2C1518%20L405%2C1535%20L404%2C1526%20L397%2C1533%20L392%2C1524%20L396%2C1532%20L390%2C1537%20L389%2C1524%20L380%2C1546%20L368%2C1544%20L396%2C1542%20L390%2C1554%20L385%2C1550%20L384%2C1561%20L383%2C1550%20L371%2C1555%20L370%2C1548%20L371%2C1576%20L370%2C1564%20L374%2C1569%20L379%2C1559%20L374%2C1555%20L381%2C1556%20L381%2C1567%20L385%2C1562%20L385%2C1598%20L393%2C1563%20L387%2C1563%20L387%2C1578%20L387%2C1554%20L394%2C1559%20L389%2C1555%20L396%2C1551%20L392%2C1598%20L396%2C1577%20L411%2C1576%20L396%2C1570%20L411%2C1569%20L407%2C1555%20L417%2C1555%20L419%2C1533%20L418%2C1549%20L405%2C1554%20L396%2C1547%20L416%2C1546%20L415%2C1541%20L397%2C1546%20L404%2C1542%20L396%2C1534%20L403%2C1526%20L404%2C1537%20L411%2C1538%20L398%2C1537%20L415%2C1539%20L420%2C1531%20L413%2C1528%20L423%2C1522%20L415%2C1518%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M351%2C79%20L339%2C290%20L334%2C291%20L333%2C284%20L318%2C278%20L321%2C294%20L316%2C301%20L319%2C309%20L324%2C309%20L328%2C299%20L334%2C299%20L338%2C343%20L334%2C344%20L334%2C354%20L338%2C355%20L340%2C384%20L333%2C384%20L331%2C368%20L316%2C364%20L314%2C354%20L310%2C354%20L309%2C361%20L298%2C360%20L297%2C354%20L293%2C354%20L304%2C441%20L297%2C448%20L297%2C458%20L293%2C459%20L293%2C475%20L282%2C520%20L276%2C521%20L274%2C533%20L269%2C534%20L268%2C538%20L226%2C542%20L225%2C549%20L215%2C551%20L224%2C598%20L211%2C599%20L210%2C605%20L190%2C605%20L186%2C612%20L179%2C612%20L187%2C658%20L171%2C661%20L167%2C666%20L148%2C665%20L147%2C672%20L138%2C674%20L144%2C715%20L131%2C717%20L128%2C712%20L118%2C712%20L117%2C715%20L79%2C721%20L79%2C727%20L88%2C728%20L88%2C733%20L82%2C734%20L82%2C744%20L92%2C784%20L91%2C789%20L86%2C789%20L85%2C782%20L80%2C782%20L84%2C1671%20L82%2C2108%20L628%2C2108%20L628%2C1572%20L632%2C1558%20L628%2C1549%20L628%2C1385%20L632%2C1365%20L628%2C1364%20L628%2C1238%20L620%2C1238%20L619%2C1232%20L630%2C1231%20L632%2C1212%20L628%2C1209%20L628%2C1105%20L632%2C1088%20L628%2C1084%20L628%2C1057%20L624%2C1055%20L628%2C1043%20L628%2C1021%20L620%2C1021%20L619%2C1016%20L630%2C1013%20L632%2C995%20L628%2C991%20L630%2C915%20L626%2C908%20L630%2C864%20L611%2C864%20L610%2C859%20L628%2C858%20L630%2C803%20L618%2C802%20L618%2C797%20L623%2C796%20L619%2C783%20L624%2C774%20L628%2C749%20L619%2C744%20L619%2C739%20L605%2C739%20L604%2C734%20L619%2C733%20L620%2C737%20L630%2C733%20L630%2C724%20L591%2C698%20L577%2C698%20L573%2C702%20L573%2C719%20L565%2C719%20L572%2C687%20L562%2C682%20L561%2C676%20L543%2C676%20L541%2C670%20L523%2C666%20L529%2C622%20L521%2C620%20L518%2C612%20L502%2C613%20L499%2C607%20L486%2C605%20L494%2C560%20L487%2C557%20L486%2C552%20L474%2C553%20L473%2C545%20L454%2C547%20L453%2C543%20L437%2C541%20L436%2C534%20L429%2C534%20L412%2C454%20L403%2C453%20L402%2C446%20L392%2C446%20L390%2C468%20L385%2C469%20L371%2C435%20L356%2C432%20L356%2C353%20L362%2C353%20L362%2C411%20L367%2C411%20L368%2C395%20L393%2C393%20L393%2C383%20L382%2C383%20L381%2C377%20L370%2C377%20L369%2C372%20L389%2C374%20L413%2C369%20L416%2C356%20L411%2C356%20L410%2C362%20L383%2C368%20L384%2C345%20L377%2C345%20L377%2C354%20L371%2C354%20L373%2C332%20L386%2C331%20L386%2C321%20L374%2C320%20L376%2C297%20L389%2C298%20L391%2C280%20L385%2C280%20L384%2C285%20L377%2C286%20L374%2C291%20L367%2C288%20L357%2C80%20Z%22%20stroke-width%3D%2218%22%2F%3E%3C%2Fsvg%3E"); }
+.sjh-swfc { right:214rpx; bottom:-30rpx; width:139rpx; height:452rpx;
+  animation:sjhfloat 12s ease-in-out infinite -3s;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-114%20770%202512%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M162%2C1010%20L165%2C1023%20L165%2C2261%20L165%2C1023%20L162%2C1011%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M413%2C237%20L334%2C247%20L246%2C252%20L224%2C257%20L123%2C262%20L164%2C262%20L191%2C257%20L224%2C257%20L246%2C252%20L439%2C237%20L414%2C237%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M224%2C741%20L167%2C748%20L160%2C757%20L162%2C963%20L160%2C757%20L167%2C748%20L225%2C741%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M195%2C1445%20L196%2C1472%20L205%2C1475%20L440%2C1471%20L205%2C1475%20L196%2C1471%20L195%2C1446%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M150%2C820%20L150%2C898%20L140%2C899%20L150%2C900%20L150%2C1039%20L147%2C1044%20L121%2C1049%20L125%2C1050%20L139%2C1044%20L150%2C1044%20L151%2C821%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M194%2C2146%20L199%2C2177%20L405%2C2176%20L199%2C2177%20L194%2C2147%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M525%2C2228%20L523%2C2231%20L301%2C2230%20L521%2C2230%20L522%2C2234%20L525%2C2229%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M176%2C2092%20L376%2C2094%20L177%2C2092%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M423%2C1437%20L232%2C1438%20L439%2C1439%20L424%2C1437%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M290%2C242%20L218%2C251%20L174%2C252%20L152%2C257%20L119%2C257%20L218%2C251%20L271%2C243%20L319%2C242%20L291%2C242%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M534%2C122%20L530%2C122%20L530%2C130%20L525%2C131%20L525%2C135%20L520%2C136%20L519%2C141%20L511%2C141%20L511%2C145%20L506%2C146%20L506%2C150%20L501%2C151%20L501%2C155%20L496%2C156%20L495%2C160%20L452%2C161%20L451%2C165%20L399%2C166%20L398%2C170%20L350%2C170%20L344%2C175%20L297%2C175%20L296%2C179%20L247%2C180%20L246%2C184%20L151%2C185%20L150%2C189%20L137%2C190%20L136%2C194%20L102%2C195%20L102%2C2265%20L59%2C2265%20L57%2C2260%20L52%2C2259%20L52%2C2255%20L47%2C2254%20L47%2C2250%20L42%2C2249%20L42%2C2245%20L34%2C2245%20L33%2C2240%20L29%2C2240%20L23%2C2231%20L14%2C2229%20L13%2C1910%20L9%2C1909%20L9%2C1905%20L0%2C1905%20L0%2C2263%20L5%2C2266%20L631%2C2266%20L631%2C2221%20L635%2C2220%20L636%2C2192%20L640%2C2191%20L640%2C2182%20L626%2C2181%20L626%2C1900%20L630%2C1899%20L631%2C1876%20L616%2C1874%20L617%2C1657%20L621%2C1656%20L622%2C1628%20L626%2C1627%20L626%2C1618%20L611%2C1617%20L612%2C1438%20L616%2C1437%20L617%2C1414%20L602%2C1413%20L602%2C1307%20L606%2C1306%20L607%2C1283%20L611%2C1282%20L611%2C1269%20L597%2C1268%20L597%2C1172%20L602%2C1170%20L602%2C1147%20L587%2C1146%20L587%2C1137%20L592%2C1136%20L592%2C1132%20L587%2C1131%20L588%2C1094%20L592%2C1093%20L592%2C1060%20L597%2C1058%20L597%2C1045%20L582%2C1044%20L583%2C1011%20L587%2C1010%20L588%2C990%20L587%2C962%20L582%2C961%20L583%2C952%20L587%2C951%20L587%2C923%20L582%2C922%20L583%2C899%20L587%2C898%20L587%2C870%20L583%2C869%20L583%2C860%20L587%2C859%20L588%2C831%20L583%2C831%20L582%2C826%20L583%2C817%20L587%2C816%20L588%2C792%20L563%2C791%20L563%2C777%20L567%2C776%20L568%2C758%20L563%2C757%20L562%2C748%20L573%2C747%20L573%2C734%20L569%2C734%20L568%2C729%20L553%2C728%20L553%2C160%20L550%2C160%20L548%2C155%20L509%2C155%20L510%2C146%20L519%2C145%20L519%2C141%20L524%2C140%20L524%2C136%20L529%2C135%20L530%2C130%20L534%2C130%20Z%22%20stroke-width%3D%2218%22%2F%3E%3C%2Fsvg%3E"); }
+.sjh-shtower { right:40rpx; bottom:-30rpx; width:164rpx; height:520rpx;
+  animation:sjhfloat3 18s ease-in-out infinite -5s;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-111%20770%202435%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M264%2C498%20L251%2C499%20L437%2C499%20L265%2C498%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M254%2C736%20L302%2C740%20L421%2C739%20L302%2C740%20L255%2C736%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M239%2C1353%20L225%2C1362%20L239%2C1353%20L373%2C1356%20L240%2C1353%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M251%2C1295%20L231%2C1299%20L251%2C1295%20L370%2C1296%20L252%2C1295%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M267%2C404%20L263%2C408%20L264%2C430%20L263%2C409%20L266%2C406%20L275%2C408%20L275%2C463%20L271%2C466%20L269%2C462%20L270%2C438%20L269%2C464%20L275%2C467%20L275%2C407%20L268%2C404%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M190%2C412%20L186%2C415%20L189%2C473%20L185%2C425%20L190%2C412%20L195%2C416%20L195%2C463%20L195%2C416%20L191%2C412%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M154%2C1671%20L155%2C1781%20L155%2C1671%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M453%2C1911%20L513%2C1927%20L550%2C1948%20L516%2C1927%20L454%2C1912%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M240%2C407%20L240%2C465%20L243%2C467%20L249%2C463%20L242%2C465%20L240%2C462%20L241%2C407%20L246%2C408%20L247%2C437%20L246%2C440%20L246%2C407%20L241%2C407%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M322%2C400%20L320%2C433%20L323%2C458%20L321%2C402%20L325%2C400%20L327%2C439%20L326%2C400%20L323%2C401%22%20stroke-width%3D%2211%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M178%2C127%20L177%2C132%20L155%2C132%20L154%2C137%20L132%2C138%20L132%2C177%20L137%2C178%20L138%2C298%20L143%2C299%20L143%2C332%20L138%2C333%20L137%2C327%20L120%2C327%20L121%2C337%20L126%2C338%20L126%2C343%20L115%2C344%20L115%2C349%20L109%2C350%20L109%2C366%20L114%2C367%20L114%2C372%20L109%2C373%20L109%2C389%20L114%2C390%20L115%2C613%20L120%2C614%20L119%2C619%20L109%2C619%20L109%2C647%20L115%2C648%20L115%2C711%20L119%2C711%20L120%2C700%20L126%2C700%20L126%2C716%20L121%2C717%20L120%2C723%20L115%2C723%20L115%2C756%20L119%2C756%20L120%2C734%20L126%2C734%20L126%2C762%20L120%2C763%20L120%2C773%20L115%2C774%20L115%2C802%20L120%2C803%20L120%2C808%20L115%2C809%20L115%2C1066%20L119%2C1066%20L120%2C1071%20L115%2C1072%20L114%2C1123%20L109%2C1124%20L109%2C1140%20L114%2C1141%20L114%2C1146%20L109%2C1147%20L109%2C1324%20L104%2C1325%20L104%2C1335%20L109%2C1336%20L109%2C1347%20L104%2C1348%20L104%2C1353%20L108%2C1353%20L109%2C1358%20L103%2C1360%20L104%2C1376%20L109%2C1377%20L109%2C1382%20L104%2C1383%20L104%2C1399%20L108%2C1399%20L109%2C1404%20L103%2C1405%20L103%2C1479%20L98%2C1480%20L98%2C1484%20L103%2C1485%20L103%2C1502%20L98%2C1503%20L97%2C1605%20L92%2C1606%20L92%2C1616%20L97%2C1617%20L97%2C1633%20L92%2C1634%20L92%2C1731%20L86%2C1732%20L86%2C1828%20L81%2C1829%20L80%2C1897%20L75%2C1898%20L75%2C1904%20L80%2C1905%20L80%2C1915%20L75%2C1916%20L75%2C1967%20L69%2C1968%20L69%2C1995%20L74%2C1996%20L74%2C2001%20L69%2C2002%20L69%2C2047%20L63%2C2048%20L64%2C2058%20L69%2C2059%20L69%2C2069%20L64%2C2071%20L63%2C2092%20L57%2C2094%20L57%2C2105%20L40%2C2105%20L39%2C2110%20L0%2C2111%20L0%2C2139%20L6%2C2140%20L5%2C2145%20L0%2C2145%20L0%2C2162%20L11%2C2163%20L10%2C2168%20L0%2C2168%20L0%2C2173%20L5%2C2174%20L5%2C2193%20L555%2C2193%20L555%2C1847%20L550%2C1846%20L550%2C1836%20L555%2C1835%20L555%2C1824%20L550%2C1823%20L550%2C1801%20L555%2C1800%20L555%2C1790%20L550%2C1789%20L549%2C1531%20L545%2C1530%20L545%2C1520%20L549%2C1519%20L550%2C1509%20L549%2C1503%20L544%2C1501%20L544%2C1314%20L539%2C1313%20L539%2C1296%20L544%2C1295%20L544%2C1291%20L539%2C1290%20L538%2C1158%20L533%2C1157%20L532%2C1021%20L527%2C1020%20L527%2C1015%20L532%2C1014%20L532%2C998%20L527%2C997%20L526%2C895%20L522%2C894%20L522%2C889%20L526%2C888%20L527%2C872%20L521%2C870%20L521%2C752%20L516%2C751%20L515%2C643%20L510%2C642%20L509%2C545%20L504%2C544%20L504%2C448%20L498%2C446%20L498%2C350%20L493%2C349%20L493%2C327%20L498%2C326%20L498%2C322%20L493%2C321%20L492%2C253%20L487%2C252%20L487%2C149%20L481%2C148%20L481%2C138%20L471%2C137%20L470%2C132%20L460%2C132%20L458%2C126%20L441%2C126%20L440%2C121%20L396%2C120%20L395%2C115%20L258%2C115%20L257%2C120%20L212%2C121%20L211%2C126%20Z%22%20stroke-width%3D%2218%22%2F%3E%3C%2Fsvg%3E"); }
+/* 窗灯：一层层从底下亮上去。同样是遮罩在推，楼没动。三座各错开，不是齐刷刷一起亮 */
+.sjh-lt{ position:absolute; background-repeat:no-repeat; background-position:center bottom;
+  background-size:auto 100%;
+  -webkit-mask-image:linear-gradient(180deg, transparent 42%, #000 56%);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  -webkit-mask-size:100% 240%; -webkit-mask-repeat:no-repeat;
+  mask-image:linear-gradient(180deg, transparent 42%, #000 56%);   /* PURE-OK 遮罩只吃 alpha，颜色没有意义，#000 就是「这块留着」的写法 */
+  mask-size:100% 240%; mask-repeat:no-repeat;
+  animation:sjhlight 7s ease-in-out infinite; }
+@keyframes sjhlight{ 0%{-webkit-mask-position:0 0%; mask-position:0 0%}
+                     58%,100%{-webkit-mask-position:0 100%; mask-position:0 100%} }
+.sjh-ljinmao { right:400rpx; bottom:-30rpx; width:131rpx; height:398rpx;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-107%20770%202345%22%20fill%3D%22%23B0791F%22%20fill-opacity%3D%22.85%22%3E%3Crect%20x%3D%22169%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22400%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%222062%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%221946%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22286%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22517%22%20y%3D%221831%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22286%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22344%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22517%22%20y%3D%221715%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22286%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22344%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22517%22%20y%3D%221600%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22286%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22517%22%20y%3D%221484%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22228%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22459%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%221369%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%221253%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22169%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22400%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%221138%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22169%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22342%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22400%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%221022%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22170%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22401%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%22907%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22169%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22227%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22285%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22343%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22400%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22458%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22516%22%20y%3D%22791%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3C%2Fsvg%3E"); animation-delay:-1.2s; }
+.sjh-lswfc { right:214rpx; bottom:-30rpx; width:139rpx; height:452rpx;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-114%20770%202512%22%20fill%3D%22%23B0791F%22%20fill-opacity%3D%22.85%22%3E%3Crect%20x%3D%22101%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22159%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22217%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22274%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22332%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22390%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22448%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22505%22%20y%3D%222209%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%2299%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22156%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22214%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22272%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22330%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22387%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22445%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22503%22%20y%3D%222094%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%2299%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22156%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22214%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22272%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22330%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22387%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22445%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22503%22%20y%3D%221978%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22181%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22239%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22296%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22354%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22412%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22470%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22527%22%20y%3D%221863%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22203%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22260%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22318%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22376%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22434%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22491%22%20y%3D%221747%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22176%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22234%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22292%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22349%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22407%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22465%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22523%22%20y%3D%221632%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22200%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22258%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22316%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22373%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22431%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22489%22%20y%3D%221516%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22203%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22260%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22318%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22376%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22434%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22491%22%20y%3D%221401%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22197%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22255%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22313%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22371%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22428%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22486%22%20y%3D%221285%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22193%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22251%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22308%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22366%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22424%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22482%22%20y%3D%221170%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22190%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22248%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22306%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22364%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22421%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22479%22%20y%3D%221054%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22186%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22243%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22301%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22359%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22417%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22474%22%20y%3D%22939%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22188%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22246%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22304%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22361%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22419%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22477%22%20y%3D%22823%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3C%2Fsvg%3E"); animation-delay:-2.6s; }
+.sjh-lshtower { right:40rpx; bottom:-30rpx; width:164rpx; height:520rpx;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-111%20770%202435%22%20fill%3D%22%23B0791F%22%20fill-opacity%3D%22.85%22%3E%3Crect%20x%3D%2292%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22150%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22207%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22265%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22323%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22381%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22438%22%20y%3D%222141%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22155%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22213%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22271%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22329%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22386%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22444%22%20y%3D%222025%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22158%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22216%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22274%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22332%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22389%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22447%22%20y%3D%221910%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22161%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22219%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22277%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22335%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22392%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22450%22%20y%3D%221794%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22164%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22222%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22280%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22337%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22395%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22453%22%20y%3D%221679%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22167%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22224%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22282%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22340%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22398%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22455%22%20y%3D%221563%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22167%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22225%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22282%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22340%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22398%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22456%22%20y%3D%221448%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22167%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22225%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22283%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22341%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22398%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22456%22%20y%3D%221332%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%221217%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22254%22%20y%3D%221217%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22311%22%20y%3D%221217%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22369%22%20y%3D%221217%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22427%22%20y%3D%221217%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%221101%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22253%22%20y%3D%221101%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22311%22%20y%3D%221101%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22369%22%20y%3D%221101%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22427%22%20y%3D%221101%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22196%22%20y%3D%22986%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22253%22%20y%3D%22986%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22311%22%20y%3D%22986%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22369%22%20y%3D%22986%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22427%22%20y%3D%22986%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22193%22%20y%3D%22870%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22250%22%20y%3D%22870%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22308%22%20y%3D%22870%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22366%22%20y%3D%22870%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22424%22%20y%3D%22870%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22193%22%20y%3D%22755%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22250%22%20y%3D%22755%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22308%22%20y%3D%22755%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22366%22%20y%3D%22755%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3Crect%20x%3D%22424%22%20y%3D%22755%22%20width%3D%2225%22%20height%3D%2232%22%20rx%3D%228%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* 楼阁：宽而矮，台基裁在画面外 */
+/* 鹳雀楼 —— 照片外轮廓描摹（简化版）*/
+.sjh-pav{ right:24rpx; bottom:-26rpx; width:560rpx; height:461rpx;
+  animation:sjhfloat2 14s ease-in-out infinite -2s;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-29%20770%20634%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M197.0%2C504.0%20L208.0%2C520.0%20L515.0%2C518.0%20L208.0%2C520.0%20L197.0%2C505.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M271.0%2C85.0%20L274.0%2C104.0%20L418.0%2C102.0%20L358.0%2C103.0%20L360.0%2C92.0%20L356.0%2C103.0%20L321.0%2C94.0%20L328.0%2C103.0%20L274.0%2C104.0%20L271.0%2C86.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M248.0%2C113.0%20L243.0%2C121.0%20L271.0%2C152.0%20L445.0%2C151.0%20L271.0%2C152.0%20L258.0%2C124.0%20L259.0%2C134.0%20L243.0%2C120.0%20L249.0%2C113.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M368.0%2C463.0%20L368.0%2C477.0%20L356.0%2C465.0%20L355.0%2C478.0%20L345.0%2C465.0%20L342.0%2C477.0%20L333.0%2C465.0%20L324.0%2C477.0%20L412.0%2C477.0%20L409.0%2C465.0%20L408.0%2C476.0%20L384.0%2C477.0%20L383.0%2C465.0%20L373.0%2C476.0%20L369.0%2C463.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M214.0%2C446.0%20L216.0%2C476.0%20L207.0%2C478.0%20L297.0%2C477.0%20L217.0%2C478.0%20L214.0%2C447.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M317.0%2C348.0%20L252.0%2C350.0%20L420.0%2C348.0%20L318.0%2C349.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M134.0%2C117.0%20L155.0%2C233.0%20L106.0%2C236.0%20L101.0%2C248.0%20L135.0%2C315.0%20L150.0%2C317.0%20L132.0%2C343.0%20L148.0%2C392.0%20L91.0%2C405.0%20L127.0%2C465.0%20L94.0%2C453.0%20L73.0%2C475.0%20L85.0%2C547.0%20L107.0%2C547.0%20L114.0%2C570.0%20L626.0%2C570.0%20L610.0%2C545.0%20L626.0%2C544.0%20L624.0%2C450.0%20L593.0%2C465.0%20L590.0%2C450.0%20L628.0%2C405.0%20L568.0%2C391.0%20L586.0%2C341.0%20L566.0%2C315.0%20L581.0%2C313.0%20L615.0%2C246.0%20L561.0%2C232.0%20L576.0%2C111.0%20L519.0%2C91.0%20L487.0%2C96.0%20L469.0%2C30.0%20L444.0%2C37.0%20L457.0%2C53.0%20L366.0%2C62.0%20L355.0%2C43.0%20L350.0%2C61.0%20L258.0%2C54.0%20L269.0%2C38.0%20L253.0%2C29.0%20L234.0%2C42.0%20L221.0%2C102.0%20L196.0%2C92.0%20Z%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
+/* 檐下两只灯笼：真的在摆。转轴在绳子顶端，两只相位和周期都不一样，不然像机械钟摆 */
+.sjh-lantern{ position:absolute; width:52rpx; height:96rpx;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2074%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23B4552F%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M20%2C2%20L20%2C12%22%2F%3E%3Cpath%20d%3D%22M11%2C13%20L29%2C13%22%2F%3E%3Cellipse%20cx%3D%2220%22%20cy%3D%2234%22%20rx%3D%2214%22%20ry%3D%2219%22%20fill%3D%22%23B4552F%22%20fill-opacity%3D%22.10%22%2F%3E%3Cpath%20d%3D%22M20%2C15%20L20%2C53%22%20stroke-opacity%3D%22.40%22%2F%3E%3Cpath%20d%3D%22M12%2C20%20C9%2C27%209%2C41%2012%2C48%22%20stroke-opacity%3D%22.40%22%2F%3E%3Cpath%20d%3D%22M28%2C20%20C31%2C27%2031%2C41%2028%2C48%22%20stroke-opacity%3D%22.40%22%2F%3E%3Cpath%20d%3D%22M13%2C55%20L27%2C55%22%2F%3E%3Cpath%20d%3D%22M17%2C56%20L16%2C70%20M20%2C56%20L20%2C72%20M23%2C56%20L24%2C70%22%20stroke-opacity%3D%22.65%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center/contain;
+  transform-origin:50% 4%; }
+.sjh-lan1{ right:438rpx; bottom:224rpx; animation:sjhswing 3.4s ease-in-out infinite alternate; }
+.sjh-lan2{ right:122rpx; bottom:224rpx; animation:sjhswing 4.1s ease-in-out infinite alternate -1.3s; }
+@keyframes sjhswing{ from{transform:rotate(-5.5deg)} to{transform:rotate(5.5deg)} }
+.sjh-lanlight{ position:absolute; width:120rpx; height:120rpx; border-radius:50%;
+  background:radial-gradient(circle, rgba(215,120,70,.28), rgba(215,120,70,0) 64%);
+  animation:sjhlan 3.4s ease-in-out infinite alternate; }
+.sjh-ll1{ right:404rpx; bottom:216rpx; }
+.sjh-ll2{ right:88rpx;  bottom:216rpx; animation-duration:4.1s; }
+@keyframes sjhlan{ from{opacity:.55} to{opacity:1} }
+
+/* 字放左上角的天空里，不放左下。
+   放左下就得跟主体抢地方 —— 要么字被压，要么主体被迫缩小，而马要的是「大」。
+   左上那块本来就是空的，字和主体各占一头，两个都能放开。
+   浅底用深墨，不加任何压暗层 —— 加了就等于又给图套了个框。 */
+.sjh-txt{ position:absolute; left:44rpx; top:52rpx; right:44rpx; text-align:center; }
+.sjh-kicker{ font-size:22rpx; letter-spacing:6rpx; color:var(--gray); margin-bottom:24rpx; }
+.sjh-wm{ width:100%; height:74rpx; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-4%206%20444%20100%22%20fill%3D%22none%22%20stroke%3D%22%232A251C%22%20stroke-opacity%3D%22.88%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate%280%2C0%29%22%3E%3Cpath%20d%3D%22M14%2080%20L86%2080%22%2F%3E%3Cpath%20d%3D%22M20%2046%20L20%2080%22%2F%3E%3Cpath%20d%3D%22M50%2014%20L50%2080%22%2F%3E%3Cpath%20d%3D%22M80%2042%20L80%2080%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28112%2C0%29%22%3E%3Cpath%20d%3D%22M10%2014%20L90%2014%22%2F%3E%3Cpath%20d%3D%22M26%2014%20L26%2038%20L46%2038%20L46%2014%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2038%20L74%2038%20L74%2014%22%2F%3E%3Cpath%20d%3D%22M28%2046%20L72%2046%20L72%2090%20L28%2090%20Z%22%2F%3E%3Cpath%20d%3D%22M28%2068%20L72%2068%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28224%2C0%29%22%3E%3Cpath%20d%3D%22M14%2012%20L86%2012%20L86%2088%20L14%2088%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2032%20L68%2032%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%22%2F%3E%3Cpath%20d%3D%22M26%2070%20L74%2070%22%2F%3E%3Cpath%20d%3D%22M50%2032%20L50%2070%22%2F%3E%3Cpath%20d%3D%22M62%2060%20L66%2064%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28336%2C0%29%22%3E%3Cpath%20d%3D%22M30%2012%20L18%2044%22%2F%3E%3Cpath%20d%3D%22M13%2025%20L30%2025%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L72%2014%20L72%2030%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2044%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%20L68%2076%20L32%2076%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2064%20L68%2064%22%2F%3E%3Cpath%20d%3D%22M40%2076%20L28%2092%22%2F%3E%3Cpath%20d%3D%22M60%2076%20L72%2092%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center center;
+  background-size:auto 100%; }
+.sjh-creed{ margin-top:24rpx; font-size:26rpx; letter-spacing:6rpx; color:var(--gray); }
+
+/* ━━ 新场景 6：宝塔（七层） ━━ */
+/* 应县木塔 —— 照片外轮廓描摹（简化版）*/
+.sjh-pagoda{ right:100rpx; bottom:-20rpx; width:430rpx; height:574rpx;
+  animation:sjhfloat 11s ease-in-out infinite -2s;
+  background-image:url("data:image/svg+xml,%3Csvg%20opacity%3D%22.78%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-35%20-47%20770%201027%22%20fill%3D%22none%22%20stroke%3D%22%234A463F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M453.0%2C226.0%20L391.0%2C238.0%20L442.0%2C233.0%20L403.0%2C243.0%20L286.0%2C238.0%20L403.0%2C243.0%20L460.0%2C230.0%20L441.0%2C235.0%20L453.0%2C226.0%20L495.0%2C261.0%20L527.0%2C271.0%20L454.0%2C227.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M274.0%2C329.0%20L301.0%2C334.0%20L286.0%2C358.0%20L298.0%2C345.0%20L322.0%2C358.0%20L313.0%2C353.0%20L340.0%2C350.0%20L327.0%2C351.0%20L331.0%2C344.0%20L355.0%2C357.0%20L376.0%2C345.0%20L357.0%2C334.0%20L355.0%2C345.0%20L365.0%2C345.0%20L355.0%2C350.0%20L366.0%2C348.0%20L352.0%2C355.0%20L340.0%2C346.0%20L353.0%2C351.0%20L350.0%2C334.0%20L328.0%2C344.0%20L339.0%2C333.0%20L313.0%2C351.0%20L318.0%2C340.0%20L304.0%2C338.0%20L317.0%2C334.0%20L294.0%2C340.0%20L316.0%2C329.0%20L275.0%2C329.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M392.0%2C272.0%20L397.0%2C287.0%20L360.0%2C290.0%20L354.0%2C309.0%20L360.0%2C290.0%20L379.0%2C290.0%20L381.0%2C307.0%20L368.0%2C306.0%20L369.0%2C292.0%20L363.0%2C309.0%20L381.0%2C310.0%20L390.0%2C289.0%20L391.0%2C310.0%20L393.0%2C289.0%20L419.0%2C283.0%20L422.0%2C310.0%20L422.0%2C285.0%20L435.0%2C279.0%20L432.0%2C311.0%20L440.0%2C280.0%20L399.0%2C287.0%20L393.0%2C272.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M235.0%2C369.0%20L226.0%2C376.0%20L242.0%2C369.0%20L282.0%2C379.0%20L241.0%2C377.0%20L277.0%2C387.0%20L385.0%2C384.0%20L236.0%2C369.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M213.0%2C712.0%20L312.0%2C724.0%20L474.0%2C718.0%20L312.0%2C724.0%20L214.0%2C713.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M202.0%2C546.0%20L76.0%2C569.0%20L105.0%2C594.0%20L87.0%2C596.0%20L100.0%2C599.0%20L77.0%2C561.0%20L203.0%2C546.0%22%20stroke-width%3D%221.21%22%20stroke-opacity%3D%22.34%22%2F%3E%3Cpath%20d%3D%22M0.0%2C172.0%20L0.0%2C200.0%20L155.0%2C193.0%20L168.0%2C262.0%20L134.0%2C259.0%20L115.0%2C275.0%20L135.0%2C297.0%20L140.0%2C337.0%20L155.0%2C341.0%20L160.0%2C393.0%20L141.0%2C384.0%20L139.0%2C399.0%20L110.0%2C395.0%20L94.0%2C412.0%20L121.0%2C463.0%20L161.0%2C479.0%20L139.0%2C482.0%20L133.0%2C511.0%20L114.0%2C507.0%20L119.0%2C482.0%20L103.0%2C490.0%20L109.0%2C548.0%20L87.0%2C543.0%20L92.0%2C513.0%20L66.0%2C546.0%20L32.0%2C545.0%20L0.0%2C515.0%20L0.0%2C562.0%20L62.0%2C616.0%20L35.0%2C638.0%20L44.0%2C690.0%20L0.0%2C692.0%20L0.0%2C857.0%20L24.0%2C817.0%20L47.0%2C818.0%20L57.0%2C841.0%20L38.0%2C855.0%20L65.0%2C851.0%20L61.0%2C910.0%20L32.0%2C907.0%20L32.0%2C867.0%20L5.0%2C868.0%20L0.0%2C908.0%20L24.0%2C918.0%20L0.0%2C927.0%20L699.0%2C927.0%20L664.0%2C921.0%20L690.0%2C904.0%20L690.0%2C874.0%20L673.0%2C859.0%20L642.0%2C868.0%20L633.0%2C840.0%20L643.0%2C821.0%20L699.0%2C825.0%20L692.0%2C650.0%20L626.0%2C659.0%20L642.0%2C634.0%20L619.0%2C633.0%20L681.0%2C556.0%20L685.0%2C530.0%20L626.0%2C528.0%20L608.0%2C542.0%20L609.0%2C522.0%20L581.0%2C522.0%20L566.0%2C536.0%20L580.0%2C538.0%20L586.0%2C563.0%20L525.0%2C556.0%20L565.0%2C520.0%20L558.0%2C490.0%20L536.0%2C474.0%20L571.0%2C468.0%20L603.0%2C423.0%20L587.0%2C400.0%20L543.0%2C399.0%20L554.0%2C325.0%20L584.0%2C286.0%20L566.0%2C265.0%20L532.0%2C266.0%20L544.0%2C205.0%20L699.0%2C205.0%20L699.0%2C181.0%20L569.0%2C179.0%20L553.0%2C149.0%20L531.0%2C156.0%20L479.0%2C132.0%20L446.0%2C95.0%20L385.0%2C114.0%20L367.0%2C0.0%20L335.0%2C0.0%20L320.0%2C113.0%20L278.0%2C109.0%20L264.0%2C93.0%20L220.0%2C133.0%20L177.0%2C151.0%20L152.0%2C144.0%20L136.0%2C173.0%20Z%22%20stroke-width%3D%222.2%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* ━━ 待办定位高亮（2026-09-19）：从待办卡跳到目标页后，标出「就是这一笔」。 ━━
+   单次淡入→停留→淡出，一条 CSS opacity 动画（合成层，不经 setData——别造 emptydraw 那种闪）。
+   **这是"外层包裹"类，不是加在卡本身上的**（名字带 -wrap 就是为了挡住误用）：
+   代码把命中的行卡用 <view class="todofocus-wrap"> 包一层，柔光加在这个包裹层的 ::after 上。
+   为什么必须包一层：直接加在卡上会和卡自带的 ::after 撞（一个元素只能一个 ::after，会级联互毁——
+   plan 认领池行 .prow.can::after 的 › 箭头就是活例）。包裹层没有任何自带伪元素，永不撞、加页也不用再排查。
+   包裹层版面中性（display:block; position:relative; 无 margin/padding），尽量不改子卡的排版关系；
+   flex 子项/自身 margin 排版的卡包一层后会不会位移，由"代码接完逐页重渲对比"验收（见规格接口第 3 条）。 */
+.todofocus-wrap{ display:block; position:relative; }
+.todofocus-wrap::after{ content:''; position:absolute; inset:0; pointer-events:none; z-index:2;
+  border-radius:24rpx;   /* 包裹层无圆角，给柔光一个中值圆角贴合卡的圆角（18–36rpx）；.14 淡光下角差看不出 */
+  background:rgba(81,97,128,.14);   /* --direct 家族淡光，中性蓝灰、非告警语义 */
+  opacity:0; animation:todofocus 3.2s ease both; }
+@keyframes todofocus{ 0%{opacity:0} 8%{opacity:1} 75%{opacity:1} 100%{opacity:0} }   /* 淡入 .26s / 停留到 2.5s / 淡出 .7s */
+
+/* ===== 2026-09-23 待办 1.14（D15）每日指导价 · 报价 / 客户「今日报价」：看板和现货页共用（设计规格 docs/规格-看板每日指导价-20260923.md 片段）。
+   列名加 dp 前缀（片段里的 c1–c5 太泛，放全局会撞别的页） ===== */
+.dp{ padding:32rpx 28rpx 20rpx; margin-bottom:32rpx; }
+.dp-hd{ display:flex; align-items:baseline; justify-content:space-between; padding:0 4rpx; }
+.dp-t{ font-size:32rpx; font-weight:600; color:var(--ink); }
+.dp-date{ font-size:22rpx; color:var(--gray); }
+.dp-date.stale{ color:var(--warnfg); font-weight:500; }
+.dp-seg{ display:flex; margin:24rpx 0 16rpx; padding:6rpx; border-radius:20rpx; background:rgba(118,112,104,.12); }
+.dp-s{ flex:1; text-align:center; font-size:26rpx; color:var(--ink2); padding:12rpx 0; border-radius:16rpx; }
+.dp-s.on{ background:#FDFBF7; color:var(--ink); font-weight:600; box-shadow:0 2rpx 6rpx rgba(60,50,40,.12); }
+.dp-bar{ display:flex; align-items:center; padding:8rpx 4rpx 16rpx; font-size:24rpx; color:var(--gray); }
+.dp-region{ margin:0 12rpx; padding:8rpx 20rpx; border-radius:999rpx; background:rgba(118,112,104,.10); color:var(--ink); font-size:24rpx; }
+.dp-region::after{ content:' ▾'; color:var(--gray); }
+.dp-th, .dp-row{ display:flex; align-items:center; padding:0 4rpx; }
+.dp-th{ font-size:22rpx; color:var(--gray); padding-bottom:10rpx; border-bottom:1rpx solid rgba(90,78,62,.14); }
+.dp-row{ min-height:84rpx; border-bottom:1rpx solid rgba(90,78,62,.08); font-size:28rpx; color:var(--ink); font-variant-numeric:tabular-nums; }
+.dp-row:last-of-type{ border-bottom:none; }
+.dpc1{ flex:1.25; font-weight:500; }
+.dpc2, .dpc3, .dpc4, .dpc5{ flex:1; text-align:right; }
+.dp-row .dpc2, .dp-row .dpc3{ color:var(--ink2); }
+.dp-row .dpc4, .dp-row .dpc5{ font-weight:600; color:var(--numink); }
+.dp-chg{ display:block; font-size:20rpx; font-weight:500; line-height:1.2; }
+.dp-chg.up{ color:var(--red); }
+.dp-chg.dn{ color:var(--in); }
+.dp-more{ text-align:center; font-size:24rpx; color:var(--direct); padding:16rpx 0 4rpx; }
+.dp-ft{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 4rpx 4rpx; }
+.dp-note{ font-size:22rpx; color:var(--gray); flex:1; min-width:0; }
+.dp-act{ flex-shrink:0; margin-left:16rpx; padding:14rpx 24rpx; border-radius:999rpx; font-size:24rpx; font-weight:500; color:#FDFBF7; background:linear-gradient(180deg,#6E5C47,#4E4136); }
+.dp-act:active{ transform:scale(.97); }

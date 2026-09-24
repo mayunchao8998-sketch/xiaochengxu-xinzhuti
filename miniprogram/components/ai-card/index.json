@@ -1,0 +1,4 @@
+{
+  "component": true,
+  "usingComponents": { "ai-tag": "/components/ai-tag/index" }
+}

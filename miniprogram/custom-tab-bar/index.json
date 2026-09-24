@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "ai-rig": "/components/ai-rig/index"
+  }
+}

@@ -1,0 +1,32 @@
+/* 静态长图：导航栏实色、动画全部定格、手机按整页长度展开 */
+.x-wxnav{background:#F2F0EC}
+.x-sbar{background:#F2F0EC;z-index:54}
+.x-edge{display:none}
+*,*::before,*::after{animation:none!important;transition:none!important}
+body{padding:48px 48px 56px;background:#DAD6CF}
+.x-phone{height:auto!important}
+.x-scroll{position:relative!important;inset:auto!important;overflow:visible!important;padding-top:98px}
+.x-tabpad{height:40px}
+/* 大图定格在第一幕 */
+.x-phone .sjh-sc{opacity:0!important;visibility:hidden!important}
+.x-phone .sjh-s1{opacity:1!important;visibility:visible!important}
+/* 今日进出的小车停在路上 */
+.x-phone .truck{opacity:1!important}
+.x-phone .truck.in{transform:translateX(70px)!important}
+.x-phone .truck.in + .truck.in{transform:translateX(150px)!important}
+.x-phone .truck.out{transform:translateX(250px) scaleX(-1)!important}
+/* 文字说明 */
+.x-intro h1{font-size:34px;margin:0 0 12px}
+.x-intro p{font-size:18px;line-height:1.7;max-width:1500px;color:#4A443B}
+.x-rolehd{margin:8px 0 12px!important;max-width:none!important}
+.x-rolehd h2{font-size:34px!important}
+.x-rolehd span{font-size:18px!important}
+.x-roledesc{font-size:18px;line-height:1.75;color:#4A443B;margin:0 0 32px;max-width:1650px}
+.x-roledesc b{color:#2A251C}
+.x-row{justify-content:flex-start!important;align-items:flex-start;gap:40px!important;max-width:none!important}
+.x-cap{font-size:17px!important;line-height:1.6!important;text-align:left!important;margin-top:20px!important;color:#4A443B!important}
+.x-cap b{font-size:19px}
+
+/* 小程序里 100vh = 一屏（874 − 状态栏和导航栏 98）；静态长图里写死，避免被截图窗口撑高 */
+.x-scroll .page{min-height:776px!important}
+.x-tabpad{height:0!important}

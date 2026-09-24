@@ -1,0 +1,18 @@
+<view class="wrap" bindtap="skip">
+  <view class="spglow"></view>
+  <view class="spta"><view class="sptalit"></view></view>
+  <view class="spwm"></view>
+  <!-- ★ 判定结论（2026-09-20）：这一页原来**整页一个文字节点都没有**（塔和「山晋国贸」都是 SVG 背景），
+       所以账号进不去的人在这儿等 2.8 秒、然后被弹回首页，**全程没有一个字告诉他发生了什么**。
+       每一档都要说两句：**判成了什么** + **接下来干什么**。
+       下面那行小字是给我们看的：他截个图，我们一眼知道服务端把他判成了什么，不用来回问四轮。 -->
+  <view class="verdict" wx:if="{{msg}}">
+    <text class="vmsg">{{msg}}</text>
+    <text class="vhint" wx:if="{{hint}}">{{hint}}</text>
+    <text class="vdiag" wx:if="{{diag}}">（{{diag}}）</text>
+  </view>
+  <view class="neterr" wx:if="{{netErr}}">
+    <text class="neterr-t">网络连接失败</text>
+    <text class="neterr-b">点屏幕重试</text>
+  </view>
+</view>

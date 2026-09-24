@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "计划",
+  "usingComponents": {
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "brandload": "/components/brandload/index",
+    "oksign": "/components/oksign/index",
+    "custom-tab-bar": "/custom-tab-bar/index"
+  },
+  "enablePullDownRefresh": true
+}

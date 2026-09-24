@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "ai-card": "/components/ai-card/index",
+    "brandload": "/components/brandload/index"
+  },
+  "navigationBarTitleText": "指导价",
+  "enablePullDownRefresh": true
+}

@@ -1,0 +1,39 @@
+/* 坐标换算：原图 449×600；百分比 = 像素 ÷ 449（横）/ 600（纵） */
+.rig{ position:relative; height:0; padding-bottom:133.63%; /* GRID-OK 600÷449 的纵横比 */ }
+.bd, .hd, .lay{ position:absolute; top:0; left:0; width:100%; height:100%; }
+.bd{ transform-origin:50.1% 93.3%; }
+.hd{ transform-origin:50.1% 53%; }
+.arm{ transform-origin:62.8% 56.3%; }
+.lid{ position:absolute; top:39.8%; width:11.6%; height:8%; border-radius:50%;
+  background:radial-gradient(circle at 50% 35%, #F2D2BA, #E6BD9F); transform:scaleY(0); transform-origin:50% 0; }
+.lid.l{ left:35%; }
+.lid.r{ left:54.6%; }
+.lid::after{ content:''; position:absolute; left:13.5%; right:13.5%; bottom:18.75%; height:25%;
+  border-bottom:var(--lw) solid #4A3024; border-radius:0 0 50% 50%; }
+
+/* 一轮 10 秒：眨眼 → 歪头 → 单眼眨 → 挥手 → 连眨两下（照抄设计参考页） */
+.live .bd{ animation:rigbreathe 3.4s ease-in-out infinite; }
+.live .hd{ animation:rigtilt 10s ease-in-out infinite; }
+.live .arm{ animation:rigwave 10s ease-in-out infinite; }
+.live .lid.l{ animation:rigblinkL 10s linear infinite; }
+.live .lid.r{ animation:rigblinkR 10s linear infinite; }
+@keyframes rigbreathe{ 0%,100%{ transform:none; } 50%{ transform:translateY(-1%) scale(.995,1.012); } }
+@keyframes rigtilt{ 0%,22%{ transform:none; } 27%,38%{ transform:rotate(7deg); } 43%,100%{ transform:none; } }
+@keyframes rigwave{ 0%,62%{ transform:rotate(0); } 66%{ transform:rotate(-86deg); } 69%{ transform:rotate(-58deg); } 72%{ transform:rotate(-90deg); } 75%{ transform:rotate(-58deg); } 78%{ transform:rotate(-86deg); } 83%,100%{ transform:rotate(0); } }
+@keyframes rigblinkL{ 0%,10%,11.6%,86%,87.4%,89%,90.4%,100%{ transform:scaleY(0); } 10.8%,86.7%,89.7%{ transform:scaleY(1); } }
+@keyframes rigblinkR{ 0%,10%,11.6%,48%,54%,86%,87.4%,89%,90.4%,100%{ transform:scaleY(0); } 10.8%,86.7%,89.7%{ transform:scaleY(1); } 49.5%,52.5%{ transform:scaleY(1); } }
+
+/* ── 思考态（2026-09-18 设计规格）──
+   手不挥、固定 -38°；身体 2.6s 轻微前倾；眨眼 2.2s 一轮、每轮两下。
+   选择器都带上 .rig.think.live，特异性压过上面那组 .live .xx（两类），不靠书写顺序。 */
+.rig.think.live .arm{ animation:none; transform:rotate(-38deg); }
+.rig.think.live .bd{ animation:riglean 2.6s ease-in-out infinite; }
+.rig.think.live .hd{ animation:none; transform:none; }
+.rig.think.live .lid.l, .rig.think.live .lid.r{ animation:rigblink2 2.2s linear infinite; }
+.rig.think .arm{ transform:rotate(-38deg); }
+@keyframes riglean{ 0%,100%{ transform:none; } 50%{ transform:rotate(2deg) translateY(-1%); } }
+@keyframes rigblink2{ 0%,6%,10%,14%,18%,100%{ transform:scaleY(0); } 8%,16%{ transform:scaleY(1); } }
+
+/* ── 点头一次（答完最后一个字）── */
+.rig.nod.live .hd{ animation:rignod 1s ease-in-out 1; }
+@keyframes rignod{ 0%{ transform:none; } 25%{ transform:rotate(6deg); } 50%{ transform:none; } 75%{ transform:rotate(5deg); } 100%{ transform:none; } }

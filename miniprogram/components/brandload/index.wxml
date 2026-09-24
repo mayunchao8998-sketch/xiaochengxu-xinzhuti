@@ -1,0 +1,20 @@
+<!-- 品牌 loading：五台山塔院寺大白塔线稿 + 「山晋国贸」四个字的骨架线，
+     一道光顺着笔画走过去（2026-09-05 用户选的 C 案；2026-09-06 加塔，用户选 120rpx 轻档）。
+     字一直在、不闪不消失，只有光在动 —— loading 一天要出现几十次，
+     「从无到有再消失」重复多了会吵，这一版你不看它就是个安静的标记。
+     和全局那条「光在动，别的不动」是同一句话。
+
+     塔为什么是背景图不是 canvas：canvas 是原生组件，会盖在 tab 栏上（见 U-01）。
+     塔是静的，不需要描线动画，用 SVG data-URI 当 background-image 最省事也最安全。
+     塔在字上方、不与 canvas 重叠 —— 原生组件底下压普通节点在真机上不可靠，别叠。 -->
+<view class="bl {{show ? 'on' : ''}}" wx:if="{{show}}">
+  <view class="blglow"></view>
+  <view class="blta"></view>
+  <canvas type="2d" id="blcv" class="blcv"></canvas>
+  <!-- ★ 兜底（2026-09-20）：上面那四个字是 canvas 画的骨架线，**canvas 在部分安卓机上
+       取不到节点就什么都不画** —— 那时这一层只剩一行小灰字，看着就是"一片空白"。
+       这里放一份纯文本的，canvas 成功了就藏起来（js 里置 drawn），失败就留着。
+       规矩：**载入层自己不许变成白屏** —— 它盖在所有内容上面，它空了整页就空了。 -->
+  <view class="blfb" wx:if="{{!drawn}}">山晋国贸</view>
+  <view class="bltip" wx:if="{{tip}}">{{tip}}</view>
+</view>

@@ -1,0 +1,12 @@
+{
+  "name": "dailyExportMail",
+  "version": "1.0.0",
+  "description": "定时导出出入库流水表并邮件发送，供每日对账自动化用",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "xlsx-js-style": "1.2.0",
+    "nodemailer": "^6.9.13",
+    "jszip": "^3.10.1"
+  }
+}

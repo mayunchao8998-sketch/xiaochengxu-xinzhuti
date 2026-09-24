@@ -1,0 +1,9 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "emptydraw": "/components/emptydraw/index",
+    "sheet": "/components/sheet/index"
+  },
+  "navigationBarTitleText": "待审批",
+  "enablePullDownRefresh": true
+}

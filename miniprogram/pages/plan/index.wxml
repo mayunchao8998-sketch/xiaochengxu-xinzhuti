@@ -1,0 +1,293 @@
+<!-- 2026-09-23 待办 1.13 F1（规格-普查定稿 §三③，用户改色后解锁）：表单大卡拆三段、车卡 .vc-card 暖棕玻璃（循环不开模糊）、输入格奶白底深字、聚焦香槟描边。
+     片段照搬后补回今天的 B2（边输边存 / 键盘两路 / 候选 touchstart / 客户框 cursor-spacing 260）；电话、证件号的聚焦是只管界面的 onFieldFocus / onFieldBlur -->
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入计划…" />
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <block wx:if="{{!okDone}}">
+  <!-- 客户提交、待业务经理确认（只业务经理看得到） -->
+  <!-- 客户计划池只给业务经理（和运维）：确认/驳回服务端只放行他们，领导库管物采看到了也点不动 -->
+  <view class="card" wx:if="{{isSalesRole && inbox.length}}">
+    <view class="sec">客户提交 · 待确认 {{inbox.length}}</view>
+    <view class="prow can" wx:for="{{inbox}}" wx:key="_id" data-id="{{item._id}}" bindtap="onInboxTap">
+      <view class="pl">
+        <view class="pname"><text class="dot da"></text>{{item.customerName}} · {{item.schemeCode}}</view>
+        <view class="pmeta">{{item.meta}}</view>
+        <view class="pp-inbox" wx:if="{{item.payProof.length}}">
+          <text class="pp-flag">银行流水 {{item.payProof.length}} 张</text>
+          <block wx:for="{{item.payProof}}" wx:for-item="u" wx:for-index="ui" wx:key="*this">
+            <view class="pp-ithumb pp-bad" wx:if="{{imgErr['i' + index + '_' + ui]}}">加载失败</view>
+            <image class="pp-ithumb" wx:else src="{{u}}" mode="aspectFill" data-urls="{{item.payProof}}" catchtap="previewInboxPay" aria-label="银行流水照片，点击查看大图"
+                   data-k="i{{index}}_{{ui}}" binderror="onImgErr"></image>
+          </block>
+        </view>
+      </view>
+      <view class="pr"><view class="pw">{{item.w}}<text class="pu">吨</text></view></view>
+    </view>
+  </view>
+
+  <!-- 录入入口：单车 / 多车 -->
+  <view class="card" wx:if="{{!mode}}">
+    <view class="sec">{{isStaff ? '录入需用计划' : '提货计划'}}</view>
+    <view class="pbtn" data-m="single" bindtap="setMode">单车</view>
+    <view class="pbtn sub" data-m="multi" bindtap="setMode">多车</view>
+  </view>
+
+  <!-- 录入表单 -->
+  <view class="pf-wrap" wx:if="{{mode}}">
+    <view class="sec">{{editPlanId ? (editMode === 'confirm' ? '确认客户计划 · ' : editMode === 'mine' ? '修改我的计划 · ' : editMode === 'resubmit' ? '改后重提 · ' : editMode === 'lockfill' ? '锁价单补司机 · ' : '修改计划 · ') + editCode : (mode === 'single' ? '单车计划' : '多车计划')}}<text class="pgive" bindtap="cancelEdit"> · 放弃</text></view>
+
+    <!-- 多车先选车数：常用点一下，别的手输，不限辆数 -->
+    <block wx:if="{{mode === 'multi' && !carCount}}">
+      <view class="card">
+      <view class="phint">这一趟共几辆车？</view>
+      <view class="mru cnt">
+        <view class="mruc" wx:for="{{countOpts}}" wx:key="*this" data-n="{{item}}" bindtouchstart="setCarCount">{{item}} 车</view>
+      </view>
+      <view class="pfix">
+        <text class="pfixk lbl">或输入</text>
+        <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+        <input bindfocus="kbFocus" cursor-spacing="100" class="pfixw" type="number" placeholder="车数" value="{{carCountInput}}" bindinput="onCarCountTyping" bindblur="onCarCountInput" />
+      </view>
+      </view>
+    </block>
+
+    <block wx:if="{{carCount}}">
+      <!-- 直发不再走计划（马超 2026-09-11：直发让业务经理做，不需要出入库，直接计入数据）。
+           直发改在「出入库」页由业务经理直录；这里只提出库计划。 -->
+
+      <view class="stopbar" wx:if="{{stockErr}}">{{stockErr}}</view>
+
+      <!-- 一车一卡 -->
+      <view class="cbk vB" wx:for="{{cars}}" wx:for-item="c" wx:key="index" wx:for-index="ci">
+        <view class="vc-card">
+        <view class="vc-head">
+          <view class="vc-plate"><text class="vc-prov">{{c.prov || '晋'}}</text><text class="vc-body">{{c.plateBody || '·车牌号'}}</text></view>
+          <view class="vc-meta"><text class="vc-no">第 {{ci + 1}} 车</text><text class="vc-sub">{{c.driver || '司机待填'}}</text></view>
+          <text class="cbdel" wx:if="{{mode === 'multi'}}" data-ci="{{ci}}" bindtap="delCar">移除</text>
+        </view>
+        <block wx:if="{{!lockMode || editMode === 'lockfill'}}">
+          <view class="vc-doc">
+            <view class="vc-doct"><text>车辆与司机</text><text class="vc-seal">核验</text></view>
+            <view class="vc-f"><text class="vc-k">车牌号码</text><view class="vc-v vc-pl {{drvFocus === ci && drvField === 'plate' ? 'on' : ''}}"><picker class="cbin cbprov" range="{{provinces}}" data-ci="{{ci}}" bindchange="onCarProv">
+              <text class="cbprov-v">{{c.prov || '省'}} ›</text>
+            </picker><input cursor-spacing="200" class="cbin wide" value="{{c.plateBody}}" data-ci="{{ci}}" data-f="plate" bindinput="onCarPlate"
+                   bindfocus="onDrvFocus" bindblur="onDrvBlur"
+                   placeholder="车牌号" placeholder-class="cbph" maxlength="7" /></view></view>
+            <view class="thint" wx:if="{{c.hint}}"><view class="thl"><view>{{c.hint.line1}}</view><view wx:if="{{c.hint.line2}}">{{c.hint.line2}}</view></view><text class="thb" data-ci="{{ci}}" bindtouchstart="useTruckHint">带入</text></view>
+            <view class="mru drv" wx:if="{{drvFocus === ci && drvField === 'plate' && drvList.length}}">
+            <view class="mruc" wx:for="{{drvList}}" wx:for-item="dv" wx:for-index="di" wx:key="label" wx:if="{{di < 4}}"
+                  data-ci="{{ci}}" data-i="{{di}}" bindtouchstart="pickDriver">{{dv.label}}</view>
+          </view>
+            <view class="vc-2"><view class="vc-f"><text class="vc-k">司机姓名</text><view class="vc-v {{drvFocus === ci && drvField === 'driver' ? 'on' : ''}}"><input cursor-spacing="200" class="cbin" value="{{c.driver}}" data-ci="{{ci}}" data-f="driver" bindinput="onDrvType"
+                   bindfocus="onDrvFocus" bindblur="onDrvBlur" placeholder="司机姓名" placeholder-class="cbph" /></view></view><view class="vc-f"><text class="vc-k">联系电话</text><view class="vc-v {{drvFocus === ci && drvField === 'driverPhone' ? 'on' : ''}}"><input cursor-spacing="100" class="cbin" type="number" maxlength="11" value="{{c.driverPhone}}" data-ci="{{ci}}" data-f="driverPhone" bindinput="onCarInput" bindfocus="onFieldFocus" bindblur="onFieldBlur" placeholder="司机电话" placeholder-class="cbph" /></view></view></view>
+            <view class="mru drv" wx:if="{{drvFocus === ci && drvField === 'driver' && drvList.length}}">
+            <view class="mruc" wx:for="{{drvList}}" wx:for-item="dv" wx:for-index="di" wx:key="label" wx:if="{{di < 4}}"
+                  data-ci="{{ci}}" data-i="{{di}}" bindtouchstart="pickDriver">{{dv.label}}</view>
+          </view>
+            <view class="vc-f"><text class="vc-k">身份证号</text><view class="vc-v {{drvFocus === ci && drvField === 'driverIdNo' ? 'on' : ''}}"><input cursor-spacing="100" class="cbin wide" maxlength="18" value="{{c.driverIdNo}}" data-ci="{{ci}}" data-f="driverIdNo" bindinput="onCarInput" bindfocus="onFieldFocus" bindblur="onFieldBlur" placeholder="证件号" placeholder-class="cbph" /></view></view>
+            <view class="idtip">按规定需经司机本人同意后填写</view>
+            <view class="cberr" wx:if="{{c.err}}">{{c.err}}</view>
+          </view>
+        </block>
+        <!-- 这辆车装的货：选规格一行；件数·吨数(自动)·报价一行 -->
+        </view>
+        <view class="cbgoods">
+          <view class="cbrow" wx:for="{{c.rows}}" wx:for-item="r" wx:for-index="ri" wx:key="line">
+            <view class="cbrow-top">
+              <picker class="pick" range="{{specNames}}" data-ci="{{ci}}" data-ri="{{ri}}" bindchange="onCarRowSpec">
+                <text class="pfixk {{r.short ? 'short' : ''}}">{{r.spec ? r.disp : '选规格 ›'}}</text>
+              </picker>
+              <text class="pdel" data-ci="{{ci}}" data-ri="{{ri}}" catchtap="delCarRow">删</text>
+            </view>
+            <view class="cbrow-bot">
+              <!-- 件数、吨数都能填，填一头带另一头（09-09 第 11 条）；盘螺/高线没有件数，只填吨数（第 12 条） -->
+              <view class="numfld" wx:if="{{!r.noPiece}}">
+                <input bindfocus="kbFocus" cursor-spacing="100" class="numin" type="number" placeholder="件数" value="{{r.pieces || ''}}" data-ci="{{ci}}" data-ri="{{ri}}" bindinput="onCarPiecesLive" bindblur="onCarPieces" />
+                <text class="numunit">件</text>
+              </view>
+              <view class="numfld {{r.short ? 'short' : ''}}">
+                <input bindfocus="kbFocus" cursor-spacing="100" class="numin" type="digit" placeholder="吨数" value="{{r.wText}}" data-ci="{{ci}}" data-ri="{{ri}}" bindinput="onCarWeightLive" bindblur="onCarWeight" />
+                <text class="numunit">吨</text>
+              </view>
+              <view class="numfld">
+                <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="numin" type="digit" placeholder="单价" placeholder-class="qph" value="{{r.quoteText}}" data-ci="{{ci}}" data-ri="{{ri}}" bindinput="onCarQuote" />
+                <text class="numunit">元/吨</text>
+              </view>
+            </view>
+          </view>
+          <view class="addspec" data-ci="{{ci}}" bindtap="addCarRow">＋ 加一个规格</view>
+        </view>
+
+        <view class="cbsum">
+          <text class="{{carTally[ci].over ? 'cbover' : ''}}">本车 {{carTally[ci].w || '0.000'}} 吨{{carTally[ci].over ? '（超 ' + capTons + ' 吨）' : ''}}</text>
+          <text wx:if="{{carTally[ci].amt}}">{{carTally[ci].amt}} 元</text>
+          <text class="cbzero" wx:elif="{{!carTally[ci].w || carTally[ci].w === '0.000'}}">还没填货</text>
+        </view>
+      </view>
+
+      <view class="addcar" wx:if="{{mode === 'multi'}}" bindtap="addCar">＋ 再加一辆车</view>
+
+      <view class="card pf-rest">
+      <!-- 确认客户提的计划时，公司全称是客户注册锁定的，只读（服务端同样不收改动） -->
+      <view class="pfix staffrow" wx:if="{{isStaff && editMode === 'confirm'}}">
+        <text class="pfixk lbl">客户名称</text>
+        <text class="pfixw wide">{{customerName}}</text>
+      </view>
+      <view class="pfix staffrow" wx:if="{{isStaff && editMode !== 'confirm'}}">
+        <text class="pfixk lbl">客户名称</text>
+        <input cursor-spacing="260" class="pfixw wide" placeholder="客户单位" value="{{customerName}}"
+               bindfocus="onCustFocus" bindinput="onCustType" bindblur="onCustBlur" />
+      </view>
+      <view class="mru" wx:if="{{isStaff && editMode !== 'confirm' && custList.length}}">
+        <view class="mruc" wx:for="{{custList}}" wx:key="*this" data-n="{{item}}" bindtouchstart="pickCust">{{item}}</view>
+      </view>
+
+      <!-- 项目名称 / 项目地点（09-09 第 8/9/10 条）：客户自提和业务经理代录都要填，导出的提货申请单按它印 -->
+      <view class="pfix">
+        <text class="pfixk lbl">项目名称</text>
+        <input bindfocus="kbFocus" cursor-spacing="100" class="pfixw wide" placeholder="项目名称" value="{{projectName}}" bindinput="onProjectNameInput" bindblur="onProjectName" />
+      </view>
+      <view class="pfix">
+        <text class="pfixk lbl">项目地点</text>
+        <picker mode="region" value="{{addrRegion}}" bindchange="onAddrRegion">
+          <text class="pfixv {{addrRegion.length ? '' : 'dim'}}">{{addrRegion.length ? addrRegion[0] + ' ' + addrRegion[1] + ' ' + addrRegion[2] : '选省 / 市 / 区县 ›'}}</text>
+        </picker>
+      </view>
+      <view class="pfix">
+        <text class="pfixk lbl">详细地址</text>
+        <input bindfocus="kbFocus" cursor-spacing="100" class="pfixw wide" placeholder="详细地址" value="{{addrDetail}}" bindinput="onAddrDetailInput" bindblur="onAddrDetail" />
+      </view>
+
+      <!-- 业务经理：客户、内部人员一律从在职业务经理名单里选，不许手填（2026-09-11 马超定：人都要跟账号绑定）。
+           客户选的是对接哪位；进认领池后所有业务经理都看得见，被指名的那位去认领 -->
+      <view class="pfix">
+        <text class="pfixk lbl">业务经理</text>
+        <picker range="{{salesNames}}" value="{{salesIdx}}" bindchange="onPickSales">
+          <text class="pfixv {{salesManager ? '' : 'dim'}}">{{salesManager || (isStaff ? '选择业务经理 ›' : '选择您对接的业务经理 ›')}}</text>
+        </picker>
+      </view>
+      <view class="mrul" wx:if="{{isStaff && mruMgr.length}}">最近用过</view>
+      <!-- H16（候选循环 2026-09-19 补）：此前只渲染了「最近用过」标签、底下没有候选循环，
+           照同页 custList(.mru/.mruc/pickCust) 补齐；pickMgr 同步 salesIdx 让上面的 picker 显示不脱节 -->
+      <view class="mru" wx:if="{{isStaff && mruMgr.length}}">
+        <view class="mruc {{item === salesManager ? 'on' : ''}}" wx:for="{{mruMgr}}" wx:key="*this" data-n="{{item}}" bindtouchstart="pickMgr">{{item}}</view>
+      </view>
+
+      <!-- 客户自己提的一律对外、先款后货，不给客户看这两个开关（服务端同样强制） -->
+      <view class="pfix payrow" wx:if="{{isStaff}}">
+        <text class="pfixk lbl">销售去向</text>
+        <view class="lever {{channel === 'internal' ? 'r' : ''}}">
+          <view class="knob"></view>
+          <view class="lv {{channel === 'internal' ? '' : 'on'}}" data-c="external" bindtap="setChannel">对外销售</view>
+          <view class="lv {{channel === 'internal' ? 'on' : ''}}" data-c="internal" bindtap="setChannel">对内保供</view>
+        </view>
+      </view>
+      <view class="pfix">
+        <text class="pfixk lbl">下计划日期</text>
+        <picker mode="date" value="{{planDate}}" bindchange="onPlanDate">
+          <text class="pfixv">{{planDate}} ›</text>
+        </picker>
+      </view>
+
+      <view class="pfix payrow" wx:if="{{isStaff && channel === 'internal'}}">
+        <text class="pfixk lbl">回款方式</text>
+        <view class="lever {{payMode === 'credit' ? 'r' : ''}}">
+          <view class="knob"></view>
+          <view class="lv {{payMode === 'credit' ? '' : 'on'}}" data-m="prepay" bindtap="setPayMode">先款后货</view>
+          <view class="lv {{payMode === 'credit' ? 'on' : ''}}" data-m="credit" bindtap="setPayMode">先货后款</view>
+        </view>
+      </view>
+      <view class="paytip" wx:if="{{channel === 'internal' && payMode === 'credit'}}">先货后款，销售额计入应收</view>
+
+      <view class="pfix">
+        <text class="pfixk lbl">锁货锁价</text>
+        <!-- 走查 H13/H14：申请修改、补司机这两态里改这个开关不生效（提交时不带），
+             与其让人拨了不算数，不如直接显示成只读 -->
+        <text class="pfixv ro" wx:if="{{editMode === 'change' || editMode === 'lockfill'}}">{{lockMode ? '是（不可改）' : '否（不可改）'}}</text>
+        <switch wx:else color="#436E4D" checked="{{lockMode}}" bindchange="setLock" />
+      </view>
+      <view class="paytip" wx:if="{{lockMode}}">满 3 天未出提货申请单自动退回</view>
+
+      <view class="pfix">
+        <text class="pfixk lbl">提货方式</text>
+        <view class="dseg">
+          <view class="dbb {{deliver ? '' : 'on'}}" data-d="" bindtap="onDeliver">自提</view>
+          <view class="dbb {{deliver ? 'on' : ''}}" data-d="1" bindtap="onDeliver">我方送货</view>
+        </view>
+      </view>
+      <view class="pfix">
+        <text class="pfixk lbl">交货地区</text>
+        <picker range="{{freightLabels}}" value="{{fri}}" bindchange="onRegion" wx:if="{{deliver}}">
+          <text class="pfixv">{{region}} · 运费 {{freight >= 0 ? '+' : '−'}}{{freight >= 0 ? freight : -freight}} 元/吨 ›</text>
+        </picker>
+        <text class="pfixv dim" wx:else>自提无需填写</text>
+      </view>
+
+      <!-- 银行流水上传（仅客户，2026-09-06）：先款后货，传付款截图给业务经理看款到；不识别、不参与账。 -->
+      <view class="pp-wrap" wx:if="{{!isStaff}}">
+        <view class="pp-hd"><text class="pfixk lbl">银行流水</text></view>
+        <view class="pp-thumbs">
+          <view class="pp-tw" wx:for="{{payProofs}}" wx:key="*this" wx:for-index="i">
+            <image class="pp-img" src="{{item}}" mode="aspectFill" data-i="{{i}}" bindtap="previewPayProof" aria-label="付款凭证照片，点击查看大图"
+                   data-k="p{{i}}" binderror="onImgErr"></image>
+            <view class="pp-bad pp-badover" wx:if="{{imgErr['p' + i]}}">图片加载失败</view>
+            <text class="pp-x" data-i="{{i}}" catchtap="removePayProof" aria-role="button" aria-label="删除这张照片">✕</text>
+          </view>
+          <view class="pp-add {{payUploading ? 'off' : ''}}" wx:if="{{payProofs.length < 9}}" bindtap="pickPayProof" aria-role="button" aria-label="上传付款凭证">＋</view>
+        </view>
+      </view>
+
+      </view>
+    </block>
+  </view>
+
+  <!-- 我的计划 -->
+  <view class="card">
+    <view class="sec">我的计划</view>
+    <view class="{{focusCode === item.schemeCode ? 'todofocus-wrap' : ''}}" wx:for="{{plans}}" wx:key="_id">
+    <view class="prow {{item.canChange ? 'can' : ''}}" data-id="{{item._id}}" bindtap="onPlanTap">
+      <view class="pl">
+        <view class="pname"><text class="dot {{item.dot}}"></text>{{item.schemeCode}}</view>
+        <view class="pmeta">{{item.meta}}</view>
+      </view>
+      <view class="pr"><view class="pw">{{item.w}}<text class="pu">吨</text></view></view>
+    </view>
+    </view>
+    <view class="ptip" wx:if="{{!loading && error}}" bindtap="retryPlans">{{errMsg === '系统维护中，稍后再试' ? errMsg : '没加载出来，点此重试'}}</view><!-- 2026-09-24 审核 B -->
+    <emptydraw show="{{!loading && !error && plans.length === 0}}" text="还没有提交过计划" />
+  </view>
+
+  </block>
+
+  <view class="pldone" wx:if="{{okDone}}">
+    <view class="pldt">提货申请单<text class="pldc" wx:if="{{doneCode}}"> · {{doneCode}}</text></view>
+    <view class="plds">{{doneText}}</view>
+    <view class="pldb main" wx:if="{{doneId}}" bindtap="doneOpen">看这一单 ›</view><!-- 2026-09-23 待办 C4：直达新单详情 -->
+    <view class="pldb {{doneId ? 'sub' : 'main'}}" bindtap="doneBack">完成</view>
+    <view class="pldb sub" bindtap="doneAgain">照这张再提一张</view>
+  </view>
+
+  <oksign id="ok" />
+</view>
+<!-- ★ 合计 + 提交提成底部浮层（2026-09-20）。
+     原来这四行**夹在表单卡和「我的计划」卡中间** —— 他滚到底看到的是「我的计划」列表，
+     提交按钮在中途就滚过去了。**这比"在最末尾"更糟**：在最末尾至少「滚到底＝找到它」。
+     形状照 pages/detail 的 .actbar 那处现成的，L1 浮层液态玻璃，浮在页签条之上。
+     wx:if：加载中/出错时别浮一条空条出来。 -->
+<view class="planbar {{kb ? 'kbhide' : ''}}" wx:if="{{!loading && !error && !okDone}}">
+  <view class="pbsum">
+    <text>合计 {{sumW}} 吨</text>
+    <text class="pta" wx:if="{{sumAmt && !noQuoteN}}">{{sumAmt}} 元</text>
+    <text class="ptaz" wx:elif="{{noQuoteN}}">还有 {{noQuoteN}} 行未填单价</text>
+  </view>
+  <!-- 走查 H18：我方送货时运费另收。不混进上面那个合计（混了「单价 × 吨数」就对不上），
+       单列一行说清楚多少钱，并给出含运费的总数，免得客户看到的数比实收少 -->
+  <view class="pbsum frline" wx:if="{{freightNote}}">
+    <text>{{freightNote}}</text>
+    <text class="pta" wx:if="{{sumAll}}">含运费 {{sumAll}} 元</text>
+  </view>
+  <view class="perr" wx:if="{{perr}}">{{perr}}</view>
+  <view class="pbtn main {{submitting || noQuoteN ? 'off' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (noQuoteN ? '还差 ' + noQuoteN + ' 行单价' : (editPlanId ? (editMode === 'confirm' ? '提交领导审批' : editMode === 'mine' ? '保存修改' : editMode === 'resubmit' ? '重新提交' : editMode === 'lockfill' ? '保存司机车牌' : '提交修改申请') : (isStaff ? '提交审批 · ' + carCount + ' 车' : '提交计划 · ' + carCount + ' 车')))}}</view>
+</view>
+<custom-tab-bar id="tabbar" />

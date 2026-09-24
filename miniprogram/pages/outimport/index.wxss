@@ -1,0 +1,131 @@
+.page { padding: 24rpx 24rpx calc(176rpx + env(safe-area-inset-bottom));   /* 走查 L6：给固定底栏留位 */ box-sizing: border-box; min-height: 100vh;
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+
+.ub { position: relative; border-radius: 40rpx; padding: 40rpx; margin-bottom: 32rpx; text-align: center; /* 卡片统一：同 climit .card */ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.ubt { font-size:34rpx; font-weight: 600; color: var(--numink); }   /* 走查 L8 */
+
+.err { font-size: 24rpx; color: var(--red); line-height: 1.6; padding: 16rpx 8rpx 0; }
+
+.seg{
+  display: flex; flex: 1; min-width: 0;
+  border-radius:28rpx;
+  padding:8rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.seg-btn{ flex: 1; text-align: center; padding: 24rpx 0; font-size: 30rpx; font-weight: 500;
+  color: var(--gray); border-radius:20rpx; box-sizing: border-box; }
+.seg-btn.on {
+  color: var(--numink);
+  font-weight:600;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
+  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04);
+}
+
+.card {
+  position:relative; border-radius:40rpx; padding: 0 40rpx; margin-bottom: 32rpx;   /* 卡片统一 40 / 40 / 32 */
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  /* 走查 X1：循环卡片去毛玻璃 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+/* 值右对齐、统一停在离右 96rpx，单位在这列里靠左紧跟数值（和登记页一致） */
+.field { display: flex; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line);   /* 走查 C35 */
+  position: relative; padding-right: 96rpx; box-sizing: border-box; }
+.field.last { border-bottom: none; }
+/* 走查 W14：没有单位和箭头的行，右侧不留空 */
+.field.nou { padding-right: 0; }
+.vta { width: auto; min-height: 44rpx; line-height: 1.5; padding: 28rpx 0; }
+.k { width: 200rpx; color: var(--gray); font-size:30rpx; flex-shrink: 0; }
+.v { flex: 1; min-width: 0; font-size: 30rpx; color: var(--ink); text-align: right; }
+.val { color: var(--ink); }
+.ph { color: var(--faint); }
+.unit { position: absolute; right: 0; top: 0; width: 96rpx; height: 100%; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: flex-start; padding-left: 16rpx; color: var(--gray); font-size:26rpx; }
+.arrow { position: absolute; right: 0; top: 0; height: 100%; display: flex; align-items: center; color: var(--faint); font-size:34rpx; }
+
+.statline { font-size: 24rpx; color: var(--gray); padding: 4rpx 8rpx 16rpx; }
+.statline .warn { color: var(--red); font-weight: 600; }
+
+.irow { padding-top: 8rpx; }
+.irow.bad { box-shadow: inset 0 0 0 2rpx rgba(178,74,56,.45), 0 0 0 1rpx rgba(120,108,92,.16), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }   /* 走查 L1：规格没对上的行描红 */
+.v.val.miss { color: var(--red); }
+.itop { display: flex; justify-content: space-between; align-items: flex-start; padding: 16rpx 0 8rpx; }
+.rawspec { font-size: 22rpx; color: var(--gray); flex: 1; min-width: 0; white-space: normal; word-break: break-all; line-height: 1.5; }   /* 走查 V18：原文不截断 */
+.del { position: relative; font-size: 24rpx; color: var(--red); padding: 8rpx 16rpx; flex-shrink: 0; }
+.del::after { content: ''; position: absolute; top: -24rpx; bottom: -24rpx; left: -16rpx; right: -16rpx; }   /* 走查 W27 */
+
+.submit { height: 112rpx; border-radius: 28rpx; display: flex; align-items: center; justify-content: center;   /* 走查 C30 */
+    font-size:34rpx; font-weight: 600; margin: 32rpx 0;
+  /* 主操作按钮：E 档暖橄榄绿（2026-09-04 用户从五档里选的）。
+     影子换成配套那套——原来那圈冷蓝暖粉的虹彩内影是另一套语言，跟绿按钮凑一起是脏的 */
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
+}
+.submit::after { border: none; }
+
+.link { text-align: center; font-size: 26rpx; color: var(--gray); padding: 24rpx 0 4rpx; }
+
+.donebox { position: relative; border-radius: 40rpx; padding: 40rpx; text-align: center; margin-bottom: 32rpx; /* 卡片统一：同 climit .card */ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.donet { font-size: 34rpx; font-weight: 600; color: var(--in); }
+.donev { font-size:30rpx; color: var(--ink); margin-top: 16rpx; }
+.dones { font-size: 24rpx; color: var(--gray); margin-top: 16rpx; }
+
+/* 对内/对外分段：与出入库页同一套样式，别另起炉灶 */
+.chan{
+  display:flex; flex:1; min-width:0;
+  border-radius:28rpx;
+  padding:8rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.ch{ flex:1; text-align:center; padding:24rpx 0; font-size:30rpx; font-weight:500;
+  color:var(--gray); border-radius:20rpx; box-sizing:border-box; }
+.ch.on{
+  color:var(--numink);
+  font-weight:600;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
+  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04);
+}
+
+/* 导入前的硬提醒：多车牌、无重量行 —— 这两样过去都是静默处理的 */
+.warnline{ position:relative; overflow:hidden; margin:0 0 16rpx; padding:16rpx 24rpx; border-radius:16rpx; font-size:24rpx; line-height:1.7; color:var(--ink2);
+  background:rgba(118,112,104,.08); }   /* 走查 L7：说明不用整段红字 */
+.warnline::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; background:var(--gray); border-radius:16rpx 0 0 16rpx; }
+.warnline.nowt::before{ background:var(--warnfg); }
+
+/* 回款方式那一行：拨杆本体在 app.wxss，这里只管本页的行距与标签宽度 */
+.payrow2{ display:flex; margin:24rpx 0 0; align-items:center; }
+.payk{ font-size:26rpx; color:var(--gray); margin-right:24rpx; flex-shrink:0; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.ch:active,.del:active,.link:active,.seg-btn:active,.submit:active,.ub:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 走查 L4：分段控件左侧标签 */
+.segrow{ display:flex; align-items:center; margin-bottom:16rpx; }
+.segk{ width:160rpx; flex-shrink:0; font-size:26rpx; color:var(--gray); }
+/* 走查 L6：固定底栏（照 saleinvoice .foot） */
+.foot{ position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex; align-items:center;
+  padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  background:rgba(250,247,241,.94); border-top:1rpx solid var(--line); }
+.fl{ flex:1; min-width:0; }
+.fv{ font-size:30rpx; color:var(--numink); font-weight:500; }
+.fd{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
+.fb{ width:auto; flex-shrink:0; margin:0 0 0 24rpx; padding:16rpx 40rpx; border-radius:999rpx; font-size:30rpx; font-weight:500; line-height:1.5;
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.fb::after{ border:none; }
+.fb:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 结果卡单号（2026-09-20 补渲染）：数字等宽，好跟纸面单号逐位核（规矩 6） */
+.donec{ margin-top:8rpx; font-size:30rpx; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+
+/* 2026-09-23 返修 B2：键盘弹起时页底浮条让位（同 plan / detail） */
+.foot.kbhide{ opacity:0; pointer-events:none; transition:opacity .12s; }

@@ -1,0 +1,11 @@
+{
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "oksign": "/components/oksign/index",
+    "custom-tab-bar": "/custom-tab-bar/index"
+  },
+  "navigationBarTitleText": "提货任务",
+  "enablePullDownRefresh": true
+}

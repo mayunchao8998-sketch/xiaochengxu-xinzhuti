@@ -1,0 +1,16 @@
+<!-- 用户服务协议。2026-09-05 统一：底换成全项目那张液态玻璃背板，
+     但**正文这张卡故意不做玻璃**，做暖纸台账板 ——
+     玻璃是给数据卡的（少量数字要浮起来），长文要的是对比度和安静的底，
+     半透底下透着光斑，读三百字就累了。规格结存那张卡同理。 -->
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doc">
+    <view class="title">{{title}}</view>
+    <block wx:for="{{paras}}" wx:key="index">
+      <view class="h" wx:if="{{item.h}}">{{item.h}}</view>
+      <text class="t" wx:if="{{item.t}}" user-select="{{true}}">{{item.t}}</text>
+      <text class="li" wx:for="{{item.list}}" wx:for-item="li" wx:key="*this" user-select="{{true}}">{{li}}</text>
+    </block>
+    <view class="sign">山晋国际贸易（海南）有限公司</view>
+  </view>
+</view>

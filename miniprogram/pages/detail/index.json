@@ -1,0 +1,12 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index",
+    "docchain": "/components/docchain/index",
+    "ai-status": "/components/ai-status/index",
+    "ai-note": "/components/ai-note/index",
+    "ai-confirm": "/components/ai-confirm/index",
+    "sheet": "/components/sheet/index"
+  },
+  "navigationBarTitleText": "单据详情"
+}

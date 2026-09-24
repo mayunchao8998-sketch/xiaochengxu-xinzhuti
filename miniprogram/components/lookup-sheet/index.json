@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "sheet": "/components/sheet/index",
+    "ai-note": "/components/ai-note/index"
+  }
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>看板问 AI 入口</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:2560px;font-family:-apple-system,"PingFang SC",sans-serif;color:#2A251C;-webkit-font-smoothing:antialiased;padding:56px 64px;
+ background:radial-gradient(70% 50% at 12% 8%,rgba(150,170,202,.28),transparent 60%),linear-gradient(165deg,#F2F0EC,#E3DFD8)}
+h1{font-size:44px;font-weight:600}.lead{font-size:20px;color:#5E574C;margin-top:10px;line-height:1.7;max-width:2200px}
+.row{display:flex;gap:40px;margin-top:40px;align-items:flex-start}
+.col{width:450px}.cap{font-size:22px;font-weight:600;margin-top:18px}.sub{font-size:17px;color:#5E574C;line-height:1.65;margin-top:6px}
+.ph{position:relative;width:450px;height:960px;border-radius:64px;overflow:hidden;background:#F2F0EC url(img/home-kuguan.png) 0 0/450px auto no-repeat}
+.scr{position:absolute;left:18px;top:14px;right:36px;bottom:10px;border-radius:0 0 50px 50px;overflow:hidden}
+.bar{position:absolute;left:20px;right:20px;bottom:22px;height:62px;border-radius:31px;display:flex;align-items:center;justify-content:space-around;
+ background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.46));backdrop-filter:blur(8px) saturate(1.8);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 2.5px 1px -1px #fff,0 0 0 .5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.bar i{font-style:normal;font-size:12px;color:#5E574C;text-align:center;width:66px;padding:8px 0;border-radius:26px}
+.bar i.on{background:rgba(222,217,209,.72);color:#2A251C;font-weight:600}
+/* 入口 */
+.ask{position:absolute;right:14px;bottom:100px;height:48px;padding:0 16px 0 58px;border-radius:24px;display:flex;align-items:center;gap:4px;
+ font-size:15px;font-weight:600;color:#2A251C;
+ background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.52));backdrop-filter:blur(10px) saturate(1.8);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 2.5px 1px -1px #fff,0 0 0 .5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.20)}
+.ask b{font-weight:600}.ask .dot{width:6px;height:6px;border-radius:50%;background:#3E6FD8;margin-left:2px;animation:dot 2.4s ease-in-out infinite}
+.kid{position:absolute;left:2px;bottom:2px;width:54px;height:72px;background:url(img/mascot.png) 50% 100%/auto 100% no-repeat;transform-origin:50% 95%;
+ filter:drop-shadow(0 3px 4px rgba(30,60,140,.22))}
+.idle .kid{animation:bob 3.2s ease-in-out infinite}
+.wave .kid{animation:wave 1.6s ease-in-out infinite}
+.bub{position:absolute;right:14px;bottom:160px;max-width:250px;padding:11px 14px;border-radius:18px 18px 6px 18px;font-size:14px;line-height:1.5;color:#2A251C;
+ background:rgba(253,251,247,.94);box-shadow:0 0 0 .5px rgba(60,50,40,.14),0 10px 26px -6px rgba(40,30,20,.22);animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.bub small{display:block;color:#766F65;font-size:12px;margin-top:3px}
+.edge{position:absolute;right:-22px;bottom:100px;width:58px;height:48px;border-radius:24px 0 0 24px;
+ background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.52));backdrop-filter:blur(10px);opacity:.92;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 6px 16px -4px rgba(40,30,20,.2)}
+.edge .kid{left:4px;width:40px;height:54px;animation:peek 3s ease-in-out infinite}
+.ghost{position:absolute;right:14px;bottom:100px;width:120px;height:48px;border-radius:24px;border:1.5px dashed rgba(62,111,216,.45)}
+.arrow{position:absolute;right:52px;bottom:152px;font-size:13px;color:#3E6FD8}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes wave{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) translateY(-3px)}40%{transform:rotate(8deg) translateY(-3px)}60%{transform:rotate(-5deg)}80%{transform:rotate(0)}}
+@keyframes peek{0%,100%{transform:translateX(0)}50%{transform:translateX(-3px)}}
+@keyframes dot{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+/* 问 AI 页 */
+.app{position:absolute;inset:0;background:linear-gradient(180deg,#F2F0EC,#E9E6E0)}
+.sb{height:54px;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0;font-size:16px;font-weight:600}
+.nav{height:44px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.chat{padding:14px 16px}
+.m{display:flex;gap:8px;align-items:flex-start;margin-bottom:14px}
+.av{width:36px;height:48px;flex:none;background:url(img/mascot.png) 50% 100%/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(30,60,140,.18))}
+.b{padding:10px 13px;border-radius:4px 16px 16px 16px;font-size:14px;line-height:1.55;max-width:280px;
+ background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.54));box-shadow:inset 0 0 0 1px rgba(255,255,255,.78),0 0 0 .5px rgba(120,108,92,.16)}
+.me{justify-content:flex-end}.me .b{border-radius:16px 4px 16px 16px;background:#2A251C;color:#fff;box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0 42px}
+.chips span{font-size:13px;padding:6px 11px;border-radius:15px;background:rgba(118,112,104,.12);color:#3D3A35}
+.inp{position:absolute;left:12px;right:12px;bottom:26px;height:54px;border-radius:27px;display:flex;align-items:center;gap:8px;padding:0 7px;
+ background:linear-gradient(180deg,rgba(253,251,247,.9),rgba(253,251,247,.82));backdrop-filter:blur(16px);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 .5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.ic{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(118,112,104,.12)}
+.ic svg{width:20px;height:20px}
+.field{flex:1;font-size:15px;color:#8C867C}
+.send{background:#2A251C}
+.hold{flex:1;height:40px;border-radius:20px;background:rgba(118,112,104,.12);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.rec{position:absolute;left:12px;right:12px;bottom:26px;height:120px;border-radius:30px;background:#3E6FD8;color:#fff;text-align:center;padding-top:18px;
+ box-shadow:0 12px 30px -8px rgba(40,70,160,.45)}
+.wv{display:flex;gap:4px;justify-content:center;align-items:center;height:34px}
+.wv i{width:4px;border-radius:2px;background:#fff;animation:wv 1s ease-in-out infinite}
+@keyframes wv{0%,100%{height:8px}50%{height:30px}}
+.rec p{font-size:13px;opacity:.85;margin-top:10px}
+.draft{color:#2A251C!important}
+.note{margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{border-radius:26px;padding:24px 28px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.5));
+ box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(120,108,92,.16),0 10px 30px -6px rgba(60,50,40,.1)}
+.card h3{font-size:22px;margin-bottom:10px}.card li{font-size:17px;line-height:1.75;color:#3D3A35;margin-left:20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<h1>看板「问 AI」入口</h1>
+<p class="lead">「问 AI」入口只放在各角色登录后的首页上，别的页面不放。参考支付宝、淘宝问问、京东京言的做法：右下角悬浮一个带文字的形象入口，不遮挡正文，进入看板时主动打一声招呼，平时轻轻动，往下滑时收到屏幕边上。点开后这一期只能打字，语音输入放到下一期。</p>
+<div class="row">
+ <div class="col"><div class="ph"><div class="scr">
+   <div class="bub">你好，库存、进出车、单据都可以问我<small>点这里开始 ›</small></div>
+   <div class="ask wave"><div class="kid"></div><b>问 AI</b><span class="dot"></span></div>
+   <div class="bar"><i class="on">看板</i><i>提货</i><i>入库</i><i>我的</i></div></div></div>
+  <div class="cap">① 进入看板：打招呼</div><div class="sub">每天第一次打开看板时，小人挥手，上方弹出一句提示，4 秒后自动收起。当天不再弹出。</div></div>
+ <div class="col"><div class="ph"><div class="scr">
+   <div class="ask idle"><div class="kid"></div><b>问 AI</b><span class="dot"></span></div>
+   <div class="bar"><i class="on">看板</i><i>提货</i><i>入库</i><i>我的</i></div></div></div>
+  <div class="cap">② 常驻：带文字的胶囊</div><div class="sub">浮在页签上方、贴右边。小人从胶囊里探出半个身子，轻轻上下浮动；文字「问 AI」让人一看就知道是干什么的，蓝点慢慢闪。</div></div>
+ <div class="col"><div class="ph"><div class="scr">
+   <div class="ghost"></div><div class="edge"><div class="kid"></div></div>
+   <div class="bar"><i class="on">看板</i><i>提货</i><i>入库</i><i>我的</i></div></div></div>
+  <div class="cap">③ 往下滑：收到边上</div><div class="sub">滑动时胶囊缩成小半个、贴到右边，不挡数字（虚线是原来的位置）；停下约 1 秒后滑回原处。</div></div>
+ <div class="col"><div class="ph"><div class="app">
+   <div class="sb"><span>9:41</span><span>▮▮▮</span></div><div class="nav">问 AI</div>
+   <div class="chat">
+    <div class="m"><div class="av"></div><div class="b">你好，我是闻喜库的 AI 助手，可以帮你查库存、进出车和单据。</div></div>
+    <div class="chips"><span>今天进了几车？</span><span>螺纹 12 还有多少</span><span>待出库单据</span></div>
+    <div class="m me" style="margin-top:16px"><div class="b">盘螺 8 的还有多少吨</div></div>
+    <div class="m"><div class="av"></div><div class="b">Φ8 盘螺在库 214.0 吨，共 36 件。</div></div>
+   </div>
+   <div class="inp">    <div class="field" style="padding-left:12px">问库存、车辆、单据…</div>
+    <div class="ic send"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div></div>
+  </div></div>
+  <div class="cap">④ 点开：默认打字</div><div class="sub">这一期只做打字，不放麦克风按钮；手机输入法自带的语音输入照样能用。下面列几条常用问题，点一下就能问。</div></div>
+ <div class="col"><div class="ph" style="opacity:.55;filter:grayscale(.3)"><div class="app">
+   <div class="sb"><span>9:41</span><span>▮▮▮</span></div><div class="nav">问 AI</div>
+   <div class="chat">
+    <div class="m"><div class="av"></div><div class="b">你好，我是闻喜库的 AI 助手，可以帮你查库存、进出车和单据。</div></div>
+    <div class="chips"><span>今天进了几车？</span><span>螺纹 12 还有多少</span><span>待出库单据</span></div>
+   </div>
+   <div class="rec"><div class="wv"><i></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.2s"></i><i style="animation-delay:.05s"></i><i style="animation-delay:.35s"></i></div>
+    <div style="font-size:16px;font-weight:600;margin-top:8px">正在听… 松开结束</div><p>上滑取消 · 最长 30 秒</p></div>
+  </div></div>
+  <div class="cap">⑤ 按住说话（下一期再做）</div><div class="sub">按住时出现蓝色录音条，松开后识别出的文字填进输入框，确认后再发送，不会自动发出。没听清时提示「没听清，请再说一次或改为打字」。</div></div>
+</div>
+<div class="note">
+ <div class="card"><h3>放在哪</h3><ul><li>只放各角色登录后的首页，其他页面都不放</li><li>库管、物采、业务经理、运维：看板页；领导：审批页和看板页</li><li>客户：现货页，由后台开关控制是否显示</li><li>闻喜库：提货任务页，可以问「我的提货任务」</li></ul></div>
+ <div class="card"><h3>动效</h3><ul><li>打招呼：挥手 + 提示，每天一次，4 秒后收起</li><li>常驻：上下浮动 3 px、蓝点慢慢闪</li><li>滑动：收到边上，停下 1 秒后回来</li><li>手机开启「减弱动态效果」时全部静止</li></ul></div>
+ <div class="card"><h3>输入方式</h3><ul><li>这一期只做打字，界面上不放麦克风</li><li>下一期加「按住说话」，需要你先在公众平台做两件事：添加「微信同声传译」插件，并在隐私保护指引里补上麦克风用途</li><li>识别出的文字先填进输入框，由人确认后再发送</li></ul></div>
+</div>
+</body></html>

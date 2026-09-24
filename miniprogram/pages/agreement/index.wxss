@@ -1,0 +1,19 @@
+/* 底交给全局 .bglow，本页不再自己画背景（各页各画会跟全局撞车） */
+.page{ min-height:100vh; box-sizing:border-box; padding:24rpx 32rpx calc(80rpx + env(safe-area-inset-bottom));
+  background:transparent; }
+/* 暖纸台账板：跟看板那张「规格结存」同一张纸。
+   一圈极淡的暗边做纸的厚度，顶一道白高光做纸面反光，投影两层——
+   描边框（border:1rpx #EFEBE3）是网页做法，纸没有描边，纸有厚度。 */
+.doc{ border-radius:28rpx; padding:48rpx 40rpx;
+  background:linear-gradient(180deg,#FFFDF9 0%,#F8F3EA 100%);
+  box-shadow:
+    inset 0 1rpx 0 rgba(255,255,255,.95),
+    inset 0 -2rpx 0 rgba(255,255,255,.6),
+    inset 0 0 0 1rpx rgba(90,78,62,.08),
+    0 10rpx 26rpx rgba(70,60,50,.12), 0 2rpx 6rpx rgba(70,60,50,.06); }
+.title{ font-size:34rpx; font-weight:600; color:#2A251C; text-align:center; padding:8rpx 0 32rpx; letter-spacing:0; }
+.h{ font-size:30rpx; font-weight:600; color:#2A251C; margin:32rpx 0 16rpx; }
+.t{ display:block; font-size:30rpx; color:#3D3A35; line-height:1.85; letter-spacing:0; white-space:pre-wrap; }
+/* 编号条目：悬挂缩进，序号单独在左 */
+.li{ display:block; margin-top:12rpx; padding-left:1.4em; text-indent:-1.4em; font-size:30rpx; color:#3D3A35; line-height:1.85; }
+.sign{ font-size:26rpx; color:var(--gray); text-align:right; margin-top:48rpx; }

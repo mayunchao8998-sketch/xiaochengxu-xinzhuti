@@ -1,0 +1,29 @@
+.ed{ display:flex; flex-direction:column; align-items:center; padding:64rpx 0 48rpx; }
+/* 一次性画完的箱子（js FINISHED 常量），入场用纯 CSS opacity 淡入——合成层，不经 setData，真机不闪。
+   .edcv 的 background 属性维持原样（去描线只动 opacity，不碰贴图尺寸/定位，避免改变原渲染） */
+.edcv{ width:260rpx; height:184rpx; display:block; animation:edin .45s ease both; }
+/* 图先淡进来、文字紧随（原来等 0.95s 是配合逐帧描线时长，描线去掉后不用再等） */
+.edt{ font-size:24rpx; color:var(--gray2); margin-top:24rpx;
+  animation:edin .4s ease .12s both; }
+@keyframes edin{ from{opacity:0} to{opacity:1} }
+
+
+/* ===== 2026-09-23 待办 1.13 F9 空态品牌图标块（普查定稿片段 listEF 的 .exb 段，搬进组件）===== */
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.exb{ display:flex; flex-direction:column; align-items:center; padding:72rpx 0 56rpx; }
+.exb .ex-art{ width:200rpx; height:200rpx; border-radius:56rpx; display:flex; align-items:center; justify-content:center; transform:rotate(-6deg);
+  background:linear-gradient(150deg,#8A7159 0%,#4E3F31 100%); box-shadow:0 22rpx 48rpx rgba(60,44,30,.3), inset 0 2rpx 0 rgba(255,255,255,.28); }
+.exb .ex-g{ width:140rpx; height:98rpx; transform:rotate(6deg); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 90'%3E%3Cg fill='%23FFFFFF' fill-opacity='.95'%3E%3Crect x='26' y='58' width='30' height='16' rx='2'/%3E%3Crect x='60' y='58' width='30' height='16' rx='2'/%3E%3Crect x='34' y='43' width='30' height='14' rx='2'/%3E%3Crect x='68' y='43' width='22' height='14' rx='2'/%3E%3Crect x='44' y='29' width='30' height='13' rx='2'/%3E%3C/g%3E%3Crect x='14' y='75' width='102' height='3' rx='1.5' fill='%23FFFFFF' fill-opacity='.6'/%3E%3C/svg%3E") center/contain no-repeat; }
+.exb .ex-t{ font-size:30rpx; font-weight:600; color:var(--ink2); margin-top:44rpx; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.exb .ex-g{ position:relative; z-index:1; }
+.exb .ex-art{ position:relative; overflow:hidden; border-radius:56rpx;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.exb .ex-art::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+
+.exb .ex-art{ animation:edin .45s ease both; }

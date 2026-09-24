@@ -1,0 +1,11 @@
+{
+  "usingComponents": {
+    "emptydraw": "/components/emptydraw/index",
+    "opening": "/components/opening/index",
+    "brandload": "/components/brandload/index",
+    "sheet": "/components/sheet/index",
+    "pg-spot": "/components/pg-spot/index"
+  },
+  "navigationBarTitleText": "山晋国贸",
+  "enablePullDownRefresh": true
+}

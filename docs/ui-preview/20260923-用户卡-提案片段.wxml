@@ -1,0 +1,66 @@
+<!-- 「我的」页（替换 mine/index.wxml 用户卡 + .pending-req） -->
+<view class="card user u2">
+    <view class="u2-main" bindtap="goProfile">
+      <view class="uava">{{name[0] || ''}}</view>
+      <view class="uinfo">
+        <view class="u2-org" wx:if="{{orgLine}}">{{orgLine}}</view>
+        <view class="u2-name"><text class="u2-nm">{{name}}</text><text class="urb">{{roleName}}</text><text class="u2-pv" wx:if="{{previewing}}">预览中</text></view>
+        <view class="u2-ph" wx:if="{{maskPhone}}">{{maskPhone}}</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="u2-foot {{profReq.state}}" wx:if="{{profReq}}">
+      <view class="u2-ft">{{profReq.text}}</view>
+      <text class="u2-act">{{profReq.actText}}</text>
+    </view>
+  </view>
+
+  
+
+<!-- 客户「我的计划」页顶（替换 myplan 1.4 公司卡） -->
+<view class="card user u2">
+    <view class="u2-main" bindtap="goProfile">
+      <view class="uava">{{name[0] || ''}}</view>
+      <view class="uinfo">
+        <view class="u2-org" wx:if="{{orgLine}}">{{orgLine}}</view>
+        <view class="u2-name"><text class="u2-nm">{{name}}</text><text class="urb">{{roleName}}</text></view>
+        <view class="u2-ph" wx:if="{{maskPhone}}">{{maskPhone}}</view>
+      </view>
+      <text class="arrow">›</text>
+    </view>
+    <view class="u2-foot {{profReq.state}}" wx:if="{{profReq}}">
+      <view class="u2-ft">{{profReq.text}}</view>
+      <text class="u2-act">{{profReq.actText}}</text>
+    </view>
+    <view class="u2-row" wx:if="{{co && co.isOwner}}" bindtap="openStaff">
+      <view class="u2-rt"><text class="u2-rdot" wx:if="{{co.pendingCount}}"></text>员工 {{co.count}} 人{{co.pendingCount ? ' · ' + co.pendingCount + ' 人申请加入' : ''}}</view>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+
+<!-- 样式（追加到 mine / myplan 的 wxss；.user 彩边底色沿用原样） -->
+<!--
+/* ===== 用户卡 v2（设计 2026-09-23 提案） ===== */
+.u2{ display:block; padding:0; }
+.u2-main{ display:flex; align-items:center; padding:40rpx 32rpx; }
+.u2-org{ font-size:24rpx; color:var(--gray); line-height:1.45; margin-bottom:6rpx;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.u2-name{ display:flex; align-items:center; min-width:0; }
+.u2-nm{ font-size:36rpx; font-weight:600; color:var(--ink); min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.u2-name .urb{ margin-left:16rpx; flex-shrink:0; }
+.u2-pv{ margin-left:12rpx; flex-shrink:0; font-size:22rpx; color:var(--warnfg); }
+.u2-ph{ font-size:24rpx; color:var(--gray); margin-top:8rpx; font-variant-numeric:tabular-nums; }
+.u2-foot{ display:flex; align-items:center; min-height:88rpx; margin:0 32rpx; padding-left:24rpx; position:relative;
+  border-top:1rpx solid rgba(90,78,62,.14); font-size:24rpx; color:var(--ink2); }
+.u2-foot::before{ content:''; position:absolute; left:0; top:50%; margin-top:-6rpx; width:12rpx; height:12rpx; border-radius:50%; background:var(--warnfg); }
+.u2-foot.pending::before{ background:var(--gray2); }
+.u2-ft{ flex:1; min-width:0; padding:20rpx 0; line-height:1.5; }
+.u2-act{ flex-shrink:0; padding:24rpx 0 24rpx 24rpx; font-size:26rpx; font-weight:500; color:var(--direct); }
+.u2-row{ display:flex; align-items:center; min-height:88rpx; margin:0 32rpx; position:relative;
+  border-top:1rpx solid rgba(90,78,62,.14); font-size:26rpx; color:var(--ink2); }
+.u2-row .u2-rt{ flex:1; min-width:0; }
+.u2-row .u2-rdot{ display:inline-block; width:12rpx; height:12rpx; border-radius:50%; background:var(--warnfg); margin:0 8rpx 2rpx 0; vertical-align:middle; }
+.u2-row .arrow{ font-size:34rpx; color:var(--gray2); }
+
+-->

@@ -1,0 +1,92 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="stalebar" wx:if="{{stale}}">未获取到最新厂库存，以下为存档数据，仅供参考</view>
+
+  <view class="hero">
+    <view class="htop">
+      <view class="htitle">建龙厂库存</view>
+      <view class="cal">
+        <view class="calm">{{calM}} 月</view>
+        <view class="cald">{{calD}}</view>
+      </view>
+    </view>
+    <view class="hsub">山西建龙资源 · 单位 件</view>
+  </view>
+
+  <block wx:if="{{step !== 'ocrConfirm'}}">
+
+  <!-- 粘贴那条路原来没有任何触发点：openImport 在 js 里写着，wxml 里没人绑它，
+       整个粘贴弹层（textarea + 导入更新按钮）进不去。拍照识别不清楚时就没有退路了。 -->
+  <view class="pasterow" wx:if="{{canWrite}}" bindtap="openImport">
+    <view class="pastet">拍不清楚？粘贴数据更新 ›</view>
+  </view>
+
+  <view class="scanrow" wx:if="{{canWrite}}" bindtap="choosePic">
+    <view class="scanic"></view>
+    <view class="scanl">
+      <view class="scann">扫描图片导入库存</view>
+    </view>
+    <text class="scanar">›</text>
+  </view>
+
+  <view class="searchbar">
+    <view class="sicon"></view>
+    <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+    <input class="sinput" placeholder="搜规格" placeholder-class="sph"
+           value="{{kw}}" bindinput="onSearch" />
+    <text class="sclear" wx:if="{{kw}}" bindtap="clearKw" aria-role="button" aria-label="清空搜索">✕</text>
+  </view>
+
+
+  <block wx:for="{{groups}}" wx:key="cat">
+    <view class="card">
+      <view class="sec">{{item.cat}}</view>
+      <view class="row" wx:for="{{item.rows}}" wx:for-item="r" wx:key="name">
+        <view class="rn">{{r.name}}</view>
+        <view class="rcols" wx:if="{{r.multi}}">
+          <view class="rcol"><text class="rct">厂内 400E</text><text class="rcv {{r.e4<=0?'zero':''}}">{{r.e4}}</text></view>
+          <view class="rcol"><text class="rct">厂内 500E</text><text class="rcv {{r.e5<=0?'zero':''}}">{{r.e5}}</text></view>
+          <view class="rcol"><text class="rct">太原</text><text class="rcv {{r.ty<=0?'zero':''}}">{{r.ty}}</text></view>
+        </view>
+        <view class="rsingle" wx:else><text class="rcv {{r.stock<=0?'zero':''}}">{{r.stock}}</text></view>
+      </view>
+    </view>
+  </block>
+
+  <view class="tip" wx:if="{{!groups.length}}">没有匹配的规格</view>
+
+  <view class="dmask" wx:if="{{impOpen}}" bindtap="closeImport" catchtouchmove="noop">
+    <view class="dsheet" catchtap="noop">
+      <view class="dtt">更新建龙库存</view>
+      <textarea fixed="true" cursor-spacing="140" class="dtext" value="{{impText}}" bindinput="onImpText" placeholder="粘贴库存表" placeholder-class="dph" />
+      <view class="dwarn" wx:if="{{impErr}}">{{impErr}}</view>
+      <view class="dbtn {{importing ? 'off' : ''}}" bindtap="doImport">{{importing ? '导入中…' : '导入更新'}}</view>
+      <view class="dcancel" bindtap="closeImport">取消</view>
+    </view>
+  </view>
+  </block>
+
+  <block wx:if="{{step === 'ocrConfirm'}}">
+    <view class="octt">核对建龙库存 · {{ocrDate}}</view>
+    <view class="occard">
+      <view class="ocrow" wx:for="{{ocrRows}}" wx:key="uid">
+        <view class="ocl">
+          <text class="ocn">{{item.name}}</text>
+          <text class="ocdel" data-i="{{index}}" bindtap="delOcrRow">删</text>
+        </view>
+        <view class="ocnums" wx:if="{{item.multi}}">
+          <view class="ocnum"><text class="ocnl">400E</text><input class="ocni" type="number" cursor-spacing="100" value="{{item.e4}}" data-i="{{index}}" data-f="e4" bindinput="onOcrNum" /></view>
+          <view class="ocnum"><text class="ocnl">500E</text><input class="ocni" type="number" cursor-spacing="100" value="{{item.e5}}" data-i="{{index}}" data-f="e5" bindinput="onOcrNum" /></view>
+          <view class="ocnum"><text class="ocnl">太原</text><input class="ocni" type="number" cursor-spacing="100" value="{{item.ty}}" data-i="{{index}}" data-f="ty" bindinput="onOcrNum" /></view>
+        </view>
+        <view class="ocnums" wx:else>
+          <view class="ocnum"><text class="ocnl">库存</text><input class="ocni" type="number" cursor-spacing="100" value="{{item.stock}}" data-i="{{index}}" data-f="stock" bindinput="onOcrNum" /></view>
+        </view>
+      </view>
+    </view>
+    <view class="ocwarn" wx:if="{{ocrErr}}">{{ocrErr}}</view>
+    <view class="ocbtn {{ocrBusy ? 'off' : ''}}" bindtap="confirmMill">{{ocrBusy ? '入库中…' : '确认入库'}}</view>
+    <view class="occancel" bindtap="cancelOcr">取消</view>
+  </block>
+  <ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="mill" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
+</view>

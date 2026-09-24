@@ -1,0 +1,215 @@
+// 客户存货（Codex 09-22 新增；2026-09-23 待办 0.7 起为二级页）。C 方案十五节六项：
+//   用途：客户看自己寄存在库的货、申请入库/出库、看办到哪；领导/库管/运维在这页办审批、导通知单、确认入账
+//   进入来源：客户——现货页「我的存货」卡（navigateTo）；库管/领导/运维——「我的」业务工具、订阅消息
+//   返回路径：原生返回箭头回来源页（navigateTo 保留来源滚动位置）；本页不带页签条
+//   当前角色：guest / keeper / boss / admin（服务端 actCustStockList 同一份）
+//   当前状态：读服务端 st（state12：待审批 / 待库管导出 / 待现场核实 / 待库管确认 / 已完成 / 已驳回 / 已取消 / 异常），见 utils/stview.js
+//   下一节点：读服务端 st.next（state12 现算；2026-09-24 C9 起客户不再下发旧字段 nextNode / currentRole）
+const { call, alert, modal, submit, newReqId } = require('../../utils/api.js');
+const { getRole } = require('../../utils/role.js');
+const CUSTN = require('../../utils/custname.js');   // 2026-09-23 待办 1.8
+
+// 2026-09-24 C6（清单 A3，审核：最急的 4 处之②）：原来自写 STATUS——说法和 state12 不一样，表里还没有 canceled / exception，
+// 撤单、异常的单直接显示英文。改读服务端 st（custStockList 已下发），「等谁」和详情页同一个拼法
+const STV = require('../../utils/stview.js');
+
+Page({
+  data: {
+    role: '', loading: true, jobs: [], doneFrom: -1, balance: [],
+    busyId: '', busyText: '',   // 2026-09-24 C5：批准 / 导出 / 确认点下去当场置灰，结果回来再恢复（连点只发一次）
+    direction: 'in', truck: '', driver: '', driverPhone: '', rows: [{ spec: '', pieces: '', weight: '' }], saving: false,
+    redoOf: '', redoCode: '',   // 2026-09-23 返修 Q1：改了重提的是哪一张
+    truckHint: null   // 2026-09-23 待办 5.3：输车号带出
+  },
+  onLoad(q) {
+    this.setData({ role: getRole() });
+    // 2026-09-23 返修 W4：客户从「我的存货」进来，页标题也叫「我的存货」；领导 / 库管进来仍是「客户存货」
+    if (getRole() === 'guest') wx.setNavigationBarTitle({ title: '我的存货' });
+    require('../../utils/todolocate.js').locateFromQuery('custstock', q);   // 2026-09-23 待办 2.3：服务通知 ?locate=业务编号
+    this._redoId = (q && q.redo) || '';   // 2026-09-23 第五类：详情页「改了重提」带过来，取到列表后填回表单
+  },
+  onShow() { this._loc = require('../../utils/todolocate.js').takeLocate('custstock') || this._loc; this.load(); },
+  onPullDownRefresh() { this.load(() => wx.stopPullDownRefresh()); },
+  load(done) {
+    if (!this._silent) this.setData({ loading: true });
+    call('custStockList').then(d => {
+      const jobs = ((d && d.jobs) || []).map(j => Object.assign({}, j, {
+        statusText: STV.label(j.st),
+        coLabel: CUSTN.whoLabel('', 'guest', j.company),   // 2026-09-23 待办 1.8：只显示公司名，不带客户姓名
+        // 2026-09-23 待办 5.1：提交后看得到「等谁」（统一状态，客户只写岗位）
+        waitText: STV.wait(j.st),
+        nextText: j.st && !j.st.done && j.st.next ? j.st.next : '',   // 2026-09-24 C9：下一步读 st（客户不再下发 nextNode）
+        canRedo: !!(j.st && j.st.code === 'rejected' && j.st.role === 'guest'),   // C9：还等客户动手的驳回单，按 st 认（不再读 currentRole）
+        canReview: (j.acts || []).indexOf('reviewCustStock') >= 0, canExport: (j.acts || []).indexOf('exportCustStock') >= 0, canConfirm: (j.acts || []).indexOf('confirmCustStock') >= 0,   // 2026-09-23 待办 3.4：按钮取自服务端给的 acts（权限状态表），页面不自己判谁能点
+        dirText: j.direction === 'in' ? '入库' : '出库',
+        totalWeight: (j.actualRows && j.actualRows.length ? j.actualRows : j.rows || []).reduce((s, x) => s + Number(x.weight || 0), 0).toFixed(3)
+      }));
+      // 2026-09-23 审核定（用户原话「立马刷新」）：库管 / 领导一侧，还要自己动手的排前面，办完的当场落到「已处理」下面
+      let doneFrom = -1;
+      if (this.data.role !== 'guest') {
+        const mineTodo = j => j.canReview || j.canExport || j.canConfirm;
+        const todo = jobs.filter(mineTodo), rest = jobs.filter(j => !mineTodo(j));
+        jobs.length = 0; Array.prototype.push.apply(jobs, todo.concat(rest));
+        doneFrom = rest.length ? todo.length : -1;
+      }
+      const bal = Object.keys((d && d.balance) || {}).map(k => ({ spec: k, weight: Number(d.balance[k].weight || 0).toFixed(3), pieces: d.balance[k].pieces || 0 })).filter(x => Number(x.weight) > 0);
+      const last = jobs[0] || {};
+      this._focus(jobs);
+      if (this._redoId) { const i = jobs.findIndex(j => j._id === this._redoId); this._redoId = ''; if (i >= 0 && jobs[i].status === 'rejected') setTimeout(() => this.redo({ currentTarget: { dataset: { i: i } } }), 0); }
+      this.setData({ loading: false, jobs: jobs, doneFrom: doneFrom, balance: bal,
+        truck: this.data.truck || last.truck || '', driver: this.data.driver || last.driver || '', driverPhone: this.data.driverPhone || last.driverPhone || '' });
+      done && done();
+    }).catch(err => { this.setData({ loading: false }); alert('客户存货没加载出来', err); done && done(); });
+  },
+  // 2026-09-23 待办 2.3：定位到通知里那一张——滚过去、柔光高亮；已经不在列表里就说一声
+  _focus(jobs) {
+    const loc = this._loc; if (!loc) return; this._loc = null;
+    if (!(jobs || []).some(j => j.code === loc.codes[0])) { wx.showToast({ title: '这一笔已处理或不在列表里', icon: 'none' }); return; }
+    this.setData({ focusCode: loc.codes[0] });
+    wx.nextTick(() => wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }));
+  },
+  pickDir(e) { this.setData({ direction: e.currentTarget.dataset.d }); },
+  input(e) {
+    this.setData({ [e.currentTarget.dataset.f]: e.detail.value });
+    // 2026-09-23 待办 5.3：车牌输完整之后给「这辆车上次」的建议（不自动填；与「按我上次」自动沿用并存，点「带入」才以这辆车为准）
+    if (e.currentTarget.dataset.f === 'truck') require('../../utils/truckhint.js').fetch('cs', e.detail.value, h => this.setData({ truckHint: h }));
+  },
+  useTruckHint() {
+    // 2026-09-23 返修 B2 追加（用户真机：候选一个都点不上）：改 touchstart 选中——早于输入框失焦和页面回弹，选完主动收键盘
+    if (wx.hideKeyboard) wx.hideKeyboard();
+    const h = this.data.truckHint;
+    if (!h) return;
+    this.setData(Object.assign({ truckHint: null }, h.driver ? { driver: h.driver } : {}, h.phone ? { driverPhone: h.phone } : {}));
+  },
+  rowInput(e) {
+    const rows = this.data.rows.slice(), i = Number(e.currentTarget.dataset.i), f = e.currentTarget.dataset.f;
+    rows[i] = Object.assign({}, rows[i], { [f]: e.detail.value }); this.setData({ rows: rows });
+  },
+  addRow() { this.setData({ rows: this.data.rows.concat([{ spec: '', pieces: '', weight: '' }]) }); },
+  delRow(e) {
+    const rows = this.data.rows.slice(); if (rows.length <= 1) return;
+    rows.splice(Number(e.currentTarget.dataset.i), 1); this.setData({ rows: rows });
+  },
+  submit() {
+    if (this.data.saving) return;
+    const rows = this.data.rows.map(x => ({ spec: String(x.spec || '').trim(), pieces: Number(x.pieces || 0), weight: Number(x.weight || 0) }));
+    if (!this.data.truck || rows.some(x => !x.spec || !(x.weight > 0))) { wx.showToast({ title: '请填车号、每行规格和吨数', icon: 'none' }); return; }
+    this.setData({ saving: true });
+    // 2026-09-23 F2 → 2026-09-24 F11 新口径：reqId 是用户点「提交」时生成的不可猜随机 ID（api.newReqId，wx.getRandomValues）；
+    // 结果未明的同一轮再点复用同一个；内容改了、或服务端已明确回了结果（成功 / 拒绝）就换新 ID
+    const body = { direction: this.data.direction, truck: this.data.truck, driver: this.data.driver,
+      driverPhone: this.data.driverPhone, rows: rows, redoOf: this.data.redoOf || undefined };
+    const bodyKey = JSON.stringify(body);
+    if (this._reqKey !== bodyKey) { this._reqId = ''; this._reqKey = bodyKey; }
+    (this._reqId ? Promise.resolve(this._reqId) : newReqId()).then(id => {
+      this._reqId = id;
+      return submit('submitCustStock', Object.assign({ reqId: id }, body));
+    }).then(res => {
+      if (res.unknown) { this.setData({ saving: false }); alert('还没确认是否提交上', '填的内容都还在'); return; }
+      this._reqId = ''; this._reqKey = '';
+      if (!res.ok) { this.setData({ saving: false }); alert('没能提交', res.msg); return; }
+      const r = res.data || {};
+      this.setData({ saving: false, rows: [{ spec: '', pieces: '', weight: '' }], redoOf: '', redoCode: '' });
+      wx.showToast({ title: '已提交 ' + (r.code || ''), icon: 'none' }); this.load();
+      // 2026-09-23 待办 C4（Codex §3.1）：新建成功进新单详情，返回回到「我的存货」（栈 = [我的存货, 详情]）
+      if (r && r.id) require('../../utils/go.js').go('navigateTo', '/pages/detail/index?cs=' + r.id + '&from=custstock', { what: '这笔存货业务' });
+    }).catch(err => { this.setData({ saving: false }); alert('没能提交', err); });
+  },
+  // 2026-09-23 返修 Q1：改了重提——把被驳回那张的方向、车、货填回表单，滚到顶上；提交时带 redoOf，服务端把旧的那张收掉
+  redo(e) {
+    const j = (this.data.jobs || [])[Number(e.currentTarget.dataset.i)];
+    if (!j) return;
+    const rows = (j.rows || []).map(x => ({ spec: x.spec || '', pieces: x.pieces ? String(x.pieces) : '', weight: x.weight ? String(x.weight) : '' }));
+    this.setData({ direction: j.direction || 'in', truck: j.truck || '', driver: j.driver || '', driverPhone: j.driverPhone || '',
+      rows: rows.length ? rows : [{ spec: '', pieces: '', weight: '' }], redoOf: j._id, redoCode: j.code || '' });
+    wx.pageScrollTo({ scrollTop: 0, duration: 300 });
+  },
+  // 2026-09-23 待办 3.3 第五类（规格 §六之二同一个样子）：卡片最底进详情页的客户存货这一版
+  openFullDoc(e) {
+    const id = e.currentTarget.dataset.id;
+    if (id) require('../../utils/go.js').go('navigateTo', '/pages/detail/index?cs=' + id + '&from=custstock', { what: '单据详情', hard: true });
+  },
+  cancelRedo() { this.setData({ redoOf: '', redoCode: '', rows: [{ spec: '', pieces: '', weight: '' }] }); },
+  // 2026-09-23 审核定：办完当场移出待办，说一句；2026-09-24 口径审查（审核定 6）：写真实结果——「已批准 / 已驳回 / 已转闻喜库 / 已入账 / 已出账 · 已转到已处理」
+  // 2026-09-24 C5（清单-C5C9C10C11）：办完——① 对勾动画（oksign，同审批页 T3）；② 这张卡当场挪到「已处理」段首、按钮收起（不等重取）；
+  // ③ 后台静默重取对账。原来 toast 一行灰字 + 整页重取，卡先消失再出现，中间一闪
+  _moved(what, id) {
+    const msg = (what ? what + ' · ' : '') + '已转到已处理';
+    const ok = this.selectComponent && this.selectComponent('#ok');
+    if (ok) ok.play(msg); else wx.showToast({ title: msg, icon: 'none' });
+    const jobs = (this.data.jobs || []).slice();
+    const i = jobs.findIndex(j => j._id === id);
+    if (i >= 0) {
+      const j = Object.assign({}, jobs[i], { canReview: false, canExport: false, canConfirm: false, waitText: '' });
+      jobs.splice(i, 1);
+      const df = this.data.doneFrom >= 0 ? this.data.doneFrom - (i < this.data.doneFrom ? 1 : 0) : jobs.length;
+      jobs.splice(df, 0, j);
+      this.setData({ jobs: jobs, doneFrom: df });
+    }
+    this._silent = true; this.load(() => { this._silent = false; });
+  },
+  // 忙态：同一时间只办一张；点下去当场置灰、换字，结果回来（成败都一样）恢复
+  _busy(id, text, p) {
+    if (this.data.busyId) return Promise.resolve();
+    this.setData({ busyId: id, busyText: text });
+    return Promise.resolve().then(p).then(() => this.setData({ busyId: '', busyText: '' }), err => { this.setData({ busyId: '', busyText: '' }); throw err; });
+  },
+  review(e) {
+    const id = e.currentTarget.dataset.id, pass = e.currentTarget.dataset.pass !== '0';
+    const go2 = note => this._busy(id, pass ? '批准中…' : '驳回中…', () => call('reviewCustStock', { id: id, pass: pass, note: note || '' }).then(() => this._moved(pass ? '已批准' : '已驳回', id))).catch(err => alert('审批失败', err));
+    if (pass) { go2(); return; }
+    // 2026-09-23 返修 Q1：驳回要写原因（客户看得到，才知道改什么）；服务端同样拦空原因
+    // 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明
+    wx.showModal({ title: '驳回原因', editable: true, placeholderText: '驳回原因', confirmText: '驳回',
+      success: m => {
+        if (!m.confirm) return;
+        const note = String(m.content || '').trim();
+        if (note.length < 2) { wx.showToast({ title: '写一句原因再驳回', icon: 'none' }); return; }
+        go2(note);
+      } });
+  },
+  exportNotice(e) {
+    const id = e.currentTarget.dataset.id;
+    if (this.data.busyId) return;
+    this.setData({ busyId: id, busyText: '导出中…' });
+    wx.showLoading({ title: '生成通知单', mask: true });
+    wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: id } }).then(r => {
+      const d = r && r.result; if (!d || !d.ok) throw new Error((d && d.msg) || '生成失败');
+      return wx.cloud.downloadFile({ fileID: d.fileID }).then(f => ({ f: f, name: d.fileName }));
+    }).then(x => new Promise((resolve, reject) => {
+      wx.hideLoading(); wx.openDocument({ filePath: x.f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
+    })).then(() => call('exportCustStock', { id: id })).then(() => { this.setData({ busyId: '', busyText: '' }); this._moved('已转闻喜库', id); })
+      .catch(err => { wx.hideLoading(); this.setData({ busyId: '', busyText: '' }); alert('通知单没能导出', err); });
+  },
+  confirm(e) {
+    const id = e.currentTarget.dataset.id;
+    const j = (this.data.jobs || []).filter(x => x._id === id)[0] || {};
+    // 2026-09-23 F1：现场与申请不一致的，先问一句说明（选填，不拦入账——F1 返修）
+    if (j.mismatch === true && !this._csNote) {
+      modal({ title: '现场与申请不一致', content: '', editable: true, placeholderText: '说明', confirmText: '下一步',
+        success: m => {
+          if (!m.confirm) return;
+          const note = String(m.content || '').trim();
+          // F1 返修（审核，用户铁律 §12.y 事后只能记）：说明选填，空着也照现场数入账
+          this._csNote = note || ' '; this.confirm(e);
+        } });
+      return;
+    }
+    const cNote = String(this._csNote || '').trim(); this._csNote = '';
+    // 2026-09-24 口径审查 1：办完提示按方向写（入库「已入账」、出库「已出账」）
+    const go2 = zone => this._busy(id, '确认中…', () => call('confirmCustStock', { id: id, zone: zone || '', note: cNote }).then(() => this._moved(j.direction === 'out' ? '已出账' : '已入账', id))).catch(err => alert('确认失败', err));
+    // 2026-09-23 待办 5.4（L4）：入库确认时库管填库区（货放哪儿），落进台账；出库照旧
+    if (j.direction === 'in') {
+      wx.showModal({ title: '确认入账 · 放在哪个库区', editable: true, placeholderText: '库区', confirmText: '确认',
+        success: m => {
+          if (!m.confirm) return;
+          const zone = String(m.content || '').trim();
+          // 2026-09-23 5.4 返修（审核）：到货是已发生的事，不能因少填库区拦入账——库区选填，没填的显示「未填库区」、可事后「改库区」补
+          go2(zone);
+        } });
+      return;
+    }
+    modal({ title: '确认出账', content: '确认后按闻喜库现场数量扣减客户存货，不能重复确认。', confirmText: '确认',
+      success: m => { if (m.confirm) go2(''); } });
+  }
+});

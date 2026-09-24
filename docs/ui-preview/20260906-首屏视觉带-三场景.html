@@ -1,0 +1,283 @@
+<html><head><meta charset="utf-8"><title>首屏视觉带 v2</title><style>body{margin:0;background:#141210;color:#8C867C;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;padding:28px;display:flex;gap:26px;align-items:flex-start}h3{color:#FDFBF7;font:600 15px/1.4 sans-serif;margin:0 0 6px}.n{font-size:13px;margin:0 0 12px;max-width:750px}</style></head><body><div><h3>客户页 / 看板　首屏视觉带（750rpx 实尺 · 三场景轮播）</h3><div class="n">① 五台·大白塔 → ② 上海三件套 → ③ 古建楼阁，各 8 秒、1.2 秒交叉淡入（奈雪那套）。每屏自己缓推，上面叠三层不同速度的云 + 9 秒一道光扫（喜茶那套）。全线稿，无位图。</div><iframe style="width:750px;height:700px;border:0;border-radius:20px" srcdoc="&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;style&gt;:root,body{
+  --bg:      #F5F3EE;   /* 页面底色，暖白 */
+  --card:    #FFFDFA;   /* 卡片 */
+  --ink:     #1F1E1D;   /* 主文字，近黑不是纯黑 */
+  --numink:  #2A251C;   /* 数字/内容用的暖调近黑（全局：detail/prices/register 曾因本页未定义而回退失效）*/
+  --ink2:    #3D3A35;
+  --gray:    #8C867C;   /* 次要文字 */
+  --gray2:   #A8A199;
+  --faint:   #C4BDB2;
+  --line:    #EBE6DD;   /* 细线 */
+  --border:  #E3DED3;
+  --in:      #4A7C59;   /* 进库 */
+  --out:     #C96442;   /* 出库 */
+  --direct:  #5C6B8A;   /* 直发 */
+  --red:     #BC4C3C;
+  --warnbg:  #FBF1E3;
+  --warnfg:  #96601F;
+  --ondark:  #FDFBF7;   /* 深底上的字：暖白，不用纯白 #FFF —— 纯白偏冷、发飘 */
+
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 30px;   /* 正文档位(body 15px)，与 7 档字阶一致 */
+  -webkit-font-smoothing: antialiased;
+}
+
+button::after { border: none; }
+
+
+/* ==================== 底色光斑层 · 全项目一份 ====================
+   用法：每页 wxml 根 view 第一行放 &lt;view class=&quot;bglow&quot;&gt;&lt;/view&gt;，页面 .page 背景改 transparent。
+   必须钉在视口上：radial-gradient 的百分比相对所在元素尺寸算，写在 .page 上时
+   .page 高 = 整页内容高（看板约 1800px），46% 变成 800 多 px，同样 alpha 摊两倍面积，
+   淡到看不见 —— 页面越长玻璃越废。收在这里一份，各页别再各写各的（会跟全局撞车）。 */
+/* ═══ 液态玻璃背板 · 两层 ═══
+   外层 .bglow 只管**跟着手机倾斜平移**（L7，transform 由页面数据给）；
+   内层 .bgin 铺光斑本体，并自己极慢地漂（L8）。
+   拆两层是因为一个元素只能有一个 transform：外层给内联 style 的倾斜位移，
+   内层给 CSS 动画的自漂，合在一起写会互相覆盖。
+
+   这两件都只动 transform，而且这一层在 z-index:-1、**不在任何 backdrop-filter 卡里面**，
+   不会触发毛玻璃重算。玻璃卡内部照旧不放常驻循环动画
+   —— 环形图那次跳动就是这条的代价，Apple 在液态玻璃指引里也明写
+   「Limit Continuous Animations / Avoid continuous rotation」。 */
+.bglow{
+  position:fixed; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none;
+  will-change:transform;
+  /* JS 采样是 200ms 一次，补间交给这道过渡，所以采样越省越好 */
+  transition:transform .5s cubic-bezier(.2,0,0,1);
+}
+/* 比视口四周各大出 8%：平移的时候不会把边缘的空白露出来 */
+.bgin{
+  position:absolute; left:-8%; top:-8%; right:-8%; bottom:-8%;
+  will-change:transform;
+  animation:bgdrift 22s ease-in-out infinite;
+  background:
+    radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),
+    radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),
+    radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),
+    linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+}
+/* L8 自漂：22 秒一个来回，位移 ±22px（2026-09-05 马选 B 档）。
+   仍然慢到不抢注意力，但坐着看两眼能觉出这一页在呼吸——
+   玻璃之所以是玻璃，就因为光在里面走 */
+@keyframes bgdrift{
+  0%  { transform:translate3d(0,0,0); }
+  25% { transform:translate3d(-22px,18px,0); }
+  50% { transform:translate3d(14px,-22px,0); }
+  75% { transform:translate3d(22px,14px,0); }
+  100%{ transform:translate3d(0,0,0); }
+}
+
+/* T1 进页转场：switchTab 是硬切，页面「啪」一下换掉。
+   navigateTo 本身有系统推入动画，不用补，所以这个只给 5 个页签页。
+   曲线用 Material 3 的强调减速 cubic-bezier(.05,.7,.1,1)：进场用减速，退场用加速，这是配对的。 */
+.pagein{ animation:pagein .28s cubic-bezier(.05,.7,.1,1); }
+@keyframes pagein{
+  from{ opacity:0; transform:translateY(14px); }
+  to  { opacity:1; transform:translateY(0); }
+}
+
+/* ==================== 车牌 · 拟物蓝牌 ====================
+   真车牌是压制凸字的蓝底白牌：牌边内缩一圈白线，白字上缘受光、下缘带影，整块微微离面。
+   全 app 共用这一份，各页不要另写——五处车牌一旦分头改就会飘。
+   字距用正值（压制的方块字本来就分开排）；中文只是不许负字距，正的没问题。 */
+.plate {
+  display: inline-block;
+  font-size: 26px; font-weight: 600; letter-spacing: 2px;
+  color: var(--ondark);
+  padding: 8px 16px; border-radius: 8px;
+  white-space: nowrap; flex-shrink: 0;
+  background: linear-gradient(180deg, #3B74C0 0%, #1F5099 52%, #17427F 100%);
+  text-shadow: 0 1px 0 rgba(0,0,0,.40), 0 -1px 0 rgba(255,255,255,.20);
+  box-shadow:
+    inset 0 0 0 2px #23539C,                  /* 先盖一圈牌色，把白线顶进去 */
+    inset 0 0 0 3.5px rgba(255,255,255,.62),  /* 压制的白边框 */
+    inset 0 2px 1px rgba(255,255,255,.20),
+    inset 0 -2px 2px rgba(0,0,0,.26),
+    0 2px 5px rgba(28,48,88,.26);
+}
+
+
+/* ═══ 回款方式 · 实体拨杆（2026-08-30）═══════════════════════
+   计划页、出入库页、清单导入页三处共用同一个开关，样式只在这里定义一份。
+   凹槽（内阴影 + 底缘回光）里嵌一块金属滑块，滑块中间三道搓纹——
+   手指该搓哪儿一眼看得出。拨到右边（先货后款）字变琥珀色：赊账是要看见的。
+   为什么不用「对内/对外」那种分段控件：那个是选项，这个是会动账的开关，手感上就该有区别。 */
+/* ── 回款方式 · 实体拨杆 ───────────────────────────────────
+   凹槽（内阴影 + 底缘回光）里嵌一块金属滑块，滑块中间三道搓纹——
+   手指该搓哪儿一眼看得出。拨到右边字变琥珀色：赊账是要看见的。
+   为什么不用「提货方式」那种分段控件：那个是选项，这个是会动账的开关，
+   手感上就该有区别。 */
+.payrow{ margin-top:32px; }
+.lever{ flex:1; position:relative; height:80px; border-radius:20px; display:flex;
+  background:linear-gradient(180deg, rgba(226,221,212,.9) 0%, rgba(240,236,229,.78) 100%);
+  box-shadow:inset 0 4px 8px rgba(70,60,50,.16), inset 0 -2px 0 rgba(255,255,255,.7),
+             inset 0 0 0 1px rgba(120,110,96,.12); }
+.knob{ position:absolute; top:8px; left:8px; width:calc(50% - 8px); height:64px; border-radius:16px;
+  transition:left .22s cubic-bezier(.3,.8,.3,1);
+  background:linear-gradient(180deg,#FDFBF7 0%,#F2EEE6 52%,#E8E3D9 100%);
+  box-shadow:0 4px 10px rgba(70,60,50,.20), 0 1px 3px rgba(70,60,50,.14),
+             inset 0 2px 0 rgba(255,255,255,.96), inset 0 -2px 0 rgba(255,255,255,.6),
+             inset 0 0 0 1px rgba(120,110,96,.14); }
+.lever.r .knob{ left:50%; }
+/* 滑块中间三道压纹 */
+.knob::after{ content:&#x27;&#x27;; position:absolute; left:50%; top:50%; width:24px; height:16px; margin:-8px 0 0 -12px;
+  background:repeating-linear-gradient(90deg, rgba(120,110,96,.18) 0 2px, transparent 2px 10px); }
+.lv{ flex:1; position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  font-size:26px; color:var(--gray2); }
+.lv.on{ color:var(--numink); font-weight:600; }
+.lever.r .lv.on{ color:var(--warnfg); }
+/* 提示条：淡琥珀玻璃底 + 深中性字（规矩 18，小字整句不许染语义色）。
+   原来是整句琥珀 + 左缩进 128px + 下边距 0 —— 缩进是第四条左轴，
+   下边距 0 让它紧贴着下面那张卡，看着就是挤在一起。 */
+.paytip{ font-size:24px; color:var(--ink2); line-height:1.6;
+  margin:0 0 24px; padding:16px 24px; border-radius:16px;
+  background:linear-gradient(180deg, rgba(251,241,227,.9) 0%, rgba(251,244,233,.7) 100%);
+  box-shadow:inset 0 0 0 1px rgba(150,96,31,.14); }
+
+/* 一键导出现货图的入口药丸。看板「规格结存」和库存页两处共用一份样式——
+   同一份数字两处显示，导出也是同一张图，样式各写一份迟早分叉。
+   2026-08-31 用户连着两次找不到入口：原来是右上角一行 26px 的文字链，
+   跟说明文字长得一样。加了图标和淡玻璃底，重量比正文重一档，但不抢库存数字。 */
+.expbtn{ flex:none; display:flex; align-items:center;
+  height:56px; padding:0 24px; border-radius:999px;
+  font-size:24px; color:var(--warnfg); font-weight:500; line-height:56px;
+  background:linear-gradient(180deg, rgba(253,246,234,.95) 0%, rgba(251,241,227,.75) 100%);
+  box-shadow: inset 0 0 0 1px rgba(150,96,31,.16), 0 2px 6px rgba(60,50,40,.05); }
+.expbtn:active{ transform:scale(.97); }
+/* 相片图标：一个圆角框 + 里面一座小山，纯 CSS 画，不另加图片资源 */
+.expi{ position:relative; flex:none; width:26px; height:22px; margin-right:8px;
+  border-radius:5px; box-shadow:inset 0 0 0 2px var(--warnfg); }
+.expi::after{ content:&#x27;&#x27;; position:absolute; left:4px; bottom:3px;
+  border-left:7px solid transparent; border-right:7px solid transparent;
+  border-bottom:9px solid var(--warnfg); }
+
+
+/* ═══ 不许断开的最小单位（§13.35）═══
+   数字 + 单位、编号 + 后缀是一个整体：「37.439 吨」「3 车」「12 批」「SJTH-202609-004 · 4 车」。
+   中文没有连字保护，一折行就会把「吨」「车」「批」孤零零甩到第二行，
+   一句完整的话被撕成两半，读的时候要在空处停一下。
+   用法：&lt;text class=&quot;nb&quot;&gt;{{w}} 吨&lt;/text&gt; —— 只包这一小截，别包整句（整句 nowrap 会横向溢出）。 */
+.nb{ white-space:nowrap; }
+
+/* ==================== T4 卡片入场编排（2026-09-05） ====================
+   原来一进页是 .pagein 把整页当一块板子淡入——板子在动，不是东西在动。
+   改成逐张升起：卡一张接一张落到位，人一眼就看出这一页是由几件东西组成的。
+   大厂对标（§19 的做法，先比再定）：
+     · Apple HIG「Choreograph transitions」——同屏多个元素依次而非同时，间隔 40~80ms；
+     · Material 3 强调减速曲线 cubic-bezier(.05,.7,.1,1)，进场用减速，和 .pagein 同一条；
+     · Ant Design Motion 位移取「一个字高」量级，这里 18px ≈ 半个字，收着来。
+   三条自己的约束：
+   1. 只动 transform 和 opacity。玻璃卡带 backdrop-filter，动别的属性会逼它整帧重算。
+   2. **一次性，不循环**。§8 那条「玻璃卡内部不放常驻循环动画」说的是常驻，入场不算。
+   3. 序号只要单调递增就够。.bglow 永远是 .page 的第一个子节点，所以 nth-child 的数
+      不等于视觉上的第几张；wx:if 关掉的节点整个不渲染，序会往前挪但不会乱。
+      封顶第 8 档：再往后等待感大于新鲜感，长页面不能让人干等一秒。
+   4. sticky 的段控（list / add 的 .seg）不参与——transform 会让 position:sticky 失效。 */
+.page .card{ animation:cardin .30s cubic-bezier(.05,.7,.1,1) both; }
+@keyframes cardin{
+  from{ opacity:0; transform:translateY(18px); }
+  to  { opacity:1; transform:translateY(0); }
+}
+.page .card:nth-child(2){ animation-delay:.03s; }
+.page .card:nth-child(3){ animation-delay:.09s; }
+.page .card:nth-child(4){ animation-delay:.15s; }
+.page .card:nth-child(5){ animation-delay:.21s; }
+.page .card:nth-child(6){ animation-delay:.27s; }
+.page .card:nth-child(7){ animation-delay:.33s; }
+.page .card:nth-child(8){ animation-delay:.38s; }
+.page .card:nth-child(9){ animation-delay:.42s; }
+
+/* 按压反馈：全 app 一个手感。原来散着 .98 / .985 / .97 / opacity:.6 四五种写法，
+   同一个 app 里按下去的力道不一样，人说不出哪儿别扭但就是别扭。
+   .985 是主的（24 处本来就这么写），其余的就地统一到它，曲线用同一条减速。
+   没有在这里加公共类 —— 加了得回各页 wxml 挂 class，那是另一条线的活，
+   而且「谁可点」本来就该各页自己声明。这里只留一句：改 :active 一律用下面这个值。
+       transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1);
+*/
+view{display:block}text{display:inline}body{margin:0;padding:16px 24px;background:#F5F3EE;font:30px/1.6 -apple-system,&quot;PingFang SC&quot;,sans-serif;color:#1F1E1D}
+/* ══ 首屏视觉带 · 客户页 / 看板共用（C-11 / 2026-09-06）══════════════════
+   奈雪那套：一张图慢慢推近，然后**交叉淡入**换下一张。
+   喜茶那套：画面里的东西不是一整块，云各走各的速度，所以它一直在活。
+   合起来 = 三个场景轮播（各 8 秒、1.2 秒交叉淡），每个场景自己缓推，
+   上面再叠两层不同速度的云 + 9 秒一道光扫。
+   三个场景：① 五台·大白塔（根）② 上海天际线（市场）③ 古建楼阁（传统）。
+   全部线稿，一张位图都没有 —— 换手机不糊，包体也不涨。 */
+.hero{ position:relative; height:420px; margin:0 0 24px; border-radius:44px; overflow:hidden;
+  background:radial-gradient(126% 96% at 50% 22%, #33302B 0%, #22201D 52%, #171614 100%); }
+
+/* 一个场景一层。24 秒一轮，三层各错开 8 秒。
+   淡出淡入都压在 5% 左右（≈1.2 秒）——再快就是切换，再慢就糊成一团。 */
+.hero-sc{ position:absolute; left:0; right:0; top:0; bottom:0;
+  opacity:0; animation:scfade 24s linear infinite, sckb 24s ease-out infinite;
+  transform-origin:56% 46%; }
+.hero-sc.s1{ animation-delay:0s, 0s; }
+.hero-sc.s2{ animation-delay:-8s, -8s;
+  /* 上海那一屏的缓推从右下角长出去，别往左边推 —— 往左会顶到字上 */
+  transform-origin:96% 100%; }
+.hero-sc.s3{ animation-delay:-16s, -16s; }
+@keyframes scfade{
+  0%{opacity:1} 28%{opacity:1} 33.4%{opacity:0} 94.5%{opacity:0} 100%{opacity:1} }
+/* 缓推只在自己那 8 秒里走，剩下的时间里悄悄归零（那时它是全透明的，看不见） */
+@keyframes sckb{
+  0%{transform:scale(1)} 33.4%{transform:scale(1.07)}
+  33.5%{transform:scale(1)} 100%{transform:scale(1)} }
+
+.hero-glow{ position:absolute; border-radius:50%; pointer-events:none;
+  transform:translate(-50%,-50%); }
+.hero-glow.g1{ left:70%; top:44%; width:720px; height:720px; animation:hbr 6s ease-in-out infinite;
+  background:radial-gradient(circle, rgba(255,244,218,.26), rgba(255,244,218,0) 62%); }
+.hero-glow.g2{ left:70%; top:46%; width:380px; height:380px; animation:hbr 6s ease-in-out infinite -2s;
+  background:radial-gradient(circle, rgba(255,232,186,.30), rgba(255,232,186,0) 58%); }
+@keyframes hbr{ 0%,100%{opacity:.7;transform:translate(-50%,-50%) scale(1)}
+                50%{opacity:1;transform:translate(-50%,-50%) scale(1.07)} }
+
+/* 云：宽 200%，跑完一半归零，看着是无限连续的。两条速度不同，这是「一直在动」的来源 */
+.hero-lyr{ position:absolute; left:0; width:200%; background-repeat:repeat-x; }
+.hero-cloud1{ top:78px;  height:40px; background-size:520px 40px; opacity:.8;  animation:hdrift 40s linear infinite; }
+.hero-cloud2{ top:140px; height:40px; background-size:380px 40px; opacity:.55; animation:hdrift 28s linear infinite reverse; }
+.hero-cloud3{ top:200px; height:40px; background-size:660px 40px; opacity:.45; animation:hdrift 64s linear infinite; }
+@keyframes hdrift{ from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* 五台：五个平顶。马说过「五台山的名字就是从五个平顶来的，顶必须是平的」 */
+.hero-far{ position:absolute; left:0; bottom:0; width:200%; height:200px;
+  background-repeat:repeat-x; background-size:1200px 200px; animation:hdrift 64s linear infinite; }
+
+/* 单件建筑：一律 background-image + 定宽定高，不用 image 标签（少一次网络/解码） */
+.hero-b{ position:absolute; background-repeat:no-repeat; background-position:center bottom;
+  background-size:auto 100%; }
+/* 大白塔：比例照马给的实拍照片校过（全高:座宽 = 1.48） */
+.b-ta{ right:44px; bottom:56px; width:246px; height:340px; }
+/* 上海三件套 = 金茂 + 环球金融中心 + 上海中心。**东方明珠不在三件套里**，
+   是另一座地标；四座一起排会顶到字上，而且不合「三件套」这个说法，所以只放三座。
+   按真实高度排序（上海中心 632 &gt; 环球 492 &gt; 金茂 421），底对齐站在同一条地平线上。 */
+.b-jinmao { right:268px; bottom:48px; width:74px;  height:200px; }
+.b-swfc   { right:158px; bottom:48px; width:84px;  height:224px; }
+.b-shtower{ right:50px;  bottom:48px; width:92px;  height:258px; }
+.b-ground { right:44px; bottom:48px; width:320px; height:1px;
+  background:linear-gradient(90deg, rgba(253,251,247,0), rgba(253,251,247,.28) 30%, rgba(253,251,247,.28) 70%, rgba(253,251,247,0)); }
+/* 古建楼阁：两层歇山。它比塔矮而宽，所以往右下压一点，别跟字挤 */
+.b-pav{ right:52px; bottom:64px; width:288px; height:238px; }
+
+/* 光扫：9 秒一道斜着掠过去。不是发光，是一条窄高光带（规矩 18：别乱加呼吸发光） */
+.hero-sweep{ position:absolute; left:-60%; top:0; width:60%; height:100%;
+  background:linear-gradient(100deg, rgba(255,250,238,0) 0%, rgba(255,250,238,.10) 46%, rgba(255,250,238,0) 100%);
+  animation:hsweep 9s ease-in-out infinite; }
+@keyframes hsweep{ 0%{left:-60%} 55%,100%{left:120%} }
+
+/* 压暗只压左半边：字要看清，右半边的主体和光不能一起压掉（压了就没冲击力了） */
+.hero-scrim{ position:absolute; left:0; right:0; top:0; bottom:0;
+  background:linear-gradient(96deg, rgba(18,16,14,.88) 0%, rgba(18,16,14,.66) 40%,
+             rgba(18,16,14,.14) 66%, rgba(18,16,14,0) 82%); }
+/* 字压在左下，三个场景之上，不跟着轮播 */
+.hero-txt{ position:absolute; left:44px; bottom:52px; }
+.hero-kicker{ font-size:22px; letter-spacing:6px; color:var(--ondark); opacity:.42; margin-bottom:16px; }
+.hero-wm{ width:264px; height:60px; background-repeat:no-repeat;
+  background-position:left center; background-size:auto 100%; }
+.hero-creed{ margin-top:20px; font-size:26px; letter-spacing:8px; color:var(--ondark); opacity:.72; }
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;view class=&quot;hero&quot;&gt;&lt;view class=&quot;hero-glow g1&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-glow g2&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-sc s1&quot;&gt;&lt;view class=&quot;hero-far&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20190%22%3E%3Cpath%20d%3D%22M0%2C170%20L2%2C170%20L44%2C106%20L196%2C106%20L238%2C170%20L244%2C170%20L286%2C84%20L434%2C84%20L476%2C170%20L480%2C170%20L516%2C56%20L684%2C56%20L720%2C170%20L724%2C170%20L766%2C88%20L914%2C88%20L956%2C170%20L962%2C170%20L1004%2C110%20L1156%2C110%20L1198%2C170%20L1200%2C170%20L1200%2C190%20L0%2C190%20Z%22%20fill%3D%22%23FDFBF7%22%20fill-opacity%3D%22.20%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%22.52%22%20stroke-width%3D%222.0%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-b b-ta&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20164%22%20style%3D%22overflow%3Avisible%22%3E%3Ccircle%20cx%3D%2260.0%22%20cy%3D%224.5%22%20r%3D%222.8%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.584%22%2F%3E%3Cline%20x1%3D%2260.00%22%20y1%3D%227.30%22%20x2%3D%2260.00%22%20y2%3D%2211.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.584%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M48.0%2C11%20L72.0%2C11%20L74.0%2C22%20L46.0%2C22%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.00%22%20y1%3D%2222.00%22%20x2%3D%2249.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2252.00%22%20y1%3D%2222.00%22%20x2%3D%2252.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2255.00%22%20y1%3D%2222.00%22%20x2%3D%2255.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2258.00%22%20y1%3D%2222.00%22%20x2%3D%2258.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2261.00%22%20y1%3D%2222.00%22%20x2%3D%2261.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2264.00%22%20y1%3D%2222.00%22%20x2%3D%2264.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2267.00%22%20y1%3D%2222.00%22%20x2%3D%2267.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2270.00%22%20y1%3D%2222.00%22%20x2%3D%2270.00%22%20y2%3D%2225.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M50.0%2C22%20L70.0%2C22%20L74.0%2C54%20L46.0%2C54%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.70%22%20y1%3D%2225.20%22%20x2%3D%2269.30%22%20y2%3D%2225.20%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2250.30%22%20y1%3D%2228.40%22%20x2%3D%2269.70%22%20y2%3D%2228.40%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.90%22%20y1%3D%2231.60%22%20x2%3D%2270.10%22%20y2%3D%2231.60%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.50%22%20y1%3D%2234.80%22%20x2%3D%2270.50%22%20y2%3D%2234.80%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2249.10%22%20y1%3D%2238.00%22%20x2%3D%2270.90%22%20y2%3D%2238.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.70%22%20y1%3D%2241.20%22%20x2%3D%2271.30%22%20y2%3D%2241.20%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2248.30%22%20y1%3D%2244.40%22%20x2%3D%2271.70%22%20y2%3D%2244.40%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.90%22%20y1%3D%2247.60%22%20x2%3D%2272.10%22%20y2%3D%2247.60%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2247.50%22%20y1%3D%2250.80%22%20x2%3D%2272.50%22%20y2%3D%2250.80%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.3464%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M45.0%2C54%20L51.0%2C54%20L55.0%2C59%20L65.0%2C59%20L69.0%2C54%20L75.0%2C54%20L86.0%2C66%20L34.0%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M40%2C66%20C31%2C74%2026%2C86%2026%2C99%20L26%2C117%20C26%2C124%2028%2C128%2032%2C128%20L88%2C128%20C92%2C128%2094%2C124%2094%2C117%20L94%2C99%20C94%2C86%2089%2C74%2080%2C66%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M23%2C127%20L97%2C127%20L97%2C134%20L23%2C134%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M28%2C134%20L92%2C134%20L100%2C152%20L20%2C152%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cline%20x1%3D%2226.00%22%20y1%3D%22143.00%22%20x2%3D%2294.00%22%20y2%3D%22143.00%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%221.2672%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M14%2C152%20L106%2C152%20L108%2C161%20L12%2C161%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;/view&gt;&lt;view class=&quot;hero-sc s2&quot;&gt;&lt;view class=&quot;b-ground hero-b&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-b b-jinmao&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20306%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%221%22%20stroke-width%3D%222.0%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%2C300%20L82%2C300%22%2F%3E%3Cpath%20d%3D%22M18.0%2C300%20L18.0%2C238%20M82.0%2C300%20L82.0%2C238%22%2F%3E%3Cpath%20d%3D%22M16.4%2C238%20L83.6%2C238%22%2F%3E%3Cpath%20d%3D%22M19.0%2C238%20L19.0%2C190%20M81.0%2C238%20L81.0%2C190%22%2F%3E%3Cpath%20d%3D%22M17.4%2C190%20L82.6%2C190%22%2F%3E%3Cpath%20d%3D%22M20.5%2C190%20L20.5%2C155%20M79.5%2C190%20L79.5%2C155%22%2F%3E%3Cpath%20d%3D%22M18.9%2C155%20L81.1%2C155%22%2F%3E%3Cpath%20d%3D%22M22.5%2C155%20L22.5%2C130%20M77.5%2C155%20L77.5%2C130%22%2F%3E%3Cpath%20d%3D%22M20.9%2C130%20L79.1%2C130%22%2F%3E%3Cpath%20d%3D%22M25.0%2C130%20L25.0%2C112%20M75.0%2C130%20L75.0%2C112%22%2F%3E%3Cpath%20d%3D%22M23.4%2C112%20L76.6%2C112%22%2F%3E%3Cpath%20d%3D%22M27.5%2C112%20L27.5%2C98%20M72.5%2C112%20L72.5%2C98%22%2F%3E%3Cpath%20d%3D%22M25.9%2C98%20L74.1%2C98%22%2F%3E%3Cpath%20d%3D%22M30.0%2C98%20L30.0%2C87%20M70.0%2C98%20L70.0%2C87%22%2F%3E%3Cpath%20d%3D%22M28.4%2C87%20L71.6%2C87%22%2F%3E%3Cpath%20d%3D%22M32.5%2C87%20L32.5%2C78%20M67.5%2C87%20L67.5%2C78%22%2F%3E%3Cpath%20d%3D%22M30.9%2C78%20L69.1%2C78%22%2F%3E%3Cpath%20d%3D%22M35.0%2C78%20L35.0%2C70%20M65.0%2C78%20L65.0%2C70%22%2F%3E%3Cpath%20d%3D%22M33.4%2C70%20L66.6%2C70%22%2F%3E%3Cpath%20d%3D%22M37.5%2C70%20L37.5%2C63%20M62.5%2C70%20L62.5%2C63%22%2F%3E%3Cpath%20d%3D%22M35.9%2C63%20L64.1%2C63%22%2F%3E%3Cpath%20d%3D%22M40%2C63%20L45%2C26%20L55%2C26%20L60%2C63%22%2F%3E%3Cpath%20d%3D%22M50%2C26%20L50%2C4%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-b b-swfc&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20306%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%221%22%20stroke-width%3D%222.0%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M15%2C300%20L33%2C74%20L67%2C74%20L85%2C300%22%2F%3E%3Cpath%20d%3D%22M19%2C300%20L81%2C300%22%2F%3E%3Cpath%20d%3D%22M33%2C74%20L67%2C74%22%2F%3E%3Crect%20x%3D%2236%22%20y%3D%2280%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%225%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-b b-shtower&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20306%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%221%22%20stroke-width%3D%222.0%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2C300%20C25%2C206%2030%2C116%2036%2C42%22%2F%3E%3Cpath%20d%3D%22M80%2C300%20C78%2C202%2070%2C110%2064%2C42%22%2F%3E%3Cpath%20d%3D%22M36%2C42%20C39%2C24%2061%2C24%2064%2C42%22%2F%3E%3Cpath%20d%3D%22M25%2C300%20L75%2C300%22%2F%3E%3Cpath%20d%3D%22M28%2C296%20C44%2C222%2054%2C128%2060%2C50%22%20stroke-opacity%3D%22.50%22%2F%3E%3Cpath%20d%3D%22M52%2C298%20C56%2C246%2058%2C200%2058%2C164%22%20stroke-opacity%3D%22.22%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;/view&gt;&lt;view class=&quot;hero-sc s3&quot;&gt;&lt;view class=&quot;hero-far&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201200%20190%22%3E%3Cpath%20d%3D%22M0%2C170%20L2%2C170%20L44%2C106%20L196%2C106%20L238%2C170%20L244%2C170%20L286%2C84%20L434%2C84%20L476%2C170%20L480%2C170%20L516%2C56%20L684%2C56%20L720%2C170%20L724%2C170%20L766%2C88%20L914%2C88%20L956%2C170%20L962%2C170%20L1004%2C110%20L1156%2C110%20L1198%2C170%20L1200%2C170%20L1200%2C190%20L0%2C190%20Z%22%20fill%3D%22%23FDFBF7%22%20fill-opacity%3D%22.20%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%22.52%22%20stroke-width%3D%222.0%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-b b-pav&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20200%20166%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%221%22%20stroke-width%3D%222.0%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M117.0%2C16.0%20L119.8%2C19.5%20L122.6%2C22.8%20L125.4%2C25.9%20L128.1%2C28.7%20L130.9%2C31.4%20L133.7%2C33.8%20L136.5%2C36.0%20L139.3%2C37.9%20L142.1%2C39.6%20L144.9%2C41.1%20L147.6%2C42.3%20L150.4%2C42.4%20L153.2%2C40.0%20L156.0%2C35.0%22%2F%3E%3Cpath%20d%3D%22M83.0%2C16.0%20L80.2%2C19.5%20L77.4%2C22.8%20L74.6%2C25.9%20L71.9%2C28.7%20L69.1%2C31.4%20L66.3%2C33.8%20L63.5%2C36.0%20L60.7%2C37.9%20L57.9%2C39.6%20L55.1%2C41.1%20L52.4%2C42.3%20L49.6%2C42.4%20L46.8%2C40.0%20L44.0%2C35.0%22%2F%3E%3Cpath%20d%3D%22M83%2C16%20L117%2C16%22%2F%3E%3Cpath%20d%3D%22M83%2C16%20q-1%2C-6%204%2C-8%20q4%2C-1.5%205%2C2%22%2F%3E%3Cpath%20d%3D%22M117%2C16%20q1%2C-6%20-4%2C-8%20q-4%2C-1.5%20-5%2C2%22%2F%3E%3Cpath%20d%3D%22M83%2C16%20L74%2C29%20L126%2C29%20L117%2C16%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M41%2C36%20L159%2C36%22%20stroke-opacity%3D%22.0%22%2F%3E%3Cpath%20d%3D%22M56%2C46%20L144%2C46%20M56%2C54%20L144%2C54%22%2F%3E%3Cpath%20d%3D%22M56.0%2C46%20L56.0%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M68.6%2C46%20L68.6%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M81.1%2C46%20L81.1%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M93.7%2C46%20L93.7%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M106.3%2C46%20L106.3%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M118.9%2C46%20L118.9%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M131.4%2C46%20L131.4%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M144.0%2C46%20L144.0%2C54%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M62%2C54%20L62%2C76%20M82%2C54%20L82%2C76%20M118%2C54%20L118%2C76%20M138%2C54%20L138%2C76%22%2F%3E%3Cpath%20d%3D%22M58%2C76%20L142%2C76%22%2F%3E%3Cpath%20d%3D%22M126.0%2C78.0%20L130.4%2C82.0%20L134.9%2C85.8%20L139.3%2C89.3%20L143.7%2C92.5%20L148.1%2C95.6%20L152.6%2C98.3%20L157.0%2C100.8%20L161.4%2C103.0%20L165.9%2C105.0%20L170.3%2C106.6%20L174.7%2C108.0%20L179.1%2C108.1%20L183.6%2C105.2%20L188.0%2C99.0%22%2F%3E%3Cpath%20d%3D%22M74.0%2C78.0%20L69.6%2C82.0%20L65.1%2C85.8%20L60.7%2C89.3%20L56.3%2C92.5%20L51.9%2C95.6%20L47.4%2C98.3%20L43.0%2C100.8%20L38.6%2C103.0%20L34.1%2C105.0%20L29.7%2C106.6%20L25.3%2C108.0%20L20.9%2C108.1%20L16.4%2C105.2%20L12.0%2C99.0%22%2F%3E%3Cpath%20d%3D%22M74%2C78%20L126%2C78%22%2F%3E%3Cpath%20d%3D%22M74%2C78%20L65%2C91%20L135%2C91%20L126%2C78%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M9%2C100%20L191%2C100%22%20stroke-opacity%3D%22.0%22%2F%3E%3Cpath%20d%3D%22M24%2C112%20L176%2C112%20M24%2C120%20L176%2C120%22%2F%3E%3Cpath%20d%3D%22M24.0%2C112%20L24.0%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M37.8%2C112%20L37.8%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M51.6%2C112%20L51.6%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M65.5%2C112%20L65.5%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M79.3%2C112%20L79.3%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M93.1%2C112%20L93.1%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M106.9%2C112%20L106.9%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M120.7%2C112%20L120.7%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M134.5%2C112%20L134.5%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M148.4%2C112%20L148.4%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M162.2%2C112%20L162.2%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M176.0%2C112%20L176.0%2C120%22%20stroke-opacity%3D%22.5%22%2F%3E%3Cpath%20d%3D%22M32%2C120%20L32%2C144%20M60%2C120%20L60%2C144%20M88%2C120%20L88%2C144%20M112%2C120%20L112%2C144%20M140%2C120%20L140%2C144%20M168%2C120%20L168%2C144%22%2F%3E%3Cpath%20d%3D%22M20%2C144%20L180%2C144%20L184%2C157%20L16%2C157%20Z%22%2F%3E%3Cpath%20d%3D%22M8%2C157%20L192%2C157%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;/view&gt;&lt;view class=&quot;hero-lyr hero-cloud1&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20520%2040%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%22.30%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22520%22%20height%3D%221.4%22%20y%3D%2220.0%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-lyr hero-cloud2&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20380%2040%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%22.24%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22380%22%20height%3D%221.4%22%20y%3D%2220.0%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-lyr hero-cloud3&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20660%2040%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%22.20%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23FDFBF7%22%20stop-opacity%3D%220%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22660%22%20height%3D%221.4%22%20y%3D%2220.0%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-scrim&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-sweep&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-txt&quot;&gt;&lt;view class=&quot;hero-kicker&quot;&gt;SHANJIN GUOMAO&lt;/view&gt;&lt;view class=&quot;hero-wm&quot; style=&quot;background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-4%206%20444%20100%22%20fill%3D%22none%22%20stroke%3D%22%23FDFBF7%22%20stroke-opacity%3D%22.92%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate%280%2C0%29%22%3E%3Cpath%20d%3D%22M14%2080%20L86%2080%22%2F%3E%3Cpath%20d%3D%22M20%2046%20L20%2080%22%2F%3E%3Cpath%20d%3D%22M50%2014%20L50%2080%22%2F%3E%3Cpath%20d%3D%22M80%2042%20L80%2080%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28112%2C0%29%22%3E%3Cpath%20d%3D%22M10%2014%20L90%2014%22%2F%3E%3Cpath%20d%3D%22M26%2014%20L26%2038%20L46%2038%20L46%2014%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2038%20L74%2038%20L74%2014%22%2F%3E%3Cpath%20d%3D%22M28%2046%20L72%2046%20L72%2090%20L28%2090%20Z%22%2F%3E%3Cpath%20d%3D%22M28%2068%20L72%2068%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28224%2C0%29%22%3E%3Cpath%20d%3D%22M14%2012%20L86%2012%20L86%2088%20L14%2088%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2032%20L68%2032%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%22%2F%3E%3Cpath%20d%3D%22M26%2070%20L74%2070%22%2F%3E%3Cpath%20d%3D%22M50%2032%20L50%2070%22%2F%3E%3Cpath%20d%3D%22M62%2060%20L66%2064%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28336%2C0%29%22%3E%3Cpath%20d%3D%22M30%2012%20L18%2044%22%2F%3E%3Cpath%20d%3D%22M13%2025%20L30%2025%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L72%2014%20L72%2030%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2044%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%20L68%2076%20L32%2076%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2064%20L68%2064%22%2F%3E%3Cpath%20d%3D%22M40%2076%20L28%2092%22%2F%3E%3Cpath%20d%3D%22M60%2076%20L72%2092%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E)&quot;&gt;&lt;/view&gt;&lt;view class=&quot;hero-creed&quot;&gt;降本增效 · 快捷直达&lt;/view&gt;&lt;/view&gt;&lt;/view&gt;&lt;view style=&quot;padding:40px;border-radius:44px;background:linear-gradient(180deg,rgba(255,255,255,.46),rgba(255,255,255,.22));box-shadow:inset 0 0 0 1px rgba(255,255,255,.8),0 8px 24px rgba(70,60,50,.08)&quot;&gt;
+ &lt;text style=&quot;font-size:26px;color:#8C867C&quot;&gt;现货在库&lt;/text&gt;
+ &lt;view style=&quot;font-size:76px;font-weight:600;color:#2A251C;letter-spacing:-2px;margin:8px 0&quot;&gt;1,284.60&lt;text style=&quot;font-size:30px;font-weight:400;color:#8C867C;margin-left:8px&quot;&gt;吨&lt;/text&gt;&lt;/view&gt;
+ &lt;text style=&quot;font-size:26px;color:#8C867C&quot;&gt;9 个规格有货&lt;/text&gt;&lt;/view&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div></body></html>

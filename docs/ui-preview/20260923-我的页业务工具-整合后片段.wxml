@@ -1,0 +1,39 @@
+<!-- 整合方案（设计 2026-09-23）：三块 —— 申请与审批 / 业务工具 / 设置 -->
+  <view class="glabel" style="margin-top:16rpx">业务工具</view>
+  <view class="card menucard">
+    <block wx:if="{{isBoss && !bossOnly}}">
+      <view class="mrow" bindtap="goApprove">
+        <view class="mic gappr"></view>
+        <view class="mt">注册申请{{todoUser ? ' · ' + todoUser + ' 人' : ''}}</view>
+        <view class="mbadge" wx:if="{{todoUser}}">{{todoUser}}</view>
+        <text class="marr">›</text>
+      </view>
+      <view class="mrow" bindtap="goApprove">
+        <view class="mic gappr"></view>
+        <view class="mt">改单申请{{todoReq ? ' · ' + todoReq + ' 张' : ''}}</view>
+        <view class="mbadge" wx:if="{{todoReq}}">{{todoReq}}</view>
+        <text class="marr">›</text>
+      </view>
+    </block>
+    <view class="mrow" wx:else bindtap="goApprove">
+      <view class="mic gappr"></view>
+      <view class="mt">我的申请</view>
+      <view class="mbadge" wx:if="{{todo}}">{{todo}}</view>
+      <text class="marr">›</text>
+    </view>
+    <view class="mrow" wx:if="{{canPrice}}" bindtap="goPrices"><view class="mic gprice"></view><view class="mt">指导价</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canQuote}}" bindtap="goQuote"><view class="mic gquote"></view><view class="mt">出库定价</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canSettle}}" bindtap="goSettle"><view class="mic gsettle"></view><view class="mt">结算</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canSaleBill}}" bindtap="goSaleBill"><view class="mic gbill"></view><view class="mt">开销售结算单</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canCustStock}}" bindtap="goCustStock"><view class="mic ginv"></view><view class="mt">客户存货</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canFund}}" bindtap="goClimit"><view class="mic gclimit"></view><view class="mt">预付额度</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{bossOnly}}" bindtap="goReport"><view class="mic grpt"></view><view class="mt">经营报告</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canSfc && !bossOnly}}" bindtap="goSfc"><view class="mic gsfc"></view><view class="mt">收发存报表</view><text class="marr">›</text></view>
+    <view class="mrow" wx:if="{{canSfc && !bossOnly}}" bindtap="goBinder"><view class="mic gbinder"></view><view class="mt">装订清单</view><text class="marr">›</text></view>
+  </view>
+
+  <view class="card menucard" style="margin-top:32rpx">
+    <view class="mrow" bindtap="openSettings"><view class="mic gnotice"></view><view class="mt">设置</view></view>
+  </view>
+
+  

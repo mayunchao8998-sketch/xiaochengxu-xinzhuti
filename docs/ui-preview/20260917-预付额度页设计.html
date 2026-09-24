@@ -1,0 +1,130 @@
+<!DOCTYPE html><meta charset="utf-8"><title>预付额度页设计</title><style>:root{--ink:#1F1E1D;--ink2:#3D3A35;--numink:#2A251C;--gray:#766F65;--gray2:#8C867C;--faint:#C4BDB2;--out:#BC5A36;--line:#EBE6DD;--ondark:#FDFBF7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:#DAD6CF;padding:32px;color:#2A251C}
+h1{font-size:26px} .lead{font-size:14px;color:#5E574C;margin:8px 0 24px;line-height:1.7;max-width:1300px}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col{width:402px}
+.ph{width:402px;border-radius:40px;background:radial-gradient(70% 30% at 20% 5%,rgba(150,170,202,.25),transparent 60%),linear-gradient(165deg,#F2F0EC,#EAE7E2 58%,#E3DFD8);overflow:hidden;box-shadow:0 0 0 8px #1c1b1a}
+.nav{height:88px;padding-top:50px;text-align:center;font-size:17px;font-weight:500}
+.pg{padding:8.6px 17px 30px}
+.cap{margin-top:14px;font-size:13px;color:#5E574C;line-height:1.6} .cap b{display:block;color:#2A251C;font-size:15px;margin-bottom:2px}
+.card{ position:relative; border-radius:21.44px; padding:21.44px; margin-bottom:17.15px; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 1.07px 0 rgba(255,255,255,1), inset 0 0 0 1.07px rgba(255,255,255,.78), inset 0 -10.72px 21.44px -12.86px rgba(255,255,255,.6), 0 0 0 0.54px rgba(120,108,92,.16), 0 1.07px 2.14px rgba(60,50,40,.04), 0 10.72px 32.16px -6.43px rgba(60,50,40,.10);
+}/* === 方案：climit 预付额度（2026-09-17 设计）=== */
+/* ① 顶部额度卡：可用额度是主角 */
+.hero{ text-align:left; }
+.ht{ font-size:12.86px; color:var(--gray); }
+.hv{ font-size:40.74px; font-weight:600; color:var(--numink); letter-spacing:-1.07px; line-height:1.1; margin:4.29px 0 12.86px; font-variant-numeric:tabular-nums; }
+.hv.warn{ color:var(--out); }
+.hu{ font-size:13.94px; font-weight:400; color:var(--gray2); letter-spacing:0; margin-left:4.29px; }
+.hbar{ height:8.58px; border-radius:4.29px; background:rgba(140,128,112,.16); overflow:hidden; display:flex; }
+.hseg{ height:100%; }
+.hseg.used{ background:linear-gradient(180deg,#8EAE84,#4E6B4E); }
+.hstats{ display:flex; margin-top:12.86px; }
+.hs1{ flex:1; }
+.hs1 + .hs1{ padding-left:12.86px; border-left:0.54px solid var(--line); }
+.hk{ font-size:11.79px; color:var(--gray); }
+.hn{ margin-top:2.14px; font-size:16.08px; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+.hmeta{ margin-top:12.86px; font-size:11.79px; color:var(--gray); }
+.hwarn{ margin-top:8.58px; font-size:12.86px; color:var(--out); }
+/* 卡片标题行 */
+.sec{ display:flex; align-items:baseline; font-size:16.08px; font-weight:600; color:var(--numink); margin-bottom:8.58px; }
+.secx{ margin-left:auto; font-size:11.79px; font-weight:400; color:var(--gray); }
+/* ② 批次看板：一批一块，块是卡内浅灰底 */
+.bitem{ padding:12.86px; border-radius:15.01px; background:rgba(118,112,104,.07); margin-top:8.58px; }
+.bitem.cur{ background:rgba(78,107,78,.08); box-shadow:inset 0 0 0 1.07px rgba(78,107,78,.18); }
+.bhd{ display:flex; align-items:center; }
+.bno{ font-size:15.01px; font-weight:600; color:var(--numink); }
+.bdt{ margin-left:8.58px; font-size:11.79px; color:var(--gray); }
+.bnow{ margin-left:6.43px; padding:1.07px 6.43px; border-radius:6.43px; font-size:10.72px; color:#4E6B4E; background:rgba(78,107,78,.12); }
+.bdel{ position:relative; margin-left:auto; font-size:11.79px; color:var(--gray); }
+.bdel::after{ content:''; position:absolute; top:-12.86px; bottom:-12.86px; left:-12.86px; right:-8.58px; }
+.bbig{ display:flex; align-items:baseline; margin-top:8.58px; }
+.brem{ font-size:23.58px; font-weight:600; color:var(--numink); letter-spacing:-0.54px; font-variant-numeric:tabular-nums; }
+.bremu{ font-size:11.79px; color:var(--gray); margin-left:3.22px; }
+.bof{ margin-left:auto; font-size:11.79px; color:var(--gray); font-variant-numeric:tabular-nums; }
+.bbar{ height:6.43px; border-radius:3.22px; background:rgba(140,128,112,.16); margin:8.58px 0 6.43px; overflow:hidden; }
+.bfill{ height:100%; border-radius:3.22px; background:linear-gradient(180deg,#8EAE84,#4E6B4E); }
+.bft{ display:flex; font-size:11.79px; color:var(--gray); font-variant-numeric:tabular-nums; }
+.bft .r{ margin-left:auto; }
+.bnote{ margin-top:4.29px; font-size:11.79px; color:var(--gray); }
+/* 用完的批次：收成一行 */
+.bitem.done{ padding:10.72px 12.86px; }
+.bdone{ display:flex; align-items:center; font-size:12.86px; color:var(--gray); }
+.bchk{ width:17.15px; height:17.15px; border-radius:50%; margin-right:6.43px; background:rgba(140,128,112,.18); color:var(--gray); font-size:10.72px; line-height:17.15px; text-align:center; }
+.bdone .bno{ font-size:13.94px; color:var(--ink2); }
+.bdone .r{ margin-left:auto; font-variant-numeric:tabular-nums; }
+.bover{ margin-top:8.58px; font-size:12.86px; color:var(--out); }
+/* ③ 流水 */
+.lgrow{ display:flex; align-items:center; padding:12.86px 0; border-bottom:0.54px solid var(--line); }
+.lgrow:last-of-type{ border-bottom:0; }
+.lgic{ flex-shrink:0; width:34.30px; height:34.30px; border-radius:50%; margin-right:10.72px; text-align:center; line-height:34.30px; font-size:16.08px; font-weight:600; background:rgba(118,112,104,.10); color:var(--ink2); }
+.lgic.add{ background:rgba(78,107,78,.12); color:#4E6B4E; }
+.lgic.offset{ background:rgba(188,90,54,.10); color:var(--out); }
+.lgm{ flex:1; min-width:0; }
+.lgt{ font-size:15.01px; color:var(--numink); }
+.lgd{ margin-top:2.14px; font-size:11.79px; color:var(--gray); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.lgr{ flex-shrink:0; margin-left:8.58px; text-align:right; }
+.lga{ font-size:16.08px; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+.lga.add{ color:#4E6B4E; }
+.lga.offset{ color:var(--out); }
+.lgb{ display:block; margin-top:2.14px; font-size:11.79px; color:var(--gray); font-variant-numeric:tabular-nums; }
+.lgmore{ position:relative; text-align:center; font-size:13.94px; color:var(--ink2); padding-top:12.86px; }
+/* ④ 记一笔 */
+.fbseg{ display:flex; padding:3.22px; margin:4.29px 0 4.29px; border-radius:12.86px; background:rgba(118,112,104,.12); }
+.fbsi{ flex:1; text-align:center; padding:8.58px 0; border-radius:9.65px; font-size:15.01px; color:var(--gray); }
+.fbsi.on{ background:#FFFFFF; color:var(--numink); font-weight:600; box-shadow:0 3.22px 10.72px rgba(60,50,40,.12), 0 0 0 0.54px rgba(60,50,40,.04); }
+.fbsi.on.sub{ color:var(--out); }
+.frow{ display:flex; align-items:center; min-height:51.46px; border-bottom:0.54px solid var(--line); }
+.fk{ width:75.04px; font-size:13.94px; color:var(--gray); flex-shrink:0; }
+.fv{ flex:1; min-width:0; text-align:right; font-size:16.08px; color:var(--numink); }
+.fv.amt{ font-size:23.58px; font-weight:600; letter-spacing:-0.54px; }
+.fv.amt.sub{ color:var(--out); }
+.fu{ margin-left:6.43px; font-size:12.86px; color:var(--gray2); flex-shrink:0; }
+.fsign{ margin-left:auto; font-size:23.58px; font-weight:600; color:#4E6B4E; }
+.fsign.sub{ color:var(--out); }
+.fnote{ font-size:11.79px; color:var(--gray); line-height:1.7; padding-top:8.58px; }
+.save{ height:51.46px; line-height:51.46px; text-align:center; border-radius:25.73px; margin:12.86px 0 0; font-size:16.08px; font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 0.80px 0 rgba(255,255,255,.26),0 3.22px 9.65px rgba(72,96,72,.28); }
+.save.sub{ background:linear-gradient(180deg,#C8704B,#A9532F); box-shadow:inset 0 0.80px 0 rgba(255,255,255,.26),0 3.22px 9.65px rgba(169,83,47,.26); }
+.bdsub{ margin:3.22px 0 0 23.58px; font-size:11.79px; color:var(--gray); }
+</style>
+<h1>预付额度页 · 设计方案</h1>
+<p class="lead">从上到下：①「还能提多少」做成顶部大数（所有能进这页的岗位都先看到它）；② 额度批次看板：先打的款先用，正在用的那批高亮，用完的收成一行；③ 额度流水：最近的在上，图标区分打款 / 冲减 / 提货；④ 记一笔：iOS 分段控件切换增加 / 冲减，冲减时符号、金额和按钮一起变成橙红。数据是示意（610 万 = 08-14 的 480 万 + 09-10 的 130 万）。</p>
+<div class="row">
+<div class="col"><div class="ph" style="min-height:1760px"><div class="nav">预付额度</div><div class="pg"><div class="card hero"><div class="ht">还能提（可用额度）</div><div class="hv">57.642<span class="hu">万元</span></div>
+<div class="hbar"><div class="hseg used" style="width:90.5%"></div></div>
+<div class="hstats"><div class="hs1"><div class="hk">预付总额</div><div class="hn">610.000 万</div></div><div class="hs1"><div class="hk">已提货</div><div class="hn">552.358 万</div></div><div class="hs1"><div class="hk">使用率</div><div class="hn">90.5%</div></div></div>
+<div class="hmeta">¥576,420.35 可用 · 共 2 批打款</div></div><div class="card"><div class="sec">额度批次<span class="secx">先打的款先用</span></div>
+<div class="bitem done"><div class="bdone"><span class="bchk">✓</span><span class="bno">第 1 批</span><span class="bdt">08-14 打款</span><span class="r">480.000 万</span></div><div class="bdsub">09-08 用完 · 周转 25 天</div></div>
+<div class="bitem cur"><div class="bhd"><span class="bno">第 2 批</span><span class="bdt">09-10 打款</span><span class="bnow">正在用</span><span class="bdel">删除</span></div>
+<div class="bbig"><span class="brem">57.642</span><span class="bremu">万 剩余</span><span class="bof">共 130.000 万</span></div>
+<div class="bbar"><div class="bfill" style="width:55.7%"></div></div>
+<div class="bft"><span>已用 72.358 万 · 55.7%</span><span class="r">¥576,420.35</span></div><div class="bnote">电汇 9-10</div></div>
+</div><div class="card"><div class="sec">额度流水<span class="secx">最近在上</span></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-17 · RK20260917-02 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−113,480.00</div><span class="lgb">余 ¥576,420.35</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">直发提货</div><div class="lgd">09-16 · ZF20260916-01 · ××建设有限公司</div></div><div class="lgr"><div class="lga use">−97,315.20</div><span class="lgb">余 ¥689,900.35</span></div></div><div class="lgrow"><div class="lgic offset">−</div><div class="lgm"><div class="lgt">冲减额度</div><div class="lgd">09-12 · 退回多付运费</div></div><div class="lgr"><div class="lga offset">−20,000.00</div><span class="lgb">余 ¥787,215.55</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-11 · RK20260911-01 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−500,000.00</div><span class="lgb">余 ¥807,215.55</span></div></div><div class="lgrow"><div class="lgic add">＋</div><div class="lgm"><div class="lgt">预付打款</div><div class="lgd">09-10 · 电汇 9-10</div></div><div class="lgr"><div class="lga add">+1,300,000.00</div><span class="lgb">余 ¥1,307,215.55</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-08 · RK20260908-03 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−121,040.00</div><span class="lgb">余 ¥7,215.55</span></div></div><div class="lgmore">展开全部 38 条</div></div><div class="card"><div class="sec">记一笔</div>
+<div class="fbseg"><div class="fbsi on">增加额度</div><div class="fbsi">冲减额度</div></div>
+<div class="frow"><span class="fk">金额</span><span class="fsign">＋</span><span class="fv amt" style="flex:none;margin-left:8px">1,000,000.00</span><span class="fu">元</span></div>
+<div class="frow"><span class="fk">打款日期</span><span class="fv">2026-09-17 ›</span></div>
+<div class="frow"><span class="fk">备注</span><span class="fv" style="color:#C4BDB2">选填，如「电汇 9-13」</span></div>
+<div class="fnote">增加 1,000,000.00 元（约 100.000 万），调整后总额度 710.000 万</div>
+<div class="save">记上这笔增加</div></div></div></div><div class="cap"><b>领导 / 运维</b>能看全部、能记、能删（落库后才出现「删除」）</div></div>
+<div class="col"><div class="ph" style="min-height:600px"><div class="nav">预付额度</div><div class="pg"><div class="card"><div class="sec">记一笔</div>
+<div class="fbseg"><div class="fbsi">增加额度</div><div class="fbsi on sub">冲减额度</div></div>
+<div class="frow"><span class="fk">金额</span><span class="fsign sub">−</span><span class="fv amt sub" style="flex:none;margin-left:8px">20,000.00</span><span class="fu">元</span></div>
+<div class="frow"><span class="fk">冲减日期</span><span class="fv">2026-09-17 ›</span></div>
+<div class="frow"><span class="fk">备注</span><span class="fv" style="color:#C4BDB2">选填，如「电汇 9-13」</span></div>
+<div class="fnote">冲减 20,000.00 元（约 2.000 万），调整后总额度 608.000 万</div>
+<div class="save sub">记上这笔冲减</div></div></div></div><div class="cap"><b>记一笔 · 冲减</b>切到冲减：符号「−」、金额和按钮一起变橙红，日期标签变成「冲减日期」</div></div>
+<div class="col"><div class="ph" style="min-height:1300px"><div class="nav">预付额度</div><div class="pg"><div class="card hero"><div class="ht">还能提（可用额度）</div><div class="hv">57.642<span class="hu">万元</span></div>
+<div class="hbar"><div class="hseg used" style="width:90.5%"></div></div>
+<div class="hstats"><div class="hs1"><div class="hk">预付总额</div><div class="hn">610.000 万</div></div><div class="hs1"><div class="hk">已提货</div><div class="hn">552.358 万</div></div><div class="hs1"><div class="hk">使用率</div><div class="hn">90.5%</div></div></div>
+<div class="hmeta">¥576,420.35 可用 · 共 2 批打款</div></div><div class="card"><div class="sec">额度批次<span class="secx">先打的款先用</span></div>
+<div class="bitem done"><div class="bdone"><span class="bchk">✓</span><span class="bno">第 1 批</span><span class="bdt">08-14 打款</span><span class="r">480.000 万</span></div><div class="bdsub">09-08 用完 · 周转 25 天</div></div>
+<div class="bitem cur"><div class="bhd"><span class="bno">第 2 批</span><span class="bdt">09-10 打款</span><span class="bnow">正在用</span><span class="bdel">删除</span></div>
+<div class="bbig"><span class="brem">57.642</span><span class="bremu">万 剩余</span><span class="bof">共 130.000 万</span></div>
+<div class="bbar"><div class="bfill" style="width:55.7%"></div></div>
+<div class="bft"><span>已用 72.358 万 · 55.7%</span><span class="r">¥576,420.35</span></div><div class="bnote">电汇 9-10</div></div>
+</div><div class="card"><div class="sec">额度流水<span class="secx">最近在上</span></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-17 · RK20260917-02 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−113,480.00</div><span class="lgb">余 ¥576,420.35</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">直发提货</div><div class="lgd">09-16 · ZF20260916-01 · ××建设有限公司</div></div><div class="lgr"><div class="lga use">−97,315.20</div><span class="lgb">余 ¥689,900.35</span></div></div><div class="lgrow"><div class="lgic offset">−</div><div class="lgm"><div class="lgt">冲减额度</div><div class="lgd">09-12 · 退回多付运费</div></div><div class="lgr"><div class="lga offset">−20,000.00</div><span class="lgb">余 ¥787,215.55</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-11 · RK20260911-01 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−500,000.00</div><span class="lgb">余 ¥807,215.55</span></div></div><div class="lgrow"><div class="lgic add">＋</div><div class="lgm"><div class="lgt">预付打款</div><div class="lgd">09-10 · 电汇 9-10</div></div><div class="lgr"><div class="lga add">+1,300,000.00</div><span class="lgb">余 ¥1,307,215.55</span></div></div><div class="lgrow"><div class="lgic use">↓</div><div class="lgm"><div class="lgt">入库提货</div><div class="lgd">09-08 · RK20260908-03 · 山西建龙实业有限公司</div></div><div class="lgr"><div class="lga use">−121,040.00</div><span class="lgb">余 ¥7,215.55</span></div></div><div class="lgmore">展开全部 38 条</div></div></div></div><div class="cap"><b>库管 / 物采</b>能看批次和流水，没有「记一笔」和「删除」</div></div>
+<div class="col"><div class="ph" style="min-height:420px"><div class="nav">预付额度</div><div class="pg"><div class="card hero"><div class="ht">还能提（可用额度）</div><div class="hv">57.642<span class="hu">万元</span></div>
+<div class="hbar"><div class="hseg used" style="width:90.5%"></div></div>
+<div class="hstats"><div class="hs1"><div class="hk">预付总额</div><div class="hn">610.000 万</div></div><div class="hs1"><div class="hk">已提货</div><div class="hn">552.358 万</div></div><div class="hs1"><div class="hk">使用率</div><div class="hn">90.5%</div></div></div>
+<div class="hmeta">¥576,420.35 可用 · 共 2 批打款</div></div></div></div><div class="cap"><b>业务经理</b>只看「还能提多少」</div></div>
+</div>

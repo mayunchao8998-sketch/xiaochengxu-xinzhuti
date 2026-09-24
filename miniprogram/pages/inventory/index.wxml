@@ -1,0 +1,233 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 画现货图用的离屏画布，挪到屏外不占版面 -->
+  <canvas type="2d" id="stockCv" class="stockcv"></canvas>
+  <view class="exprow"><view class="expbtn" bindtap="exportCard"><text class="expi"></text>导出现货图</view></view>
+
+
+  <view class="err" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{!loading && !error}}">
+
+    <view class="hero">
+      <view class="ht">{{filtered ? '筛选结果合计' : '在库合计'}}</view>
+      <view class="hv">{{total.weight}}<text class="hu">吨</text></view>
+      <view class="hsub">库存占用 ¥{{total.amount}}<text wx:if="{{kinds}}"> · {{kinds}} 个规格</text></view>
+      <!-- 2026-09-23 待办 4.9（L6）：客户存货也占着库，货权是客户的——只提示，不进公司库存和资金 -->
+      <view class="hsub" wx:if="{{!filtered && custHeldW}}">仓库实际占用 {{occW}} 吨（含客户存货 {{custHeldW}} 吨）</view>
+      <view class="hnote" wx:if="{{total.noPrice > 0}}">
+        {{total.noPrice}} 批缺少发货当日指导价，占用金额偏低
+      </view>
+      <view class="hest" wx:if="{{total.estBatch > 0}}">
+        其中 {{total.estBatch}} 批还没结算
+      </view>
+    </view>
+
+    <view class="findrow">
+      <view class="searchbar">
+        <view class="sicon"></view>
+        <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+        <input cursor-spacing="100" class="sinput" value="{{kw}}" bindinput="onSearch"
+               placeholder="搜规格" placeholder-class="sph" confirm-type="search" />
+        <text class="sclear" wx:if="{{kw}}" bindtap="clearKw" aria-role="button" aria-label="清空搜索">✕</text><!-- 走查 A3 -->
+      </view>
+      <!-- ★施工图：`lookup`（传一张清单比对结存）改成本页弹层。它没有自己的数据，全靠这一页的结存；
+           传完看完唯一的动作就是回来 —— 是本页的一个工具，不是一页。
+           依据：判据①「轻操作（上传、导出、筛选、选择、核对）一律半屏弹层，不新开页」；
+           依据：微信官方《设计指南》1.1 — 原文「应尽量避免页面上出现其他与用户的决策和操作无关的干扰
+           因素」→ 所以比对清单这个工具就地展开、不把人带离库存页。（「轻操作走半屏弹层」是行业通行惯例，
+           未能对实物核验。）本来就没有 `›`，不用删。
+           2026-09-20 代码已落 js：入口改 openLookup，不再跳 pages/lookup 整页（整页保留备回退）。 -->
+      <view class="lookuplite" wx:if="{{!kw}}" bindtap="openLookup">对清单批量查</view>
+    </view>
+
+    <view class="cap {{cap.over ? 'over' : (cap.warn ? 'warn' : '')}}" wx:if="{{!kw}}">
+      <view class="caprow">
+        <view class="capl">
+          <view class="capt">可用额度</view>
+          <view class="capv {{cap.leftNeg ? 'neg' : ''}}">{{cap.leftWan}}<text class="capu">万元</text></view>
+        </view>
+        <view class="capr">
+          <view class="cappct">{{cap.pctText}}</view>
+          <view class="capsub">已使用</view>
+        </view>
+      </view>
+      <view class="bar"><view class="barin" style="width:{{cap.barPct}}%"></view></view>
+      <view class="capfoot">
+        <text>已预付 {{cap.limitWan}} 万元 · 已用 {{cap.usedWan}} 万元</text>
+      </view>
+      <view class="capfoot">
+        <text>存货占用 ¥{{cap.stock}}</text>
+      </view>
+      <view class="capfoot" wx:if="{{cap.hasDirect}}">
+        <text>直发未回款 ¥{{cap.direct}}</text>
+      </view>
+      <view class="capstate">{{cap.state}}</view>
+    </view>
+
+    <view class="house" wx:for="{{houses}}" wx:key="name" wx:for-index="hi">
+      <view class="hhead" data-i="{{hi}}" bindtap="toggleHouse">
+        <view class="hn">{{item.name}}</view>
+        <view class="hr">
+          <text class="hw">{{item.weight}} 吨</text>
+          <text class="ha">¥{{item.amount}}</text>
+          <text class="hc">{{item.open ? '收起' : '展开'}}</text>
+        </view>
+      </view>
+
+      <view class="rows" wx:if="{{item.open}}">
+        <block wx:for="{{item.specs}}" wx:key="spec" wx:for-item="sp" wx:for-index="si">
+          <view class="r" wx:if="{{showZero || sp.balNum > 0 || sp.isOver}}"
+                data-h="{{hi}}" data-s="{{si}}" bindtap="openBatch">
+            <view class="rl">
+              <view class="rs">{{sp.spec}}<text wx:if="{{sp.isOver}}" class="overtag">超卖</text><text wx:if="{{sp.crossWh}}" class="whtag">跨 {{sp.crossWh}} 个库房</text></view>
+              <view class="rsub">
+                <text wx:if="{{sp.isOver}}" class="warn">出库比入库多 {{sp.over}} 吨，账实不符请核对</text>
+                <text wx:if="{{!sp.isOver && sp.avg}}">均价 {{sp.avg}}</text>
+                <text wx:if="{{!sp.isOver && sp.avg && sp.est}}" class="estflag">估价</text>
+                <text wx:if="{{!sp.isOver && sp.pieces}}" class="dot">·</text>
+                <text wx:if="{{!sp.isOver && sp.pieces}}">约 {{sp.pieces}} 件</text>
+                <text wx:if="{{!sp.isOver && sp.unpriced}}" class="warn">· {{sp.unpriced}} 批未计价</text>
+                <text wx:if="{{!sp.isOver && sp.amt}}" class="dot">·</text>
+                <text wx:if="{{!sp.isOver && sp.amt}}">¥{{sp.amt}}</text>
+              </view>
+            </view>
+            <view class="rr">
+              <view class="rw {{sp.isOver ? 'neg' : ''}}">{{sp.isOver ? '−' + sp.over : sp.bal}}<text class="ru">吨</text></view>
+            </view>
+          </view>
+        </block>
+        <view class="empty" wx:if="{{!showZero && item.nonZero === 0}}">该库房暂无在库货物</view>
+      </view>
+    </view>
+
+    <view class="zero" bindtap="toggleZero" wx:if="{{!kw}}">
+      {{showZero ? '隐藏零结存规格' : '显示零结存规格'}}
+    </view>
+
+    <view class="empty2" wx:if="{{houses.length === 0 && kw}}">
+      没找到「{{kw}}」的库存
+    </view>
+    <view class="empty2" wx:elif="{{houses.length === 0}}">
+      暂无库存
+    </view>
+
+  </block>
+
+  <!-- 批次弹层 -->
+  <view class="mask" wx:if="{{batchOpen}}" bindtap="closeBatch" catchtouchmove="noop"><!-- 走查 V3 -->
+    <view class="sheet" catchtap="noop">
+      <view class="stt">{{batchTitle}}</view>
+
+      <view class="saleask">
+        <text class="salk">按售价荐批</text>
+        <input cursor-spacing="100" class="salin" type="digit" value="{{salePrice}}" bindinput="onSalePrice"
+               placeholder="售价" placeholder-class="salph" />
+        <text class="salu">元/吨</text>
+      </view>
+
+      <scroll-view scroll-y class="slist">
+        <view class="b" wx:for="{{batches}}" wx:key="bkey">
+          <view class="btop">
+            <text class="bcode">{{item.code || item.ticketNo}}</text>
+            <text class="btag {{item.settled ? 'ok' : 'est'}}">
+              {{item.settled ? '已结算' : '估价'}}
+            </text>
+          </view>
+          <view class="bmid">
+            入库 {{item.date}} · 库龄
+            <text class="{{item.age >= ageWarnDays ? 'old' : ''}}">{{item.age}} 天</text>
+          </view>
+          <view class="bbot">
+            <text>原 {{item.orig}} 吨 · 剩 <text class="bstrong">{{item.remain}}</text> 吨</text>
+          </view>
+          <view class="bprice" wx:if="{{item.price}}">
+            {{item.settled ? '结算价' : '估价'}} {{item.price}} 元/吨
+          </view>
+          <view class="bprice no" wx:else>缺少发货当日指导价，未计价</view>
+          <view class="bcost" wx:if="{{item.costRemain}}">
+            在库成本 ¥{{item.costRemain}}<text class="bcsub">（剩 {{item.remain}} 吨 × 单价）</text>
+          </view>
+          <view class="bmargin" wx:if="{{item.hasM}}">
+            <text class="mlab">出库毛利</text>
+            <text class="mval {{item.marginNeg ? 'neg' : 'pos'}}">{{item.marginNeg ? '' : '+'}}{{item.margin}} 元/吨</text>
+            <text class="mrec {{recLoss ? 'loss' : ''}}" wx:if="{{item.recommend}}">{{recLoss ? '这批亏得最少 · 都不赚钱' : '不亏且库龄最老 · 推荐先出这批'}}</text>
+            <text class="mloss" wx:if="{{item.marginNeg}}">亏本</text>
+          </view>
+          <view class="bmargin no" wx:elif="{{salePrice}}">未计价，无法测算毛利</view>
+          <view class="bact">
+            <view class="bbtn ghost" data-id="{{item.orderId}}" catchtap="goDetail">查看单据</view>
+            <view class="bbtn" wx:if="{{!item.verified && canVerify}}"
+                  data-id="{{item.orderId}}" data-code="{{item.code}}" catchtap="verify">
+              上传凭证核实
+            </view>
+            <view class="bbtn out" wx:if="{{!item.settled && canSettle}}"
+                  data-id="{{item.orderId}}" data-idx="{{item.idx}}"
+                  data-code="{{item.code || item.ticketNo}}"
+                  data-spec="{{batchSpec}}" data-orig="{{item.orig}}"
+                  catchtap="manualSettle">
+              人工结算
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="sclose" bindtap="closeBatch">关闭</view>
+    </view>
+  </view>
+
+
+  <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
+  <oksign id="ok" />
+
+<!-- 「对清单批量查」弹层：原 `pages/lookup` 整页的内容原样搬进来（选文件/选图 → 逐条比对 → 再查一份）。
+     壳是 L1 浮层玻璃，所以里面的块改走 L3 浅灰底，不再套 L2 磨砂卡（三层不混）。
+     没有底部按钮，所以 has-foot 传 false；上传/识别中不许点遮罩关（mask-close）。
+     本页不嵌 custom-tab-bar（二级页），不涉及页签条遮挡。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<sheet show="{{lkOpen}}" title="对清单批量查" sub="{{lkDone ? lkFileName : ''}}"
+       has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!lkFileName}}" bind:close="closeLookup">
+  <view class="lk">
+    <block wx:if="{{!lkDone}}">
+      <view class="btns">
+        <view class="ub" bindtap="lkChooseFile">
+          <view class="ubt">选 Excel 清单</view>
+        </view>
+        <view class="ub" bindtap="lkChoosePic">
+          <view class="ubt">选清单图片</view>
+        </view>
+      </view>
+      <view class="lk-err" wx:if="{{lkError}}">{{lkError}}</view>
+      <ai-note wx:if="{{lkError && lkAiTip}}" level="info" tight text="{{lkAiTip}}" />
+    </block>
+
+    <block wx:if="{{lkDone}}">
+      <view class="sum">共 {{lkTotal}} 项，<text class="sh">{{lkHit}}</text> 项有货</view>
+      <view class="lk-empty" wx:if="{{!lkRows.length}}">清单里没认出规格</view>
+      <view class="rlist" wx:else>
+        <view class="ritem" wx:for="{{lkRows}}" wx:key="label">
+          <view class="rmain">
+            <text class="rspec">{{item.label}}</text>
+            <text class="rstock {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock + ' 吨' : '无货'}}</text>
+          </view>
+          <view class="rother" wx:if="{{item.hasOther}}">
+            同直径其他定尺：<text wx:for="{{item.others}}" wx:for-item="o" wx:key="spec" wx:for-index="oi">{{oi > 0 ? ' · ' : ''}}{{o.spec}} {{o.weight}} 吨</text>
+          </view>
+        </view>
+      </view>
+      <view class="againrow"><view class="again" bindtap="lkReset">再查一份</view></view>
+    </block>
+  </view>
+</sheet>
+</view>
+
+<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
+     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
+<brandload show="{{loading}}" tip="正在载入库存…" />

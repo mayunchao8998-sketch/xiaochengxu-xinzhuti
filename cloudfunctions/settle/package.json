@@ -1,0 +1,12 @@
+{
+  "name": "settle",
+  "version": "1.0.0",
+  "description": "结算单解析与对账",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "xlsx": "0.18.5",
+    "adm-zip": "^0.5.10",
+    "tencentcloud-sdk-nodejs": "^4.0.0"
+  }
+}

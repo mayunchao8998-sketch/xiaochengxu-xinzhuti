@@ -1,0 +1,30 @@
+.bl{ position:relative; display:flex; flex-direction:column; align-items:center;
+  /* 延后 .25s 才开始淡入（2026-09-18 闪屏排查 · 嫌疑 4）：数据 200ms 内回来的话，
+     这座塔从头到尾没露过面；慢的照常淡入。原来是挂载即淡入，快请求就成了「淡到一半突然没了」。 */
+  padding:56rpx 0 64rpx; animation:blin .3s ease .25s both; }
+@keyframes blin{ from{opacity:0} to{opacity:1} }
+
+/* 光晕：塔和字共用一团暖光，6s 一呼一吸。
+   它是全组件唯一在「慢慢变」的东西，快的那个是笔画上的光带 —— 两者速率差开，不打架。 */
+.blglow{ position:absolute; left:50%; top:96rpx; width:560rpx; height:560rpx;
+  transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle, rgba(150,96,31,.13), rgba(150,96,31,0) 62%);
+  animation:blbr 6s ease-in-out infinite; }
+@keyframes blbr{
+  0%,100%{ opacity:.72; transform:translate(-50%,-50%) scale(1) }
+  50%    { opacity:1;   transform:translate(-50%,-50%) scale(1.07) }
+}
+
+/* 大白塔：120rpx 高（用户 2026-09-06 在 120/150/180 三档里选的轻档）。
+   形按五台山官方标识那套取舍（折角须弥座在这个尺寸下会糊成砖墙，扔掉），
+   比例按马给的实拍照片校：全高:座宽=1.48，相轮矮而近直筒，覆钵是桶肚不是半球。 */
+.blta{ position:relative; width:100%; height:120rpx; margin-bottom:16rpx;
+  background-repeat:no-repeat; background-position:center bottom;
+  background-size:auto 120rpx;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20stroke%3D%22%23A29A8F%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%22.42%22%20viewBox%3D%220%200%20120%20164%22%3E%3Ccircle%20cx%3D%2260.0%22%20cy%3D%224.5%22%20r%3D%222.8%22%20stroke-width%3D%221.9%22%2F%3E%3Cline%20x1%3D%2260%22%20y1%3D%227.3%22%20x2%3D%2260%22%20y2%3D%2211%22%20stroke-width%3D%221.9%22%2F%3E%3Cpath%20d%3D%22M48.0%2C11%20L72.0%2C11%20L74.0%2C22%20L46.0%2C22%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cpath%20d%3D%22M50.0%2C22%20L70.0%2C22%20L74.0%2C54%20L46.0%2C54%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cline%20x1%3D%2250.7%22%20y1%3D%2225.6%22%20x2%3D%2269.3%22%20y2%3D%2225.6%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2250.2%22%20y1%3D%2229.1%22%20x2%3D%2269.8%22%20y2%3D%2229.1%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2249.8%22%20y1%3D%2232.7%22%20x2%3D%2270.2%22%20y2%3D%2232.7%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2249.3%22%20y1%3D%2236.2%22%20x2%3D%2270.7%22%20y2%3D%2236.2%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2248.9%22%20y1%3D%2239.8%22%20x2%3D%2271.1%22%20y2%3D%2239.8%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2248.4%22%20y1%3D%2243.3%22%20x2%3D%2271.6%22%20y2%3D%2243.3%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2248%22%20y1%3D%2246.9%22%20x2%3D%2272%22%20y2%3D%2246.9%22%20stroke-width%3D%221.6%22%2F%3E%3Cline%20x1%3D%2247.5%22%20y1%3D%2250.4%22%20x2%3D%2272.5%22%20y2%3D%2250.4%22%20stroke-width%3D%221.6%22%2F%3E%3Cpath%20d%3D%22M45.0%2C54%20L75.0%2C54%20L86.0%2C66%20L34.0%2C66%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cpath%20d%3D%22M40%2C66%20C31%2C74%2026%2C86%2026%2C99%20L26%2C117%20C26%2C124%2028%2C128%2032%2C128%20L88%2C128%20C92%2C128%2094%2C124%2094%2C117%20L94%2C99%20C94%2C86%2089%2C74%2080%2C66%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cpath%20d%3D%22M23%2C127%20L97%2C127%20L97%2C134%20L23%2C134%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cpath%20d%3D%22M28%2C134%20L92%2C134%20L100%2C152%20L20%2C152%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3Cline%20x1%3D%2226%22%20y1%3D%22143%22%20x2%3D%2294%22%20y2%3D%22143%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M14%2C152%20L106%2C152%20L108%2C161%20L12%2C161%20Z%22%20stroke-width%3D%222.6%22%2F%3E%3C%2Fsvg%3E"); }
+
+/* 画布尺寸写死，JS 里按 dpr 放大；宽度给足四个字 + 字距 */
+.blcv{ position:relative; width:528rpx; height:140rpx; display:block; }
+.bltip{ position:relative; font-size:24rpx; color:var(--gray); margin-top:32rpx; }   /* 走查 W7 */
+/* canvas 没画出来时的纯文本兜底：字号对齐 canvas 那一版的视觉重量，别让它看起来像另一个东西 */
+.blfb{ position:relative; font-size:44rpx; letter-spacing:8rpx; color:var(--ink2,#4A453E); font-weight:600; }

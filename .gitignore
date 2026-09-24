@@ -1,0 +1,14 @@
+# 只推代码+文档；备份/草稿/本机配置不上 GitHub
+_E8止血包/
+_bak/
+_to_delete/
+_to_delete-归档-miniprogram-20260919/
+_备份/
+lab/
+.tmp/
+node_modules/
+.DS_Store
+project.private.config.json
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+*.bak-*

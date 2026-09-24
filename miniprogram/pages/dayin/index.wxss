@@ -1,0 +1,58 @@
+.page{ padding:24rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
+  box-sizing:border-box; min-height:100vh;
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+.tip{ text-align:center; color:var(--gray2); font-size:26rpx; padding:120rpx 0; }
+.err{ background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); color:var(--red); font-size:24rpx; padding:24rpx 24rpx; border-radius:14rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+
+/* 卡片统一：头卡换成 climit .card 配方（圆角 40、内边距 40、卡间距 32） */
+.hero{ border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; text-align:center;
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.retry{ margin-left:16rpx; font-weight:600; color:var(--ink); }
+.hd{ font-size:26rpx; color:var(--gray); letter-spacing:1rpx; }
+.hv{ font-size:76rpx; font-weight:600; color:var(--ink); line-height:1.2; margin-top:8rpx; letter-spacing:-1rpx; }
+.hs{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
+.estflag{ font-size:22rpx; color:var(--warnfg);   /* 走查 C11 */
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); padding:2rpx 16rpx; border-radius:6rpx; margin-left:16rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+
+.card {
+  position:relative; border-radius:40rpx; padding:0 40rpx; margin-bottom:32rpx;   /* 卡片统一：40 / 列表行卡 0 40 / 32 */
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  /* 走查 X1：循环里的卡片不用毛玻璃 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.ohead{ display:flex; align-items:center; padding:24rpx 0 16rpx; border-bottom:1rpx solid var(--line); }
+/* 走查 C13：状态标签不用实心色块，照 list .flag 的中性样式，语义只靠文字色 */
+.otag{ font-size:22rpx; font-weight:500; color:var(--in); padding:4rpx 16rpx; /* GRID-OK 胶囊内距 */ border-radius:16rpx; margin-right:16rpx; flex-shrink:0;
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.otag.direct{ color:var(--direct); }
+/* 车牌走全局 .plate；原来靠 flex:1 顶开右侧，改成牌自己吃掉右边空白 */
+.otruck{ margin-right:auto; }
+.ocode{ font-size:22rpx; color:var(--gray); margin-right:16rpx; }
+.oarrow{ font-size:34rpx; color:var(--faint); }
+
+.ih,.ir,.isum{ display:flex; align-items:center; padding:16rpx 0; }
+.ih{ padding:16rpx 0 8rpx; }
+.ih .a,.ir .a,.isum .a{ flex:1; min-width:0; }
+.ih .b,.ir .b,.isum .b{ width:130rpx; text-align:right; }   /* 走查 W26：列太挤 */
+.ih .c,.ir .c,.isum .c{ width:130rpx; text-align:right; }
+.ih .d,.ir .d,.isum .d{ width:180rpx; text-align:right; }
+.ih .a,.ih .b,.ih .c,.ih .d{ font-size:22rpx; color:var(--gray); }
+.ir .a{ font-size:26rpx; color:var(--ink); font-weight:500; }
+.ir .b,.ir .c,.ir .d{ font-size:26rpx; color:var(--ink2); }
+.ir .est{ font-size:22rpx; color:var(--warnfg); margin-left:8rpx; /* WARN-OK「估」一个字的行内标 */ }
+.ir{ border-bottom:1rpx solid #F2EFE9; }
+.isum{ border-top:2rpx solid var(--line); margin-top:8rpx; padding-bottom:24rpx; font-weight:600; }
+.isum .a{ font-size:26rpx; color:var(--gray); }
+.isum .b,.isum .d{ font-size:26rpx; color:var(--ink); }
+
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.ohead:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 2026-09-23 渲染复核 6.3：无权状态一行（24rpx --gray，居中） */
+.noperm{ text-align:center; font-size:24rpx; color:var(--gray); padding:120rpx 0; }

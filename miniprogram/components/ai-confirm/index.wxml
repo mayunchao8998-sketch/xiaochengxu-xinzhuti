@@ -1,0 +1,28 @@
+<view class="acf-mask" wx:if="{{show}}" catchtap="onClose" catchtouchmove="noop">
+  <view class="acf" catchtap="noop">
+    <view class="acf-hd">
+      <text class="acf-t">{{fallback ? 'AI 帮你识别了这张表' : title}}</text>
+      <ai-tag text="AI 识别" />
+      <text class="acf-chk" wx:if="{{checking}}">AI 校对中</text>
+    </view>
+    <scroll-view class="acf-list" scroll-y>
+      <view class="acf-row {{item.low && !item.seen ? 'low' : ''}}" wx:for="{{rows}}" wx:key="key" data-i="{{index}}" bindtap="onSeen">
+        <view class="acf-line">
+          <text class="acf-k">{{item.label}}<text class="acf-star" wx:if="{{fallback || item.state === 'adopted'}}"> ✦</text><text class="acf-lowt" wx:if="{{item.low && !item.seen}}">待确认</text></text>
+          <text class="acf-v">{{item.value === '' || item.value === null ? '—' : item.value}}</text>
+        </view>
+        <view class="acf-ai" wx:if="{{item.state === 'pending'}}">
+          <text class="acf-ait">AI 校对：{{item.ai}}</text>
+          <text class="acf-adopt" data-i="{{index}}" catchtap="onAdopt">采纳</text>
+          <text class="acf-ign" data-i="{{index}}" catchtap="onIgnore">忽略</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="acf-warn" wx:if="{{unseen > 0}}">还有 {{unseen}} 项标黄的建议再看一眼</view>
+    <view class="acf-btns">
+      <view class="acf-btn sub" bindtap="onEdit">逐项修改</view>
+      <view class="acf-btn main" bindtap="onConfirm">核对无误</view>
+    </view>
+    <view class="acf-note">AI 建议，需人工确认</view>
+  </view>
+</view>

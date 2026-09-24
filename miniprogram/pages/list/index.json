@@ -1,0 +1,9 @@
+{
+  "usingComponents": {
+    "emptydraw": "/components/emptydraw/index",
+    "brandload": "/components/brandload/index",
+    "oksign": "/components/oksign/index"
+  },
+  "navigationBarTitleText": "出入库流水",
+  "enablePullDownRefresh": true
+}

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "导入出库清单",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "oksign": "/components/oksign/index"
+  }
+}

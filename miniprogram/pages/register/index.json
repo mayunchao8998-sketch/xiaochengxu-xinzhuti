@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "sheet": "/components/sheet/index"
+  },
+  "navigationBarTitleText": "人员注册"
+}

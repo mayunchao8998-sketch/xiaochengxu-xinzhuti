@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "sheet": "/components/sheet/index",
+    "ai-confirm": "/components/ai-confirm/index"
+  }
+}

@@ -1,0 +1,123 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{!loading && !error}}">
+
+    <!-- 客户报的价是这一页的主输入，做成最大的那个数 -->
+    <view class="card">
+      <view class="bigin">
+        <text class="bigink">客户报价</text>
+        <input cursor-spacing="100" class="biginv" type="digit" value="{{price}}" bindinput="onPrice"
+               placeholder="0" placeholder-class="biginph" />
+        <text class="biginu">元/吨</text>
+      </view>
+      <view class="field">
+        <text class="fk2">规格</text>
+        <picker range="{{specNames}}" value="{{si}}" bindchange="onSpec">
+          <view class="fv2">{{specText}} ›</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="fk2">吨数</text>
+        <input cursor-spacing="100" class="fv2 inp" type="digit" value="{{tons}}" bindinput="onTons"
+               placeholder="在库总量" placeholder-class="ph" />
+        <text class="ftag" wx:if="{{tonsAuto && tons}}">在库全部</text>
+      </view>
+      <view class="field {{deliver ? '' : 'last'}}">
+        <text class="fk2">交货</text>
+        <view class="dirseg">
+          <view class="db {{deliver ? '' : 'on'}}" data-d="" bindtap="onDeliver">自提</view>
+          <view class="db {{deliver ? 'on' : ''}}" data-d="1" bindtap="onDeliver">配送</view>
+        </view>
+      </view>
+      <view class="field last" wx:if="{{deliver}}">
+        <text class="fk2">交货地区</text>
+        <picker range="{{labels}}" value="{{ri}}" bindchange="onRegion">
+          <view class="fv2">{{region}} · 运费 {{freight >= 0 ? '+' : '−'}}{{freight >= 0 ? freight : -freight}} 元/吨 ›</view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- AI 参考报价区间（2026-09-17，预生成）：仅供参考，由人拍板，不自动报给客户 -->
+    <ai-card wx:if="{{aiAdv}}" title="定价参考" tag="AI 建议" date="{{aiAdv.gen}}" stale="{{aiAdv.stale}}">
+      <view class="aia-l"><text class="aia-k">保本价</text><text class="aia-v">{{aiAdv.even}}<text class="aia-u"> 元/吨</text></text></view>
+      <view class="aia-l"><text class="aia-k">参考区间</text><text class="aia-big">{{aiAdv.range}}<text class="aia-u"> 元/吨</text></text></view>
+      <view class="aia-why">{{aiAdv.why}}</view>
+    </ai-card>
+
+    <!-- 结论先行：这一单赚多少 / 亏多少 -->
+    <view class="verd" wx:if="{{one}}">
+      <view class="verdin">
+        <view class="verdband"><view class="bdhole"></view><text class="verdt">这一单</text><view class="bdhole"></view></view>
+        <view class="verdbody">
+          <view class="vv {{one.neg ? 'down' : ''}}">{{one.total}}<text class="vu">元</text></view>
+          <view class="vs">每吨 {{one.unit}} · {{one.tons}} 吨</view>
+          <view class="vsplit">
+            <view class="vi"><view class="viv">{{one.even}}</view><view class="vik">保本价</view></view>
+            <view class="vbar"></view>
+            <view class="vi"><view class="viv">{{one.net}}</view><view class="vik">{{one.deliver ? '实收（已扣运费）' : '客户报价'}}</view></view>
+            <view class="vbar"></view>
+            <view class="vi"><view class="viv">{{one.rate}}</view><view class="vik">毛利率</view></view>
+          </view>
+          <view class="hnotes" wx:if="{{one.deliver}}">
+            <view class="hnote"><view class="bddot"></view><text>配送方式：客户报价 {{one.price}}，扣地区运费 {{one.fr}}，实收 {{one.net}}</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 保本价构成：列示库龄占用的资金成本 -->
+    <view class="glabel" wx:if="{{cost}}">保本价构成</view>
+    <view class="bare" wx:if="{{cost}}">
+      <view class="brow"><view class="bk">加权均价<text class="bkx"> · {{cost.nb}} 批，{{cost.span}}</text></view><text class="bv">{{cost.avg}}</text></view>
+      <!-- 走查 H29：「资金成本 · 0.45 × 库龄」不是业务说的话，库管、业务读不懂这一项是什么钱。
+           改成「压货成本（平均压库 N 天）」——货压在库里每天要摊的钱，一看就懂 -->
+      <view class="brow"><view class="bk">压货成本<text class="bkx"> · 平均压库 {{cost.age}} 天</text></view><text class="bv">{{cost.fund}}</text></view>
+      <view class="brow tot"><view class="bk"><text class="bkb">保本价</text></view><text class="bv big">{{cost.even}}</text></view>
+    </view>
+
+    <!-- 分批列示：同一规格各批次分别核算 -->
+    <view class="glabel" wx:if="{{batches.length}}">分批列示</view>
+    <view class="bare" wx:if="{{batches.length}}">
+      <view class="bx" wx:for="{{batches}}" wx:key="index">
+        <view class="bxl">
+          <view class="bxd">{{item.date}}<text class="bxc" wx:if="{{item.code}}"> · {{item.code}}</text></view>
+          <view class="bxs">{{item.remain}} 吨 · {{item.age}} 天 · {{item.even ? '保本 ' + item.even : '待定价'}}</view>
+        </view>
+        <view class="bxr">
+          <view class="bxu {{item.neg ? 'down' : 'up'}}">{{item.has ? item.unit : '—'}}</view>
+          <view class="bxt" wx:if="{{item.has}}">{{item.total}}</view>
+        </view>
+      </view>
+
+    </view>
+
+    <!-- 同一个价放到别的规格：客户常常一个价问好几档 -->
+    <view class="glabel" wx:if="{{rows.length}}">其他规格<text class="secx" wx:if="{{lossN}}">{{lossN}} 档亏损，已列前</text></view>
+    <view class="bare" wx:if="{{rows.length}}">
+      <view class="lh"><text class="l1">规格</text><text class="l3">单吨盈亏</text></view>
+      <view class="prow {{item.cur ? 'cur' : ''}}" wx:for="{{rows}}" wx:key="spec">
+        <view class="prtop">
+          <view class="pn">{{item.name}}</view>
+          <text class="pru {{item.neg ? 'down' : 'up'}}">{{item.unit}}</text>
+        </view>
+        <view class="prsub">
+          <view class="s1">{{item.bal}} 吨 · 库龄 {{item.age}} 天 · 保本 {{item.even}}</view>
+          <view class="prtot" wx:if="{{item.has}}">这一单 {{item.total}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="tip" wx:if="{{!hasStock}}">当前无在库货物，无法测算。</view>
+    <view class="tip" wx:elif="{{!one && price}}">该规格无在库货物，或无可取进价，请另选规格。</view>
+
+  </block>
+
+</view>
+
+<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
+     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
+<brandload show="{{loading}}" tip="正在载入定价数据…" />

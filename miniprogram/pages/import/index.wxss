@@ -1,0 +1,207 @@
+.page { padding: 24rpx 24rpx calc(80rpx + env(safe-area-inset-bottom)); box-sizing: border-box; min-height: 100vh;
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+.pick { background: var(--card); border: 2rpx dashed var(--line); border-radius: 20rpx;
+        padding: 48rpx 32rpx; text-align: center; margin-bottom: 16rpx; }
+.pn { font-size:30rpx; color: var(--ink); font-weight: 600; word-break: break-all; }
+.pd { font-size: 22rpx; color: var(--gray); margin-top: 16rpx; }
+
+.err { background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); color: var(--red); font-size: 24rpx; padding: 24rpx 24rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);
+       border-radius: 14rpx; line-height: 1.6; margin-bottom: 16rpx; }
+
+.card {
+  position:relative; border-radius:44rpx; padding: 32rpx 32rpx; margin-bottom: 16rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+.kind .kt { font-size: 30rpx; font-weight: 600; color: var(--ink); }
+.kind .kd { font-size:24rpx; color: var(--gray); line-height: 1.7; margin-top: 16rpx; }
+/* 2026-09-20：高度 88→92、圆角 14→46，照走查 C30「卡片内按钮 92 / 46 / 30rpx」。
+   **字号和底色不动** —— C30 只规定高度/圆角/字号，没规定颜色，改颜色没有条目支持。
+   那三种冷色 inset 阴影同样不动：全盘找不到条目能证实该改（设计标明那是它的推论）。 */
+.kbtn { margin-top: 24rpx; height: 92rpx; line-height: 92rpx; text-align: center;
+        background: var(--ink); color: var(--card); border-radius: 46rpx; font-size:30rpx; box-shadow:inset 0 1.5rpx 1rpx rgba(255,255,255,.42),inset 2rpx 3rpx 9rpx rgba(150,215,255,.20),inset -3rpx -2rpx 9rpx rgba(255,190,220,.16),inset -3rpx 3rpx 10rpx rgba(160,235,225,.13),inset 0 0 0 1rpx rgba(255,255,255,.18); }
+
+.sum { padding: 32rpx 32rpx 24rpx; }
+.srow { display: flex; align-items: center; }
+.si { flex: 1; text-align: center; }
+.sbar { width: 1rpx; height: 56rpx; background: var(--line); }
+.sv { font-size:56rpx; font-weight: 600; color: var(--ink); }
+.sl { font-size:22rpx; color: var(--gray); margin-top: 8rpx; }
+.sdup {
+  position:relative;
+  overflow:hidden;
+  font-size: 22rpx;
+  color:var(--ink2);
+  margin-top: 24rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--line);
+  line-height: 1.6;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.sdup::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--out); border-radius:16rpx 0 0 16rpx; }
+.sall { font-size:22rpx; color: var(--gray); margin-top: 16rpx; line-height: 1.6; }
+
+.field { display: flex; align-items: center; min-height: 92rpx; }
+.k { width: 180rpx; color: var(--gray); font-size:30rpx; }
+.v { flex: 1; font-size:30rpx; color: var(--ink); }
+
+.list { padding: 24rpx 32rpx 8rpx; }
+.lh { font-size: 22rpx; color: var(--gray); padding-bottom: 16rpx; }
+.l { padding: 16rpx 0; border-top: 1rpx solid var(--line); }
+.l.dup { opacity: .42; }
+.l1 { display: flex; align-items: center; }
+.lt { flex: 1; font-size:26rpx; font-weight: 600; color: var(--ink); }
+.ldup { font-size:22rpx; color: var(--out); background:rgba(118,112,104,.10); padding: 4rpx 16rpx; border-radius: 8rpx; }
+.l2 { font-size:22rpx; color: var(--gray); margin-top: 8rpx; display:flex; align-items:center; }
+.l2p { margin-left: 16rpx; }
+.l3 { display: flex; align-items: center; margin-top: 8rpx; }
+.ls { flex: 1; min-width: 0; font-size: 26rpx; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lw { font-size:24rpx; color: var(--gray); flex-shrink: 0; }
+
+.submit { height: 112rpx; border-radius: 28rpx;   /* 走查 C30：页底大按钮 112 / 28 / 34 */ padding: 0; box-sizing: border-box;
+          display: flex; align-items: center; justify-content: center; 
+           font-size:34rpx; font-weight: 600;  margin: 32rpx 0;
+  /* 主操作按钮：E 档暖橄榄绿（2026-09-04 用户从五档里选的）。
+     影子换成配套那套——原来那圈冷蓝暖粉的虹彩内影是另一套语言，跟绿按钮凑一起是脏的 */
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
+}
+.submit::after { border: none; }
+.note { font-size:22rpx; color: var(--gray); line-height: 1.7; padding: 24rpx 16rpx 0; text-align: center; }
+
+.done { text-align: center; padding: 56rpx 32rpx 32rpx; }
+.dt { font-size:30rpx; color: var(--in); font-weight: 600; }
+.dv { font-size:56rpx; font-weight: 600; color: var(--ink); margin-top: 16rpx; }
+.dd { font-size:24rpx; color: var(--gray); margin-top: 16rpx; line-height: 1.7; }
+.dbtn { margin-top: 24rpx; height: 92rpx; line-height: 92rpx; text-align: center; 
+         border-radius: 46rpx; font-size: 30rpx;   /* 2026-09-20：16→46，走查 C30「卡片内按钮 92/46/30rpx」 */
+  /* 主操作按钮：E 档暖橄榄绿（2026-09-04 用户从五档里选的）。
+     影子换成配套那套——原来那圈冷蓝暖粉的虹彩内影是另一套语言，跟绿按钮凑一起是脏的 */
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
+}
+.dbtn.ghost { background: transparent; color: var(--ink); border: 1rpx solid var(--line); margin-top: 16rpx; box-shadow:none; }
+
+/* 每日报价预览 */
+.pin { height: 80rpx; line-height: 80rpx; }
+.lh2 { display: flex; align-items: center; font-size: 22rpx; color: var(--gray); padding-bottom: 16rpx; }
+.pr { display: flex; align-items: center; padding: 16rpx 0; border-top: 1rpx solid var(--line); }
+.c1 { flex: 1; min-width: 0; }
+.c2 { width: 130rpx; text-align: right; font-size: 26rpx; color: var(--gray); }
+.c3 { width: 140rpx; text-align: right; font-size:30rpx; font-weight: 600; color: var(--in); }
+.prn { font-size:26rpx; color: var(--ink); font-weight: 600; }
+.prl { font-size:22rpx; color: var(--gray); margin-top: 4rpx; }
+
+/* 出厂日期取价提示 */
+.smiss { font-size: 22rpx; color: var(--red); margin-top: 16rpx; padding-top: 16rpx;
+         border-top: 1rpx solid var(--line); line-height: 1.7; }
+.lp { font-size:22rpx; color: var(--gray); margin-left: 16rpx; }
+.lp.no { color: var(--red); }
+
+.okhead { display:flex; align-items:center; gap:16rpx; font-size:34rpx; font-weight:600; color:var(--in); padding-bottom:8rpx; }
+.okic { display:inline-flex; align-items:center; justify-content:center; width:40rpx; height:40rpx; border-radius:50%; background:rgba(87,113,95,.16); color:var(--in); font-size:24rpx; }
+.okline { font-size: 24rpx; font-weight: 400; color: var(--gray); padding-bottom: 4rpx; }
+.okwk { font-size:24rpx; color:var(--in); line-height:1.5; margin-top:8rpx; padding:16rpx 16rpx; border-radius:12rpx; background:linear-gradient(180deg,rgba(120,215,150,.16),rgba(120,215,150,.08)); border:1rpx solid rgba(120,215,150,.34); }
+.rebtn { text-align: center; font-size: 26rpx; color: var(--ink);
+         border: 1rpx solid var(--line); border-radius: 12rpx;
+         padding: 16rpx 0; margin-bottom: 16rpx; }
+
+/* 图片识别入口 */
+.picpick { display: flex; flex-direction: column; align-items: center;
+           background: var(--card); border: 2rpx dashed var(--line); border-radius: 20rpx;
+           padding: 32rpx 24rpx; margin-bottom: 16rpx; }
+.pp1 { font-size:30rpx; color: var(--ink); font-weight: 600; }
+.pp2 { font-size:22rpx; color: var(--gray); margin-top: 8rpx; }
+
+/* 图片识别后的逐条核对表 */
+.oc1 { flex: 1; min-width: 0; }
+.oc2 { width: 210rpx; }
+/* 行是 align-items:flex-start（下面还有候选价、直径两行，必须顶对齐），
+   所以这两列的第一行行高要跟左边 .omill 输入框的 66rpx 一样，
+   否则绿色入库价和「删」会比框里的数字高出十来个 rpx，看着就是没对齐。 */
+.oc3 { width: 130rpx; text-align: right; font-size:30rpx; line-height: 66rpx; font-weight: 600; color: var(--in); }
+.oc4 { width: 56rpx; text-align: right; font-size: 22rpx; line-height: 66rpx; color: var(--out); /* WARN-OK 数字列 / 「删」按钮，都是针尖大的地方 */ }
+.or { display: flex; align-items: flex-start; padding: 16rpx 0; border-top: 1rpx solid var(--line); }
+.ocat { display: inline-block; }
+.ocatv { font-size:26rpx; color: var(--ink); font-weight: 600; }
+.odia { display: flex; align-items: center; margin-top: 8rpx; }
+.odiap { font-size: 24rpx; color: var(--gray); }
+.odiai { width: 110rpx; height: 60rpx; line-height: 60rpx; font-size: 26rpx; color: var(--ink);
+         border-bottom: 1rpx solid var(--line); margin-left: 4rpx; }
+.omill {
+  height: 66rpx;
+  line-height: 66rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: 10rpx;
+  text-align: center;
+  width: 190rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.ocand { display: flex; flex-wrap: wrap; margin-top: 8rpx; }
+.ochip { font-size:22rpx; color: var(--gray); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); border-radius: 6rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);
+         padding: 4rpx 16rpx; margin: 8rpx 8rpx 0 0; }
+.addrow { text-align: center; font-size:26rpx; color: var(--ink); padding: 24rpx 0 8rpx;
+          border-top: 1rpx solid var(--line); margin-top: 4rpx; }
+
+/* 被跳过的车：不能只在日志里说，页面上必须看得见 */
+.dbad{ margin-top:16rpx; padding:24rpx; border-radius:16rpx; font-size:24rpx; line-height:1.7; color:var(--numink);
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);
+  box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.dbadb{ color:var(--red); font-weight:600; }
+
+/* 上传入口：原来「选择文件」与「报价单是图片？」两张整宽卡连堆，功能同为选文件。并成一张 */
+.pmain{ text-align:center; }
+.plink{ margin-top:32rpx; padding-top:24rpx; border-top:1rpx solid var(--line);
+  text-align:center; font-size:24rpx; color:var(--gray); }
+
+/* 每车明细：原来三行七段（单号 / 日期 时间 车牌 / 规格 件数·吨数 计价来源），最后一段被截断。
+   改成两行四段：单号 车牌 ── 吨数 ／ 规格 · 件数 ── 计价状态 */
+.n{ padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.n:last-child{ border-bottom:none; }
+.n.dup{ opacity:.55; }
+.n1{ display:flex; align-items:center; }
+.nt2{ font-size:26rpx; font-weight:600; color:var(--numink); flex-shrink:0; }
+.n1p{ margin-left:16rpx; }
+.nw{ margin-left:auto; padding-left:16rpx; flex-shrink:0;
+  font-size:30rpx; font-weight:600; color:var(--numink); }
+.nu{ font-size:22rpx; font-weight:400; color:var(--gray); margin-left:8rpx; }
+.n2{ display:flex; align-items:center; margin-top:16rpx; }
+.n2l{ flex:1; min-width:0; font-size:22rpx; color:var(--gray);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nok{ font-size:22rpx; color:var(--in); flex-shrink:0; margin-left:16rpx; }   /* 走查 A11：绿点改文字，读屏读得出 */
+.npend{ font-size:22rpx; color:var(--warnfg); flex-shrink:0; margin-left:16rpx; /* WARN-OK「待定价」三个字的行内标 */ }
+.ndup{ font-size:22rpx; color:var(--gray); flex-shrink:0; margin-left:16rpx; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.addrow:active,.dbtn:active,.kbtn:active,.oc4:active,.ochip:active,.plink:active,.pmain:active,.rebtn:active,.submit:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 2026-09-23 待办 4.3：库房台账对不上（异常待办）—— 琥珀一族，只提示 */
+.rxcard{ margin:0 0 32rpx; padding:24rpx 32rpx; border-radius:28rpx; background:rgba(150,96,31,.07); }
+.rxhd{ font-size:30rpx; font-weight:600; color:var(--ink); }
+.rxrow{ padding:20rpx 0; border-bottom:1rpx solid rgba(80,70,60,.08); }
+.rxrow:last-child{ border-bottom:0; }
+.rxt{ font-size:26rpx; color:var(--ink2); }
+.rxk{ margin-top:6rpx; font-size:24rpx; color:var(--gray); line-height:1.5; }
+.rxa{ display:flex; justify-content:flex-end; margin-top:8rpx; }
+.rxlink, .rxbtn{ display:inline-block; padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx; font-size:26rpx; color:var(--ink2); }
+.rxbtn{ font-weight:600; color:#96601F; }
+.rxnote{ width:100%; box-sizing:border-box; min-height:160rpx; padding:16rpx 24rpx; border-radius:16rpx; background:rgba(118,112,104,.08); font-size:28rpx; }
+.rxerr{ margin-top:12rpx; font-size:24rpx; color:var(--red); }
+.rxsave{ flex:1; height:96rpx; line-height:96rpx; text-align:center; border-radius:48rpx; background:var(--ink); color:var(--ondark); font-size:30rpx; }
+.foot{ display:flex; align-items:center; width:100%; }   /* 弹层底部按钮区撑满（preflight【二十六】，同 detail） */
+.rxsave.off{ opacity:.45; }

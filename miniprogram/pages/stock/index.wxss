@@ -1,0 +1,783 @@
+/* ===== 看板 · 普通 WebView 实底版（零透明零模糊，无黑边） ===== */
+.page{
+  --numink:#2A251C;
+  min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(200rpx + env(safe-area-inset-bottom));
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss） */
+}
+
+/* T2 自定义下拉刷新已撤回（2026-09-05）。
+   做法是把页面内容整个裹进 scroll-view 用它的 refresher slot，
+   结果**两张 canvas 全废了**：走势折线和预付额度环不跟着内容滚，
+   钉在视口上「跟着屏幕跑」，环还画到了卡外面。
+   canvas 在 scroll-view 里是另一套合成路径，位置对不上。
+   页面级下拉指示器虽然是微信画的、改不了颜色，但至少 canvas 是对的。
+   要重做得先解决 canvas 在 scroll-view 里的定位，没解决之前不许再裹。 */
+
+/* 核心观念八字：两组四字交替逐字点亮 + 发丝线收束 */
+@keyframes charin{
+  0%{opacity:0;transform:translateY(6rpx)}
+  6%{opacity:1;transform:translateY(0)}
+  40%{opacity:1;transform:translateY(0)}
+  47%{opacity:0;transform:translateY(-6rpx)}
+  100%{opacity:0}}
+
+/* 实底卡 */
+/* ── iOS 26 液态玻璃（2026-08-29 用户拍板上 C 档：真模糊）─────────────
+   跟原来那版的区别只在玻璃本身，底色、字号、内容一律没动：
+     · backdrop-filter 真模糊 —— 卡体压到 .42/.24，背后内容真的透上来
+     · 边缘做出厚度 —— 亮边内侧再压一道极淡的暗(120,110,96,.04)，
+       不再是一条白线，而是一圈有壁厚的玻璃
+     · 高光弧从铺散的 140% 收到 96% 并提亮，像一束光不是一片雾
+     · 圆角 36→44rpx，靠近 iOS 26 的连续曲率观感
+     · 投影拆近远两层，卡片浮得起来
+   **本页是试点。** 这个项目此前全项目零处使用 backdrop-filter，
+   stock 页顶上那句「普通 WebView 实底版（零透明零模糊，无黑边）」
+   就是当初回避它的记录。安卓普通 webview 上它可能出黑边、掉帧。
+   真机不行就退回：删掉下面两行 backdrop-filter，
+   background 的 .42/.24 改回 .62/.46，圆角改回 36rpx，即回到原样。 */
+.card {
+  position:relative; padding:40rpx; margin-bottom:40rpx; /* 平铺卡片收着做：背后只有底色，透光本来就出不来（第 11 章第 4 条），靠边缘折射亮撑。
+     体压到 .34/.16 —— 体越白壁越隐形，壁要立起来体就得让路。 */
+  border-radius:44rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+/* 页头（14.5）：品牌方块 + 库名 + 铃铛。铃铛绑待办——项目没有通知系统，
+   画个点不动的铃铛就是发明功能。 */
+.phead{ display:flex; align-items:center; padding:8rpx 8rpx 0; }
+.plogo{ width:56rpx; height:56rpx; border-radius:16rpx; flex-shrink:0; margin-right:16rpx;
+  display:flex; align-items:center; justify-content:center;
+  font-size:26rpx; font-weight:600; color:var(--ondark); letter-spacing:0;
+  background:linear-gradient(180deg,#6A8468 0%,#5E785E 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.26), 0 4rpx 10rpx rgba(72,96,72,.22); }
+.ptl{ flex:1; min-width:0; }
+.ptn{ font-size:30rpx; font-weight:600; color:var(--ink); line-height:1.2; }
+.ptd{ font-size:22rpx; color:var(--gray); margin-top:4rpx; }
+.pbell{
+  position:relative;
+  width:64rpx;
+  height:64rpx;
+  border-radius:50%;
+  flex-shrink:0;
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:34rpx 34rpx;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A29A8F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7'/><path d='M10.3 20a2 2 0 0 0 3.4 0'/></svg>");
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background-color:rgba(118,112,104,.12);
+}
+.pbell:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.belldot{ position:absolute; right:12rpx; top:12rpx; width:12rpx; height:12rpx; border-radius:50%;
+  background:var(--warnfg); box-shadow:0 0 8rpx rgba(150,96,31,.45); }
+
+/* 裸顶数据区（14.1）：不装卡片，直接长在页面底色上。
+   badge 给幅度（百分比），辅助行给量（吨）—— 两个不是重复。 */
+.hero{ padding:0 8rpx 24rpx; margin:40rpx 0; }
+.hlabel{ display:block; font-size:22rpx; color:var(--gray); }
+.hmain{ display:flex; align-items:baseline; margin-top:8rpx; position:relative; }
+.hbig{ font-size:76rpx; font-weight:600; color:var(--numink); line-height:1.05; letter-spacing:-4rpx; }
+.hbig.neg{ color:var(--red); }
+.hunit{ font-size:34rpx; font-weight:400; color:var(--gray2); letter-spacing:0; margin-left:8rpx; }
+/* 药丸内距 4/10px 是规矩 5 的固定例外 */
+.hbadge{
+  display:flex;
+  align-items:center;
+  align-self:center;
+  margin-left:16rpx; /* GRID-OK 胶囊内距 */
+  font-size:22rpx;
+  font-weight:500;
+  letter-spacing:0;
+  padding:8rpx 20rpx;
+  border-radius:28rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.hbadge.up{
+  color:var(--in);
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.hbadge.down{
+  color:var(--out);
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.12);
+}
+.harw{ width:20rpx; height:20rpx; margin-right:8rpx; flex-shrink:0;
+  background-repeat:no-repeat; background-position:center; background-size:20rpx 20rpx; }
+.hbadge.up .harw{ background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23436E4D' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 17L11 10l4 4 6-6'/><path d='M15 4h6v6'/></svg>"); }
+.hbadge.down .harw{ background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23BC5A36' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7l7 7 4-4 6 6'/><path d='M15 20h6v-6'/></svg>"); }
+/* ═══ D1 数值变化闪烁 ═══
+   刷新后只有**变了**的数字闪一下，没变的一点不闪——这样一眼就知道这次刷新动了什么。
+   涨闪入库绿、跌闪出库赤陶，都压到 .14 的极淡底，1 秒淡进淡出。
+   这是行情类 App 的通用语言，也是全屏最有信息量的一个动效：它在回答「哪儿变了」。
+   底色是一闪而过的，不算规矩 18 说的「整句染语义色」。 */
+.hbig{ border-radius:12rpx; padding:0 8rpx; margin-left:-8rpx; }
+@keyframes flashup{ 0%{background:rgba(67,110,77,0)} 22%{background:rgba(67,110,77,.14)} 100%{background:rgba(67,110,77,0)} }
+@keyframes flashdn{ 0%{background:rgba(188,90,54,0)} 22%{background:rgba(188,90,54,.14)} 100%{background:rgba(188,90,54,0)} }
+.fup{ animation:flashup 1s cubic-bezier(.2,0,0,1); }
+.fdn{ animation:flashdn 1s cubic-bezier(.2,0,0,1); }
+/* 增量浮起：主数左上角冒出「+2.400」，往上飘 24rpx 同时淡出 */
+.hdelta{ position:absolute; left:0; top:-8rpx; font-size:24rpx; font-weight:600; color:var(--in);
+  letter-spacing:0; pointer-events:none; animation:hdelta .9s cubic-bezier(.05,.7,.1,1) both; }
+.hdelta.dn{ color:var(--out); }
+@keyframes hdelta{ 0%{opacity:0;transform:translateY(8rpx)} 25%{opacity:1;transform:translateY(-12rpx)}
+  100%{opacity:0;transform:translateY(-36rpx)} }
+.hsub{ font-size:22rpx; color:var(--gray); margin-top:8rpx; }
+/* trend 已移到 hero 外面（2026-09-06），给独立背景隔离页面渐变穿透 */
+
+/* ═══ ④ 今日车流（常驻）═══
+   今天进几车就走几趟，出几车就走几趟 —— 动画本身就是数据。
+   8 秒一轮，前 2.7 秒在走、后 5.3 秒安静。
+   车是平板车侧视（车头在右、台上码着钢筋），当背景图用 —— wxml 里没有 svg 标签，
+   矢量图只能走 background-image。只动 transform。 */
+.lanewrap{ padding:0 8rpx; margin-bottom:40rpx; }
+.lane{ position:relative; height:140rpx; overflow:hidden; }
+.road{ position:absolute; left:0; right:0; top:70rpx; height:2rpx;
+  background:repeating-linear-gradient(90deg, rgba(140,134,124,.30) 0 14rpx, rgba(140,134,124,0) 14rpx 28rpx); }
+.truck{ position:absolute; left:0; width:96rpx; height:44rpx; opacity:0; will-change:transform;
+  background-repeat:no-repeat; background-position:center; background-size:96rpx 44rpx; }
+.truck.in{ top:12rpx; animation:tin 5s cubic-bezier(.34,0,.5,1) infinite;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 22' fill='none' stroke='%23436E4D' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'><path stroke-width='1.6' d='M1.5 16 h29.5 v-9 h6 l4.2 4.2 v4.8 h4.3'/><path stroke-width='1.6' d='M1.5 16 v-3.4'/><path stroke-width='1.3' opacity='.75' d='M33.4 8.6 h2.6 l2.6 2.6 h-5.2 z'/><circle cx='6.6' cy='18.2' r='2.6'/><circle cx='6.6' cy='18.2' r='.9'/><circle cx='38.4' cy='18.2' r='2.6'/><circle cx='38.4' cy='18.2' r='.9'/><circle cx='6.4' cy='12.6' r='3.2'/><circle cx='13.6' cy='12.6' r='3.2'/><circle cx='20.8' cy='12.6' r='3.2'/><circle cx='10' cy='7.2' r='3.2'/><circle cx='17.2' cy='7.2' r='3.2'/></svg>"); }
+.truck.out{ top:74rpx; animation:tout 5s cubic-bezier(.34,0,.5,1) infinite;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 22' fill='none' stroke='%23BC5A36' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'><path stroke-width='1.6' d='M1.5 16 h29.5 v-9 h6 l4.2 4.2 v4.8 h4.3'/><path stroke-width='1.6' d='M1.5 16 v-3.4'/><path stroke-width='1.3' opacity='.75' d='M33.4 8.6 h2.6 l2.6 2.6 h-5.2 z'/><circle cx='6.6' cy='18.2' r='2.6'/><circle cx='6.6' cy='18.2' r='.9'/><circle cx='38.4' cy='18.2' r='2.6'/><circle cx='38.4' cy='18.2' r='.9'/><circle cx='6.4' cy='12.6' r='3.2'/><circle cx='13.6' cy='12.6' r='3.2'/><circle cx='20.8' cy='12.6' r='3.2'/><circle cx='10' cy='7.2' r='3.2'/><circle cx='17.2' cy='7.2' r='3.2'/></svg>"); }
+/* 2026-09-05 马：「车车跑的频率太少」。周期 14s → 8s → 5s，一趟车过去仍是 2.7 秒，
+   静默从 11→5.3→2.1 秒 —— 车过得更勤，但眼角还是有安静的时候。
+   只改周期不改单趟时长：车开快了会像玩具，问题在「多久来一趟」不在「开多快」。 */
+@keyframes tin{
+  0%{opacity:0;transform:translateX(-120rpx)} 5%{opacity:1}
+  55%{opacity:1;transform:translateX(760rpx)} 58%,100%{opacity:0;transform:translateX(760rpx)} }
+@keyframes tout{
+  0%{opacity:0;transform:translateX(760rpx) scaleX(-1)} 5%{opacity:1}
+  55%{opacity:1;transform:translateX(-120rpx) scaleX(-1)} 58%,100%{opacity:0;transform:translateX(-120rpx) scaleX(-1)} }
+.lanek{ display:flex; justify-content:space-between; font-size:22rpx; color:var(--gray); margin-top:8rpx; }
+.lki{ color:var(--in); }
+.lko{ color:var(--out); }
+/* 今天没记录：车照跑但调淡到只剩一个影子，文字如实说没有。
+   车淡下去，是为了它别被当成「今天有一车」来读 */
+.lk-idle{ color:var(--gray2); }
+/* 不能写 opacity —— keyframes 里正在动 opacity，静态声明压不过它。
+   用 filter 的 opacity()，它和动画的 opacity 相乘，不打架 */
+.truck.idle{ filter:opacity(.42) saturate(.35); }
+
+.sec-title{font-size:26rpx;color:var(--gray);margin-bottom:32rpx;}
+.sec-title.ink{color:var(--numink);font-weight:600;}
+
+/* 在库走势（嵌在在库合计卡内，发丝线隔开） */
+.trend{margin-top:32rpx;padding-top:24rpx;border-top:1rpx solid var(--line);text-align:left;}
+.trendwrap{position:relative;margin:16rpx 0 8rpx;}
+.trendcv{width:100%;height:176rpx;display:block;background-repeat:no-repeat;}   /* 太矮面积填充看不出来。背景图由 js 的 trendStyle/priceStyle 给（SVG data-URI + background-size:100% 100%），这里补一句 no-repeat 兜底 */
+/* L4 趋势线末端呼吸点。
+   本来是画在 canvas 里的一圈静态晕，注释还写着「呼吸晕」——它从来没呼吸过，
+   canvas 要动就得每帧重画整张图，为一个点不值。挪到 DOM 上一个 16rpx 的点，
+   外圈用 transform+opacity 呼吸，合成器自己转，canvas 一帧都不用重画。
+   位置由 JS 从折线几何算出来给（left 百分比 + top 像素）。 */
+.epulse{position:absolute;width:16rpx;height:16rpx;margin:-8rpx 0 0 -8rpx;pointer-events:none;z-index:2;}
+.epulse::before{content:'';position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;
+  background:rgba(67,110,77,.22);animation:epulse 2.5s ease-in-out infinite;will-change:transform,opacity;}
+.epulse::after{content:'';position:absolute;left:4rpx;top:4rpx;width:8rpx;height:8rpx;border-radius:50%;
+  background:var(--in);}
+@keyframes epulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.75);opacity:.4}}
+
+.trendtip{position:absolute;top:-16rpx;transform:translateX(-50%);background:#2A251C;color:#F5F1EA;border-radius:14rpx;padding:8rpx 16rpx;white-space:nowrap;box-shadow:0 6rpx 18rpx rgba(42,37,28,.28);z-index:5;pointer-events:none;}
+.trendtip .ttd{font-size:22rpx;opacity:.8;}
+.trendtip .ttv{font-size:24rpx;font-weight:600;margin-top:2rpx;}
+.trend-foot{display:flex;justify-content:space-between;font-size:22rpx;color:var(--gray);}
+.trend-foot .tk{flex:1;min-width:0;text-align:center;}
+.trend-foot .tk:first-child{text-align:left;}
+.trend-foot .tk:last-child{text-align:right;}
+.trend-foot .ttclose{position:relative;color:var(--in);}
+/* 走查 W27：小链接扩大点击区 */
+.ttclose::after,.ph-tab::after{content:'';position:absolute;top:-24rpx;bottom:-24rpx;left:-16rpx;right:-16rpx;}
+
+/* 进货价趋势卡：复用走势 canvas，仅加头部/规格切换/当前价 */
+.ptrend .ph-head{display:flex;align-items:baseline;justify-content:space-between;padding:8rpx 0 16rpx;}
+.ph-delta{font-size:24rpx;font-weight:600;letter-spacing:0;}
+.ph-delta.up{color:var(--out);}
+.ph-delta.down{color:var(--in);}
+.ph-tabs{white-space:nowrap;margin:0 -8rpx 16rpx;}
+.ph-tab{position:relative;display:inline-block;font-size:24rpx;color:var(--gray);padding:8rpx 24rpx;margin:0 8rpx;border-radius:22rpx;background:rgba(150,128,96,.08);}
+.ph-tab.on{color:var(--numink);font-weight:600;background:#FCFAF6;box-shadow:0 2rpx 8rpx rgba(60,50,40,.10),inset 0 1rpx 0 rgba(255,255,255,.9);}
+.ph-cur{font-size:56rpx;font-weight:600;color:var(--numink);letter-spacing:-1rpx;padding:2rpx 0 2rpx;}
+.ph-u{font-size:22rpx;font-weight:400;color:var(--gray);letter-spacing:0;margin-left:8rpx;}
+.ph-d{font-size:22rpx;color:var(--gray);margin-left:16rpx;}
+
+.fund{padding:40rpx;}
+.fhead{display:flex;justify-content:space-between;align-items:baseline;}
+.fhead .sec-title{margin-bottom:0;color:var(--numink);font-weight:600;}
+.flimit{font-size:24rpx;color:var(--gray2);}
+/* 预付额度 · 环形图（§14.3）：72px 环替掉原来那条黑进度条。
+   左环右明细，一行左右各一件事（§13.4）。占用段染出库赤陶，底环走暖灰不用纯黑。 */
+.fring{display:flex;align-items:center;margin:24rpx 0 8rpx;}
+.ringwrap{position:relative;width:144rpx;height:144rpx;flex-shrink:0;margin-right:40rpx;}
+.ringsvg{width:144rpx;height:144rpx;display:block;
+  background-repeat:no-repeat; background-position:center; background-size:144rpx 144rpx;}
+/* 环心：百分比 30rpx，下面一行 22rpx 标注它是什么 */
+.ringpct{position:absolute;left:0;right:0;top:0;bottom:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.rpn{font-size:30rpx;font-weight:600;color:var(--numink);line-height:1;letter-spacing:-1rpx;}
+.rpn.over{color:var(--red);}
+.rpk{font-size:22rpx;color:var(--gray);margin-top:4rpx;line-height:1;}
+/* M5 环上扫光已撤（2026-09-05，用户第二次反馈「还要飘」）。
+   第一版是 conic-gradient + mask 的白弧在转 —— 带遮罩的锥形渐变每帧重新栅格化，
+   还把上层毛玻璃一起拖着重算，滑动时跟滚动抢帧，看着一跳一跳。
+   第二版换成只动 transform 的一颗光点、只转 3 圈，用户说还是飘。
+   结论：**环在 backdrop-filter 卡里面，它旁边就不该有任何会动的东西**——
+   哪怕只动 transform，合成器仍要在毛玻璃区域内重新合成。环填充（M4）是一次性的，留着；
+   常驻/半常驻的扫光一律不要。这是「玻璃里面只放触发式动画」那条线的又一次代价。 */
+
+/* 右侧明细：圆点 + 标签 + 数值，行间发丝线 */
+.rdetail{flex:1;min-width:0;}
+.rd{display:flex;align-items:baseline;padding:16rpx 0;border-bottom:1rpx solid var(--line);}
+.rd:last-child{border-bottom:none;padding-bottom:0;}
+.rd:first-child{padding-top:0;}
+.rdot{width:12rpx;height:12rpx;border-radius:50%;flex-shrink:0;margin-right:16rpx;align-self:center;}
+.rdot.pre{background:rgba(120,110,96,.30);}
+.rdot.used{background:var(--out);box-shadow:0 0 8rpx rgba(188,90,54,.42);}
+.rdot.avail{background:var(--in);box-shadow:0 0 8rpx rgba(67,110,77,.42);}
+.rdk{flex:1;min-width:0;font-size:24rpx;color:var(--gray);}
+.rdv{font-size:30rpx;font-weight:600;color:var(--numink);letter-spacing:-1rpx;border-radius:8rpx;padding:0 8rpx;margin-right:-8rpx;}
+.rdv.big{font-size:56rpx;}
+.rdv.neg{color:var(--red);}
+.rdu{font-size:22rpx;font-weight:400;color:var(--gray);letter-spacing:0;margin-left:8rpx;}
+
+.frow{display:flex;margin-top:32rpx;}
+.frow .fc + .fc{margin-left:24rpx;}   /* 走查 X7：不用 gap（iOS 14.5 以下不生效），间距照原来 24rpx */
+.fc{flex:1;min-width:0;text-align:center;}
+/* ── 机场牌 · 真·两片翻牌（照锤子 OS 的翻页做）──────────────
+   静止层：上半(新值) + 下半(旧值)
+   翻动层：上折页(旧值，绕中缝向下翻到 -90°) → 翻过去看不见了，
+           下折页(新值，从 +90° 翻回 0°)才盖上来。
+   翻的那片越转越背光，同时在下半片上投一道随角度推移的阴影 ——
+   「一片纸翻下去」的实感全在这道移动的暗上。
+   外层 fflapbox 管圆角和外投影；内层 fflap 裁切 + 透视，
+   不裁的话翻动的片会被透视撑宽、从牌两侧顶出黑三角（踩过）。 */
+.fflapbox{position:relative;height:64rpx;border-radius:8rpx;
+  box-shadow:0 3rpx 6rpx rgba(40,32,24,.30), 0 1rpx 2rpx rgba(40,32,24,.20);}
+.fflapbox::before{content:'';position:absolute;left:0;right:0;top:0;bottom:0;border-radius:8rpx;z-index:7;
+  box-shadow:inset 0 2rpx 1rpx rgba(255,255,255,.30),
+             inset 1.6rpx 0 2rpx rgba(255,255,255,.14),
+             inset -1.6rpx 0 2rpx rgba(255,255,255,.14),
+             inset 0 -2rpx 2rpx rgba(0,0,0,.55);
+  background:radial-gradient(120% 90% at 30% -20%, rgba(255,255,255,.13) 0, transparent 52%);}
+.fflap{position:relative;height:64rpx;border-radius:8rpx;overflow:hidden;
+  perspective:260rpx;perspective-origin:50% 50%;}
+/* 中缝：静止时也在，两片之间的那道黑线 */
+.fflap::after{content:'';position:absolute;left:0;right:0;top:32rpx;height:3rpx;z-index:5;
+  background:rgba(0,0,0,.62);}
+
+.fhalf{position:absolute;left:0;right:0;height:32rpx;overflow:hidden;
+  background:linear-gradient(180deg,#58503F 0%,#443D30 44%,#35301F 100%);}
+.fhalf.t{top:0;border-radius:8rpx 8rpx 0 0;}
+.fhalf.b{top:32rpx;border-radius:0 0 8rpx 8rpx;
+  background:linear-gradient(180deg,#221E15 0%,#2B261C 24%,#17140E 100%);}
+.fnum{position:absolute;left:0;right:0;height:64rpx;
+  display:flex;align-items:center;justify-content:center;
+  font-size:34rpx;line-height:1;font-weight:600;color:#F5F0E4;letter-spacing:1rpx;
+  text-shadow:0 2rpx 3rpx rgba(0,0,0,.75);}
+.fhalf.t .fnum{top:0;}
+.fhalf.b .fnum{top:-32rpx;}
+/* 翻下来的片投在下半片上的影 */
+.fdrop{position:absolute;left:0;right:0;top:32rpx;height:32rpx;z-index:3;opacity:0;
+  background:linear-gradient(180deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.30) 60%, rgba(0,0,0,0) 100%);}
+
+.ffold{position:absolute;left:0;right:0;height:32rpx;overflow:hidden;z-index:4;backface-visibility:hidden;}
+.ffold.ft{top:0;transform-origin:50% 100%;border-radius:8rpx 8rpx 0 0;
+  background:linear-gradient(180deg,#58503F 0%,#443D30 44%,#35301F 100%);}
+.ffold.fb{top:32rpx;transform-origin:50% 0%;transform:rotateX(90deg);border-radius:0 0 8rpx 8rpx;
+  background:linear-gradient(180deg,#221E15 0%,#2B261C 24%,#17140E 100%);}
+.ffold.ft .fnum{top:0;}
+.ffold.fb .fnum{top:-32rpx;}
+.fsh{position:absolute;left:0;right:0;top:0;bottom:0;background:#000;opacity:0;} /* PURE-OK 翻牌遮光层，靠 opacity 做背光，影子本就是黑 */
+
+.fflap.go .ffold.ft{animation:ffoldTop .34s cubic-bezier(.5,.02,.72,.4) forwards;}
+.fflap.go .ffold.ft .fsh{animation:fshTop .34s linear forwards;}
+.fflap.go .fdrop{animation:fdrop .34s ease-out forwards;}
+.fflap.go .ffold.fb{animation:ffoldBot .36s cubic-bezier(.15,.7,.3,1.06) .34s forwards;}
+.fflap.go .ffold.fb .fsh{animation:fshBot .36s linear .34s forwards;}
+@keyframes ffoldTop{from{transform:rotateX(0deg);}   to{transform:rotateX(-90deg);}}
+@keyframes ffoldBot{from{transform:rotateX(90deg);} to{transform:rotateX(0deg);}}
+@keyframes fshTop{from{opacity:0;}   to{opacity:.62;}}
+@keyframes fshBot{from{opacity:.62;} to{opacity:0;}}
+@keyframes fdrop{0%{opacity:0;} 55%{opacity:.85;} 100%{opacity:0;}}
+
+/* 去掉白框以后，标签的间距得自己补 */
+/* 资金卡三个附属数：裸数字（2026-09-05 马「黑框太多」）。
+   字号 56rpx 是 8 档里的「中号数字」，比月度那三块（76rpx 牌面）小一档 ——
+   附属就该比主数小一档，这是层级不是省事。零值降灰，别和有值的一样重。 */
+.fbare{ font-size:40rpx; word-break:break-all; font-weight:600;   /* 走查 V16：千万级不压字 */
+  color:var(--numink); letter-spacing:-1rpx; line-height:1.1; }
+.fbare.zero{ color:var(--gray2); font-weight:500; }
+.fck{font-size:22rpx;color:var(--gray);margin-top:16rpx;}
+.fnote{font-size:24rpx;color:var(--ink2);line-height:1.6;margin-top:32rpx;padding-top:24rpx;border-top:1rpx solid var(--line);}
+.fnote.gray{color:var(--gray2);}
+.fnote.est{color:var(--warnfg);}
+.fnote.red{color:var(--red);}
+.covtoggle{margin-top:16rpx;font-size:22rpx;color:var(--gray);text-align:center;padding:16rpx 0;border-top:1rpx dashed var(--line);}
+.diag{margin-top:16rpx;padding-top:16rpx;border-top:1rpx dashed var(--line);}
+.diagt,.diagt2{font-size:22rpx;color:var(--gray);font-weight:600;margin:8rpx 0 8rpx;}
+.diagt2{margin-top:16rpx;}
+.diagt2.amber{color:var(--warnfg);}
+.diagr{display:flex;align-items:baseline;font-size:22rpx;color:var(--ink2);line-height:1.6;}
+.diagd{width:200rpx;flex-shrink:0;color:var(--gray);}
+.diags{flex:1;min-width:0;}
+.diagp{font-size:22rpx;color:var(--gray);line-height:1.6;margin-bottom:8rpx;}
+.diagpd{color:var(--numink);font-weight:600;margin-right:16rpx;}
+.diagps{word-break:break-all;}
+
+.mrow{display:flex;}
+.mcell{flex:1;text-align:center;}
+/* 三个状态灯：做成玻璃指示灯珠——圆顶高光 + 色芯渐变 + 同色柔光呼吸 + 底缘暗影(圆感)。
+   给这张统计卡一点拟物质感，又不是悬浮挂件——灯本就是每列数据的一部分。
+   颜色仍只在这针尖大的点上（规矩6/11），柔光是「光在动」（规矩14）。 */
+.mdot{ width:20rpx; height:20rpx; border-radius:50%; margin:0 auto 20rpx; /* GRID-OK 胶囊内距 */
+  animation:lampglow 3.4s ease-in-out infinite; }
+.mdot.in{ color:var(--in);
+  background:radial-gradient(circle at 36% 30%, #A9D9B6 0, #436E4D 52%, #3C6A4B 100%); }
+.mdot.out{ color:var(--out);
+  background:radial-gradient(circle at 36% 30%, #E6A98F 0, #BC5A36 52%, #A04A2C 100%); }
+.mdot.direct{ color:var(--direct);
+  background:radial-gradient(circle at 36% 30%, #9BAAC6 0, #516180 52%, #43516C 100%); }
+/* 圆顶暗影 + 顶缘高光常驻；外圈柔光按各灯 currentColor 明灭呼吸 */
+@keyframes lampglow{
+  0%,100%{ box-shadow:inset 0 -2rpx 2rpx rgba(0,0,0,.28), inset 0 1rpx 1rpx rgba(255,255,255,.55), 0 0 6rpx 0 currentColor; }
+  50%{     box-shadow:inset 0 -2rpx 2rpx rgba(0,0,0,.28), inset 0 1rpx 1rpx rgba(255,255,255,.55), 0 0 12rpx 2rpx currentColor; }
+}
+/* ② 月度机场牌：比资金那三块大一档 —— 这三个数是本块的主数，资金牌是卡里的附属。
+   牌面高度和字号一起放大，中缝、折页的 top 也得跟着改，不然折页对不上中缝。 */
+.mflap{ height:88rpx; border-radius:10rpx; margin:0 8rpx; }
+.mflap .fflap{ height:88rpx; border-radius:10rpx; perspective:340rpx; }
+.mflap .fflap::after{ top:44rpx; }
+.mflap .fhalf{ height:44rpx; }
+.mflap .fhalf.t{ border-radius:10rpx 10rpx 0 0; }
+.mflap .fhalf.b{ top:44rpx; border-radius:0 0 10rpx 10rpx; }
+.mflap .fnum{ height:88rpx; font-size:48rpx; }   /* 走查 W22：上万吨两端不被裁 */
+.mflap .fhalf.b .fnum{ top:-44rpx; }
+.mflap .fdrop{ top:44rpx; height:44rpx; }
+.mflap .ffold{ height:44rpx; }
+.mflap .ffold.fb{ top:44rpx; }
+.mflap .ffold.fb .fnum{ top:-44rpx; }
+.mflap::before{ border-radius:10rpx; }
+.mk{font-size:22rpx;color:var(--gray);margin-top:16rpx;}
+
+/* 月份头：安静地当卡标题（复用全局 .sec-title ink，和「规格结存」「最近单据」卡头同款、同节奏）。
+   撕历那种立体日历牌适合「最近单据」里每行一张真单据的地方；当统计卡头会变成悬浮挂件、融不进卡。 */
+.mcapy{ font-size:22rpx; font-weight:500; color:var(--gray); letter-spacing:0; margin-left:8rpx; }
+
+.warn-card,.pend-card{display:flex;justify-content:space-between;align-items:center;padding:32rpx 40rpx;}
+.wt{font-size:30rpx;color:var(--gray);}
+.wa{font-size:26rpx;color:var(--gray);}
+.wt.warn,.wa.warn{color:var(--warnfg);}
+
+.srow{display:flex;align-items:center;margin-bottom:32rpx;}
+.srow:last-child{margin-bottom:0;}
+.sname{width:200rpx;font-size:26rpx;color:var(--ink2);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sbar-wrap{flex:1;height:16rpx;background:#F0ECE4;border-radius:10rpx;overflow:hidden;margin:0 40rpx;}
+/* ═══ ① 材质：圆钢弧面 + 一道慢反光（2026-09-05 换掉原来的斜螺纹）═══
+   原方案是一层重复的斜纹在爬。用户看了实物预览：「太丑」—— 他是对的。
+   重复纹理放在 16rpx 高的小条上，纹距和条高同量级，看着是脏不是材质；
+   而且它一直在爬，眼角总有东西在动。
+
+   现在改成金属自己的说法：**弧面 + 反光**。
+     · 条子上下做四段渐变（顶亮、腰暗、底再收一次），侧看是圆的，不是一块平色板
+     · 一道窄高光每 6.5 秒扫过去一趟，扫 2.2 秒、静 4.3 秒
+   金属之所以看着是金属，从来不是因为表面有花纹，是因为它反光。
+   对标 Apple HIG 的 material：材质靠光的行为表达，不靠贴图（§19）。 */
+.sbar{ height:100%; border-radius:10rpx; position:relative; overflow:hidden;
+  background:linear-gradient(180deg,#A79D8E 0%,#8E8577 30%,#6E665A 68%,#5A5348 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.34), inset 0 -1rpx 0 rgba(30,26,20,.22); }
+/* 反光带自己占满条宽，靠 translateX(-100% → 100%) 走完整根条 ——
+   百分比位移是按元素自身宽算的，所以带子必须和条一样宽，不能写死像素 */
+.shn{ position:absolute; left:0; top:0; bottom:0; width:100%; pointer-events:none; will-change:transform;
+  background:linear-gradient(100deg,
+    rgba(255,255,255,0) 34%, rgba(255,255,255,.50) 50%, rgba(255,255,255,0) 66%);
+  animation:shn 6.5s cubic-bezier(.35,0,.35,1) infinite; }
+@keyframes shn{ 0%{ transform:translateX(-100%); } 34%,100%{ transform:translateX(100%); } }
+/* 端头：静态亮边，不再呼吸。有反光在扫，端头再一闪一闪就成了两件事抢戏 */
+.sbar::after{content:"";position:absolute;top:0;bottom:0;right:0;width:16rpx;border-radius:10rpx;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55));}
+.sbar.neg{background:linear-gradient(180deg,#D08471 0%,#C56A57 30%,#9C6155 68%,#8A5449 100%);}
+.sval{width:160rpx;display:flex;flex-direction:column;align-items:flex-end;font-size:26rpx;font-weight:600;color:var(--numink);line-height:1.18;}
+.svt{font-size:26rpx;font-weight:600;}  /* 结存吨数：颜色不写死，负结存由 .sval.neg 继承成红 */
+.svp{font-size:22rpx;font-weight:500;color:var(--gray);margin-top:4rpx;}  /* 件数：暖灰次要，非正灰 */
+.sval.neg{color:var(--red);}
+
+/* 规格结存「模块拟物」：把这张卡从玻璃换成暖纸台账板（只此一张，专用类），
+   标题做压印账本头（letterpress + 账本分隔线）。黑色长条本身不动，保留原流动光效。 */
+.speccard{
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.speccap{ letter-spacing:0; text-shadow:0 1rpx 0 rgba(255,255,255,.9); margin-bottom:0; }
+
+.rrow{display:flex;align-items:center;padding:32rpx 0;border-bottom:1rpx solid var(--line);}
+.rrow:last-child{border-bottom:none;padding-bottom:4rpx;}
+.ricon{width:48rpx;flex-shrink:0;margin-right:32rpx;display:flex;align-items:center;justify-content:center;}
+.arw{font-size:34rpx;color:#A29A8F;line-height:1;}
+.rmid{flex:1;min-width:0;overflow:hidden;}   /* 兜底：内容再长也不许压住右边的吨数 */
+.rtruckline{display:flex;align-items:center;}
+.rtruck{align-self:flex-start;}   /* 车牌走全局 .plate，一点不动 */
+.rmore{font-size:22rpx;color:var(--gray);margin-left:16rpx;flex-shrink:0;}
+.rsub{font-size:22rpx;color:var(--gray);margin-top:4rpx;
+  /* 往来单位名字长短不一，换行会让相邻两行高度参差，撕历也跟着错开。截断 */
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* 最近单据的日期 · 撕历（做法参照 iOS 6 / 锤子那种日历：靠纸的做工，不靠颜色）。
+   四个必需的细节，少一个就不像撕历、只像一个白方块：
+     1 顶部色带自成一片卡纸（内阴影 + 顶缘高光，看得出是压上去的另一层）
+     2 色带和纸身之间一道虚线撕口 —— 这是「撕历」最要命的那一个记号
+     3 底下垫着一沓（下沿再露一张纸边 + 自己的投影）
+     4 纸是暖白的，有从上到下的渐变，不是纯色填充
+   颜色一律降饱和：色带用暖灰卡纸色，月份用中性灰字，日子用近黑。
+   方向已经由左边箭头和右边正负号说了两遍，日历不再上第三遍色。 */
+.rcal{ position:relative; width:88rpx; flex-shrink:0; margin-right:24rpx; border-radius:10rpx;
+  background:linear-gradient(180deg,#FFFEFC 0%,#F6F2EA 100%);
+  box-shadow:0 6rpx 14rpx rgba(70,60,50,.13),
+             0 2rpx 3rpx rgba(70,60,50,.07),
+             inset 0 1rpx 0 rgba(255,255,255,.98),
+             inset 0 -2rpx 0 rgba(255,255,255,.70),
+             inset 0 0 0 1rpx rgba(60,50,40,.07); }
+/* 底下垫的那一沓 */
+.rcal::after{ content:''; position:absolute; left:8rpx; right:8rpx; bottom:-4rpx; height:8rpx;
+  border-radius:0 0 8rpx 8rpx; background:#F0EBE2;
+  box-shadow:0 3rpx 6rpx rgba(70,60,50,.10), inset 0 -1rpx 0 rgba(60,50,40,.05); }
+/* 顶部卡纸色带 + 撕口虚线 */
+.rcalm{ position:relative; z-index:1;
+  font-size:22rpx; font-weight:600; color:var(--gray); text-align:center;   /* 走查 W8 */
+ 
+  padding:4rpx 0; line-height:1.25; letter-spacing:0;
+  background:linear-gradient(180deg,#EFEAE2 0%,#E4DDD3 100%);
+  border-radius:10rpx 10rpx 0 0;
+  border-bottom:1rpx dashed rgba(60,50,40,.22);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.9); }
+.rcald{ position:relative; z-index:1;
+  font-size:34rpx; font-weight:700; color:var(--numink); text-align:center;
+  padding:4rpx 0 8rpx; line-height:1.15; letter-spacing:-1rpx; }
+.voided .rcal{ opacity:.55; }
+.rw{font-size:30rpx;font-weight:600;color:var(--numink);}
+.voided{opacity:.45;}
+.voided .rtruck,.voided .rw{text-decoration:line-through;}
+
+.tip{text-align:center;color:var(--gray2);font-size:26rpx;padding:32rpx 0;line-height:1.6;}
+.tip.err{color:var(--red);}
+
+/* 底部品牌印章：透明底、暖色页面上自然融合 */
+.brandfoot{display:flex;justify-content:center;padding:48rpx 0 16rpx;}
+.sealimg{width:150rpx;opacity:.82;}
+
+/* 卡片进场：.card 那一支收进了 app.wxss 的 T4 入场编排（逐张升起、按 nth-child 递增延时）。
+   这里只留 hero / 顶部块这些不是卡片的整块——它们在第 0 拍一起落地，卡片跟在后面。
+   曲线和时长跟 cardin 对齐，同一个进场不能两条曲线。 */
+@keyframes rise{from{opacity:0;transform:translateY(16rpx)}to{opacity:1;transform:translateY(0)}}
+.hero,.cap,.house,.impbar,.add-item{animation:rise .30s cubic-bezier(.05,.7,.1,1) both;}
+/* M11 按压反馈：只给可点的卡，不给纯展示卡（按了没反应比不按更让人疑惑） */
+.pill2.nt:active{ transform:none; }   /* 2026-09-20：看板「未核发票」只报情况、不能点，别给按压态 */
+.rrow:active,.pill2:active,.gi:active,.expbtn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+.entrycard{ display:flex; align-items:center; position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#2C2721,#3B3228 55%,#2E2822);
+  box-shadow:
+    inset 0 1rpx 0 rgba(255,235,210,.08),
+    inset 2rpx 3rpx 12rpx rgba(120,200,255,.16),
+    inset -3rpx -2rpx 12rpx rgba(255,180,214,.13),
+    inset -3rpx 3rpx 14rpx rgba(150,232,220,.11),
+    inset 0 0 0 1rpx rgba(255,255,255,.09),
+    0 8rpx 24rpx rgba(50,40,30,.24); }
+.entrycard::before{ content:''; position:absolute; top:0; left:-45%; width:45%; height:100%;
+  background:linear-gradient(100deg,transparent,rgba(255,220,180,.10),transparent); animation:esweep 5.5s linear infinite; }
+@keyframes esweep{ 0%{left:-45%} 62%,100%{left:125%} }
+.entrycard .ecdot,.entrycard .ecl,.entrycard .ectag,.entrycard .ecarrow{ position:relative; z-index:1; }
+.ecl{ flex:1; min-width:0; }
+.ecn{ font-size:30rpx; font-weight:600; color:#F3ECE0; }
+.ecd{ font-size:22rpx; color:rgba(243,236,224,.5); margin-top:8rpx; }
+.ecarrow{ font-size:34rpx; color:rgba(243,236,224,.4); margin-left:16rpx; }
+.ecdot{ width:14rpx; height:14rpx; border-radius:50%; flex-shrink:0; margin-right:16rpx;
+  background:#E8B84B; box-shadow:0 0 12rpx 2rpx rgba(232,184,75,.5); animation:ecpulse 2s ease-in-out infinite; }
+@keyframes ecpulse{ 0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,.45)} 50%{box-shadow:0 0 14rpx 3rpx rgba(232,184,75,.6)} }
+.ectag{ font-size:22rpx; color:#BCE8CC; letter-spacing:.5rpx; flex-shrink:0;
+  background:linear-gradient(180deg, rgba(120,215,150,.24), rgba(120,215,150,.12));
+  border:1rpx solid rgba(120,215,150,.42); border-radius:10rpx; padding:8rpx 16rpx; margin-left:16rpx; }
+
+/* 待定价提示：大段文字中性，只有条数标红（skill 铁律：语义色只留小面积数字）*/
+.fnote.warnline{color:var(--numink);}
+.fnote.warnline .hl{color:var(--red);font-weight:600;}
+
+/* 经营报告入口：拟物报表夹（苹果早期 Passbook / 锤子那路——金属夹 + 纸张叠层 + 红色书签带），
+   放在暖白卡上，只做图标拟物，卡片本身仍走统一玻璃，不另起一套。 */
+.rptcard{ display:flex; align-items:center; }
+.rpticon{ width:64rpx; height:64rpx; margin-right:24rpx; flex-shrink:0;
+  background-repeat:no-repeat; background-position:center; background-size:60rpx 60rpx;
+  filter:drop-shadow(0 2rpx 4rpx rgba(90,78,62,.22));
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='pp' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23FDFBF6'/><stop offset='1' stop-color='%23E9E3D8'/></linearGradient><linearGradient id='cl' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23F0ECE4'/><stop offset='.5' stop-color='%23CFC7B9'/><stop offset='1' stop-color='%23AEA593'/></linearGradient><linearGradient id='rb' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23C15A44'/><stop offset='1' stop-color='%239E4231'/></linearGradient></defs><rect x='5.4' y='3.6' width='14' height='18' rx='2' fill='%23C9C1B2' opacity='.55'/><rect x='4.2' y='2.6' width='14' height='18' rx='2' fill='url(%23pp)' stroke='%23CFC7B8' stroke-width='.5'/><rect x='13.6' y='2.6' width='2.6' height='7.4' fill='url(%23rb)'/><path d='M13.6 10l1.3-1.5L16.2 10z' fill='%23F4EFE7'/><rect x='6.6' y='12.4' width='8.6' height='1' rx='.5' fill='%23BDB4A4'/><rect x='6.6' y='15' width='6.4' height='1' rx='.5' fill='%23C9C1B2'/><rect x='6.6' y='17.6' width='7.6' height='1' rx='.5' fill='%23C9C1B2'/><rect x='7.6' y='1.4' width='7.2' height='2.6' rx='1.3' fill='url(%23cl)' stroke='%23A79D8B' stroke-width='.4'/></svg>"); }
+.rptl{ flex:1; min-width:0; }
+.rptn{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.rptd{ font-size:22rpx; color:var(--gray); margin-top:8rpx; }
+.rptarrow{ font-size:34rpx; color:var(--faint); margin-left:16rpx; }
+
+/* 功能入口行（与「我的」页同一套：线性中性灰图标裸放 + 近黑标题 + 灰副标 + 细箭头） */
+.entry{ display:flex; align-items:center; }
+.el{ flex:1; min-width:0; }
+.en{ font-size:34rpx; color:var(--ink); font-weight:600; }
+.earrow{ color:var(--faint); font-size:34rpx; margin-left:16rpx; }
+.eicon{ width:56rpx; height:56rpx; margin-right:24rpx; flex-shrink:0; background-repeat:no-repeat;
+  background-position:center; background-size:46rpx 46rpx; opacity:.9; }
+.erow{ padding:24rpx 0; }
+.erow + .erow{ border-top:1rpx solid var(--line); }
+.eicon.inv{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzEuNicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyA3LjVsOS00LjUgOSA0LjV2OWwtOSA0LjUtOS00LjV6Jy8+PHBhdGggZD0nTTMgNy41bDkgNC41IDktNC41Jy8+PHBhdGggZD0nTTEyIDEydjknLz48L3N2Zz4="); }
+.eicon.profit{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzEuNicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMTIgNHYxNicvPjxwYXRoIGQ9J001IDdoMTQnLz48cGF0aCBkPSdNNSA3bC0yLjYgNS40YTMgMyAwIDAgMCA1LjIgMHonLz48cGF0aCBkPSdNMTkgN2wtMi42IDUuNGEzIDMgMCAwIDAgNS4yIDB6Jy8+PHBhdGggZD0nTTguNSAyMGg3Jy8+PC9zdmc+"); }
+.eicon.quote{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzEuNicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyAxNi41bDUuNS01LjUgNCA0IDguNS04LjUnLz48cGF0aCBkPSdNMTUgNi41aDZ2NicvPjwvc3ZnPg=="); }
+.eicon.climit{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzEuNicgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cmVjdCB4PSczJyB5PSc2JyB3aWR0aD0nMTgnIGhlaWdodD0nMTInIHJ4PScyLjUnLz48cGF0aCBkPSdNMyAxMGgxOCcvPjxwYXRoIGQ9J002LjUgMTQuNWg0Jy8+PC9zdmc+"); }
+
+/* ===== 三层排布：入口=裸图标网格 / 捷径=药丸行 / 内容=卡片 ===== */
+/* 图标不足一行时居中：直发只有「一键导入」一个入口，靠左会孤零零挂在左三分之一 */
+/* 捷径行的光（2026-08-30 用户选 A 档）：一道光每 7 秒从左扫到右，扫到哪个图标哪个亮一下。
+   图标本身一点没动——不垫圆片、不加描边、不加投影（垫片那版用户否了：「太丑了」）。
+   只有亮度在动，颜色不动，合规矩 14「光感 = 光在动」。
+   overflow:hidden 是给这道光收边的，去掉它光会溢到行外。 */
+.grid{display:flex;flex-wrap:wrap;justify-content:center;padding:8rpx 0 32rpx;position:relative;overflow:hidden;}
+.grid::after{content:'';position:absolute;top:0;bottom:0;left:0;width:192rpx;pointer-events:none;
+  background:linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.38) 50%, rgba(255,255,255,0) 100%);
+  transform:translateX(-260rpx) skewX(-14deg);
+  animation:gsheen 7s ease-in-out infinite;}
+@keyframes gsheen{
+  0%{transform:translateX(-260rpx) skewX(-14deg);opacity:0;}
+  6%{opacity:1;}
+  34%{transform:translateX(840rpx) skewX(-14deg);opacity:0;}
+  100%{transform:translateX(840rpx) skewX(-14deg);opacity:0;}}
+.gi{width:auto;min-width:160rpx;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:8rpx 16rpx;}   /* 2026-09-23 返修 V7：两侧各 16rpx，三个入口的脚注不连成一行 */
+.gicon-wrap{position:relative;width:80rpx;height:80rpx;display:flex;align-items:center;justify-content:center;}
+.gicon{width:80rpx;height:80rpx;background-repeat:no-repeat;background-position:center;background-size:80rpx 80rpx;}
+.gt{font-size:24rpx;color:var(--ink2);margin-top:16rpx;white-space:nowrap;}
+.gsub{font-size:22rpx;color:var(--gray);margin-top:8rpx;}   /* 2026-09-23 返修 V6：22rpx 小字用 --gray（规矩 4，--gray2 对比度不够） */
+.gpulse{
+  position:absolute;top:50%;left:50%;
+  width:120rpx;height:120rpx;
+  margin:-60rpx 0 0 -60rpx;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(94,139,110,.24) 0%,rgba(94,139,110,.10) 40%,rgba(94,139,110,.03) 65%,transparent 80%);
+  filter:blur(6px);
+  animation:gpulse 2.5s ease-in-out infinite;
+  will-change:opacity;
+  pointer-events:none;
+}
+@keyframes gpulse{
+  0%,100%{opacity:1;}
+  50%{opacity:.28;}
+}
+/* B1-B3 入口装饰色 #5E8B6E（非语义色，仅用于入口图标线条 + 光晕，不是状态绿） */
+.gicon.ginv{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNUU4QjZFJyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyA3LjVsOS00LjUgOSA0LjV2OWwtOSA0LjUtOS00LjV6Jy8+PHBhdGggZD0nTTMgNy41bDkgNC41IDktNC41Jy8+PHBhdGggZD0nTTEyIDEydjknLz48L3N2Zz4=");}
+.gicon.gprice{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNUU4QjZFJyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyAxNi41bDUuNS01LjUgNCA0IDguNS04LjUnLz48cGF0aCBkPSdNMTUgNi41aDZ2NicvPjwvc3ZnPg==");}
+.gicon.grpt{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNUU4QjZFJyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cmVjdCB4PSc0JyB5PSczJyB3aWR0aD0nMTYnIGhlaWdodD0nMTgnIHJ4PScyLjUnLz48cGF0aCBkPSdNOCA4aDhNOCAxMmg4TTggMTZoNScvPjwvc3ZnPg==");}
+
+.pills{width:100%;display:flex;white-space:nowrap;overflow-x:auto;padding:0 8rpx 24rpx;}
+.pills::-webkit-scrollbar{display:none;}
+.pills .pill2{flex:0 0 auto;display:inline-flex;vertical-align:top;align-items:center;margin-right:16rpx;
+  padding:16rpx 32rpx;border-radius:40rpx;font-size:26rpx;color:var(--ink2);white-space:nowrap;
+  background:linear-gradient(180deg, rgba(255,255,255,.72), rgba(252,250,246,.5));
+  box-shadow:inset 0 2rpx 1rpx rgba(255,255,255,.9), inset 0 0 0 1rpx rgba(255,255,255,.55), 0 2rpx 8rpx rgba(70,60,50,.08);}
+.pills .pdot{width:10rpx;height:10rpx;border-radius:50%;flex:0 0 auto;margin-right:12rpx; /* GRID-OK 胶囊内距 */
+  background:var(--warnfg);box-shadow:0 0 10rpx rgba(150,96,31,.45);}
+
+/* 待定价：唯一需要动作的一条，做成淡玻璃提示条（字中性，语义靠底色，不整句染色） */
+.fwarn{display:flex;align-items:center;margin-top:32rpx;padding:24rpx;white-space:nowrap;border-radius:20rpx;font-size:24rpx;color:var(--ink2);
+  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.28));
+  box-shadow:inset 0 2rpx 1rpx rgba(255,255,255,.85), inset 0 0 0 1rpx rgba(255,255,255,.5);}
+.fwn{color:var(--warnfg);font-weight:600;flex-shrink:0;}
+.fwt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.fwa{color:var(--gray);flex-shrink:0;margin-left:16rpx;}
+
+/* ===== 去框：一屏留一到两张框 =====
+   汇总块（在库合计、资金占用）与规格结存台账板进框；逐条罗列的内容直接躺在页底色上，
+   一根细线分行、一个灰色小标分组。原来六张卡首尾相连，一屏看下去是一排灰白方块。 */
+.glabel{ font-size:24rpx; color:var(--gray2); padding:0 8rpx 16rpx; margin-top:40rpx; }
+.glabel .mcapy{ margin-left:16rpx; }
+/* 裸块自己要补上卡间距——卡片有 margin，裸块没有，不补的话下一张卡的边会贴着上一块最后一行 */
+.bare{ padding:0 8rpx; margin-bottom:40rpx; }
+.bare .rrow{ border-bottom:1rpx solid rgba(120,110,96,.16); }
+/* D3 逐行落位：每行错 40ms 依次落下来，不是六行齐刷刷一起亮。
+   both 是必须的——没有 both，动画开始前那一帧行是全亮的，会先闪一下再落。 */
+.bare .rrow{ animation:rowin .32s cubic-bezier(.05,.7,.1,1) both; }
+.bare .rrow:nth-child(1){ animation-delay:0s; }
+.bare .rrow:nth-child(2){ animation-delay:.04s; }
+.bare .rrow:nth-child(3){ animation-delay:.08s; }
+.bare .rrow:nth-child(4){ animation-delay:.12s; }
+.bare .rrow:nth-child(5){ animation-delay:.16s; }
+.bare .rrow:nth-child(6){ animation-delay:.2s; }
+.bare .rrow:nth-child(n+7){ animation-delay:.24s; }
+@keyframes rowin{ from{opacity:0;transform:translateY(20rpx)} to{opacity:1;transform:translateY(0)} }
+.bare .rrow:last-child{ border-bottom:none; }
+
+/* 块与块之间统一 40rpx（4pt 网格的 20px），去框之后这些缝隙才暴露出来 */
+.grid{ margin-bottom:8rpx; }
+.pills{ margin-bottom:16rpx; }
+
+/* 最近单据不进框（规矩 13.2：逐条罗列的内容直接躺在页底色上，靠 1rpx 分隔线分行）。
+   原来的 .listcard 是给卡片用的内边距，去框后没有用处，已删。 */
+
+/* 秒开时顶上那句提示：铺的是本地快照，新数据还在路上。更新完自动消失 */
+.staling{ margin:0 0 16rpx; padding:16rpx 24rpx; border-radius:14rpx;
+  font-size:22rpx; color:var(--gray); text-align:center;
+  background:linear-gradient(180deg, rgba(238,234,226,.75) 0%, rgba(246,243,237,.55) 100%);
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.10); }
+
+/* 「规格结存」标题行：左标题、右导出。两端对齐，基线一致。
+   分隔线挪到整行上——标题进了 flex 之后，线跟着标题走就只有标题那么长了。 */
+.spechd{ display:flex; align-items:center; justify-content:space-between;
+  padding-bottom:24rpx; margin-bottom:24rpx;
+  border-bottom:1rpx solid rgba(90,78,62,.16); box-shadow:0 1rpx 0 rgba(255,255,255,.85); }
+/* D2 冷启动骨架屏已撤（2026-09-05）：用户选了开场动画 B 案，两者二选一。
+   开场动画更有面子，骨架屏更诚实（它在告诉你「东西会出现在这些位置」）——
+   但**它们填的是同一段空白**，叠起来只会更慢。选了一个就得撤另一个。 */
+
+/* 画现货图用的离屏画布，挪到屏外不占版面 */
+.stockcv{ position:fixed; left:-4000rpx; top:0; width:800rpx; height:1200rpx; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.covtoggle:active,.ph-tab:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ═══ ⑦ 图标描线（触发式，进页一次）═══
+   本想按笔顺把图标描出来，但**小程序 wxml 不支持内联 SVG**（§7.5）：
+   这些图标全是 background-image 里的 SVG，图片做不了 stroke-dashoffset。
+   逐个改 canvas 不现实（全项目几十个），改成**遮罩扫过**：一道斜遮罩从右扫到左，
+   把图标一点点显出来。观感接近「画出来」，成本几乎为零。
+   遮罩宽 300%：右端全透（看不见）→ 左端全实（全显）。已用 playwright 实测过方向。
+   一次性 .6s，跑完就停；图标在页面裸区、不在毛玻璃卡里，这一下重绘不碰玻璃。 */
+.gicon, .eicon{
+  -webkit-mask-image:linear-gradient(100deg, rgba(0,0,0,1) 0 44%, rgba(0,0,0,0) 60%);  /* PURE-OK 遮罩取样色，只管透不透，不上屏 */
+  mask-image:linear-gradient(100deg, rgba(0,0,0,1) 0 44%, rgba(0,0,0,0) 60%);          /* PURE-OK 同上 */
+  -webkit-mask-size:300% 100%; mask-size:300% 100%;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  animation:icondraw .6s cubic-bezier(0,0,0,1) both;
+}
+/* 一行图标错峰 60ms 依次显出来，不是四个一起亮 */
+.gi:nth-child(1) .gicon, .erow:nth-child(1) .eicon{ animation-delay:.1s; }
+.gi:nth-child(2) .gicon, .erow:nth-child(2) .eicon{ animation-delay:.16s; }
+.gi:nth-child(3) .gicon, .erow:nth-child(3) .eicon{ animation-delay:.22s; }
+.gi:nth-child(4) .gicon, .erow:nth-child(4) .eicon{ animation-delay:.28s; }
+@keyframes icondraw{
+  from{ -webkit-mask-position:100% 0; mask-position:100% 0; }
+  to  { -webkit-mask-position:0% 0;   mask-position:0% 0; }
+}
+
+/* ━━ 本月利润 · 周转（马超 2026-09-13：曲线图换掉）━━
+   圆环是玻璃件：外圈 conic 进度，中间挖空一块浮着的白面，边上一圈细高光。
+   卡片沿用本页玻璃卡那一套（圆角 40rpx＝短边×18%，卡间距 32rpx，苹果那三条）。 */
+.kpiwrap{ margin:0 0 32rpx; }
+.kcard{ position:relative; border-radius:40rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+/* 利润：数字优先，一条细毛利率条 */
+.kbig{ padding:32rpx 32rpx 32rpx; margin-bottom:24rpx; }
+.kbtop{ display:flex; align-items:baseline; justify-content:space-between; }
+.kblab{ font-size:26rpx; font-weight:600; color:var(--numink); }
+.kbnum{ font-size:56rpx; font-weight:600; color:var(--numink); letter-spacing:-2rpx; line-height:1; }
+.kbu{ font-size:24rpx; font-weight:400; color:var(--gray2); margin-left:4rpx; letter-spacing:0; }
+.kbsub{ font-size:24rpx; color:var(--gray); margin-top:16rpx; }
+.kmeter{ height:8rpx; border-radius:4rpx; margin-top:20rpx; /* GRID-OK 胶囊内距 */ background:rgba(140,128,112,.16);
+  box-shadow:inset 0 1rpx 2rpx rgba(120,108,92,.20); overflow:hidden; }
+.kmfill{ height:100%; border-radius:4rpx; background:linear-gradient(90deg,#8EAE84,#4E6B4E); min-width:6rpx; }
+.kwarn{ font-size:22rpx; color:var(--gray); margin-top:16rpx; }
+/* 周转两张：并排纯数字卡 */
+.kpi2{ display:flex; }
+.kpi2 .kcard + .kcard{ margin-left:24rpx; }   /* 走查 X7：不用 gap，间距照原来 24rpx */
+.ksm2{ flex:1; min-width:0; padding:24rpx 24rpx; }
+.kslab{ font-size:24rpx; color:var(--gray); }
+.ksnum{ font-size:56rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; line-height:1.1; margin-top:8rpx; }
+.ksu{ font-size:22rpx; font-weight:400; color:var(--gray); margin-left:4rpx; letter-spacing:0; }
+.kssub{ font-size:22rpx; color:var(--gray); margin-top:8rpx; }
+
+/* ━━ 预付额度 · 各批余额（马超 2026-09-13：「都要在看板显示」）━━
+   沿用本页玻璃卡：圆角 40rpx、卡间距 32rpx（苹果那三条）。进度条是凹槽 + 有厚度的条。 */
+.fbcard{ position:relative; border-radius:40rpx; padding:32rpx 32rpx 24rpx; margin:0 0 32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.fbhd{ display:flex; align-items:baseline; margin-bottom:8rpx; }
+.fbt{ font-size:26rpx; font-weight:600; color:var(--numink); }
+.fbsum{ margin-left:auto; font-size:22rpx; color:var(--gray); }
+.fbrow{ padding:16rpx 0; border-top:1rpx solid var(--line); }
+.fbrow:first-of-type{ border-top:0; }
+.fbline{ display:flex; align-items:baseline; }
+.fbno{ font-size:24rpx; font-weight:600; color:var(--numink); }
+.fbdt{ font-size:22rpx; color:var(--gray); margin-left:16rpx; }
+.fbv{ margin-left:auto; font-size:24rpx; font-weight:600; color:var(--numink); }
+.fbv.done{ color:var(--gray); font-weight:400; }
+.fbbar{ height:12rpx; border-radius:6rpx; margin:12rpx 0 8rpx; /* GRID-OK 胶囊内距 */ background:rgba(140,128,112,.16);
+  box-shadow:none; overflow:hidden; }   /* 与预付额度页统一（设计 09-17） */
+.fbfill{ height:100%; border-radius:6rpx; background:linear-gradient(180deg,#8EAE84,#4E6B4E); box-shadow:none; }
+.fbfill.full{ background:rgba(140,128,112,.30); }
+.fbfoot{ display:flex; justify-content:space-between; font-size:22rpx; color:var(--gray); }
+.fbover{ font-size:22rpx; color:var(--out); padding-top:16rpx; }
+
+/* KPI 明细浮层（马超 2026-09-16）：底部玻璃卡，配色沿用现状；不整行染色（skill §18） */
+.kmask{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:50; background:rgba(40,34,28,.28);
+  display:flex; align-items:flex-end; }
+/* 走查 V1/V4：限高 88vh；底部多留页签条的高度作兜底 */
+.ksheet{ width:100%; box-sizing:border-box; padding:32rpx 40rpx calc(200rpx + env(safe-area-inset-bottom));
+  max-height:88vh; display:flex; flex-direction:column;
+  border-radius:36rpx 36rpx 0 0;
+  /* iOS 27 ① 厚玻璃底板（2026-09-17 设计交接） */
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6); -webkit-backdrop-filter:blur(16px) saturate(1.6);
+  border:none;
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), inset 4rpx 5rpx 2rpx -2rpx rgba(255,255,255,1), inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85), inset 0 0 32rpx 4rpx rgba(255,255,255,.30), 0 0 0 1rpx rgba(60,50,40,.12), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16); }
+.kshandle{ width:72rpx; height:8rpx; border-radius:4rpx; background:rgba(120,110,96,.28);
+  margin:0 auto 28rpx; /* GRID-OK 胶囊内距 */ }
+.kstitle{ font-size:30rpx; font-weight:600; color:var(--numink); margin-bottom:24rpx;
+  display:flex; align-items:baseline; justify-content:space-between; }
+.ksmain{ font-size:34rpx; font-weight:700; color:var(--numink); font-variant-numeric:tabular-nums;
+  letter-spacing:-1rpx; }
+.ksrow{ display:flex; align-items:baseline; justify-content:space-between; padding:16rpx 0;
+  border-bottom:1rpx solid var(--line); }
+.ksrow:last-of-type{ border-bottom:0; }
+.ksrow.sub{ padding:8rpx 0; }
+.ksrow.sub .ksk, .ksrow.sub .ksv{ font-size:24rpx; color:var(--gray2); }
+.ksrow.hl{ margin-top:8rpx; }
+.ksrow.hl .ksk{ font-weight:600; color:var(--numink); }
+.ksrow.hl .ksv{ font-weight:700; color:var(--numink); }
+.ksk{ font-size:26rpx; color:var(--gray); flex:1; min-width:0; padding-right:16rpx; }
+.ksv{ font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; flex-shrink:0; }
+.ksnote{ font-size:22rpx; color:var(--gray); line-height:1.7; padding-top:24rpx; }
+.ksmore{ text-align:center; font-size:26rpx; color:var(--in); padding-top:32rpx; }
+
+/* 点击热区（2026-09-17 设计交接·上线前检查）：目标不小于 44pt≈88rpx。
+   用透明 ::after 往外扩可点范围，不动 padding/margin，所以带底色的胶囊视觉大小不变。 */
+.expbtn{ position:relative; }
+.expbtn::after{ content:''; position:absolute; top:-16rpx; bottom:-16rpx; left:-0; right:-0; }
+
+/* 走查 G9：取数失败时的整行提示（页头下方），点一下重试 */
+.loaderr{ margin:16rpx 0 8rpx; padding:24rpx 28rpx; border-radius:24rpx;
+  font-size:26rpx; color:var(--ink2); background:rgba(118,112,104,.10); }
+.loaderr .again{ margin-left:16rpx; color:var(--in); }   /* 走查：--brand 未定义 */
+
+/* 2026-09-23 待办 1.7 U2/U3：范围小标（规格-按单位隔开后的呈现 §〇-3）：标题右边一个灰色小字，不上色、不加底 */
+.kscope{ margin-left:12rpx; font-size:22rpx; font-weight:400; color:var(--gray); }
+
+/* 2026-09-23 待办 1.14（D15）：调加价半屏（报价块本身的样式在 app.wxss，和现货页共用） */
+.dpa-row{ display:flex; align-items:center; padding:16rpx 4rpx; border-bottom:1rpx solid rgba(90,78,62,.08); }
+.dpa-k{ flex:1; font-size:28rpx; color:var(--ink); }
+.dpa-in{ width:200rpx; height:72rpx; padding:0 20rpx; border-radius:18rpx; background:rgba(118,112,104,.10); text-align:right; font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; }
+.dpa-u{ margin-left:12rpx; font-size:24rpx; color:var(--gray); width:80rpx; }
+.dpa-del{ margin-left:12rpx; width:80rpx; text-align:center; font-size:26rpx; color:var(--red); padding:20rpx 0; }
+.dpa-sec{ display:flex; justify-content:space-between; align-items:center; margin-top:24rpx; padding:12rpx 4rpx; font-size:24rpx; color:var(--gray); }
+.dpa-plus{ color:var(--direct); padding:12rpx 0 12rpx 24rpx; }
+.dpa-foot{ width:100%; display:flex; }
+.dpa-reset{ flex:1; margin-right:16rpx; text-align:center; padding:24rpx 0; border-radius:999rpx; font-size:28rpx; color:var(--ink); background:rgba(118,112,104,.12); }
+.dpa-ok{ flex:1.4; text-align:center; padding:24rpx 0; border-radius:999rpx; font-size:28rpx; font-weight:600; color:#FDFBF7; background:linear-gradient(180deg,#6E5C47,#4E4136); }
+
+/* 2026-09-23 返修 B4：规格结存行「已锁 X 吨」——锁货批准即占，结存数字是实物不扣；琥珀小字只提示 */
+.svl{ display:block; font-size:20rpx; color:var(--warnfg); margin-top:2rpx; }
+
+/* ===== 2026-09-24 C2：stock 槽外壳（开工前须知 §四-4）=====
+   身份没核准（preready）：只留 brandload，看板一个节点都不显示（开场章、光斑也不出）；
+   客户视角（spotmode）：看板整层藏起来，只显示 .spot-host 里的 pg-spot（它自己带 .page / 光斑 / brandload），外壳不再加一层边距 */
+.page.preready > view, .page.preready > opening, .page.preready > emptydraw, .page.preready > sheet { display: none; }
+.page.spotmode { padding: 0; }
+.page.spotmode > view:not(.spot-host), .page.spotmode > brandload, .page.spotmode > opening, .page.spotmode > emptydraw, .page.spotmode > sheet { display: none; }
+.spot-host { display: contents; }

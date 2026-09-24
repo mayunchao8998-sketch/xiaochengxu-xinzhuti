@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "车辆记录",
+  "usingComponents": {
+    "brandload": "/components/brandload/index"
+  }
+}

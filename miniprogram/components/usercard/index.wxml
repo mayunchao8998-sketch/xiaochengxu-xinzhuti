@@ -1,0 +1,18 @@
+<!-- 工牌卡（深暖棕，页上唯一的重色块）：字标 · 岗位胶囊 / 头像 · 姓名 · 单位 / 打码手机号 · 账号资料 › -->
+<view class="wk" bindtap="onCard">
+  <view class="wk-sheen"></view>
+  <view class="wk-top"><text class="wk-brand">山晋国贸</text><text class="wk-role" wx:if="{{roleText}}">{{roleText}}</text></view>
+  <view class="wk-mid">
+    <view class="wk-ava">{{initial}}</view>
+    <view class="wk-id"><view class="wk-name">{{name}}</view><view class="wk-org" wx:if="{{org}}">{{org}}</view></view>
+  </view>
+  <view class="wk-bot"><text class="wk-ph">{{phone}}</text><text class="wk-go">账号资料 ›</text></view>
+</view>
+<!-- 面板：衔在工牌下沿（像钱包里露出的下一张卡） -->
+<view class="wk-panel">
+  <view class="wk-ph2" wx:if="{{title && stats && stats.length}}">{{title}}</view>
+  <view class="st3 {{tight ? 'tight' : ''}}" wx:if="{{stats && stats.length}}">
+    <view class="st3i" wx:for="{{stats}}" wx:key="k"><view class="st3n">{{item.v}}</view><view class="st3k">{{item.k}}</view></view>
+  </view>
+  <slot name="foot"></slot>
+</view>

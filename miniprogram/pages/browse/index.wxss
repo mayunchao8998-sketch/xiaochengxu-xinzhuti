@@ -1,0 +1,99 @@
+/* ===== 落地页 · 印章海报（整页同一背景，无接缝）===== */
+/* 底交给全局 .bglow。原来这一页自己铺一套暖纸 + 极淡网格 ——
+   它单看很好，但登录进去第一眼就换成另一张底，接缝在人心里。
+   2026-09-05 统一：全项目一张背板，这一页也不例外。 */
+.page{
+  min-height:100vh; box-sizing:border-box; padding:64rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
+  display:flex; flex-direction:column; justify-content:center;
+  background:transparent;
+}
+
+/* 海报头：透明，仅承载居中内容 */
+.hero{ position:relative; text-align:center; }
+
+/* 印章 */
+.seal{
+  width:292rpx; display:block; margin:0 auto;
+  opacity:0; transform:scale(1.4) translateY(-48rpx);
+  animation:sealin 1s cubic-bezier(.32,.8,.18,1) .3s forwards, sealstamp 1s ease-out .3s forwards, sealglow 6.5s ease-in-out 2.7s infinite;
+  filter:drop-shadow(0 6rpx 16rpx rgba(150,60,40,.12));
+}
+@keyframes sealin{0%{opacity:0;transform:scale(1.4) translateY(-48rpx)}38%{opacity:1}58%{transform:scale(.91) translateY(8rpx)}74%{transform:scale(1.04) translateY(-5rpx)}88%{transform:scale(.99) translateY(1rpx)}100%{opacity:1;transform:scale(1) translateY(0)}}
+/* 落章瞬间：一次红色印泥光晕爆发，模拟盖章撞击力度 */
+@keyframes sealstamp{0%,52%{filter:drop-shadow(0 6rpx 16rpx rgba(150,60,40,.10))}62%{filter:drop-shadow(0 3rpx 36rpx rgba(178,74,56,.58))}100%{filter:drop-shadow(0 6rpx 16rpx rgba(150,60,40,.12))}}
+/* 落章后极淡光晕呼吸：像盖下的印泥缓缓透气，很轻，不抢 */
+@keyframes sealglow{0%,100%{filter:drop-shadow(0 6rpx 16rpx rgba(150,60,40,.12))}50%{filter:drop-shadow(0 9rpx 24rpx rgba(150,60,40,.22))}}
+
+/* 圆点分隔 */
+.divider{ display:flex; align-items:center; justify-content:center; gap:16rpx; margin:48rpx 0 48rpx; }
+.divider .dl{ width:0; height:2rpx; background:linear-gradient(90deg,transparent,#A98576); animation:drawl .7s ease .55s forwards; }
+.divider .dl.r{ background:linear-gradient(90deg,#A98576,transparent); }
+.divider .dd{ width:10rpx; height:10rpx; border-radius:50%; background:var(--out); opacity:0; animation:fadein .5s ease .5s forwards; }
+@keyframes drawl{ to{ width:72rpx } }
+
+/* 四言 · 赤陶红，逐句升起 + 持续微光 */
+.couplet{ padding:8rpx 0 8rpx; }
+.cline{ display:flex; flex-wrap:nowrap; justify-content:center; gap:24rpx; margin:16rpx 0; }
+.ph{ display:flex; flex-wrap:nowrap; opacity:0; transform:translateY(16rpx); animation:phrise .75s cubic-bezier(.2,.7,.2,1) forwards; }
+/* 走查 L30：第一次来别让人等太久，四言延迟压到 .3–.6s */
+.ph.a{ animation-delay:.30s } .ph.b{ animation-delay:.40s }
+.ph.c{ animation-delay:.50s } .ph.d{ animation-delay:.60s }
+.ph text{
+  /* 一行 16 个字，可用宽 702rpx（750 − .page 左右各 24），再减 .cline 的 gap 24，
+     每字最多 42.3rpx。原来 34+1+16=51rpx，一行 840rpx —— 两头各切掉一个字，
+     整页宽 795>750 还能横向滑。字号不动，只把字外边距从 8 收到 2：34+1+4=39，一行 648rpx。 */
+  font-size:34rpx; font-weight:600; color:var(--out); letter-spacing:0; margin:0 2rpx;   /* 走查 L32：字距归零、去掉常驻发光 */
+  font-family:"STZhongsong","STSong","FangSong","Songti SC","PingFang SC",serif;
+}
+@keyframes phrise{ to{ opacity:1; transform:translateY(0) } }
+
+/* 平台一句话（唯一功能描述，不再与下方重复）*/
+.tagline{
+  margin-top:112rpx; font-size:24rpx; color:var(--gray); letter-spacing:0; line-height:1.6;
+  opacity:0; animation:fadein .9s ease .8s forwards;   /* 走查 L30/L32 */
+}
+
+/* 登录 / 注册 */
+/* 主按钮换 E 档绿：全项目主操作都是这一支绿，赤陶是出库的语义色。
+   这一页的赤陶按钮会让人以为「登录」和「出库」是一类动作。
+   印章还是红的 —— 印章是实物，不参与语义色这套。 */
+.cta{
+  display:inline-flex; align-items:center; gap:8rpx; margin-top:56rpx; padding:24rpx 56rpx; border-radius:46rpx;
+  background:linear-gradient(180deg,#5E785E,#486048); color:var(--ondark); font-size:30rpx; font-weight:600; letter-spacing:0;
+  box-shadow:inset 0 1.6rpx .8rpx rgba(255,255,255,.30),inset 0 -2rpx 3rpx rgba(30,44,30,.24),inset 0 0 0 1rpx rgba(255,255,255,.14),0 2rpx 5rpx rgba(56,74,56,.20),0 8rpx 20rpx rgba(56,74,56,.22);
+  opacity:0; animation:ctain .75s cubic-bezier(.2,.7,.2,1) .9s forwards;   /* 走查 L30 */
+}
+.cta:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.cta .ar{ font-size:34rpx; margin-left:2rpx }
+@keyframes ctain{ 0%{opacity:0;transform:translateY(10rpx)} 100%{opacity:1;transform:translateY(0)} }
+@keyframes fadein{ to{ opacity:1 } }
+
+/* 岗位注记：CTA 正下方一行。进一颗淡玻璃药丸 ——
+   一行裸小字浮在背板上会跟着光斑一起浮，读不稳；给它一块自己的底就站住了。
+   药丸是 inline-block，所以外面套一行 .hnoterow 负责居中，不用负 margin。 */
+.hnoterow{ text-align:center; }
+.hnote{
+  display:inline-block;
+  margin-top:40rpx;
+  padding:16rpx 32rpx;
+  border-radius:32rpx;
+  font-size:22rpx;
+  color:var(--ink2);
+  letter-spacing:0;
+  opacity:0;
+  animation:fadein .9s ease 1.1s forwards;   /* 走查 L30 */
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+
+/* 走查 L31：底部协议小链接 */
+.legal{ text-align:center; margin-top:48rpx; font-size:22rpx; color:var(--gray); opacity:0; animation:fadein .9s ease 1.1s forwards; }
+.lglink{ position:relative; padding:8rpx 8rpx; }
+.lglink::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-8rpx; right:-8rpx; }
+.lgsep{ margin:0 8rpx; }
+
+/* 从开屏带过来的判定结论（2026-09-20）：不抢主视觉，但要能被截到。 */
+.vbar{ margin:24rpx 32rpx 0; padding:20rpx 24rpx; border-radius:20rpx;
+  background:rgba(118,112,104,.10); }   /* 今晚全项目 L3 统一那一档，不另起值 */
+.vbm{ display:block; font-size:26rpx; color:var(--ink2); line-height:1.5; }
+.vbd{ display:block; margin-top:8rpx; font-size:22rpx; color:var(--gray); line-height:1.5; }

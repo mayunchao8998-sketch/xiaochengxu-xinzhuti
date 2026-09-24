@@ -1,0 +1,10 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "ai-confirm": "/components/ai-confirm/index",
+    "ai-note": "/components/ai-note/index",
+    "settle-sheet": "/components/settle-sheet/index",
+    "sheet": "/components/sheet/index"
+  },
+  "navigationBarTitleText": "一键导入"
+}

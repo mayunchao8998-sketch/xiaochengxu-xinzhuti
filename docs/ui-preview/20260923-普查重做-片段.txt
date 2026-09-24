@@ -1,0 +1,70 @@
+==== planA/index.wxss 追加段 ====
+==== planB/index.wxss 追加段 ====
+==== planexportA/index.wxss 追加段 ====
+==== planexportB/index.wxss 追加段 ====
+==== addA/index.wxss 追加段 ====
+==== addB/index.wxss 追加段 ====
+==== planA/B 车辆块 wxml ====
+      <view class="cbk vA" wx:for="{{cars}}" wx:for-item="c" wx:key="index" wx:for-index="ci">
+        <view class="vc-head">
+          <view class="vc-plate"><text class="vc-prov">{{c.prov || '晋'}}</text><text class="vc-body">{{c.plateBody || '·车牌号'}}</text></view>
+          <view class="vc-meta"><text class="vc-no">第 {{ci + 1}} 车</text><text class="vc-sub">{{c.driver || '司机待填'}}</text></view>
+          <text class="cbdel" wx:if="{{mode === 'multi'}}" data-ci="{{ci}}" bindtap="delCar">移除</text>
+        </view>
+        <block wx:if="{{!lockMode || editMode === 'lockfill'}}">
+          <view class="vc-doc">
+            <view class="vc-doct"><text>车辆与司机</text><text class="vc-seal">核验</text></view>
+            <view class="vc-f"><text class="vc-k">车牌号码</text><view class="vc-v vc-pl"><picker class="cbin cbprov" range="{{provinces}}" data-ci="{{ci}}" bindchange="onCarProv">
+              <text class="cbprov-v">{{c.prov || '省'}} ›</text>
+            </picker><input cursor-spacing="200" class="cbin wide" value="{{c.plateBody}}" data-ci="{{ci}}" data-f="plate" bindinput="onCarPlate"
+                   bindfocus="onDrvFocus" bindblur="onDrvBlur"
+                   placeholder="车牌号 如 M68650" placeholder-class="cbph" maxlength="7" /></view></view>
+            <view class="thint" wx:if="{{c.hint}}"><view class="thl"><view>{{c.hint.line1}}</view><view wx:if="{{c.hint.line2}}">{{c.hint.line2}}</view></view><text class="thb" data-ci="{{ci}}" bindtap="useTruckHint">带入</text></view>
+            <view class="mru drv" wx:if="{{drvFocus === ci && drvField === 'plate' && drvList.length}}">
+            <view class="mruc" wx:for="{{drvList}}" wx:for-item="dv" wx:for-index="di" wx:key="label" wx:if="{{di < 4}}"
+                  data-ci="{{ci}}" data-i="{{di}}" bindtap="pickDriver">{{dv.label}}</view>
+          </view>
+            <view class="vc-2"><view class="vc-f"><text class="vc-k">司机姓名</text><view class="vc-v"><input cursor-spacing="200" class="cbin" value="{{c.driver}}" data-ci="{{ci}}" data-f="driver" bindinput="onDrvType"
+                   bindfocus="onDrvFocus" bindblur="onDrvBlur" placeholder="司机姓名" placeholder-class="cbph" /></view></view><view class="vc-f"><text class="vc-k">联系电话</text><view class="vc-v"><input cursor-spacing="100" class="cbin" type="number" maxlength="11" value="{{c.driverPhone}}" data-ci="{{ci}}" data-f="driverPhone" bindinput="onCarInput" bindblur="onCarBlur" placeholder="司机电话" placeholder-class="cbph" /></view></view></view>
+            <view class="mru drv" wx:if="{{drvFocus === ci && drvField === 'driver' && drvList.length}}">
+            <view class="mruc" wx:for="{{drvList}}" wx:for-item="dv" wx:for-index="di" wx:key="label" wx:if="{{di < 4}}"
+                  data-ci="{{ci}}" data-i="{{di}}" bindtap="pickDriver">{{dv.label}}</view>
+          </view>
+            <view class="vc-f"><text class="vc-k">身份证号</text><view class="vc-v"><input cursor-spacing="100" class="cbin wide" maxlength="18" value="{{c.driverIdNo}}" data-ci="{{ci}}" data-f="driverIdNo" bindinput="onCarInput" bindblur="onCarBlur" placeholder="证件号" placeholder-class="cbph" /></view></view>
+            <view class="idtip">按规定需经司机本人同意后填写</view>
+            <view class="cberr" wx:if="{{c.err}}">{{c.err}}</view>
+          </view>
+        </block>
+        <!-- 这辆车装的货：选规格一行；件数·吨数(自动)·报价一行 -->
+==== planexportA/B 卡头 wxml ====
+    <view class="bp bpA">
+      <view class="bp-top"><text class="dot {{p.stage.c}}"></text><text class="bp-st">{{p.stage.t}}</text><text class="bp-code">{{p.schemeCode}}</text></view>
+      <view class="bp-route">
+        <view class="bp-end"><view class="bp-k">装货</view><view class="bp-city">闻喜库</view></view>
+        <view class="bp-mid"><view class="bp-line"></view><view class="bp-truck"></view><view class="bp-line"></view></view>
+        <view class="bp-end r"><view class="bp-k">客户</view><view class="bp-city">{{p.customerName}}</view></view>
+      </view>
+      <view class="bp-info">
+        <view class="bp-i"><view class="bp-k">合计</view><view class="bp-w">{{p.w}}<text>吨</text></view></view>
+        <view class="bp-i"><view class="bp-k">业务经理</view><view class="bp-v">{{p.salesManager || '—'}}</view></view>
+        <view class="bp-i"><view class="bp-k">付款</view><view class="bp-v {{p.credit ? 'creditw' : ''}}">{{p.payModeText}}</view></view>
+        <view class="bp-i"><view class="bp-k">批准</view><view class="bp-v">{{p.reviewBy}} {{p.rt}}</view></view>
+      </view>
+      <view class="carid" wx:if="{{p.multiCar && p.carTotal > 1}}"><text class="cari">第 {{p.carIndex}} / {{p.carTotal}} 车</text><text class="plate" wx:if="{{p.truckNo}}">{{p.truckNo}}</text></view>
+      <view class="bp-rows"><view class="prow" wx:for="{{p.rows}}" wx:for-item="r" wx:for-index="ri" wx:key="index">
+      <view class="pl">
+        <view class="pname">{{r.disp}}</view>
+        <view class="pmeta">{{r.grade}}{{r.weightType ? ' · ' + r.weightType : ''}}{{r.reachDate ? ' · 到货 ' + r.reachDate : ''}}</view>
+        <view class="carsel" wx:if="{{p.cars.length > 1}}">
+          <text class="carchip {{r.car === ci ? 'on' : ''}}" wx:for="{{p.cars}}" wx:for-item="c" wx:for-index="ci" wx:key="name"
+                data-i="{{pi}}" data-r="{{ri}}" data-c="{{ci}}" bindtap="pickCar">{{c.chip}}</text>
+        </view>
+      </view>
+      <view class="pr"><view class="pw">{{r.wText}}<text class="pu">吨</text></view></view>
+    </view>
+
+    </view>
+      <view class="bp-tear"></view>
+      <view class="bp-stub"><view class="bp-sk"><text class="bp-k">提货单</text><text class="bp-no">{{p.code}}</text></view><view class="bp-sk"><text class="bp-k">销售单</text><text class="bp-no">{{p.saleCode}}</text></view></view>
+    </view>
+    <!-- 闻喜库照片：库管/业务经理可存到手机相册，点了选存哪种（2026-09-06） -->

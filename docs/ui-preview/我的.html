@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山晋国贸 · 闻喜库 — 我的 UI 预览</title>
+<style>
+  :root{
+    --bg:#F5F3EE; --card:#FCF8F1; --ink:#1F1E1D; --ink2:#3D3A35;
+    --gray:#8C867C; --gray2:#A8A199; --faint:#C4BDB2;
+    --line:#EBE6DD; --border:#E3DED3;
+    --in:#436E4D; --out:#BC5A36; --direct:#516180; --red:#B24A38;
+    --numink:#2A251C;
+    --warnfg:#96601F;
+    --radius:22px;
+    --font:"PingFang SC","PingFang TC",-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Source Han Sans SC","Noto Sans CJK SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#EEEAE2;font-family:var(--font);color:var(--ink);
+       -webkit-font-smoothing:antialiased;padding:40px 20px 80px;
+       background-image:radial-gradient(1200px 600px at 50% -10%, #F3EFE7 0%, #EAE5DB 60%);}
+  .wrap{max-width:920px;margin:0 auto}
+  .head{text-align:center;margin-bottom:36px}
+  .head h1{font-size:28px;font-weight:600;letter-spacing:0}
+  .head p{color:var(--gray);font-size:15px;margin-top:8px;letter-spacing:0;line-height:1.6}
+  .stage{display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+
+  .phone{width:390px;flex:0 0 390px;border-radius:52px;background:#0e0d0c;
+         padding:12px;box-shadow:0 40px 90px rgba(40,32,24,.28), 0 8px 24px rgba(40,32,24,.18)}
+  .screen{border-radius:42px;overflow:hidden;height:812px;position:relative;display:flex;flex-direction:column;
+          background:
+            radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.08) 0%, rgba(150,170,202,0) 55%),
+            radial-gradient(72% 46% at 90% 44%, rgba(212,162,120,.07) 0%, rgba(212,162,120,0) 55%),
+            linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+            linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%)}
+  .statusbar{height:52px;display:flex;align-items:center;justify-content:space-between;
+             padding:0 30px 0 34px;font-size:15px;font-weight:600;flex:0 0 auto;color:var(--ink)}
+  .statusbar .dots{display:flex;gap:6px;align-items:center}
+  .nav{flex:0 0 auto;text-align:center;padding:8px 0 12px}
+  .nav .brand{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .scroll{flex:1;overflow-y:auto;padding:6px 16px 98px}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* glass 卡 */
+  .card{position:relative;border-radius:var(--radius);margin-bottom:20px;padding:6px 24px;
+        background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                   linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+        -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+        box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 -1.5px 2px rgba(255,255,255,.32),
+                   inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                   inset 0 0 0 .8px rgba(255,255,255,.4),
+                   0 10px 26px rgba(70,60,50,.11), 0 2px 6px rgba(70,60,50,.06)}
+
+  /* 身份卡 */
+  .prof{padding:22px 24px;display:flex;align-items:center}
+  .ava{width:58px;height:58px;border-radius:20px;flex:0 0 auto;margin-right:16px;position:relative;
+       display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;color:var(--numink);
+       background:radial-gradient(130% 110% at 82% -30%, rgba(255,255,255,.65) 0%, rgba(255,255,255,0) 46%),
+                  linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.3)), rgba(242,243,245,.35);
+       box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .7px rgba(255,255,255,.5),
+                  inset 1.5px 0 3px rgba(255,255,255,.5), inset -1.5px 0 3px rgba(255,255,255,.5),
+                  0 3px 10px rgba(70,60,50,.08)}
+  .pinfo{flex:1;min-width:0}
+  .pname{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink);display:flex;align-items:center;gap:8px}
+  .role{font-size:11px;font-weight:500;padding:2px 9px;border-radius:8px;letter-spacing:0;color:var(--direct);position:relative;
+        -webkit-backdrop-filter:blur(6px) saturate(1.4);backdrop-filter:blur(6px) saturate(1.4);
+        background:radial-gradient(150% 140% at 85% -50%, rgba(255,255,255,.5) 0%, transparent 48%),
+                   linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.08)), rgba(242,243,245,.3);
+        box-shadow:inset 0 1px .5px rgba(255,255,255,.92), inset 0 0 0 .7px rgba(255,255,255,.48),
+                   inset 1px 0 2px rgba(255,255,255,.42), inset -1px 0 2px rgba(255,255,255,.42),
+                   0 1px 4px rgba(75,72,66,.08)}
+  .pstat{font-size:12px;color:var(--gray);margin-top:6px;display:flex;align-items:center;gap:6px}
+  .pstat .dot{width:6px;height:6px;border-radius:50%;background:var(--in)}
+
+  .grouplab{font-size:12px;color:var(--gray);font-weight:500;padding:0 4px 8px;letter-spacing:0}
+
+  .row{display:flex;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .ic{width:32px;height:32px;border-radius:10px;flex:0 0 auto;margin-right:14px;
+      display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(130% 110% at 82% -30%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 46%),
+                 linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.26)), rgba(242,243,245,.3);
+      box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .6px rgba(255,255,255,.5)}
+  .ic svg{width:18px;height:18px;fill:none;stroke:#7C756A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .rt{flex:1;font-size:15px;color:var(--numink);letter-spacing:0}
+  .rv{font-size:13px;color:var(--gray2);font-variant-numeric:tabular-nums;margin-right:8px}
+  .badge{font-size:11px;font-weight:500;color:var(--warnfg);padding:2px 9px;border-radius:8px;margin-right:8px;position:relative;
+         -webkit-backdrop-filter:blur(6px) saturate(1.4);backdrop-filter:blur(6px) saturate(1.4);
+         background:radial-gradient(150% 140% at 85% -50%, rgba(255,255,255,.5) 0%, transparent 48%),
+                    linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.08)), rgba(242,243,245,.3);
+         box-shadow:inset 0 1px .5px rgba(255,255,255,.92), inset 0 0 0 .7px rgba(255,255,255,.48),
+                    0 1px 4px rgba(75,72,66,.08)}
+  .arrow{color:var(--faint);font-size:17px;flex:0 0 auto}
+  .logout{text-align:center;font-size:15px;color:var(--red);font-weight:500;padding:15px 0}
+
+  /* tabbar */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;z-index:5;display:flex;padding-bottom:16px;
+          background:linear-gradient(180deg, rgba(253,251,247,.80) 0%, rgba(250,248,243,.9) 100%);
+          -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+          border-top:.5px solid rgba(255,255,255,.75);
+          box-shadow:inset 0 1.5px .5px rgba(255,255,255,.95),
+                     inset 2px 0 4px rgba(255,255,255,.5), inset -2px 0 4px rgba(255,255,255,.5),
+                     0 -5px 18px rgba(60,50,40,.05)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+       font-size:11px;color:var(--gray2)}
+  .tab.on{color:var(--ink)}
+  .tab svg{width:23px;height:23px}
+
+  .notes{flex:0 0 300px;max-width:340px}
+  .notes h3{font-size:13px;color:var(--gray);letter-spacing:.4px;font-weight:600;text-transform:uppercase;margin-bottom:16px}
+  .note{margin-bottom:20px}
+  .note .nt{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:5px}
+  .note .nd{font-size:13px;color:var(--gray);line-height:1.65;letter-spacing:0}
+  @media(max-width:840px){.stage{gap:32px}.notes{flex-basis:390px}}
+
+  @keyframes rise{0%{opacity:0;transform:translateY(15px)}100%{opacity:1;transform:translateY(0)}}
+  .scroll .card{opacity:0;animation:rise .62s cubic-bezier(.2,.7,.2,1) forwards}
+  .scroll .grouplab{opacity:0;animation:rise .5s cubic-bezier(.2,.7,.2,1) forwards}
+  .scroll .card:nth-of-type(1){animation-delay:.05s}
+  .scroll .grouplab:nth-of-type(1){animation-delay:.12s}
+  .scroll .card:nth-of-type(2){animation-delay:.15s}
+  .scroll .grouplab:nth-of-type(2){animation-delay:.22s}
+  .scroll .card:nth-of-type(3){animation-delay:.25s}
+  .scroll .card:nth-of-type(4){animation-delay:.32s}
+  .row:active{background:rgba(60,50,40,.02)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>我的 · 新版预览</h1>
+    <p>第六种版式：账号。身份与角色、审批制成员管理、导出与退出。<br>这是预览，不动你的生产版本。</p>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="dots">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#1F1E1D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#1F1E1D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#1F1E1D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1F1E1D"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12"><rect x="1" y="1" width="20" height="10" rx="3" fill="none" stroke="#1F1E1D" stroke-opacity=".5"/><rect x="3" y="3" width="15" height="6" rx="1.5" fill="#1F1E1D"/><rect x="22" y="4" width="1.5" height="4" rx="1" fill="#1F1E1D" fill-opacity=".5"/></svg>
+          </span>
+        </div>
+        <div class="nav"><div class="brand">我的 · 闻喜库</div></div>
+
+        <div class="scroll">
+          <div class="card prof">
+            <div class="ava">马</div>
+            <div class="pinfo">
+              <div class="pname">马超<span class="role">领导</span></div>
+              <div class="pstat"><span class="dot"></span>账号已启用 · 闻喜厂边库</div>
+            </div>
+            <span class="arrow">›</span>
+          </div>
+
+          <div class="grouplab">审批与成员</div>
+          <div class="card">
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></div>
+              <div class="rt">用户审批</div>
+              <span class="badge">3 待审批</span>
+              <span class="arrow">›</span>
+            </div>
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+              <div class="rt">成员与角色</div>
+              <span class="rv">8 人</span>
+              <span class="arrow">›</span>
+            </div>
+          </div>
+
+          <div class="grouplab">数据</div>
+          <div class="card">
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg></div>
+              <div class="rt">数据导出</div>
+              <span class="rv">Excel</span>
+              <span class="arrow">›</span>
+            </div>
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></div>
+              <div class="rt">我的导出记录</div>
+              <span class="rv">近 30 天</span>
+              <span class="arrow">›</span>
+            </div>
+          </div>
+
+          <div class="grouplab">系统</div>
+          <div class="card">
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></div>
+              <div class="rt">关于闻喜库</div>
+              <span class="rv">v2.4.1</span>
+              <span class="arrow">›</span>
+            </div>
+            <div class="row">
+              <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg></div>
+              <div class="rt">切换 / 更新账号信息</div>
+              <span class="arrow">›</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="logout">退出登录</div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            看板</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>
+            出入库</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            流水</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>
+            结算</div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1F1E1D" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>
+            我的</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>这一页的重点</h3>
+      <div class="note"><div class="nt">身份和状态摆在最上</div><div class="nd">头像 + 姓名 + 角色标签 + 账号已启用。一眼看清「我是谁、什么权限、能不能用」——审批制下这条最要紧。</div></div>
+      <div class="note"><div class="nt">审批制是第一组</div><div class="nd">面板不对外，注册要审批。领导 / 运维进来第一眼就是「用户审批」，待审批人数用琥珀标签顶出来，不漏人。</div></div>
+      <div class="note"><div class="nt">角色决定看到什么</div><div class="nd">审批与成员这组只有领导 / 运维看得到；库管、结算进来是干净的个人页，权限外的不显示。</div></div>
+      <div class="note"><div class="nt">导出留痕</div><div class="nd">数据导出走后端鉴权，谁导了什么留记录。个人页能查自己的导出历史，账走得清。</div></div>
+      <div class="note"><div class="nt">节奏对齐全站</div><div class="nd">iOS 分组列表、中性玻璃图标块、退出用克制的赤红。第六页放一起，是同一件东西。</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function(){
+    function play(){
+      document.querySelectorAll('.scroll .card,.scroll .grouplab').forEach(function(el){
+        el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+      });
+    }
+    setInterval(play, 6000);
+  })();
+</script>
+</body>
+</html>

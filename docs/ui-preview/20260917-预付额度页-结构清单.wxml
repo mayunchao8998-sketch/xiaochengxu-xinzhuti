@@ -1,0 +1,88 @@
+<!-- climit 新结构（设计 2026-09-17）。只替换 <block wx:if="{{!loading && !error}}"> 里面的内容；
+     「修改额度」卡（wx:if canEdit && !byBatch）和 <oksign> 原样保留在最后。事件名、字段名都沿用现有。 -->
+
+<!-- ① 顶部合并卡：所有能进本页的岗位都有 -->
+<view class="card hero">
+  <view class="ht">还能提（可用额度）</view>
+  <view class="tip" wx:if="{{usageLoading}}">正在算已用额度…</view>
+  <block wx:else>
+    <view class="hv {{over ? 'warn' : ''}}">{{availWan}}<text class="hu">万元</text></view>
+    <view class="hbar"><view class="hseg used" style="width:{{pct > 100 ? 100 : pct}}%"></view></view>
+    <view class="hstats">
+      <view class="hs1"><view class="hk">预付总额</view><view class="hn">{{totalWan}} 万</view></view>
+      <view class="hs1"><view class="hk">已提货</view><view class="hn">{{usedWan}} 万</view></view>
+      <view class="hs1"><view class="hk">使用率</view><view class="hn">{{pct}}%</view></view>
+    </view>
+    <view class="hmeta">¥{{availText}} 可用<block wx:if="{{batchCount}}"> · 共 {{batchCount}} 批打款</block><block wx:if="{{byName}}"> · {{byName}} 改于 {{updText}}</block></view>
+    <view class="hwarn" wx:if="{{over}}">已超出预付额度，追加预付后方可提货</view>
+  </block>
+</view>
+
+<!-- ② 额度批次 -->
+<view class="card" wx:if="{{canSeeBatch && hasBatches}}">
+  <view class="sec">额度批次<text class="secx">先打的款先用</text></view>
+  <block wx:for="{{batches}}" wx:key="id">
+    <view class="bitem done" wx:if="{{item.done}}">
+      <view class="bdone">
+        <text class="bchk">✓</text><text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}} 打款</text>
+        <text class="r">{{item.amountWan}} 万</text>
+        <text class="bdel" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch">删除</text>
+      </view>
+      <view class="bdsub">{{item.doneDate}} 用完 · 周转 {{item.turnDays}} 天{{item.note ? ' · ' + item.note : ''}}</view>
+    </view>
+    <view class="bitem {{item.cur ? 'cur' : ''}}" wx:else>
+      <view class="bhd">
+        <text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}} 打款</text>
+        <text class="bnow" wx:if="{{item.cur}}">正在用</text>
+        <text class="bdel" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch">删除</text>
+      </view>
+      <view class="bbig"><text class="brem">{{item.remainWan}}</text><text class="bremu">万 剩余</text><text class="bof">共 {{item.amountWan}} 万</text></view>
+      <view class="bbar"><view class="bfill" style="width:{{item.pct}}%"></view></view>
+      <view class="bft"><text>已用 {{item.usedWan}} 万 · {{item.pct}}%</text><text class="r">¥{{item.remainText}}</text></view>
+      <view class="bnote" wx:if="{{item.note}}">{{item.note}}</view>
+    </view>
+  </block>
+  <view class="bover" wx:if="{{fbOver}}">各批次余额不足，缺口 ¥{{fbOver}}，追加预付后方可提货</view>
+</view>
+
+<!-- ③ 额度流水 -->
+<view class="card" wx:if="{{canSeeBatch && ledger.length}}">
+  <view class="sec">额度流水<text class="secx">最近在上</text></view>
+  <view class="lgrow" wx:for="{{ledgerShown}}" wx:key="index">
+    <view class="lgic {{item.type}}">{{item.type === 'add' ? '＋' : (item.type === 'offset' ? '−' : '↓')}}</view>
+    <view class="lgm">
+      <view class="lgt">{{item.label}}</view>
+      <view class="lgd">{{item.date}}{{item.code ? ' · ' + item.code : ''}}{{item.note ? ' · ' + item.note : ''}}</view>
+    </view>
+    <view class="lgr">
+      <view class="lga {{item.type}}">{{item.amountText}}</view>
+      <text class="lgb">余 ¥{{item.afterText}}</text>
+    </view>
+  </view>
+  <view class="lgmore" wx:if="{{ledgerMore}}" bindtap="toggleLedger">{{ledgerOpen ? '收起' : '展开全部 ' + ledger.length + ' 条'}}</view>
+</view>
+
+<!-- ④ 记一笔 -->
+<view class="card" wx:if="{{canEdit}}">
+  <view class="sec">记一笔</view>
+  <view class="fbseg">
+    <view class="fbsi {{fbDir === 'add' ? 'on' : ''}}" data-dir="add" bindtap="setFbDir">增加额度</view>
+    <view class="fbsi {{fbDir === 'sub' ? 'on sub' : ''}}" data-dir="sub" bindtap="setFbDir">冲减额度</view>
+  </view>
+  <view class="frow">
+    <text class="fk">金额</text>
+    <text class="fsign {{fbDir === 'sub' ? 'sub' : ''}}">{{fbDir === 'sub' ? '−' : '＋'}}</text>
+    <input class="fv amt {{fbDir === 'sub' ? 'sub' : ''}}" type="digit" value="{{fbAmount}}" bindinput="onFbAmount" placeholder="0.00" placeholder-class="ph" />
+    <text class="fu">元</text>
+  </view>
+  <view class="frow">
+    <text class="fk">{{fbDir === 'add' ? '打款日期' : '冲减日期'}}</text>
+    <picker class="fpk" mode="date" value="{{fbDate}}" bindchange="onFbDate"><view class="fv">{{fbDate || '选日期'}} ›</view></picker>
+  </view>
+  <view class="frow">
+    <text class="fk">备注</text>
+    <input class="fv" value="{{fbNote}}" bindinput="onFbNote" placeholder="选填，如「电汇 9-13」" placeholder-class="ph" />
+  </view>
+  <view class="fnote">{{fbPreview}}{{fbAfterWan ? '，调整后总额度 ' + fbAfterWan + ' 万' : ''}}{{openingOnly ? '。第一次记账时，上线前的那几批会一并记上' : ''}}</view>
+  <view class="save {{fbDir === 'sub' ? 'sub' : ''}} {{fbSaving ? 'off' : ''}}" bindtap="addBatch">{{fbSaving ? '保存中…' : (fbDir === 'add' ? '记上这笔增加' : '记上这笔冲减')}}</view>
+</view>

@@ -1,0 +1,143 @@
+<!-- 进项发票核销弹层（2026-09-19 弹层化）。内容从 pages/invoice/index.wxml 机械搬来，去整页背景/光斑，
+     包进 <sheet>。核销对平即自动触发、手动 apply 是兜底按钮，走内容流不单列 foot（has-foot=false）。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<sheet show="{{show}}" title="进项发票核销"
+       sub="{{head ? head.subject : ''}}"
+       has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!fileName}}" bind:close="onSheetClose">
+
+  <!-- 选文件 -->
+  <view class="card pick" wx:if="{{canWrite}}" bindtap="choose">
+    <view class="pt">{{fileName ? '重新选择发票压缩包' : '上传建龙进项发票'}}</view>
+    <view class="ps">{{fileName}}</view>
+  </view>
+  <view class="note" wx:else>进项发票由物采上传核对，核对结果会显示在结算页</view>
+
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+  <!-- 批次头 -->
+  <view class="card headc" wx:if="{{head}}">
+    <view class="hsub">{{head.subject}}</view>
+    <view class="hper">结算日 {{head.period}}</view>
+    <view class="hsplit">
+      <view class="hs"><view class="hsv">{{head.invCount}}</view><view class="hsl">张发票</view></view>
+      <view class="hbar"></view>
+      <view class="hs"><view class="hsv">{{head.pdfCount}}</view><view class="hsl">份 PDF</view></view>
+      <view class="hbar"></view>
+      <view class="hs"><view class="hsv money">¥{{head.totalInc}}</view><view class="hsl">含税合计</view></view>
+    </view>
+  </view>
+
+  <!-- 结论条 -->
+  <view class="verdict {{verdict}}" wx:if="{{checks}}">
+    <text wx:if="{{verdict==='ok'}}"><text class="ck"></text>发票与结算一致</text>
+    <text wx:elif="{{noSettleData}}">该区间还没有结算记录，暂不能对账</text>
+    <text wx:else>存在差异，请核对</text>
+  </view>
+
+  <!-- 三方勾稽 -->
+  <view class="card" wx:if="{{checks}}">
+    <view class="ctitle">发票和单据对一遍</view>
+    <view class="crow">
+      <view class="cl">发票自身核对（明细、票面、移交单）</view>
+      <view class="cr {{checks.internalOk ? 'ok' : 'bad'}}">{{checks.internalOk ? '一致' : '不一致'}}</view>
+    </view>
+    <view class="cdetail" wx:if="{{checks.noMatch}}">
+      移交单与开票数据的发票号不一致，请确认是否为同一批
+    </view>
+    <view class="cdetail" wx:elif="{{!checks.internalOk}}">
+      发票明细与票面合计差 {{checks.lineVsMeta}} · 票面与移交单差 {{checks.metaVsHandover}}
+    </view>
+    <view class="crow">
+      <view class="cl">发票含税与结算含税</view>
+      <view class="cr {{checks.batchOk ? 'ok' : 'bad'}}">{{checks.batchOk ? '对平' : '差 '+checks.dIncText}}</view>
+    </view>
+    <view class="cdetail">发票 ¥{{checks.invInc}} · 结算 ¥{{checks.stInc}}</view>
+    <view class="crow last">
+      <view class="cl">逐规格（数量 + 含税）</view>
+      <view class="cr {{checks.diffCount===0 ? 'ok' : 'bad'}}">{{checks.diffCount===0 ? '全部对上' : checks.diffCount+' 项有差异'}}</view>
+    </view>
+    <view class="cwarn" wx:if="{{noSettleData}}">
+      该区间暂无已结算的采购记录，请先导入对应的建龙结算单
+      <!-- 2026-09-20：这颗**也不跳页** —— goSettle 只 triggerEvent，宿主（add/mine）当场换开 settle-sheet，
+           在 settle 页上更是只把这个弹层关掉。不跳走了还留 `›` 是骗人（跳转总则第 4 条），
+           「去」字同理（它在承诺换个地方）。和 pages/import 那张结算单卡是同一处改动的两半。 -->
+      <view class="cgo" bindtap="goSettle">现在导入结算单</view>
+    </view>
+  </view>
+
+  <!-- 发票列表 -->
+  <view class="glabel" wx:if="{{invoices.length}}">发票（{{invoices.length}} 张）</view>
+  <view class="bare" wx:if="{{invoices.length}}">
+    <view class="irow" wx:for="{{invoices}}" wx:key="no">
+      <view class="il">
+        <view class="ino">{{item.no}}</view>
+        <view class="idate">{{item.date}} · 税额 ¥{{item.tax}}</view>
+      </view>
+      <view class="iamt">¥{{item.inc}}</view>
+    </view>
+  </view>
+
+  <!-- 逐规格明细 -->
+  <view class="bare pad" wx:if="{{rows.length}}">
+    <view class="ctitle tap" bindtap="toggleRows">
+      逐规格明细（{{rows.length}} 个规格）{{showRows ? ' ▲' : ' ▼'}}
+    </view>
+    <view wx:if="{{showRows}}">
+      <view class="grh">
+        <view class="gspec">规格</view>
+        <view class="gnum">数量（票 / 结）</view>
+        <view class="gnum">含税（票 / 结）</view>
+      </view>
+      <view class="grow {{item.bad ? 'bad' : ''}}" wx:for="{{rows}}" wx:key="spec">
+        <view class="gspec">{{item.sshort}}
+          <text class="gtag inv" wx:if="{{item.status==='invoiceOnly'}}">仅发票</text>
+          <text class="gtag stl" wx:if="{{item.status==='settleOnly'}}">仅结算</text>
+        </view>
+        <!-- 2026-09-20：三行数字各自带上行标签。原来只有表头写着「（票 / 结）」，
+             下面三行光秃秃三个数，**要靠记住表头的顺序才读得出哪行是票、哪行是结**——
+             而这三个数是拿来对账的，读错一行就是对错账。标签用 22rpx --gray（规矩 4），
+             数字本身一个字没动。 -->
+        <view class="gnum">
+          <view><text class="grl">票</text>{{item.invQty}}</view>
+          <view><text class="grl">结</text>{{item.stQty}}</view>
+          <view class="gd" wx:if="{{item.dQty!==0}}">Δ{{item.dQtyText}}</view>
+        </view>
+        <view class="gnum">
+          <view><text class="grl">票</text>{{item.invInc}}</view>
+          <view><text class="grl">结</text>{{item.stInc}}</view>
+          <view class="gd" wx:if="{{item.dInc!==0}}">Δ{{item.dIncText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 对平即自动核销；对不平才停下让人看差异 -->
+  <block wx:if="{{checks && !applied}}">
+    <view wx:if="{{verdict==='ok' && !canWrite}}" class="foot"><text class="ck"></text>对账一致，可以核销</view>
+    <view wx:elif="{{verdict==='ok' && applying}}" class="foot">对平，核销中…</view>
+    <view wx:elif="{{verdict==='ok'}}" class="apply" bindtap="apply">核销 · 标记建龙票已核</view>
+    <view wx:elif="{{!noSettleData}}" class="foot">存在差异，处理后方可核销</view>
+  </block>
+
+  <!-- 核销结果 -->
+  <view class="card donec" wx:if="{{applied}}">
+    <view class="donet {{applied.nothing ? 'bad' : ''}}"><text class="ck" wx:if="{{!applied.nothing}}"></text>{{applied.nothing ? '未匹配到任何采购单' : (applied.already ? '本批已核销' : '已对账并核销')}}</view>
+    <view class="doned" wx:if="{{applied.nothing}}">该区间无可匹配的采购单，未核销</view>
+    <view class="doned" wx:elif="{{!applied.already}}">{{applied.cars}} 张采购已对建龙票 · 含税 ¥{{applied.amountText}}</view>
+    <view class="doned" wx:else>该批发票已核销</view>
+    <view class="donen" wx:if="{{applied.ambiguous>0}}">有 {{applied.ambiguous}} 项规格跨多张发票，需人工确认</view>
+    <view class="undo" wx:if="{{canWrite && !applied.nothing}}" bindtap="unapply">撤销核销</view>
+    <view class="undon" wx:if="{{canWrite && !applied.nothing}}">仅清除发票标记，结算金额不变，可重新核销</view>
+  </view>
+
+  <view class="tip" wx:if="{{loading}}">对账中…</view>
+
+  <oksign id="ok" />
+</sheet>

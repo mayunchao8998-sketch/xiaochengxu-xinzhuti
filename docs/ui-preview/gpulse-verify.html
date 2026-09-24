@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gpulse 位置验证（真代码结构）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#F5F3EE;font-family:-apple-system,'PingFang SC',sans-serif;padding:24px 16px;}
+h3{font-size:13px;color:#766F65;margin:16px 0 8px;text-align:center;}
+
+/* 精确复刻 stock/index.wxss 部署值 */
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.54) 50%,rgba(255,255,255,.46) 100%);
+  border-radius:20px;padding:20px 24px;margin-bottom:20px;max-width:375px;margin-left:auto;margin-right:auto;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 12px rgba(90,78,60,.08);
+}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;padding:4px 0 16px;position:relative;overflow:hidden;}
+
+/* 1rpx = 0.5px at 375px width */
+.gi{width:auto;min-width:80px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:4px 0;position:relative;}
+.gicon{width:40px;height:40px;background-repeat:no-repeat;background-position:center;background-size:40px 40px;}
+.gt{font-size:12px;color:#3D3A35;margin-top:8px;white-space:nowrap;}
+.gsub{font-size:11px;color:#8C867C;margin-top:4px;}
+
+/* 当前部署的 gpulse —— top:50% */
+.gpulse-current{
+  position:absolute;top:50%;left:50%;
+  width:60px;height:60px;
+  margin:-30px 0 0 -30px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(94,139,110,.24) 0%,rgba(94,139,110,.10) 40%,rgba(94,139,110,.03) 65%,transparent 80%);
+  filter:blur(6px);
+  pointer-events:none;
+}
+
+/* 修正后的 gpulse —— 定位到图标中心 */
+.gpulse-fixed{
+  position:absolute;top:24px;left:50%;
+  width:60px;height:60px;
+  margin:-30px 0 0 -30px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(94,139,110,.24) 0%,rgba(94,139,110,.10) 40%,rgba(94,139,110,.03) 65%,transparent 80%);
+  filter:blur(6px);
+  pointer-events:none;
+}
+
+/* 辅助线：标记图标中心 */
+.center-line{
+  position:absolute;left:0;right:0;height:1px;background:red;opacity:.5;pointer-events:none;z-index:10;
+}
+.center-line.icon-center{top:24px;}
+.center-line.block-center{top:50%;}
+
+.inv{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l9-4.5 9 4.5v9l-9 4.5-9-4.5z'/%3E%3Cpath d='M3 7.5l9 4.5 9-4.5'/%3E%3Cpath d='M12 12v9'/%3E%3C/svg%3E");}
+.price{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16.5l5.5-5.5 4 4 8.5-8.5'/%3E%3Cpath d='M15 6.5h6v6'/%3E%3C/svg%3E");}
+.rpt{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2.5'/%3E%3Cpath d='M8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E");}
+
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:4px;margin-bottom:6px;text-align:center;}
+.tag.bad{background:#B24A38;color:#fff;}
+.tag.good{background:#436E4D;color:#fff;}
+.legend{font-size:10px;color:#766F65;text-align:center;margin:4px 0;}
+</style>
+</head>
+<body>
+
+<h3>当前部署：top:50%（光晕偏低，罩在标题上）</h3>
+<div class="legend">红线 = 图标中心（24px） · 蓝线 = 块中心（top:50%）</div>
+
+<div class="card">
+<div class="tag bad">1 入口 · 当前</div>
+<div class="grid">
+  <div class="gi">
+    <div class="center-line icon-center"></div>
+    <div class="center-line block-center" style="background:blue;"></div>
+    <div class="gpulse-current"></div>
+    <div class="gicon rpt"></div>
+    <div class="gt">经营周报</div>
+    <div class="gsub">上周数据可查</div>
+  </div>
+</div>
+</div>
+
+<div class="card">
+<div class="tag bad">3 入口 · 当前</div>
+<div class="grid">
+  <div class="gi">
+    <div class="center-line icon-center"></div>
+    <div class="center-line block-center" style="background:blue;"></div>
+    <div class="gpulse-current"></div>
+    <div class="gicon inv"></div>
+    <div class="gt">库存</div>
+    <div class="gsub">12 种在库</div>
+  </div>
+  <div class="gi">
+    <div class="center-line icon-center"></div>
+    <div class="center-line block-center" style="background:blue;"></div>
+    <div class="gpulse-current"></div>
+    <div class="gicon price"></div>
+    <div class="gt">进货价</div>
+    <div class="gsub">3 种报价</div>
+  </div>
+  <div class="gi">
+    <div class="center-line icon-center"></div>
+    <div class="center-line block-center" style="background:blue;"></div>
+    <div class="gpulse-current"></div>
+    <div class="gicon rpt"></div>
+    <div class="gt">经营周报</div>
+    <div class="gsub">上周数据可查</div>
+  </div>
+</div>
+</div>
+
+<h3>修正后：top 固定到图标中心</h3>
+
+<div class="card">
+<div class="tag good">1 入口 · 修正</div>
+<div class="grid">
+  <div class="gi">
+    <div class="center-line icon-center"></div>
+    <div class="gpulse-fixed"></div>
+    <div class="gicon rpt"></div>
+    <div class="gt">经营周报</div>
+    <div class="gsub">上周数据可查</div>
+  </div>
+</div>
+</div>
+
+<div class="card">
+<div class="tag good">3 入口 · 修正</div>
+<div class="grid">
+  <div class="gi">
+    <div class="gpulse-fixed"></div>
+    <div class="gicon inv"></div>
+    <div class="gt">库存</div>
+    <div class="gsub">12 种在库</div>
+  </div>
+  <div class="gi">
+    <div class="gpulse-fixed"></div>
+    <div class="gicon price"></div>
+    <div class="gt">进货价</div>
+    <div class="gsub">3 种报价</div>
+  </div>
+  <div class="gi">
+    <div class="gpulse-fixed"></div>
+    <div class="gicon rpt"></div>
+    <div class="gt">经营周报</div>
+    <div class="gsub">上周数据可查</div>
+  </div>
+</div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,165 @@
+/* AI 助手：对话页。内容卡② / 输入条① / 快捷胶囊③ */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 44rpx calc(104rpx + 24rpx + 56rpx + env(safe-area-inset-bottom)); /* GRID-OK 输入框高 + 间距 + 底部说明 + 安全区 */ background:transparent; }
+.tip{ text-align:center; color:var(--gray); font-size:26rpx; padding:160rpx 0; }
+.quick{ display:flex; flex-direction:row; white-space:nowrap; margin:8rpx -32rpx 24rpx; padding:0 32rpx; box-sizing:border-box; width:calc(100% + 64rpx); }
+.qp{ flex-shrink:0; display:inline-flex; align-items:center; height:64rpx; padding:0 24rpx; /* GRID-OK 胶囊内距 */ margin-right:16rpx; border-radius:32rpx;
+  background:rgba(118,112,104,.12); font-size:26rpx; color:var(--ink); }
+.msgs{ padding-bottom:16rpx; }
+.me{ display:flex; justify-content:flex-end; margin:24rpx 0; }
+.bub{ max-width:70%; padding:20rpx 28rpx; /* GRID-OK 气泡内距 */ border-radius:32rpx 32rpx 8rpx 32rpx; background:#2F2A22; color:var(--ondark); font-size:30rpx; line-height:1.5; word-break:break-all; }
+.ai{ display:flex; align-items:flex-start; margin:24rpx 0; }
+.av{ width:72rpx; height:96rpx; flex-shrink:0; margin-right:16rpx; align-self:flex-start;
+  filter:drop-shadow(0 4rpx 6rpx rgba(30,60,140,.18)); }
+.av.float{ animation:avfloat 2s ease-in-out infinite; }
+@keyframes avfloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-6rpx); } }
+.acard{ flex:1; min-width:0; padding:24rpx 32rpx; border-radius:32rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.atop{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; }
+.att{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.atx{ font-size:30rpx; line-height:1.6; color:var(--ink); }
+.grid{ display:flex; flex-wrap:wrap; margin-top:16rpx; }
+.gc{ width:50%; padding:16rpx 0; }
+.gv{ font-size:34rpx; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; line-height:1.2; }
+.gk{ margin-top:4rpx; font-size:24rpx; color:var(--gray); }
+.lst{ margin-top:16rpx; }
+.lr{ display:flex; align-items:baseline; padding:16rpx 0; border-bottom:1rpx solid var(--line); }
+.lr:last-child{ border-bottom:none; }
+.lk{ flex-shrink:0; max-width:45%; font-size:30rpx; color:var(--ink2); }
+.lv{ margin-left:auto; padding-left:16rpx; font-size:30rpx; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; }
+.lv.pend{ color:var(--gray); }   /* 走查 W10 */
+.dbtn{ margin-top:24rpx; height:88rpx; line-height:88rpx; text-align:center; border-radius:44rpx; background:#2F2A22; color:var(--ondark); font-size:30rpx; font-weight:600; }
+.rt{ position:relative; display:inline-block; margin-top:16rpx; font-size:26rpx; color:var(--ink); font-weight:600; }
+.rt::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+.afoot{ margin-top:16rpx; font-size:22rpx; color:var(--gray); }
+/* ── 思考态胶囊（2026-09-18 设计规格，替换原来的三个点）── */
+.think{ display:inline-flex; align-items:center; align-self:center; flex:none; height:60rpx; padding:0 24rpx;   /* GRID-OK 胶囊内距 */
+  border-radius:30rpx; background:rgba(118,112,104,.12); font-size:26rpx; color:var(--ink2); white-space:nowrap; transition:width .25s; }
+/* ✦ 四角星：clip-path 画，1.4s 匀速转一圈（AI 专用蓝，登记的例外） */
+.sp{ width:24rpx; height:24rpx; flex-shrink:0; margin-right:12rpx; background:#3E6FD8;
+  clip-path:polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%); }
+.sp.spin{ animation:spspin 1.4s linear infinite; }
+@keyframes spspin{ to{ transform:rotate(360deg); } }
+/* 换句之前 ✦ 先变成绿 ✓，停 320ms。绿用设计系统里的入库绿 --in，不新造色 */
+.ck{ position:relative; width:24rpx; height:24rpx; flex-shrink:0; margin-right:12rpx; }
+.ck::after{ content:''; position:absolute; left:7rpx; top:2rpx; width:8rpx; height:15rpx;
+  border-right:3rpx solid var(--in); border-bottom:3rpx solid var(--in); transform:rotate(45deg); }
+/* 新句子淡入 + 上移 10rpx。ina / inb 交替挂，才能让同一个动画重播 */
+.tt{ display:inline-block; font-size:26rpx; color:var(--ink2); }
+.tt.ina, .tt.inb{ animation:ttin .28s ease-out; }
+@keyframes ttin{ from{ opacity:0; transform:translateY(10rpx); } to{ opacity:1; transform:none; } }
+
+/* ── 回答落定后的两段淡入 ── */
+.fin{ animation:fadein .2s ease-out; }          /* 数字格 / 表格 / 草稿卡：整块淡入 */
+@keyframes fadein{ from{ opacity:0; } to{ opacity:1; } }
+.ris{ animation:risein .26s ease-out; }         /* 「查了：…」和操作行：淡入 + 上移 8rpx */
+@keyframes risein{ from{ opacity:0; transform:translateY(8rpx); } to{ opacity:1; transform:none; } }
+/* 操作行：复制 · 重答 · 有用。左缘和气泡对齐（头像 72 + 间距 16） */
+.acts{ display:flex; align-items:center; margin:8rpx 0 0 88rpx; }
+.act{ position:relative; font-size:26rpx; color:var(--gray); margin-right:16rpx; }
+.act::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }   /* 走查 W27：点击区扩大 */
+.act.on{ color:var(--ink); font-weight:600; }   /* 「有用」点过变实心 */
+.dot{ font-size:26rpx; color:var(--faint); margin-right:16rpx; }
+
+/* ── 欢迎态（2026-09-17 设计）── */
+.welcome{ padding-top:8rpx; }
+.hero{ position:relative; height:320rpx; }
+.hero.sm{ height:240rpx; }
+.halo{ position:absolute; left:10rpx; top:60rpx; width:300rpx; height:300rpx; border-radius:50%;
+  background:conic-gradient(#9FC0FF, #C6B5FF, #9FE3F0, #9FC0FF); filter:blur(36rpx); opacity:.8; animation:halospin 20s linear infinite; }   /* 走查 X4：转慢一点 */
+.halo.paused{ animation-play-state:paused; }
+.hero.sm .halo{ width:220rpx; height:220rpx; top:40rpx; }
+@keyframes halospin{ to{ transform:rotate(360deg); } }
+.herorig{ position:absolute; left:36rpx; top:-16rpx; }
+.gt{ margin-top:16rpx; font-size:56rpx;   /* 走查 W12：字阶 */
+  font-weight:600; color:var(--numink); white-space:nowrap; letter-spacing:-.5rpx; }
+.gl{ margin-top:12rpx; font-size:30rpx; line-height:1.6; color:var(--ink2); }
+.sugs{ display:flex; flex-direction:column; align-items:flex-start; margin-top:28rpx; }
+.sug{ display:flex; align-items:center; margin-bottom:16rpx; padding:20rpx 32rpx 20rpx 24rpx; /* GRID-OK 设计规格 */ border-radius:40rpx;
+  /* 走查 X1：循环里的卡片不用毛玻璃 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78)); border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
+.sic{ width:56rpx; height:56rpx; border-radius:50%; background:#E6EEFF; flex-shrink:0; margin-right:20rpx; /* GRID-OK 图标与文字 */
+  display:flex; align-items:center; justify-content:center; }
+/* 线条图标：一个放大镜（蓝 #3E6FD8） */
+.sicl{ position:relative; width:18rpx; height:18rpx; border:3rpx solid #3E6FD8; border-radius:50%; margin:-4rpx 0 0 -4rpx; }
+.sicl::after{ content:''; position:absolute; right:-8rpx; bottom:-7rpx; width:9rpx; height:3rpx; background:#3E6FD8; border-radius:2rpx; transform:rotate(45deg); }
+.st{ font-size:30rpx; font-weight:600; color:var(--ink); }
+.ss{ margin-top:2rpx; font-size:24rpx; color:var(--gray); }
+.chathd{ display:flex; align-items:center; justify-content:flex-end; padding:8rpx 0 16rpx; }
+.newc{ position:relative; padding:8rpx 24rpx; /* GRID-OK 胶囊内距 */ border-radius:999rpx; background:rgba(118,112,104,.12); font-size:26rpx; color:var(--ink2); }
+.newc::after{ content:''; position:absolute; top:-16rpx; bottom:-16rpx; left:0; right:0; }
+.sugs2{ display:flex; flex-wrap:wrap; margin-top:16rpx; }
+.sugs2 .qp{ margin-bottom:8rpx; }
+.avrig{ width:72rpx; flex-shrink:0; margin-right:16rpx; }
+/* ── 底部输入（厚 L1）── */
+.foot{ position:fixed; left:32rpx; right:32rpx; bottom:calc(16rpx + env(safe-area-inset-bottom)); z-index:20; }
+/* 渐隐底：底部说明不再压在滚动的消息上（设计 09-17） */
+.foot::before{ content:''; position:absolute; left:-32rpx; right:-32rpx; top:40rpx; bottom:calc(-16rpx - env(safe-area-inset-bottom)); background:linear-gradient(180deg, rgba(242,240,236,0), rgba(242,240,236,.92) 45%); z-index:-1; pointer-events:none; }
+.bar{ min-height:104rpx; display:flex; align-items:flex-end; padding:12rpx 12rpx 12rpx 36rpx; /* GRID-OK 输入条内距与发送键对齐；③改 min-height+flex-end 让 textarea 向上长、发送键贴底 */ border-radius:52rpx;
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6); -webkit-backdrop-filter:blur(16px) saturate(1.6); border:none;
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), inset 4rpx 5rpx 2rpx -2rpx rgba(255,255,255,1), inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85), inset 0 0 32rpx 4rpx rgba(255,255,255,.30), 0 0 0 1rpx rgba(60,50,40,.12), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16); }
+.inp{ flex:1; font-size:30rpx; line-height:1.5; color:var(--ink); max-height:200rpx; padding:16rpx 0; box-sizing:border-box; }   /* ③去固定高、加 max-height 到约 4-5 行后内部滚 */
+.ph{ color:var(--faint); }
+.sendb{ width:80rpx; height:80rpx; border-radius:50%; background:#2A251C; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.sendb.dim{ opacity:.4; }
+.arr{ width:22rpx; height:22rpx; border-top:4rpx solid #FFFFFF; border-right:4rpx solid #FFFFFF; /* PURE-OK 发送键白色箭头（设计规格） */ transform:translateY(4rpx) rotate(-45deg); }
+/* 走查 W7 */
+
+/* 走查 J17：次数用完后快捷问题也变灰（点了照样是程序直出，但视觉上要跟输入框一致） */
+.qp.dim{ opacity:.45; }
+
+/* 走查 J17：额度提示条（预警 / 用完两态） */
+.quotatip{ margin:0 32rpx 12rpx; padding:16rpx 24rpx; border-radius:16rpx;
+  font-size:24rpx; line-height:1.6; color:var(--ink2); background:rgba(118,112,104,.10); }
+.quotatip.warn{ color:var(--warnfg); }
+
+/* ── 草稿表（2026-09-20）：AI 填好的提货申请就在气泡里改、在气泡里提交 ──
+   气泡是 L2 磨砂卡，所以表内控件走 L3（浅灰底、不用玻璃）。数值一律右对齐、等宽（规矩 6）。
+   标注沿用 ai-confirm 那一套：✦＝AI 填的（AI 专用蓝，规矩 17 登记过的例外）、.low 标黄＝AI 没把握。 */
+.dtb{ margin-top:16rpx; }
+.dtcar{ margin-bottom:8rpx; }
+.dtch{ display:flex; align-items:center; justify-content:space-between; padding:8rpx 0 4rpx; }
+.dtcn{ font-size:24rpx; font-weight:600; color:var(--ink2); }
+.dtcx{ position:relative; font-size:22rpx; color:var(--gray); padding:8rpx 0; }
+.dtcx::after{ content:''; position:absolute; top:-20rpx; bottom:-20rpx; left:-20rpx; right:-20rpx; }   /* 走查 W27：小链接扩热区 */
+.dtr{ display:flex; align-items:center; gap:8rpx; min-height:88rpx; border-bottom:1rpx solid var(--line); }   /* 规矩 9：热区 ≥88rpx */
+.dtc{ background:rgba(118,112,104,.12); border-radius:12rpx; padding:0 12rpx; height:64rpx; line-height:64rpx;
+  font-size:26rpx; color:var(--numink); box-sizing:border-box; }
+.dtc.spec{ flex:1.6; min-width:0; }
+.dtc.num{ flex:1; min-width:0; text-align:right; font-variant-numeric:tabular-nums; }
+.dtv{ height:64rpx; line-height:64rpx; font-size:26rpx; color:var(--numink); overflow:hidden; white-space:nowrap; }
+.dtv.low{ background:rgba(150,96,31,.10); border-radius:12rpx; padding-left:12rpx;
+  box-shadow:inset 6rpx 0 0 var(--warnfg); }   /* 同 ai-confirm 的 .acf-row.low：左侧竖条 + 淡黄底 */
+.dar{ float:right; color:var(--faint); font-weight:400; }
+.dstar{ color:#3E6FD8; font-size:22rpx; }      /* AI 专用蓝（规矩 17 登记过的例外） */
+.dtdel{ position:relative; width:48rpx; text-align:center; font-size:26rpx; color:var(--faint); }
+.dtdel::after{ content:''; position:absolute; top:-20rpx; bottom:-20rpx; left:-12rpx; right:-12rpx; }
+.dtadd{ font-size:24rpx; color:var(--gray); padding:16rpx 0; }
+.dtadd.car{ margin-top:4rpx; border-top:1rpx dashed var(--line); }
+.dtf{ display:flex; align-items:center; gap:12rpx; min-height:88rpx; border-bottom:1rpx solid var(--line); }
+.dfk{ flex:0 0 auto; width:150rpx; font-size:24rpx; color:var(--gray); }
+.dfv{ flex:1; min-width:0; font-size:26rpx; color:var(--numink); }
+.dfv.ph{ color:var(--faint); }
+.dterr{ position:relative; overflow:hidden; margin-top:16rpx; padding:16rpx 24rpx; border-radius:16rpx;
+  font-size:24rpx; color:var(--ink2); background:rgba(118,112,104,.08); }
+.dterr::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.dtsub{ margin-top:24rpx; height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx;
+  font-size:30rpx; font-weight:600; color:#FBF3EC;                     /* 走查 C30：卡内按钮 92/46/30rpx */
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.dtsub:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.dtsub.off{ opacity:.55; }
+/* 提交成功：原地换结果态 */
+.dtok{ margin-top:16rpx; }
+.dtokt{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.dtoks{ font-size:24rpx; color:var(--gray); margin-top:8rpx; }
+.dtagain{ position:relative; display:inline-block; margin-top:16rpx; font-size:24rpx; color:var(--gray); padding:8rpx 0; }
+.dtagain::after{ content:''; position:absolute; top:-20rpx; bottom:-20rpx; left:-20rpx; right:-20rpx; }
+
+/* 2026-09-23 待办 5.3：回答下面进车辆记录页的按钮 */
+.alinks{ margin-top:16rpx; }
+.alink{ display:inline-block; padding:16rpx 24rpx; margin:0 16rpx 12rpx 0; border-radius:28rpx; background:rgba(118,112,104,.10); font-size:26rpx; color:var(--ink); }

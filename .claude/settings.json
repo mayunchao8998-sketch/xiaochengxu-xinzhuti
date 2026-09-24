@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__cloudbase__manageEnv",
+      "mcp__cloudbase__envDomainManagement",
+      "mcp__cloudbase__writeNoSqlDatabaseStructure"
+    ],
+    "allow": [
+      "mcp__cloudbase__writeNoSqlDatabaseContent"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "cloudbase"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/prebackup.py\"",
+            "timeout": 15,
+            "statusMessage": "改前备份"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/postcheck.py\"",
+            "timeout": 120,
+            "statusMessage": "改后检查"
+          }
+        ]
+      }
+    ]
+  }
+}

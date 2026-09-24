@@ -1,0 +1,36 @@
+==== stockX/index.wxss 追加段 ====
+/* 普查提案①：大图留着当舞台，在库数压在图上（玻璃牌），第一屏既有门面也有数 */
+.phead{ position:relative; z-index:3; margin-top:-560rpx !important; }
+.hero{ position:relative; z-index:3; margin:16rpx 0 32rpx !important; padding:36rpx 40rpx 32rpx !important; border-radius:44rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.74) 0%, rgba(255,255,255,.52) 100%);
+  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 1rpx rgba(120,108,92,.14), 0 28rpx 60rpx -20rpx rgba(60,50,40,.22); }
+.hlabel{ font-size:24rpx !important; }
+==== customerX/index.wxss 追加段 ====
+/* 普查提案②：同看板——图缩到 720，现货总数压在图上 */
+.card.total{ position:relative; z-index:3; margin-top:-520rpx !important; border-radius:44rpx !important;
+  background:linear-gradient(180deg, rgba(255,255,255,.76) 0%, rgba(255,255,255,.54) 100%) !important;
+  backdrop-filter:blur(30px) saturate(1.5); box-shadow:inset 0 2rpx 0 #fff, 0 0 0 1rpx rgba(120,108,92,.14), 0 28rpx 60rpx -20rpx rgba(60,50,40,.22) !important; }
+==== planX/index.wxss 追加段 ====
+/* 普查提案③：每格前有名字；证件号提示换到下一行（修 .cbg 横排挤压 bug） */
+.cbg{ flex-wrap:wrap; align-items:center; }
+.idtip{ flex-basis:100%; margin:8rpx 0 0 112rpx !important; }
+.cbl{ flex:0 0 96rpx; margin-right:16rpx; font-size:26rpx; color:var(--gray); }
+.cbg .cbin{ background:rgba(255,255,255,.7) !important; box-shadow:inset 0 0 0 1rpx rgba(120,108,92,.16); }
+==== planexportX/index.wxss 追加段 ====
+/* 普查提案④：卡片先说「谁 · 多少」，再说规格和状态 */
+.pmeta.top{ font-size:34rpx !important; font-weight:600 !important; color:var(--ink) !important; margin-top:12rpx; }
+.ptally{ align-items:baseline; }
+.sec{ font-size:24rpx !important; }
+.pfoot2{ display:none; }
+==== addX/index.wxss 追加段 ====
+/* 普查提案⑤：入口从「一行一个 + ›」改成两列动作块，与「我的」宫格同一语言 */
+.menucard{ display:flex !important; flex-wrap:wrap; padding:16rpx !important; }
+.menucard .mrow{ position:relative; width:calc(50% - 16rpx); margin:8rpx; box-sizing:border-box; flex-direction:column; align-items:flex-start !important;
+  padding:28rpx 24rpx 24rpx !important; border:none !important; border-radius:32rpx; background:rgba(118,112,104,.07); }
+.menucard .mic{ width:72rpx !important; height:72rpx !important; border-radius:22rpx !important; margin:0 0 20rpx !important;
+  background-color:rgba(255,255,255,.8) !important; background-size:40rpx 40rpx !important; box-shadow:0 4rpx 12rpx rgba(60,50,40,.08) !important; }
+.menucard .mt{ font-size:28rpx !important; font-weight:600 !important; color:var(--ink) !important; }
+.menucard .marr{ display:none !important; }
+.menucard .mbadge{ position:absolute; top:24rpx; right:24rpx; }
+==== planX/index.wxml：在车牌 picker、司机、证件号前各加 <text class="cbl">车牌|司机|证件号</text> ====

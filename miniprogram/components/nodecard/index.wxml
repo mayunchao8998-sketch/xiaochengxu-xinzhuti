@@ -1,0 +1,13 @@
+<!-- 紧凑节点卡：一行流程节点 + 一个操作按钮 -->
+<view class="nc" wx:if="{{nodes.length}}">
+  <view class="ncrow">
+    <block wx:for="{{nodes}}" wx:key="k">
+      <view class="ncstep {{item.s}}" aria-label="{{item.k}}，{{item.s === 'done' ? '已完成' : item.s === 'now' ? '当前步骤' : (item.s[0] === 'e' ? '在这一步停住了' : '未开始')}}"><!-- 走查 A10 -->
+        <view class="ncdot"></view>
+        <text class="nclbl">{{item.k}}</text>
+      </view>
+      <view class="ncline {{item.s}}" wx:if="{{index < nodes.length - 1}}"></view>
+    </block>
+  </view>
+  <view class="ncbtn" wx:if="{{action}}" bindtap="onAction">{{action}}</view>
+</view>

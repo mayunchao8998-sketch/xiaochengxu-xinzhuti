@@ -1,0 +1,45 @@
+/* 通用半屏弹层壳（2026-09-19）。照 wxtask 上传弹层：底部升起、吸顶标题、内部滚动、底部按钮 + 安全区。 */
+.sheet-mask{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:800;
+  background:rgba(40,32,24,.42); }
+.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:801;
+  display:flex; flex-direction:column;
+  max-height:88vh; overflow:hidden;
+  background:linear-gradient(180deg, rgba(253,251,247,.98), rgba(250,248,243,.98));
+  box-shadow:0 -8rpx 40rpx rgba(40,30,20,.18);
+  padding-bottom:env(safe-area-inset-bottom);
+  animation:sheetup .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sheetup{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+/* 吸顶标题行 */
+.sheet-hd{ flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; }
+.sheet-t{ font-weight:600; }
+.sheet-x{ position:relative; text-align:center; }
+.sheet-x::after{ content:''; position:absolute; top:-12rpx; bottom:-12rpx; left:-12rpx; right:-12rpx; }  /* 热区 ≥88rpx（官方 3.2 / 走查④） */
+.sheet-sub{ flex:0 0 auto; padding:0 32rpx 12rpx; font-size:24rpx; line-height:1.5; }
+/* 内部滚动区：内容多能滑到底；给底部按钮和安全区留出空间（照 wxtask .wt-sheet-sc 的高度账） */
+.sheet-sc{ flex:0 1 auto; min-height:0;
+  max-height:calc(88vh - 240rpx - env(safe-area-inset-bottom));
+  padding:0 32rpx; box-sizing:border-box; }
+/* 底部按钮区：固定在弹层底、不被内容压、不被 home 条盖 */
+.sheet-act{ flex:0 0 auto; display:flex; gap:16rpx; padding:16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom)); }
+
+
+/* ===== 2026-09-23 待办 1.13 F10 弹层壳（普查定稿片段：方向稿追加段 + 定稿段）===== */
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.sheet{ border-radius:44rpx 44rpx 0 0 !important; }
+.sheet-band{ flex:0 0 auto; padding-bottom:12rpx; margin-bottom:16rpx; }
+.sheet-grab{ width:72rpx; height:10rpx; border-radius:5rpx; background:rgba(255,255,255,.35); margin:16rpx auto 0; }
+.sheet-hd{ padding:20rpx 32rpx 16rpx !important; }
+.sheet-t{ color:#F7F1E7 !important; font-size:36rpx !important; letter-spacing:2rpx; }
+.sheet-x{ width:60rpx !important; height:60rpx !important; line-height:60rpx !important; border-radius:50%; font-size:26rpx !important; font-weight:700; color:#F7F1E7 !important; background:rgba(255,255,255,.16); }
+.sheet-sub{ color:rgba(245,238,226,.7) !important; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.sheet-band > view{ position:relative; z-index:1; }
+.sheet-band{ margin-bottom:16rpx; }
+.sheet-band{ position:relative; overflow:hidden; border-radius:44rpx 44rpx 0 0;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.sheet-band::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }

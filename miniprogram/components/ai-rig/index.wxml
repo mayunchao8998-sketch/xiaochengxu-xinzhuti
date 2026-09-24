@@ -1,0 +1,11 @@
+<view class="rig {{live ? 'live' : ''}} {{pose === 'think' ? 'think' : ''}} {{nodding ? 'nod' : ''}}" style="width:{{w}};--lw:{{lw}}">
+  <view class="bd">
+    <image class="lay" src="/images/ai-rig/ai-torso.png" mode="aspectFit" />
+    <image class="lay arm" src="/images/ai-rig/ai-arm.png" mode="aspectFit" />
+    <view class="hd">
+      <image class="lay" src="/images/ai-rig/ai-head.png" mode="aspectFit" />
+      <view class="lid l"></view>
+      <view class="lid r"></view>
+    </view>
+  </view>
+</view>

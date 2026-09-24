@@ -1,0 +1,28 @@
+<!-- 车辆记录（2026-09-23 待办 5.3）：只读；统计只数趟数不写吨数合计；磅单不出（09-19 用户定）；看不到的趟不露「还有 N 趟」 -->
+<view class="page">
+  <view class="vhead">
+    <text class="plate">{{truck}}</text>
+    <view class="vsub" wx:if="{{driver}}">{{driver}}{{phone ? ' · ' + phone : ''}}</view>
+    <view class="vsub" wx:if="{{!loading}}">近 {{days}} 天 {{n}} 趟 · 入 {{nIn}} 趟 · 出 {{nOut}} 趟</view>
+  </view>
+  <view class="seg">
+    <view class="s {{seg === 'all' ? 'on' : ''}}" data-s="all" bindtap="pickSeg">全部</view>
+    <view class="s {{seg === 'in' ? 'on' : ''}}" data-s="in" bindtap="pickSeg">入库</view>
+    <view class="s {{seg === 'out' ? 'on' : ''}}" data-s="out" bindtap="pickSeg">出库</view>
+  </view>
+  <!-- 2026-09-23 设计 6.3 复核 §四-16：出错那一行点了重试（按当前天数重取）；§四-15：入库段无权看改「这一段你看不到」 -->
+  <view class="empty" wx:if="{{error}}" bindtap="retry">{{error}}</view>
+  <view class="empty" wx:elif="{{!loading && seg === 'in' && inHidden}}">这一段你看不到</view>
+  <view class="empty" wx:elif="{{!loading && !shown.length}}">这段时间没有这辆车的记录</view>
+  <view class="trip" wx:for="{{shown}}" wx:key="id" data-i="{{index}}" bindtap="openTrip">
+    <view class="td">{{item.date}}</view>
+    <view class="t1"><view class="tdot {{item.dot}}"></view><text class="tk" wx:if="{{item.custStock}}">客户存货 </text>{{item.dirText}}{{item.code ? ' · ' + item.code : ''}} · {{item.party}}<text class="tarr">›</text></view>
+    <view class="tr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec">{{r.spec}}　计划 {{r.plan}} 件<text wx:if="{{r.act !== null}}"> · 实发 {{r.act}} 件</text><text class="tdiff" wx:if="{{r.diffText}}">  {{r.diffText}}</text></view>
+    <view class="tw">{{item.wText}} 吨 · {{item.state}}{{item.zone ? ' · 库区 ' + item.zone : ''}}</view>
+    <view class="tph" wx:if="{{item.photos.length}}">
+      <image class="ph" wx:for="{{item.photos}}" wx:for-item="p" wx:key="*this" src="{{p}}" mode="aspectFill" data-i="{{index}}" data-src="{{p}}" catchtap="preview" />
+    </view>
+  </view>
+  <view class="more" wx:if="{{!loading && more && trips.length}}" bindtap="loadMore">显示更早的记录</view>
+  <brandload show="{{loading}}" tip="正在取这辆车的记录…" />
+</view>

@@ -1,0 +1,35 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <block wx:if="{{!done}}">
+    <view class="btns">
+      <view class="ub" bindtap="chooseFile">
+        <view class="ubt">选 Excel 清单</view>
+      </view>
+      <view class="ub" bindtap="choosePic">
+        <view class="ubt">选清单图片</view>
+      </view>
+    </view>
+    <view class="err" wx:if="{{error}}">{{error}}</view>
+    <ai-note wx:if="{{error && aiTip}}" level="info" tight text="{{aiTip}}" />
+  </block>
+
+  <block wx:if="{{done}}">
+    <view class="sf">{{fileName}}</view>
+    <view class="sum">共 {{total}} 项，<text class="sh">{{hit}}</text> 项有货</view>
+    <view class="empty" wx:if="{{!rows.length}}">清单里没认出规格</view>
+    <view class="rlist" wx:else>
+      <view class="ritem" wx:for="{{rows}}" wx:key="label">
+        <view class="rmain">
+          <text class="rspec">{{item.label}}</text>
+          <text class="rstock {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock + ' 吨' : '无货'}}</text>
+        </view>
+        <view class="rother" wx:if="{{item.hasOther}}">
+          同直径其他定尺：<text wx:for="{{item.others}}" wx:for-item="o" wx:key="spec" wx:for-index="oi">{{oi > 0 ? ' · ' : ''}}{{o.spec}} {{o.weight}} 吨</text>
+        </view>
+      </view>
+    </view>
+    <view class="againrow"><view class="again" bindtap="reset">再查一份</view></view>
+  </block>
+</view>

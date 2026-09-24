@@ -1,0 +1,10 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index",
+    "sheet": "/components/sheet/index",
+    "ai-note": "/components/ai-note/index"
+  },
+  "navigationBarTitleText": "库存",
+  "enablePullDownRefresh": true
+}

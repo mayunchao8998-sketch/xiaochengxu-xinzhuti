@@ -1,0 +1,217 @@
+@import "/app.wxss";
+/* ===== 客户·现货一览 · 实底版 ===== */
+.page{
+  --numink:#2A251C;
+  min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(200rpx + env(safe-area-inset-bottom));
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+@keyframes charin{0%{opacity:0;transform:translateY(6rpx)}6%{opacity:1;transform:translateY(0)}40%{opacity:1;transform:translateY(0)}47%{opacity:0;transform:translateY(-6rpx)}100%{opacity:0}}
+
+.card {
+  position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:40rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+/* 查型号看余量 */
+/* 搜索条换玻璃：实底白 + 描边框在铺开的背板上就是一块不透明补丁 */
+.searchbar{
+  display:flex;
+  align-items:center;
+  border-radius:28rpx;
+  padding:0 32rpx;
+  height:88rpx;
+  margin-bottom:32rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.10);
+}
+.sicon{ width:36rpx; height:36rpx; margin-right:16rpx; flex-shrink:0; background-repeat:no-repeat; background-position:center; background-size:34rpx 34rpx;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239E958A' stroke-width='1.8' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>"); }
+.sinput{flex:1;font-size:30rpx;color:var(--numink);height:88rpx;}
+.sph{color:var(--gray2);}
+.sclear{font-size:30rpx;color:var(--gray2);height:88rpx;line-height:88rpx;padding:0 16rpx 0 24rpx;flex-shrink:0;}   /* 走查 W27：清除按钮点击区 */
+
+.total{text-align:center;padding:48rpx 40rpx;}
+
+/* hero 荣耀彩边（边缘折射，无流光、无 overflow：避免裁掉走势 tooltip；与结算/我的 hero 同款）*/
+.total{
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.total .label{font-size:26rpx;color:var(--gray);}
+/* 「N 个规格有货」和「另有 X 吨已锁待提」是两句话，text 默认行内会挤成「11 个规格有货另有 36.000 吨已锁待提」一长串（渲染核对时发现，不在任何清单上）。
+   第二句自己一行。依据：官方《设计指南》1.1 重点突出 —— 两件事就是两行。 */
+.total .label + .label{display:block;margin-top:8rpx;}
+.total .big{font-size:108rpx;font-weight:600;color:var(--numink);line-height:1.0;margin:16rpx 0;letter-spacing:-4rpx;}
+.total .unit{font-size:34rpx;color:var(--gray2);font-weight:400;margin-left:16rpx;letter-spacing:0;}
+
+.sec-title{font-size:26rpx;font-weight:500;color:var(--gray);margin-bottom:32rpx;}
+.sec-title.ink{color:var(--numink);font-weight:600;}
+
+.srow{display:flex;align-items:center;margin-bottom:32rpx;}
+.srow:last-child{margin-bottom:0;}
+.sname{width:220rpx;font-size:30rpx;color:var(--numink);font-weight:500;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sbar-wrap{flex:1;height:16rpx;background:#F0ECE4;border-radius:10rpx;overflow:hidden;margin:0 24rpx;}
+.sbar{height:100%;border-radius:10rpx;background:linear-gradient(180deg,#9A9184,#6E665A);}
+/* 吨数后面加了件数（C-04 ①）。原来 180rpx 是按「33.839 吨」量的，
+   现在这一格要装「33.839 吨 · 13 件」。**量出来的**：常见值需要 240rpx，
+   但四位吨数 + 三位件数（1,284.06 吨 · 520 件）要 259rpx，180 一定装不下。
+   取 272rpx（259 上留一档余量，且落在 8 的网格上）；空间从进度条那格出——
+   flex:1，它是示意不是读数，剩 146rpx 仍然分得清长短。
+   写死不换行：数字 + 单位是一个整体，中间断了就是孤字（§13.35）。
+   再加 overflow:hidden 兜底：真出现比这还长的值，宁可裁掉尾巴，也不能把整页撑宽
+   ——横向溢出是全项目第一条闸门。 */
+.sval{width:272rpx;text-align:right;font-size:30rpx;font-weight:600;color:var(--numink);
+  white-space:nowrap;overflow:hidden;}
+.sval .su{font-size:22rpx;color:var(--gray);font-weight:400;margin-left:8rpx;}
+
+.tip{text-align:center;color:var(--gray2);font-size:26rpx;padding:40rpx 0;}
+.tip.err{color:var(--red);}
+
+/* 卡片进场已收进 app.wxss 的 T4 入场编排（逐张升起、按 nth-child 递增延时），这里不再各写一份。 */
+
+/* ===== 行情屏（Solari 候机牌）：深牌面 + 翻牌涨跌数字。全项目涨跌牌统一这一套。 ===== */
+.mboard{ position:relative; overflow:hidden; border-radius:28rpx; margin-bottom:32rpx; padding:24rpx 32rpx 8rpx;
+  background:linear-gradient(180deg,#2C2C30 0%,#1C1C20 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 0 0 1rpx rgba(0,0,0,.5),
+    0 8rpx 22rpx rgba(30,26,22,.26), 0 2rpx 4rpx rgba(30,26,22,.18); }
+.mboard-hd{ display:flex; align-items:center; margin-bottom:16rpx; }
+.mboard-dot{ width:12rpx; height:12rpx; border-radius:50%; background:#E8B84B; margin-right:16rpx; animation:mbpulse 2s ease-in-out infinite; }
+@keyframes mbpulse{ 0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,.5)} 50%{box-shadow:0 0 12rpx 3rpx rgba(232,184,75,.55)} }
+.mboard-t{ font-size:26rpx; font-weight:600; color:#F3E7C6; }
+.mboard-as{ font-size:22rpx; color:rgba(243,231,198,.42); margin-left:auto; }
+/* 2026-09-19：撤客户侧绝对挂牌价（sub），行情条改一行式——只剩品类直径 + 涨跌幅度（主角）。
+   原来是「标题+挂牌价」两行、右侧大翻牌；撤价后单行，行高 112→84rpx，幅度翻牌当主角。 */
+.mboard-sw{ height:84rpx; }
+.mrow{ display:flex; align-items:center; height:84rpx; box-sizing:border-box; }
+.mr-spec{ flex:1; min-width:0; font-size:28rpx; font-weight:600; color:#F3E7C6;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mr-chg{ display:inline-flex; align-items:baseline; gap:8rpx; flex-shrink:0; margin:0 16rpx; }
+.mr-unit{ font-size:20rpx; color:rgba(243,231,198,.52); margin-left:2rpx; align-self:center; }
+.mr-arr2{ font-size:24rpx; line-height:1; color:var(--gray2); }
+.flaps{ display:inline-flex; gap:4rpx; }
+.flap{ position:relative; display:inline-flex; align-items:center; justify-content:center;
+  min-width:32rpx; height:46rpx; border-radius:5rpx; font-size:34rpx; font-weight:700; line-height:1; letter-spacing:0;
+  font-family:"SF Mono","DIN Alternate","Menlo",monospace; color:#F3E7C6; text-shadow:0 1rpx 1rpx rgba(0,0,0,.6);
+  background:linear-gradient(180deg,#43434A 0%,#3A3A40 49.6%,#1E1E22 50%,#2A2A30 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 -1rpx 0 rgba(0,0,0,.5),
+    inset -1rpx 0 0 rgba(0,0,0,.3), 0 1rpx 2rpx rgba(0,0,0,.4); }
+.flap::after{ content:''; position:absolute; left:2rpx; right:2rpx; top:50%; height:2rpx; transform:translateY(-1rpx);
+  background:rgba(0,0,0,.6); box-shadow:0 1rpx 0 rgba(255,255,255,.05); }
+.mrow.up .mr-arr2, .mrow.up .flap.sym{ color:#EDAE92; }   /* 走查 L36：翻牌底 #43434A 上原色 3.95:1，提亮一档到 5.17:1 */
+.mrow.down .mr-arr2, .mrow.down .flap.sym{ color:#A3C5AC; }
+.mr-nav{ font-size:30rpx; color:rgba(243,231,198,.30); flex-shrink:0; }
+
+/* 页尾印章：落章回弹 + 极淡红晕呼吸 */
+.footseal{ width:150rpx; display:block; margin:40rpx auto 8rpx; opacity:.9;
+  animation: fsin .9s cubic-bezier(.32,.8,.18,1) both, fsglow 5.5s ease-in-out 1.2s infinite; }
+@keyframes fsin{
+  0%{opacity:0; transform:scale(1.24) translateY(-14rpx)}
+  50%{opacity:.9}
+  68%{transform:scale(.97) translateY(3rpx)}
+  84%{transform:scale(1.02) translateY(-2rpx)}
+  100%{opacity:.9; transform:scale(1) translateY(0)}
+}
+@keyframes fsglow{
+  0%,100%{filter:drop-shadow(0 2rpx 5rpx rgba(150,60,40,.10))}
+  50%{filter:drop-shadow(0 4rpx 12rpx rgba(178,74,56,.22))}
+}
+/* 需用计划入口 */
+.planentry{ display:flex; align-items:center; justify-content:space-between; }
+.pe-t{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.pe-d{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
+.pe-arrow{ font-size:34rpx; color:var(--faint); flex-shrink:0; padding-left:24rpx; }
+
+/* ===== 去框：一屏留一到两张框（详见 shanjin-ui-design 第 13 章）=====
+   现货在库汇总卡与行情屏留框；需用计划入口与规格清单改为裸行。 */
+.glabel{ font-size:24rpx; color:var(--gray2); padding:0 8rpx 16rpx; margin-top:40rpx; }
+/* 裸块自己补卡间距——卡片有 margin，裸块没有 */
+.bare{ padding:0 8rpx; margin-bottom:40rpx; }
+.bare .srow{ border-bottom:1rpx solid rgba(120,110,96,.16); padding:24rpx 0; }
+.bare .srow:last-of-type{ border-bottom:none; }
+/* 入口不套框 */
+.entrybare{ display:flex; align-items:center; padding:24rpx 8rpx; margin-bottom:24rpx; }
+.entrybare .pe-l{ flex:1; min-width:0; }
+.entrybare .pe-t{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.entrybare .pe-d{ font-size:22rpx; color:var(--gray); margin-top:8rpx; line-height:1.5; }
+.entrybare .pe-arrow{ color:var(--faint); font-size:34rpx; margin-left:16rpx; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.mrow:active,.sclear:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ===== 客户自助提计划入口（C-04 ②，2026-09-05）=====
+   这是客户在这一页唯一要「做」的事——上面全是看的（行情、现货、余量）。
+   所以不做成又一张玻璃卡：那样它就是并列的第四块面板，正好被读过去。
+   用 E 档暖橄榄绿，全 app 只有这一种「主操作」外观，客户在提货申请页见过同一颗。
+   紧挨着上面深色行情牌，节奏是深 → 绿 → 淡（下面搜索框是淡玻璃），不是深挨着深。
+   对标 WeUI Cell / Ant Design Mobile List 的主操作行：两级文字 + 右箭头，
+   高度取 128rpx（两行文字 + 上下 24rpx，远超 Apple HIG 44pt 的点按下限）。
+   三个子节点是并排的 text，没有包裹层，所以标题副标走块级堆叠、箭头绝对定位——
+   不往 wxml 里加节点。 */
+.cu-plan{ display:block; position:relative; box-sizing:border-box;
+  padding:24rpx 64rpx 24rpx 32rpx; margin-bottom:32rpx; border-radius:28rpx;
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),
+             0 6rpx 18rpx rgba(72,96,72,.28), 0 1rpx 3rpx rgba(72,96,72,.20); }
+.cu-plan:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.cu-plan-t{ display:block; font-size:34rpx; font-weight:600; color:var(--ondark); line-height:1.4; }
+/* .mr-nav 是给上面那块深色行情牌写的（奶白 30% 不透明度），落在绿底上太淡。
+   在这块里就地提亮一档，不动全局那份——那份还有行情牌在用。 */
+.cu-plan .mr-nav{ position:absolute; right:32rpx; top:50%; margin-top:-24rpx;   /* GRID-OK 竖直居中回撤半个行高（48/2），不是间距 */
+  font-size:34rpx; line-height:48rpx; color:rgba(253,251,247,.62); }
+
+/* 底部切换条是 fixed 的（样式在 app.wxss，与 myplan 共用一套）。
+   不给页面留出它的高度，最后那句「现货实时结存…」就被压在条底下（C-10）。 */
+.page{ padding-bottom:calc(150rpx + env(safe-area-inset-bottom)); }
+
+/* ── 行情详情弹层（施工图 1.2：market 并进本页）─────────────────────────────
+   壳本身是 L1 浮层玻璃，弹层内的块一律走 L3（浅灰底），不再套 L2 磨砂卡——三层不混。
+   翻牌板沿用全项目那一套 Solari 深牌面（.flaps/.flap 本页已有，直接复用，不重写）。 */
+.qd-board{ display:flex; align-items:center; justify-content:center; gap:16rpx;
+  margin:8rpx 0 24rpx; padding:24rpx; border-radius:16rpx;
+  background:linear-gradient(180deg,#2C2C30 0%,#1C1C20 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 0 0 1rpx rgba(0,0,0,.5),
+    0 6rpx 16rpx rgba(30,26,22,.26), 0 2rpx 4rpx rgba(30,26,22,.18); }
+.qd-arr{ font-size:26rpx; line-height:1; color:var(--gray2); }
+.qd-board.up .qd-arr, .qd-board.up .flap.sym{ color:#EDAE92; }
+.qd-board.down .qd-arr, .qd-board.down .flap.sym{ color:#A3C5AC; }
+.qd-cap{ display:inline-flex; flex-direction:column; line-height:1.25; margin-left:4rpx; }
+.qd-capm, .qd-caps{ font-size:22rpx; color:rgba(243,231,198,.72); }   /* 深牌面上的小字要够亮（走查 L36） */
+/* 一句判断：L3 浅灰底 + 左侧语义竖条（色只在针尖大的点上，不给整块底色） */
+.qd-judge{ position:relative; overflow:hidden; padding:24rpx 24rpx 24rpx 28rpx; border-radius:12rpx;
+  background:rgba(118,112,104,.12); font-size:26rpx; font-weight:500; line-height:1.7; color:var(--ink); }
+.qd-judge.up::before, .qd-judge.down::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; }
+.qd-judge.up::before{ background:var(--out); }
+.qd-judge.down::before{ background:var(--in); }
+
+/* 2026-09-23 待办 0.7 S3：「我的存货」浅色卡——底用本页 .card（iOS 27 ② 内容卡片），
+   尺寸 / 外边距 / 圆角 / 按压走 .cu-plan 同一套，三张卡间距一致；字换深色（标题 --ink、副行 --gray） */
+.card.cu-mine{ display:block; box-sizing:border-box; padding:24rpx 64rpx 24rpx 32rpx; margin-bottom:32rpx; border-radius:28rpx; min-height:88rpx; }
+.card.cu-mine:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.cu-mine-t{ display:block; font-size:34rpx; font-weight:600; color:var(--ink); line-height:1.4; }
+.cu-mine-s{ display:flex; align-items:center; font-size:24rpx; color:var(--gray); line-height:1.6; margin-top:4rpx; }
+.cu-mine-dot{ width:12rpx; height:12rpx; border-radius:50%; margin-right:12rpx; flex-shrink:0; background:var(--warnfg); }
+.cu-mine-nav{ position:absolute; right:32rpx; top:50%; margin-top:-24rpx;   /* GRID-OK 竖直居中回撤半个行高（48/2），不是间距 */
+  font-size:34rpx; line-height:48rpx; color:var(--gray2); }   /* 返修 V14：--faint 太淡（约 1.8:1），用深色版 */
+
+/* 2026-09-23 待办 0.7 R5：补资料提示条，样式照搬 mine/index.wxss .pending-req（规格要求复用，不另造） */
+.pending-req{ position:relative; overflow:hidden; margin:0 0 16rpx; padding:20rpx 24rpx 20rpx 32rpx;
+  border-radius:14rpx; background:rgba(118,112,104,.08); font-size:24rpx; line-height:1.6; color:var(--ink2); }
+.pending-req::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--direct); border-radius:14rpx 0 0 14rpx; }
+.preq-cancel{ float:right; margin-left:16rpx; padding:0 16rpx; color:var(--ink2); font-weight:500;
+  display:inline-block; padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;   /* 返修 V10：热区 ≥ 88rpx */
+  text-decoration:underline; text-underline-offset:4rpx; }
+
+/* 2026-09-23 1.16 回补（审核：被拦时的出路 / 动作前的后果警示留）：.foot 原样取回 */
+.foot{font-size:22rpx;color:var(--gray);line-height:1.7;padding:8rpx 16rpx 0;text-align:center;}

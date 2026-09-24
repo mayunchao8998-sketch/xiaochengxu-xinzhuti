@@ -1,0 +1,11 @@
+{
+  "name": "export",
+  "version": "1.0.0",
+  "description": "导出对账表、流水表、库存台账、经营报告(Word)",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "xlsx-js-style": "1.2.0",
+    "jszip": "^3.10.1"
+  }
+}

@@ -1,0 +1,275 @@
+.page { padding: 16rpx 24rpx calc(64rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
+  box-sizing: border-box; min-height: 100vh;
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+.tip { text-align: center; color: var(--gray); font-size: 26rpx; padding: 96rpx 0; }
+.err { background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); color: var(--red); font-size: 24rpx; padding: 24rpx 24rpx; border-radius: 14rpx; line-height: 1.6; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+
+.hero { border-radius: 20rpx; padding: 32rpx 32rpx 32rpx; margin-bottom: 16rpx;background:radial-gradient(140% 100% at 85% -30%, rgba(255,255,255,.3) 0, transparent 42%),linear-gradient(180deg, rgba(252,249,242,.62) 0%, rgba(250,246,238,.46) 100%);box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.58),inset 0 -2rpx 3rpx rgba(255,255,255,.2),inset 2rpx 0 4rpx rgba(255,255,255,.28),inset -2rpx 0 4rpx rgba(255,255,255,.28),inset 0 0 0 1rpx rgba(255,255,255,.24),0 10rpx 26rpx rgba(70,60,50,.10),0 2rpx 6rpx rgba(70,60,50,.05); }
+.ht { font-size:26rpx; color: var(--gray); text-align: center; }
+.hv { font-size: 76rpx; font-weight: 600; color: var(--ink); text-align: center; line-height: 1.15; margin-top: 8rpx; }
+.hu { font-size: 26rpx; color: var(--gray); margin-left: 8rpx; font-weight: 400; }
+
+.hsplit { display: flex; align-items: center; margin-top: 24rpx; padding-top: 24rpx; border-top: 1rpx solid var(--line); }
+.hbar { width: 1rpx; height: 52rpx; background: var(--line); }
+.hsv { font-size:30rpx; font-weight: 600; color: var(--ink); }
+.hsv.ok { color: var(--in); }
+.hsv.pend { color: var(--out); animation:amberpulse 2.8s ease-in-out infinite; }
+.hsl { font-size:22rpx; color: var(--gray); margin-top: 8rpx; }
+.hnote {
+  position:relative;
+  overflow:hidden;
+  font-size:22rpx;
+  color:var(--ink2);
+  text-align: center;
+  margin-top: 16rpx;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.hnote::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--out); border-radius:16rpx 0 0 16rpx; }
+
+.hint { font-size:22rpx; color: var(--gray); line-height: 1.6; padding: 0 8rpx 16rpx; }
+
+.house {
+  position:relative; border-radius:20rpx; margin-bottom:16rpx; overflow:hidden;
+  background:
+    radial-gradient(140% 100% at 85% -30%, rgba(255,255,255,.3) 0, transparent 42%),
+    linear-gradient(180deg, rgba(252,249,242,.62) 0%, rgba(250,246,238,.46) 100%);
+  box-shadow:
+    inset 0 1rpx .5rpx rgba(255,255,255,.58),
+    inset 0 -2rpx 3rpx rgba(255,255,255,.2),
+    inset 2rpx 0 4rpx rgba(255,255,255,.28),
+    inset -2rpx 0 4rpx rgba(255,255,255,.28),
+    inset 0 0 0 1rpx rgba(255,255,255,.24),
+    0 10rpx 26rpx rgba(70,60,50,.10), 0 2rpx 6rpx rgba(70,60,50,.05);
+}
+/* 分组表头：实底浅米改淡玻璃，让它和卡体是同一块材料的两段 */
+.hhead { display: flex; align-items: center; padding: 24rpx 32rpx; border-bottom: 1rpx solid var(--line);
+  background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.10)); }
+.hn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 30rpx; font-weight: 600; color: var(--ink); }
+.hr { display: flex; align-items: center; flex-shrink: 0; }
+.hw { font-size:26rpx; color: var(--ink); font-weight: 600; }
+.ha { font-size:24rpx; color: var(--gray); margin-left: 16rpx; }
+.hc { font-size:22rpx; color: var(--gray); margin-left: 16rpx; }
+
+.rows { padding: 0 32rpx; }
+.r { display: flex; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid var(--line); }
+.r:last-child { border-bottom: none; }
+.rl { flex: 1; min-width: 0; }
+.rs { font-size:30rpx; color: var(--ink); font-weight: 600; }
+.rsub { font-size:22rpx; color: var(--gray); margin-top: 8rpx; }
+.rsub .dot { margin: 0 8rpx; }
+.rsub .warn { color: var(--out); }
+.rr { text-align: right; flex-shrink: 0; margin-left: 16rpx; }
+.rw { font-size:30rpx; font-weight: 600; color: var(--ink); }
+.rw.neg { color: var(--red); }
+.overtag { font-size:22rpx; color: var(--red); border-radius: 16rpx; padding: 4rpx 16rpx; /* GRID-OK 胶囊内距 */ margin-left: 16rpx; font-weight: 500; vertical-align: middle;
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }   /* 走查 C16 */
+.ru { font-size:22rpx; color: var(--gray); margin-left: 4rpx; font-weight: 400; }
+.rm { font-size:22rpx; color: var(--gray); margin-top: 4rpx; }
+.rp { font-size:22rpx; color: var(--out); margin-top: 8rpx; /* WARN-OK 单行价差标，两三个字的针尖标记，不是整句 */ }
+
+.empty { font-size:24rpx; color: var(--gray2); text-align: center; padding: 40rpx 0; }
+.empty2 { font-size:26rpx; color: var(--gray); text-align: center; padding: 88rpx 64rpx; line-height: 1.7; }
+.zero { text-align: center; font-size: 22rpx; color: var(--gray); padding: 16rpx 0 8rpx; }
+
+.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 100; display: flex; align-items: flex-end; }
+/* 走查 W13 底部弹层圆角 28rpx；W28 底部安全区 */
+.sheet { width: 100%; background: var(--card); border-radius: 28rpx 28rpx 0 0; padding: 32rpx 32rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing: border-box; max-height: 82vh; display: flex; flex-direction: column; }
+.stt { font-size:34rpx; font-weight: 600; color: var(--ink); }
+.slist { flex: 1; min-height: 0; }
+
+.b { padding: 24rpx 0; border-bottom: 1rpx solid var(--line); }
+.btop { display: flex; align-items: center; }
+.bcode { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size:26rpx; font-weight: 600; color: var(--ink); }
+/* 走查 C16：状态标签统一照 planexport .ptag（22rpx、500、4rpx 16rpx、圆角 16、中性底） */
+.btag { flex-shrink: 0; font-size:22rpx; font-weight: 500; padding: 4rpx 16rpx; /* GRID-OK 胶囊内距 */ border-radius: 16rpx; margin-left: 16rpx; }
+.btag.ok { color: var(--in); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.btag.pend { color: var(--out); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.bmid { font-size: 22rpx; color: var(--gray); margin-top: 8rpx; }
+.bmid .old { color: var(--out); font-weight: 600; }
+.bbot { font-size: 24rpx; color: var(--ink); margin-top: 8rpx; }
+.bstrong { font-weight: 600; }
+.bact { display: flex; margin-top: 16rpx; }
+.bact .bbtn + .bbtn { margin-left: 16rpx; }   /* 走查 X7：不用 gap（旧 iOS 不生效） */
+/* 走查 C30：行内小按钮 16rpx 24rpx、圆角 999、26rpx */
+.bbtn { font-size:26rpx; color: var(--card); background: var(--ink); padding: 16rpx 24rpx; border-radius: 999rpx; box-shadow:inset 0 1.5rpx 1rpx rgba(255,255,255,.42),inset 2rpx 3rpx 9rpx rgba(150,215,255,.20),inset -3rpx -2rpx 9rpx rgba(255,190,220,.16),inset -3rpx 3rpx 10rpx rgba(160,235,225,.13),inset 0 0 0 1rpx rgba(255,255,255,.18); }
+.bbtn.ghost { color: var(--ink); background: transparent; border: 1rpx solid var(--line); box-shadow:none; }
+
+.sclose { text-align: center; font-size:26rpx; color: var(--gray); padding: 24rpx 0 8rpx; }
+
+/* 480 万资金占用红线 */
+.cap { border-radius: 20rpx; padding: 32rpx 32rpx 24rpx; margin-bottom: 16rpx; background:radial-gradient(140% 100% at 85% -30%, rgba(255,255,255,.3) 0, transparent 42%),linear-gradient(180deg, rgba(252,249,242,.62) 0%, rgba(250,246,238,.46) 100%);box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.58),inset 0 -2rpx 3rpx rgba(255,255,255,.2),inset 2rpx 0 4rpx rgba(255,255,255,.28),inset -2rpx 0 4rpx rgba(255,255,255,.28),inset 0 0 0 1rpx rgba(255,255,255,.24),0 10rpx 26rpx rgba(70,60,50,.10),0 2rpx 6rpx rgba(70,60,50,.05);}
+.cap.warn { box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7),inset 0 0 0 1rpx rgba(232,195,154,.5),0 6rpx 18rpx rgba(70,60,50,.07); }
+.cap.over { box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7),inset 0 0 0 1rpx rgba(232,169,162,.5),0 6rpx 18rpx rgba(70,60,50,.07); animation:warnpulse 2.4s ease-in-out infinite; }
+.caprow { display: flex; align-items: flex-end; }
+.capl { flex: 1; }
+.capt { font-size: 22rpx; color: var(--gray); }
+.capv { font-size:56rpx; font-weight: 600; color: var(--ink); margin-top: 8rpx; line-height: 1.1; }
+.capv.neg { color: var(--red); }   /* 走查 C9：超额显示负数，标红 */
+.capu { font-size: 24rpx; font-weight: 400; color: var(--gray); margin-left: 8rpx; }
+.capr { text-align: right; }
+.cappct { font-size:34rpx; font-weight: 600; color: var(--ink); }
+.capsub { font-size:22rpx; color: var(--gray); margin-top: 4rpx; }
+/* 额度条：凹槽 + 玻璃圆柱填充 + 微流光，和看板的资金条同一路（原来是扁平单色，太平）。
+   语义色（绿/琥珀/红）仍由 .cap.warn/.over 切，玻璃高光和流光是叠加的中性层，不改语义。 */
+.bar { height: 16rpx; background: #EDE7DC; border-radius: 8rpx; overflow: hidden; margin-top: 16rpx;
+  position: relative; box-shadow: inset 0 1rpx 2rpx rgba(90,78,62,.16); }
+.barin { height: 100%; background: var(--in); border-radius: 8rpx; position: relative; overflow: hidden;
+  box-shadow: inset 0 2rpx 2rpx rgba(255,255,255,.4), inset 0 -2rpx 3rpx rgba(0,0,0,.2); }
+.cap.warn .barin { background: var(--out); }
+.cap.over .barin { background: var(--red); }
+/* 顶部玻璃高光（圆柱受光）+ 填充头一道柔光呼吸 */
+.barin::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 48%;
+  background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,0)); }
+.barin::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 26rpx;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75));
+  animation: capsweep 2.4s ease-in-out infinite; }
+@keyframes capsweep { 0%,100%{opacity:.35} 50%{opacity:.85} }
+@keyframes amberpulse{0%,100%{text-shadow:0 0 0 rgba(150,96,31,0)}
+  50%{text-shadow:0 0 10rpx rgba(150,96,31,.42)}}
+@keyframes warnpulse{0%,100%{text-shadow:0 0 0 rgba(178,74,56,0);box-shadow:inset 0 0 0 0 rgba(178,74,56,0)}
+  50%{text-shadow:0 0 10rpx rgba(178,74,56,.4);box-shadow:inset 0 0 0 2rpx rgba(178,74,56,.22)}}
+.capfoot { font-size:22rpx; color: var(--gray); margin-top: 16rpx; }
+.capstate { font-size:24rpx; color: var(--gray); margin-top: 8rpx; }
+.cap.warn .capstate, .cap.over .capstate { color: var(--red); font-weight: 600; }
+
+/* 暂估 / 已结算 标记 */
+.hest {
+  position:relative;
+  overflow:hidden;
+  font-size:22rpx;
+  color:var(--ink2);
+  text-align: center;
+  margin-top: 8rpx;
+  line-height: 1.6;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.hest::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--out); border-radius:16rpx 0 0 16rpx; }
+.estflag { font-size:22rpx; font-weight: 500; color: var(--warnfg); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);
+           padding: 4rpx 16rpx; /* GRID-OK 胶囊内距 */ border-radius: 16rpx; margin-left: 8rpx; }   /* 走查 C11/C16：暂估用琥珀 */
+.btag.est { color: var(--warnfg); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.bprice { font-size: 22rpx; color: var(--gray); margin-top: 8rpx; }
+.bprice.no { color: var(--red); }
+.bcost { font-size: 24rpx; color: var(--ink); font-weight: 600; margin-top: 8rpx; }
+.bcost .bcsub { font-size:22rpx; color: var(--gray); font-weight: 400; margin-left: 8rpx; }
+
+/* 出库荐批：售价输入 + 每批毛利 */
+.saleask {
+  display: flex; align-items: center; margin: 8rpx 0 4rpx; height: 84rpx; padding: 0 24rpx;
+  background: var(--bg); border: 1rpx solid var(--line); border-radius: 22rpx;
+}
+.saleask .salk { font-size:26rpx; color: var(--gray); flex-shrink: 0; margin-right: 16rpx; }
+.saleask .salin { flex: 1; font-size: 30rpx; color: var(--ink); font-weight: 600; height: 84rpx; }
+.saleask .salph { color: var(--gray2); font-weight: 400; }
+.saleask .salu { font-size: 24rpx; color: var(--gray2); flex-shrink: 0; }
+.bmargin { margin-top: 8rpx; padding: 16rpx 16rpx; background: var(--bg); border-radius: 14rpx; }
+.bmargin.rec { background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.bmargin.no { color: var(--gray); font-size: 22rpx; margin-top: 8rpx; padding: 0; background: none; }
+.bmargin .mrow { font-size:24rpx; color: var(--gray); margin-top: 4rpx; }
+.bmargin .mrow:first-child { margin-top: 0; }
+.bmargin .mrow.big { display: flex; align-items: center; flex-wrap: wrap; margin-top: 8rpx; font-size: 24rpx; color: var(--ink); }
+.bmargin .mlab { color: var(--gray); margin-right: 8rpx; }
+.bmargin .mval { font-weight: 600; }
+.bmargin .mval.pos { color: var(--in); }
+.bmargin .mval.neg { color: var(--red); }
+.bmargin .mrec {
+  margin-left: 16rpx; font-size:22rpx; color: var(--ondark); background: var(--in);
+  padding: 4rpx 16rpx; border-radius: 10rpx; font-weight: 600;
+}
+.bmargin .mloss {
+  margin-left: 16rpx; font-size:22rpx; color: var(--red); background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);
+  padding: 4rpx 16rpx; border-radius: 10rpx;
+}
+.bbtn.out { color: var(--red); background: rgba(178,74,56,.07); box-shadow: inset 0 0 0 1rpx rgba(178,74,56,.28), 0 2rpx 8rpx rgba(70,60,50,.06); }   /* 走查 C31：照 myplan .danger，玻璃底红字 */
+
+/* 库存搜索框 */
+.searchbar {
+  display: flex; align-items: center; margin: 0 0 24rpx; height: 84rpx; padding: 0 32rpx;
+  background: var(--card); border: 1rpx solid var(--line); border-radius: 24rpx;
+}
+.searchbar .sicon { width:36rpx; height:36rpx; margin-right:16rpx; flex-shrink:0; background-repeat:no-repeat; background-position:center; background-size:34rpx 34rpx;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A29A8F' stroke-width='1.8' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>"); }
+.searchbar .sinput { flex: 1; min-width: 0; font-size:26rpx;   /* 走查 W26 */
+  color: var(--ink); height: 84rpx; }
+.searchbar .sph { color: var(--gray2); }
+/* 走查 W27：清除按钮点击区放大到 88rpx 高 */
+.searchbar .sclear { font-size: 26rpx; color: var(--gray2); height: 88rpx; line-height: 88rpx; padding: 0 16rpx 0 24rpx; flex-shrink: 0; }
+
+/* 对清单批量查库存入口 */
+.lookuplite{ display:flex; align-items:center; justify-content:center; margin:0 0 16rpx; padding:24rpx 0; border-radius:20rpx; font-size:26rpx; color:var(--gray); background:rgba(118,112,104,.10);
+  box-shadow:0 10rpx 26rpx rgba(70,60,50,.10), 0 2rpx 6rpx rgba(70,60,50,.05);}
+.lookuplite .lla{ margin-left:8rpx; color:var(--faint); font-size:30rpx; }
+
+.bmargin .mrec.loss{ background: var(--red); }
+.bmargin.rec.lossbg .mrow.big{ color: var(--red); }
+
+/* 这一档货的批次分布在多个库房：先进先出已经按规格全局算了，这里只是把实情标出来 */
+.whtag{ margin-left:16rpx; font-size:22rpx; color:var(--gray);
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);
+  box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);
+  padding:4rpx 16rpx; /* GRID-OK 胶囊内距 */ border-radius:16rpx; font-weight:500; }   /* 走查 C16 */
+
+/* 合计卡副信息：原来「已核实 / 待核实 / 库存占用」三栏，核实流程从未启用，只留占用与规格数 */
+.hsub{ font-size:24rpx; color:var(--gray); text-align:center; margin-top:24rpx; }
+
+/* 搜索与批量查合成一行：搜索框占满，批量查收成右侧药丸 */
+.findrow{ display:flex; align-items:center; margin-bottom:16rpx; }
+.findrow .searchbar{ flex:1; min-width:0; margin-bottom:0; }
+.findrow .lookuplite{ flex:0 0 auto; margin:0 0 0 16rpx; padding:0 32rpx; height:84rpx; line-height:84rpx;
+  border-radius:42rpx; font-size:26rpx; color:var(--ink2); white-space:nowrap;
+  display:block; justify-content:initial; }
+
+/* 一键导出现货图 */
+.stockcv{ position:fixed; left:-4000rpx; top:0; width:800rpx; height:1200rpx; }
+.exprow{ display:flex; justify-content:flex-end; padding:0 8rpx 16rpx; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.bbtn:active,.hhead:active,.lookuplite:active,.sclose:active,.zero:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 走查 W27：导出按钮扩大点击区 */
+.exprow .expbtn{ position:relative; }
+.exprow .expbtn::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+
+/* rise 入场动画 */
+@keyframes rise{from{opacity:0;transform:translateY(16rpx)}to{opacity:1;transform:translateY(0)}}
+.hero,.cap,.findrow{animation:rise .30s cubic-bezier(.05,.7,.1,1) both;}
+
+/* ── 「对清单批量查」弹层（原 pages/lookup 整页并进来）──────────────────────
+   样式从 lookup/index.wxss 原样搬，只改两处：
+   ① 壳是 L1 浮层玻璃，里面的 `.ub` / `.rlist` 不再套 L2 磨砂卡，改 L3 浅灰底（三层不混，设计基准）；
+   ② `.empty` / `.err` 与本页已有的同名类会撞，改名 `.lk-empty` / `.lk-err`（其余类名本页没有，直接用）。 */
+.lk .btns{ display:flex; }
+.lk .btns .ub + .ub{ margin-left:24rpx; }   /* iOS 14.5 以下 gap 不生效，用外边距（规矩 14）*/
+.lk .ub{ position:relative; flex:1; border-radius:24rpx; padding:40rpx 24rpx; margin-bottom:24rpx;
+  text-align:center; background:rgba(118,112,104,.12); }
+.lk .ub:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.lk .ubt{ font-size:30rpx; color:var(--ink); font-weight:600; }
+.lk .ubs{ font-size:22rpx; color:var(--gray); margin-top:16rpx; line-height:1.5; }
+.lk .lk-err{ color:var(--red); font-size:26rpx; line-height:1.6; padding:16rpx 24rpx; margin-top:16rpx;
+  border-radius:14rpx; background:rgba(118,112,104,.08); }
+.lk .sum{ font-size:26rpx; color:var(--gray); padding:8rpx 8rpx 16rpx; }
+.lk .sh{ color:var(--in); font-weight:600; }
+.lk .rlist{ border-radius:24rpx; padding:0 32rpx; margin-bottom:24rpx; background:rgba(118,112,104,.12); }
+.lk .ritem{ padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.lk .ritem:last-child{ border-bottom:none; }
+.lk .rmain{ display:flex; align-items:center; justify-content:space-between; }
+.lk .rspec{ flex:1; min-width:0; font-size:30rpx; color:var(--ink); white-space:normal; word-break:break-all; margin-right:24rpx; }
+.lk .rstock{ font-size:30rpx; font-weight:600; flex-shrink:0; }
+.lk .rstock.yes{ color:var(--in); }
+.lk .rstock.no{ color:var(--gray); }   /* 走查 Q7：这行是「有货/无货」的结论，不是辅助说明，不用 --gray2 */
+.lk .rother{ font-size:22rpx; color:var(--gray); margin-top:16rpx; line-height:1.6; }
+.lk .againrow{ text-align:center; padding:16rpx 0 8rpx; }
+.lk .again{ display:inline-block; font-size:26rpx; color:var(--ink2); padding:16rpx 24rpx;
+  border-radius:999rpx; background:rgba(118,112,104,.10); }
+.lk .again:active{ opacity:.6; }
+.lk .lk-empty{ text-align:center; color:var(--gray2); font-size:26rpx; padding:64rpx 0; }

@@ -1,0 +1,21 @@
+// 渲染复核第三批（设计 2026-09-23）：渲的是现在的真代码（代码返工进行中，已改的先截）。
+const clone = o => JSON.parse(JSON.stringify(o));
+const F80 = require('./flow80-复核第二批.js');
+const base = F80.z['detail#cs'];
+const cs = (over, top) => { const f = clone(base); Object.assign(f.data.cs, over); Object.assign(f.data, top || {}); return f; };
+const mm = { mismatch: true, mismatchText: 'Φ12×12 申请 96 件 30.100 吨，现场 92 件 28.846 吨', rows: [{ spec: 'Φ12×12', p: 96, w: '30.100', ap: 92, aw: '28.846' }] };
+const f1a = cs(Object.assign({}, mm, { confirmNote: '现场少到 4 件，客户电话确认按实收' }), { csNoteable: false });
+const f1b = cs(Object.assign({}, mm, { confirmNote: '' }), { csNoteable: true });
+const f1c = cs(Object.assign({}, mm, { confirmNote: '' }), { csNoteable: false });
+const f1d = cs({ mismatch: false }, { csNoteable: false });
+const f1e = cs({ mismatch: true, mismatchText: '', confirmNote: '' }, { csNoteable: true });
+const J = F80.z['custstock'];
+const jobs = clone(J.data.jobs); jobs[0].mismatch = true;
+const listK = { nav: '客户存货', back: true, scroll: 0, data: Object.assign(clone(J.data), { jobs }) };
+const gform = (over) => ({ nav: '我的存货', back: true, scroll: 0, data: Object.assign({ role: 'guest', loading: false, balance: [{ spec: 'Φ12×12', pieces: 180, weight: '56.400' }], direction: 'in', truck: '晋M·C0916', driver: '李建军', driverPhone: '13835900000', rows: [{ spec: 'Φ12×12', pieces: '96', weight: '30.100' }], saving: false, redoOf: '', jobs: [], truckHint: null }, over) });
+const cfg = { title: '渲染复核第三批', intro: '<div class="x-intro"><h1>渲染复核第三批（真代码，返工进行中已改的先截）</h1><p>F1 不一致横幅与补写说明、F2 提交忙态、客户进「我的存货」。数据是示意。</p></div>', rows: [] };
+const add = (key, label, sub, frames) => { cfg[key] = { todo: 0 }; frames.forEach(([k, v]) => cfg[key][k] = v); cfg.rows.push([label, sub, key, frames.map(([k, , c]) => [k, c])]); };
+add('a', '一 F1 客户存货详情 · 现场不一致', '', [['detail#a', f1a, '库管已写说明'], ['detail#b', f1b, '未写 · 库管'], ['detail#c', f1c, '未写 · 客户 / 领导'], ['detail#d', f1d, '一致'], ['detail#e', f1e, '老数据无差异行']]);
+add('b', '一 F1 列表卡 · 现场不一致小签', '', [['custstock#k', listK, '库管列表']]);
+add('c', '四 F2 客户申请 · 我的存货（GUEST_SUB 已放行）', '', [['custstock#g', gform({}), '正常'], ['custstock#s', gform({ saving: true }), '忙']]);
+module.exports = cfg;

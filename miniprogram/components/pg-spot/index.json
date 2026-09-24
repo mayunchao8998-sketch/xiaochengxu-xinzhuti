@@ -1,0 +1,7 @@
+{
+  "component": true,
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "sheet": "/components/sheet/index"
+  }
+}

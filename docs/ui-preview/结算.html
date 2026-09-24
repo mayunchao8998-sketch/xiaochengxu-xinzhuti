@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山晋国贸 · 闻喜库 — 结算 UI 预览</title>
+<style>
+  :root{
+    --bg:#F5F3EE; --card:#FCF8F1; --ink:#1F1E1D; --ink2:#3D3A35;
+    --gray:#8C867C; --gray2:#A8A199; --faint:#C4BDB2;
+    --line:#EBE6DD; --border:#E3DED3;
+    --in:#436E4D; --out:#BC5A36; --direct:#516180; --red:#B24A38;
+    --numink:#2A251C;
+    --warnfg:#96601F;
+    --radius:22px;
+    --font:"PingFang SC","PingFang TC",-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Source Han Sans SC","Noto Sans CJK SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#EEEAE2;font-family:var(--font);color:var(--ink);
+       -webkit-font-smoothing:antialiased;padding:40px 20px 80px;
+       background-image:radial-gradient(1200px 600px at 50% -10%, #F3EFE7 0%, #EAE5DB 60%);}
+  .wrap{max-width:920px;margin:0 auto}
+  .head{text-align:center;margin-bottom:36px}
+  .head h1{font-size:28px;font-weight:600;letter-spacing:0}
+  .head p{color:var(--gray);font-size:15px;margin-top:8px;letter-spacing:0;line-height:1.6}
+  .stage{display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+
+  .phone{width:390px;flex:0 0 390px;border-radius:52px;background:#0e0d0c;
+         padding:12px;box-shadow:0 40px 90px rgba(40,32,24,.28), 0 8px 24px rgba(40,32,24,.18)}
+  .screen{border-radius:42px;overflow:hidden;height:812px;position:relative;display:flex;flex-direction:column;
+          background:
+            radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.08) 0%, rgba(150,170,202,0) 55%),
+            radial-gradient(72% 46% at 90% 44%, rgba(212,162,120,.07) 0%, rgba(212,162,120,0) 55%),
+            linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+            linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%)}
+  .statusbar{height:52px;display:flex;align-items:center;justify-content:space-between;
+             padding:0 30px 0 34px;font-size:15px;font-weight:600;flex:0 0 auto;color:var(--ink)}
+  .statusbar .dots{display:flex;gap:6px;align-items:center}
+  .nav{flex:0 0 auto;text-align:center;padding:8px 0 12px}
+  .nav .brand{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .scroll{flex:1;overflow-y:auto;padding:6px 16px 98px}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* segmented */
+  .seg{display:flex;border-radius:14px;padding:3px;margin:8px 0 16px;
+       background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.14));
+       -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+       box-shadow:inset 0 0 0 .8px rgba(255,255,255,.4), inset 0 1px .5px rgba(255,255,255,.8)}
+  .seg .s{flex:1;text-align:center;font-size:13px;font-weight:500;color:var(--gray);
+          padding:9px 0;border-radius:11px;letter-spacing:0}
+  .seg .s.on{color:var(--numink);
+             background:radial-gradient(140% 120% at 85% -30%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 46%),
+                        linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.5));
+             box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .7px rgba(255,255,255,.5),
+                        0 2px 6px rgba(70,60,50,.10)}
+
+  /* glass 卡 */
+  .card{position:relative;border-radius:var(--radius);margin-bottom:20px;padding:6px 24px;
+        background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                   linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+        -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+        box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 -1.5px 2px rgba(255,255,255,.32),
+                   inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                   inset 0 0 0 .8px rgba(255,255,255,.4),
+                   0 10px 26px rgba(70,60,50,.11), 0 2px 6px rgba(70,60,50,.06)}
+  .hero{padding:22px 24px 24px}
+  .hero .lab{font-size:13px;color:var(--gray)}
+  .hero .big{font-size:54px;font-weight:600;letter-spacing:-2px;line-height:1.0;margin:8px 0 6px;
+             font-variant-numeric:tabular-nums;color:var(--numink);white-space:nowrap;display:flex;align-items:baseline}
+  .hero .big .u{font-size:17px;font-weight:400;letter-spacing:0;margin-left:8px;color:var(--gray2)}
+  .hero .sub{font-size:13px;color:var(--gray2);letter-spacing:0}
+  .three{display:flex;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .tc{flex:1;text-align:center}
+  .tc+.tc{border-left:1px solid var(--line)}
+  .tc .v{font-size:17px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--numink)}
+  .tc .v.warn{color:var(--warnfg)}
+  .tc .k{font-size:12px;color:var(--gray);margin-top:6px}
+
+  /* 中性玻璃提示条 */
+  .hnote{font-size:12px;color:var(--ink2);border-radius:12px;position:relative;
+    padding:12px 16px;margin-top:16px;line-height:1.55;letter-spacing:0;
+    -webkit-backdrop-filter:blur(8px) saturate(1.4) brightness(1.04);backdrop-filter:blur(8px) saturate(1.4) brightness(1.04);
+    background:radial-gradient(150% 130% at 88% -45%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%),
+               linear-gradient(180deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,.08) 100%),
+               rgba(242,243,245,.3);
+    box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 -1.5px 2px rgba(255,255,255,.3),
+               inset 1.5px 0 3px rgba(255,255,255,.5), inset -1.5px 0 3px rgba(255,255,255,.5),
+               inset 0 0 0 .8px rgba(255,255,255,.45),
+               0 4px 14px rgba(75,72,66,.07)}
+
+  /* 快捷直达 */
+  .imp{border-radius:18px;padding:16px 18px;margin-bottom:20px;display:flex;align-items:center;position:relative;
+       background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                  linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+       -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+       box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 0 0 .8px rgba(255,255,255,.4),
+                  inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                  0 8px 22px rgba(70,60,50,.10), 0 2px 6px rgba(70,60,50,.06)}
+  .imp .ic{width:42px;height:42px;border-radius:13px;flex:0 0 auto;margin-right:14px;
+           display:flex;align-items:center;justify-content:center;
+           background:radial-gradient(130% 110% at 82% -30%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 46%),
+                      linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.26)), rgba(242,243,245,.3);
+           box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .6px rgba(255,255,255,.5)}
+  .imp .tl{flex:1;min-width:0}
+  .imp .tn{font-size:15px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .imp .td{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5;letter-spacing:0}
+  .imp .ar{color:var(--faint);font-size:17px;margin-left:8px;flex:0 0 auto}
+
+  .grouplab{font-size:12px;color:var(--gray);font-weight:500;padding:12px 4px 4px;letter-spacing:0}
+
+  .item{display:flex;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .mid{flex:1;min-width:0}
+  .line1{display:flex;align-items:center;gap:8px}
+  .sp{font-size:15px;font-weight:500;letter-spacing:0;color:var(--numink)}
+  .flag{font-size:11px;font-weight:500;padding:2px 9px;border-radius:8px;letter-spacing:0;position:relative;
+         -webkit-backdrop-filter:blur(6px) saturate(1.4);backdrop-filter:blur(6px) saturate(1.4);
+         background:radial-gradient(150% 140% at 85% -50%, rgba(255,255,255,.5) 0%, transparent 48%),
+                    linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.08)),
+                    rgba(242,243,245,.3);
+         box-shadow:inset 0 1px .5px rgba(255,255,255,.92), inset 0 0 0 .7px rgba(255,255,255,.48),
+                    inset 1px 0 2px rgba(255,255,255,.42), inset -1px 0 2px rgba(255,255,255,.42),
+                    0 1px 4px rgba(75,72,66,.08)}
+  .flag.miss{color:var(--red)}
+  .flag.est{color:var(--warnfg)}
+  .line2{font-size:12px;color:var(--ink2);margin-top:4px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .line3{font-size:11px;color:var(--gray2);margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:0}
+  .lcode{color:var(--gray)}
+  .right{text-align:right;flex:0 0 auto;padding-left:12px}
+  .right .w{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--numink)}
+  .right .go{font-size:12px;color:var(--ink2);margin-top:5px;font-weight:500}
+  .right .diff{font-size:11px;color:var(--gray2);margin-top:5px;font-variant-numeric:tabular-nums}
+  .right .diff.dn{color:var(--in)} .right .diff.up{color:var(--out)}
+
+  /* tabbar */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;z-index:5;display:flex;padding-bottom:16px;
+          background:linear-gradient(180deg, rgba(253,251,247,.80) 0%, rgba(250,248,243,.9) 100%);
+          -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+          border-top:.5px solid rgba(255,255,255,.75);
+          box-shadow:inset 0 1.5px .5px rgba(255,255,255,.95),
+                     inset 2px 0 4px rgba(255,255,255,.5), inset -2px 0 4px rgba(255,255,255,.5),
+                     0 -5px 18px rgba(60,50,40,.05)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+       font-size:11px;color:var(--gray2)}
+  .tab.on{color:var(--ink)}
+  .tab svg{width:23px;height:23px}
+
+  .notes{flex:0 0 300px;max-width:340px}
+  .notes h3{font-size:13px;color:var(--gray);letter-spacing:.4px;font-weight:600;text-transform:uppercase;margin-bottom:16px}
+  .note{margin-bottom:20px}
+  .note .nt{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:5px}
+  .note .nd{font-size:13px;color:var(--gray);line-height:1.65;letter-spacing:0}
+  @media(max-width:840px){.stage{gap:32px}.notes{flex-basis:390px}}
+
+  @keyframes rise{0%{opacity:0;transform:translateY(15px)}100%{opacity:1;transform:translateY(0)}}
+  .scroll .seg{opacity:0;animation:rise .55s cubic-bezier(.2,.7,.2,1) .03s forwards}
+  .scroll .card,.scroll .imp{opacity:0;animation:rise .62s cubic-bezier(.2,.7,.2,1) forwards}
+  .scroll .card:nth-of-type(1){animation-delay:.10s}
+  .scroll .imp{animation-delay:.16s}
+  .scroll .card:nth-of-type(2){animation-delay:.22s}
+  .scroll .card:nth-of-type(3){animation-delay:.28s}
+  .item:active{background:rgba(60,50,40,.02)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>结算 · 新版预览</h1>
+    <p>第五种版式：对账。顶上把待结算暂估货值和本月已结说清，一键导入结算单回填，逐单核价差。<br>这是预览，不动你的生产版本。</p>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="dots">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#1F1E1D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#1F1E1D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#1F1E1D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1F1E1D"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12"><rect x="1" y="1" width="20" height="10" rx="3" fill="none" stroke="#1F1E1D" stroke-opacity=".5"/><rect x="3" y="3" width="15" height="6" rx="1.5" fill="#1F1E1D"/><rect x="22" y="4" width="1.5" height="4" rx="1" fill="#1F1E1D" fill-opacity=".5"/></svg>
+          </span>
+        </div>
+        <div class="nav"><div class="brand">结算 · 闻喜库</div></div>
+
+        <div class="scroll">
+          <div class="seg">
+            <div class="s on">待结算</div>
+            <div class="s">已结算</div>
+          </div>
+
+          <div class="card hero">
+            <div class="lab">待结算暂估货值</div>
+            <div class="big">¥286.4<span class="u">万</span></div>
+            <div class="sub">12 单待回填结算价　·　按发货当日指导价暂估</div>
+            <div class="three">
+              <div class="tc"><div class="v warn">12</div><div class="k">待回填单</div></div>
+              <div class="tc"><div class="v">¥540.2 万</div><div class="k">本月已结算</div></div>
+              <div class="tc"><div class="v">−3.1 万</div><div class="k">本月价差</div></div>
+            </div>
+            <div class="hnote">3 单缺当日报价，货值暂按就近日期指导价估；本月已结价差 −3.1 万（结算价低于暂估），差额已随回填进成本。</div>
+          </div>
+
+          <div class="imp">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#436E4D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+            <div class="tl"><div class="tn">一键导入结算单 · 批量回填</div><div class="td">传供货商结算单，自动匹配单号、回填结算价、算出价差</div></div>
+            <span class="ar">›</span>
+          </div>
+
+          <div class="grouplab">待结算 · 12 单</div>
+          <div class="card">
+            <div class="item">
+              <div class="mid">
+                <div class="line1"><span class="sp">山西建龙实业</span></div>
+                <div class="line2">Φ12×12000　Φ14×12000 · 2 项</div>
+                <div class="line3"><span class="lcode">RK-0818-01</span>　08-18 · 暂估 3,250 元/吨</div>
+              </div>
+              <div class="right"><div class="w">¥16.2 万</div><div class="go">去结算 ›</div></div>
+            </div>
+            <div class="item">
+              <div class="mid">
+                <div class="line1"><span class="sp">河津钢铁</span><span class="flag miss">缺当日报价</span></div>
+                <div class="line2">Φ20×9000</div>
+                <div class="line3"><span class="lcode">RK-0817-02</span>　08-17 · 就近取价暂估</div>
+              </div>
+              <div class="right"><div class="w">¥10.3 万</div><div class="go">去结算 ›</div></div>
+            </div>
+            <div class="item">
+              <div class="mid">
+                <div class="line1"><span class="sp">山西建龙实业</span><span class="flag est">暂估</span></div>
+                <div class="line2">盘螺Φ8</div>
+                <div class="line3"><span class="lcode">RK-0816-04</span>　08-16 · 暂估 3,180 元/吨</div>
+              </div>
+              <div class="right"><div class="w">¥7.9 万</div><div class="go">去结算 ›</div></div>
+            </div>
+          </div>
+
+          <div class="grouplab">今日已回填</div>
+          <div class="card">
+            <div class="item">
+              <div class="mid">
+                <div class="line1"><span class="sp">山西建龙实业</span></div>
+                <div class="line2">Φ16×12000</div>
+                <div class="line3"><span class="lcode">RK-0815-03</span>　结算 3,205 元/吨</div>
+              </div>
+              <div class="right"><div class="w">¥12.4 万</div><div class="diff dn">价差 −0.8 万</div></div>
+            </div>
+            <div class="item">
+              <div class="mid">
+                <div class="line1"><span class="sp">河津钢铁</span></div>
+                <div class="line2">Φ14×12000</div>
+                <div class="line3"><span class="lcode">RK-0814-01</span>　结算 3,290 元/吨</div>
+              </div>
+              <div class="right"><div class="w">¥9.6 万</div><div class="diff up">价差 +0.3 万</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            看板</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>
+            出入库</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            流水</div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1F1E1D" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>
+            结算</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>
+            我的</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>这一页的重点</h3>
+      <div class="note"><div class="nt">先把待结算说清</div><div class="nd">顶卡一个大数：待结算的暂估货值，下面三分——待回填单数、本月已结算、本月价差。领导一眼知道还有多少钱没落地、这月结出来比暂估高还是低。</div></div>
+      <div class="note"><div class="nt">一键导入回填</div><div class="nd">核心观念「快捷直达」：传结算单，自动匹配单号、回填结算价、算价差，不用逐单手敲。</div></div>
+      <div class="note"><div class="nt">暂估 / 缺价看得见</div><div class="nd">没结算价的按发货当日指导价暂估；连当日报价都缺的，标「缺当日报价」提醒补传——都用中性玻璃小标签，颜色只落字上。</div></div>
+      <div class="note"><div class="nt">价差有正负有方向</div><div class="nd">回填后每单给出结算价差，带正负号：结算价低于暂估记 −（进库绿）、高于暂估记 +（赤陶），成本升降一眼看清。</div></div>
+      <div class="note"><div class="nt">节奏对齐全站</div><div class="nd">同一套玻璃卡、同一套暖近黑数字、同一套 tab。结算是第五页，放一起是一件东西。</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function(){
+    function play(){
+      document.querySelectorAll('.scroll .seg,.scroll .card,.scroll .imp').forEach(function(el){
+        el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+      });
+    }
+    setInterval(play, 6000);
+  })();
+</script>
+</body>
+</html>

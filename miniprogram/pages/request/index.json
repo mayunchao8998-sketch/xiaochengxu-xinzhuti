@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index"
+  },
+  "navigationBarTitleText": "提交申请"
+}

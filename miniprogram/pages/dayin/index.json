@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "当日进货明细",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "emptydraw": "/components/emptydraw/index"
+  }
+}

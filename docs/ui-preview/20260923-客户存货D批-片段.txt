@@ -1,0 +1,186 @@
+===== pages/custstock（定稿）index.wxml
+<view class="page">
+  <!-- ═════ 客户：我的存货 ═════ -->
+  <block wx:if="{{view === 'guest'}}">
+    <view class="dsum">
+      <view class="dsum-hd"><text class="dsum-co">{{company}}</text><text class="dsum-tag">闻喜库 · 客户存货</text></view>
+      <view class="dsum-kv">
+        <view class="dk"><view class="dl">账面余额</view><view class="dn">{{sum.book}}<text class="du">吨</text></view></view>
+        <view class="dk"><view class="dl">可用</view><view class="dn">{{sum.avail}}<text class="du">吨</text></view></view>
+      </view>
+      <view class="dsum-ln"><text>入库中 {{sum.inW}} 吨 · {{sum.inN}} 车</text><text>待出库 {{sum.outW}} 吨 · {{sum.outN}} 车</text></view>
+    </view>
+    <view class="dacts">
+      <view class="dbtn" bindtap="goApply" data-d="in"><view class="dbi in">入</view><text>申请入库</text></view>
+      <view class="dbtn" bindtap="goApply" data-d="out"><view class="dbi out">出</view><text>申请出库</text></view>
+    </view>
+    <view class="dsec"><text>各规格余额</text><text class="dsec-r" bindtap="goLedger">台账流水 ›</text></view>
+    <view class="card dlist">
+      <view class="dbal" wx:for="{{bal}}" wx:key="spec">
+        <view class="dbs">{{item.spec}}<text class="dbp">{{item.batches}} 个批次</text></view>
+        <view class="dbw"><view>{{item.book}} 吨</view><view class="dbav {{item.lock ? 'warn' : ''}}">可用 {{item.avail}}</view></view>
+      </view>
+    </view>
+    <view class="dsec"><text>在办</text></view>
+    <view class="card djob" wx:for="{{jobs}}" wx:key="code">
+      <view class="djt"><text class="djc">{{item.dir}} · {{item.code}}</text><text class="djs"><text class="sdot {{item.dot}}"></text>{{item.st}}</text></view>
+      <view class="djm">{{item.cars}}</view>
+      <view class="djp" wx:if="{{item.prog}}">{{item.prog}}</view>
+    </view>
+  </block>
+
+  <!-- ═════ 客户：申请（多车） ═════ -->
+  <block wx:if="{{view === 'apply'}}">
+    <view class="seg"><view class="s {{dir === 'in' ? 'on' : ''}}">申请入库</view><view class="s {{dir === 'out' ? 'on' : ''}}">申请出库</view></view>
+    <view class="card aform">
+      <view class="field"><text>计划时间</text><view class="fv">{{planTime}} ›</view></view>
+      <view class="field last"><text>备注</text><view class="fv ph">{{note || '选填'}}</view></view>
+    </view>
+    <view class="acar" wx:for="{{cars}}" wx:for-item="c" wx:key="truck">
+      <view class="ach"><text class="plate">{{c.truck}}</text><text class="acd">{{c.driver}} · {{c.phone}}</text><text class="acx" wx:if="{{cars.length > 1}}">移除</text></view>
+      <view class="acr" wx:for="{{c.rows}}" wx:for-item="r" wx:key="spec">
+        <view class="acs">{{r.spec}}<text class="acav" wx:if="{{dir === 'out'}}">可用 {{r.avail}}</text></view>
+        <view class="acn"><text>{{r.pieces}} 件</text><text>{{r.weight}} 吨</text></view>
+      </view>
+      <view class="acadd">{{dir === 'out' ? '＋ 从我的余额里选规格' : '＋ 加一个规格'}}</view>
+    </view>
+    <view class="addcar">＋ 再加一辆车</view>
+    <view class="pickbar" wx:if="{{dir === 'out' && picker}}">
+      <view class="pk-t">从我的余额里选</view>
+      <view class="pk" wx:for="{{bal}}" wx:key="spec"><text class="pk-s">{{item.spec}}</text><text class="pk-a">可用 {{item.avail}} 吨</text></view>
+    </view>
+    <view class="asub">提交{{dir === 'in' ? '入库' : '出库'}}申请 · {{cars.length}} 车 · {{totalW}} 吨</view>
+  </block>
+
+  <!-- ═════ 库管：客户存货工作台 ═════ -->
+  <block wx:if="{{view === 'keeper'}}">
+    <view class="kgrid">
+      <view class="kgl">入库</view>
+      <view class="kc {{item.on ? 'on' : ''}} {{item.act ? 'act' : ''}}" wx:for="{{kin}}" wx:key="t"><view class="kn">{{item.n}}</view><view class="kt">{{item.t}}</view></view>
+      <view class="kgl">出库</view>
+      <view class="kc {{item.on ? 'on' : ''}} {{item.act ? 'act' : ''}}" wx:for="{{kout}}" wx:key="t"><view class="kn">{{item.n}}</view><view class="kt">{{item.t}}</view></view>
+      <view class="kc exc {{excOn ? 'on' : ''}}"><view class="kn">{{excN}}</view><view class="kt">异常</view></view>
+    </view>
+    <view class="dsec"><text>{{kTitle}}</text></view>
+    <view class="card djob" wx:for="{{kjobs}}" wx:key="code">
+      <view class="djt"><text class="djc">{{item.co}}</text><text class="djs">{{item.code}}</text></view>
+      <view class="djm">{{item.cars}}</view>
+      <view class="djp">{{item.slot}}</view>
+      <view class="kact"><text class="c1go">看详情 ›</text><view class="kbtn">{{item.btn}}</view></view>
+    </view>
+  </block>
+
+  <!-- ═════ 领导：客户存货入库审批 ═════ -->
+  <block wx:if="{{view === 'boss'}}">
+    <view class="dsec"><text>待你审批 · 入库</text></view>
+    <view class="card djob" wx:for="{{bjobs}}" wx:key="code">
+      <view class="djt"><text class="djc">{{item.co}}</text><text class="djs">{{item.code}}</text></view>
+      <view class="bk"><text class="bkl">货物</text><text>{{item.goods}}</text></view>
+      <view class="bk"><text class="bkl">车辆</text><text>{{item.cars}}</text></view>
+      <view class="bk"><text class="bkl">存放</text><text>{{item.store}}</text></view>
+      <view class="bk"><text class="bkl">历史</text><text>{{item.hist}}</text></view>
+      <view class="kact"><text class="c1go">看详情 ›</text><view class="kbtns"><view class="kbtn g">退回</view><view class="kbtn">通过</view></view></view>
+    </view>
+  </block>
+
+  <!-- ═════ 库管：确认入库（半屏，按车） ═════ -->
+  <block wx:if="{{view === 'confirm'}}">
+    <view class="mask"></view>
+    <view class="csheet">
+      <view class="csh"><text class="cst">确认入库 · {{truck}}</text><text class="csx">✕</text></view>
+      <view class="csub">{{co}} · {{code}}</view>
+      <view class="ctbl">
+        <view class="ctr hd"><view class="cc c0">规格</view><view class="cc">计划</view><view class="cc">闻喜库实点</view><view class="cc">实收吨</view></view>
+        <view class="ctr {{r.diff ? 'diff' : ''}}" wx:for="{{crows}}" wx:for-item="r" wx:key="spec"><view class="cc c0 cs">{{r.spec}}</view><view class="cc">{{r.plan}}</view><view class="cc {{r.diff ? 'red' : ''}}">{{r.act}}</view><view class="cc cw">{{r.w}}</view></view>
+      </view>
+      <view class="cfld"><text class="cfk">批次</text><text class="cfv">{{batch}}</text></view>
+      <view class="cfld"><text class="cfk">货位</text><text class="cfv sel">{{slot}} ›</text></view>
+      <view class="cfld"><text class="cfk">车牌</text><text class="cfv">{{plateCheck}}</text></view>
+      <view class="cdiff" wx:if="{{hasDiff}}">
+        <view class="cdt">件数差 {{diffText}}，选原因</view>
+        <view class="c8chips"><text class="c8chip {{item.on ? 'on' : ''}}" wx:for="{{reasons}}" wx:key="t">{{item.t}}</text></view>
+        <view class="cwhy">{{why}}</view>
+      </view>
+      <view class="cfoot"><view class="cbtn g">标为异常</view><view class="cbtn">按实收确认入库</view></view>
+    </view>
+  </block>
+</view>
+===== index.wxss 追加段
+/* ==== D 批：客户存货按 Codex 框架（设计 2026-09-23） ==== */
+.dsum{ position:relative; overflow:hidden; margin:8rpx 0 24rpx; padding:32rpx 32rpx 26rpx; border-radius:40rpx; color:#FDFBF7;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%);
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.2), 0 26rpx 56rpx -22rpx rgba(60,44,30,.4); }
+.dsum::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+.dsum > view{ position:relative; z-index:1; }
+.dsum-hd{ display:flex; justify-content:space-between; align-items:center; }
+.dsum-co{ font-size:30rpx; font-weight:600; } .dsum-tag{ font-size:22rpx; padding:6rpx 16rpx; border-radius:999rpx; background:rgba(255,255,255,.16); }
+.dsum-kv{ display:flex; margin-top:28rpx; }
+.dk{ flex:1; } .dl{ font-size:22rpx; color:rgba(253,251,247,.7); } .dn{ font-size:56rpx; font-weight:700; margin-top:4rpx; font-variant-numeric:tabular-nums; } .du{ font-size:22rpx; font-weight:400; margin-left:6rpx; color:rgba(253,251,247,.7); }
+.dsum-ln{ display:flex; justify-content:space-between; margin-top:22rpx; padding-top:18rpx; border-top:1rpx dashed rgba(255,255,255,.25); font-size:24rpx; color:rgba(253,251,247,.85); }
+.dacts{ display:flex; gap:20rpx; margin-bottom:12rpx; }
+.dbtn{ flex:1; display:flex; align-items:center; gap:18rpx; padding:26rpx 28rpx; border-radius:32rpx; background:var(--card); box-shadow:0 10rpx 30rpx rgba(59,48,36,.08); font-size:30rpx; font-weight:600; }
+.dbi{ width:64rpx; height:64rpx; line-height:64rpx; text-align:center; border-radius:20rpx; font-size:28rpx; font-weight:700; }
+.dbi.in{ background:rgba(67,110,77,.12); color:var(--in); } .dbi.out{ background:rgba(178,74,56,.10); color:#B24A38; }
+.dsec{ display:flex; justify-content:space-between; align-items:baseline; margin:28rpx 8rpx 4rpx; font-size:28rpx; font-weight:650; }
+.dsec-r{ font-size:26rpx; font-weight:500; color:var(--ink2); }
+.dlist{ padding:8rpx 28rpx; }
+.dbal{ display:flex; justify-content:space-between; align-items:center; padding:22rpx 0; border-bottom:1rpx solid var(--line); }
+.dbal:last-child{ border-bottom:0; }
+.dbs{ font-size:30rpx; font-weight:600; } .dbp{ font-size:22rpx; font-weight:400; color:var(--gray); margin-left:12rpx; }
+.dbw{ text-align:right; font-size:30rpx; font-weight:600; font-variant-numeric:tabular-nums; } .dbav{ font-size:22rpx; font-weight:400; color:var(--gray); margin-top:4rpx; } .dbav.warn{ color:var(--warnfg); }
+.djob{ padding:24rpx 28rpx; }
+.djt{ display:flex; justify-content:space-between; align-items:center; } .djc{ font-size:28rpx; font-weight:650; } .djs{ font-size:24rpx; color:var(--ink2); }
+.sdot{ display:inline-block; width:12rpx; height:12rpx; border-radius:50%; margin-right:10rpx; background:#C28A2E; } .sdot.ok{ background:var(--in); }
+.djm{ margin-top:10rpx; font-size:25rpx; color:var(--ink2); } .djp{ margin-top:8rpx; font-size:24rpx; color:var(--gray); }
+.aform{ padding:4rpx 28rpx; }
+.fv{ flex:1; text-align:right; } .fv.ph{ color:var(--gray2); }
+.acar{ margin:20rpx 0; padding:24rpx 28rpx; border-radius:28rpx; background:var(--card); box-shadow:0 10rpx 30rpx rgba(59,48,36,.08); }
+.ach{ display:flex; align-items:center; gap:16rpx; padding-bottom:16rpx; border-bottom:1rpx solid var(--line); } .acd{ flex:1; font-size:24rpx; color:var(--gray); } .acx{ font-size:24rpx; color:var(--gray); }
+.acr{ display:flex; justify-content:space-between; align-items:center; padding:18rpx 0; border-bottom:1rpx solid var(--line); }
+.acs{ font-size:28rpx; font-weight:600; } .acav{ font-size:22rpx; font-weight:400; color:var(--in); margin-left:12rpx; }
+.acn{ display:flex; gap:28rpx; font-size:28rpx; font-variant-numeric:tabular-nums; }
+.acadd{ padding-top:18rpx; text-align:center; font-size:25rpx; color:var(--ink2); }
+.addcar{ margin:8rpx 0 20rpx; padding:24rpx; text-align:center; border-radius:24rpx; border:2rpx dashed rgba(118,112,104,.35); font-size:27rpx; color:var(--ink2); }
+.pickbar{ margin-bottom:20rpx; padding:20rpx 28rpx; border-radius:28rpx; background:rgba(118,112,104,.08); }
+.pk-t{ font-size:24rpx; color:var(--gray); margin-bottom:8rpx; } .pk{ display:flex; justify-content:space-between; padding:16rpx 0; font-size:27rpx; } .pk-s{ font-weight:600; } .pk-a{ color:var(--in); }
+.asub{ margin:12rpx 0 40rpx; padding:28rpx; text-align:center; border-radius:999rpx; color:#F5F1EA; font-size:30rpx; font-weight:600; background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 10rpx 24rpx rgba(72,96,72,.28); }
+.kgrid{ display:flex; flex-wrap:wrap; gap:14rpx; margin:8rpx 0 8rpx; }
+.kgl{ width:100%; font-size:24rpx; color:var(--gray); margin:10rpx 8rpx 0; }
+.kc{ width:calc((100% - 28rpx) / 3); box-sizing:border-box; padding:20rpx 22rpx; border-radius:26rpx; background:var(--card); box-shadow:0 8rpx 24rpx rgba(59,48,36,.07); }
+.kn{ font-size:44rpx; font-weight:700; color:var(--gray2); font-variant-numeric:tabular-nums; } .kt{ font-size:23rpx; color:var(--ink2); margin-top:4rpx; }
+.kc.act .kn{ color:var(--numink); } .kc.act .kn::after{ content:''; display:inline-block; width:12rpx; height:12rpx; margin-left:8rpx; vertical-align:top; border-radius:50%; background:var(--red); }
+.kc.on{ box-shadow:inset 0 0 0 3rpx var(--ink), 0 8rpx 24rpx rgba(59,48,36,.1); }
+.kc.exc{ width:100%; display:flex; align-items:baseline; gap:18rpx; } .kc.exc .kn{ color:var(--red); }
+.kact{ display:flex; justify-content:space-between; align-items:center; margin-top:18rpx; padding-top:16rpx; border-top:1rpx solid var(--line); }
+.c1go{ font-size:26rpx; color:var(--ink2); }
+.kbtns{ display:flex; gap:16rpx; }
+.kbtn{ padding:16rpx 36rpx; border-radius:999rpx; font-size:27rpx; font-weight:600; color:#F5F1EA; background:linear-gradient(180deg,#5E785E,#486048); }
+.kbtn.g{ color:var(--ink); background:rgba(118,112,104,.12); }
+.bk{ display:flex; gap:20rpx; margin-top:12rpx; font-size:25rpx; color:var(--ink2); line-height:1.5; } .bkl{ flex:0 0 auto; width:64rpx; color:var(--gray); }
+.mask{ position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(40,32,24,.42); z-index:10; }
+.csheet{ position:fixed; left:0; right:0; bottom:0; z-index:11; padding:28rpx 32rpx calc(28rpx + env(safe-area-inset-bottom)); border-radius:44rpx 44rpx 0 0; background:#FAF8F3; }
+.csh{ display:flex; justify-content:space-between; } .cst{ font-size:34rpx; font-weight:650; } .csx{ color:var(--gray); }
+.csub{ font-size:24rpx; color:var(--gray); margin:6rpx 0 20rpx; }
+.ctbl{ border-radius:20rpx; background:#fff; padding:4rpx 20rpx; }
+.ctr{ display:flex; padding:16rpx 0; border-bottom:1rpx solid var(--line); font-size:26rpx; font-variant-numeric:tabular-nums; } .ctr:last-child{ border-bottom:0; }
+.ctr text{ flex:1; text-align:right; } .ctr text:first-child{ text-align:left; flex:1.2; }
+.ctr.hd{ font-size:22rpx; color:var(--gray); } .ctr .cs{ font-weight:600; } .ctr .red{ color:var(--red); font-weight:600; } .ctr .cw{ font-weight:600; }
+.cfld{ display:flex; justify-content:space-between; padding:20rpx 4rpx; border-bottom:1rpx solid var(--line); font-size:27rpx; } .cfk{ color:var(--gray); } .cfv.sel{ color:var(--ink); font-weight:600; }
+.cdiff{ margin-top:18rpx; padding:20rpx; border-radius:20rpx; background:rgba(178,74,56,.06); } .cdt{ font-size:26rpx; color:var(--red); font-weight:600; margin-bottom:14rpx; }
+.c8chips{ display:flex; flex-wrap:wrap; gap:14rpx; } .c8chip{ padding:12rpx 22rpx; border-radius:999rpx; font-size:25rpx; color:var(--ink2); background:rgba(118,112,104,.10); } .c8chip.on{ color:#fff; background:var(--ink); }
+.cwhy{ margin-top:14rpx; padding:16rpx 20rpx; border-radius:16rpx; background:#fff; font-size:25rpx; color:var(--ink); }
+.cfoot{ display:flex; gap:16rpx; margin-top:24rpx; } .cbtn{ flex:1.6; text-align:center; padding:24rpx 0; border-radius:999rpx; font-size:28rpx; font-weight:600; color:#F5F1EA; background:linear-gradient(180deg,#5E785E,#486048); } .cbtn.g{ flex:1; color:var(--ink); background:rgba(118,112,104,.12); }
+.cc{ flex:1; text-align:right; } .cc.c0{ flex:1.1; text-align:left; } .ctr .cc.red{ color:var(--red); font-weight:600; } .ctr .cc.cw, .ctr .cc.cs{ font-weight:600; }
+
+===== pages/wxtask（D10 定稿）只加的一段 wxml
+    <!-- D10（用户 09-23 定）：客户存货任务加「异常说明」一栏；闻喜库其余流程、拍法不动 -->
+    <view class="wt-exc" wx:if="{{cur.custStock}}">
+      <view class="wt-exc-hd"><text class="wt-exc-k">异常说明</text><text class="wt-exc-opt">选填</text></view>
+===== wxss 追加
+/* D10：异常说明（只在客户存货任务出现），样式跟实发件数那一块同一档 */
+.wt-exc{ margin:20rpx 0 8rpx; }
+.wt-exc-hd{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12rpx; }
+.wt-exc-k{ font-size:28rpx; font-weight:600; color:var(--ink); } .wt-exc-opt{ font-size:24rpx; color:var(--gray); }
+.wt-exc-in{ width:100%; box-sizing:border-box; min-height:120rpx; padding:18rpx 22rpx; border-radius:18rpx; font-size:28rpx; background:#fff; box-shadow:inset 0 0 0 2rpx rgba(120,108,92,.22); }
+.wt-exc-in.need{ box-shadow:inset 0 0 0 2rpx var(--warnfg); }

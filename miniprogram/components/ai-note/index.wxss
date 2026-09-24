@@ -1,0 +1,7 @@
+/* ③ 浅灰底 + 左侧色条（同 planapprove .creditnote） */
+.ain{ position:relative; overflow:hidden; padding:16rpx 24rpx; border-radius:16rpx; margin:16rpx 0;
+  background:rgba(118,112,104,.08); font-size:24rpx; line-height:1.6; color:var(--ink2,#3D3A35); }
+.ain::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; border-radius:16rpx 0 0 16rpx;
+  background:var(--warnfg,#96601F); }
+.ain.info::before{ background:var(--gray2,#8C867C); }
+.ain.tight{ margin-top:-8rpx; border-radius:14rpx; }

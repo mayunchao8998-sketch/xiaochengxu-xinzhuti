@@ -1,0 +1,95 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <view class="hd">
+    <view class="ht">AI 使用统计</view>
+  </view>
+
+  <view class="seg">
+    <view class="s {{win === '14' ? 'on' : ''}}" data-w="14" bindtap="pickWin">近 14 天</view>
+    <view class="s {{win === 'all' ? 'on' : ''}}" data-w="all" bindtap="pickWin">全部</view>
+  </view>
+
+  <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
+  <view class="tip" wx:if="{{!loading && error}}">{{error}}</view>
+
+  <block wx:if="{{!loading && !error}}">
+    <view class="kgrid">
+      <view class="kcard" wx:for="{{kpi}}" wx:key="k">
+        <view class="kk">{{item.k}}</view>
+        <view class="kv">{{item.v}}</view>
+        <view class="ks">{{item.sub}}</view>
+      </view>
+    </view>
+
+    <view class="glabel">按功能</view>
+    <view class="card list">
+      <view class="lrow" wx:for="{{rows}}" wx:key="k">
+        <text class="lk">{{item.k}}</text>
+        <text class="ln">{{item.n}}</text>
+        <text class="lo">{{item.ok}}</text>
+      </view>
+      <view class="lempty" wx:if="{{!rows.length}}">这段时间还没有 AI 调用</view>
+    </view>
+
+    <!-- 岗位额度（2026-09-18 用户：除库管、领导外都要限量，特别是客户）：运维可改，领导只读 -->
+    <block wx:if="{{roles.length}}">
+      <view class="glabel">岗位额度</view>
+      <view class="card list">
+        <view class="sec">岗位额度</view><!-- 2026-09-23 设计 6.3 复核 §四-12：副标说明句删掉 -->
+        <view class="qrow" wx:for="{{roles}}" wx:key="role" data-i="{{index}}" bindtap="openQuota">
+          <view class="lrow">
+            <text class="lk">{{item.name}}</text>
+            <text class="qtag" wx:if="{{item.full}}">已用完</text>
+            <text class="lo {{item.limit ? '' : 'free'}}">{{item.limitText}}{{admin ? ' ›' : ''}}</text>
+          </view>
+          <view class="qsub {{item.warn ? 'warn' : ''}} {{item.full ? 'over' : ''}}" wx:if="{{item.usedText}}">{{item.usedText}}<text class="qpct">{{item.pctText}}</text></view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{admin && cfg}}">
+      <view class="glabel">运维设置</view>
+      <view class="card list">
+        <view class="lrow"><text class="lk">AI 功能总开关</text><switch color="#436E4D" checked="{{cfg.enabled}}" data-f="enabled" bindchange="toggle" /></view>
+        <view class="lrow"><text class="lk">客户侧 AI（核实类目后再开）</text><switch color="#436E4D" checked="{{cfg.guestEnabled}}" data-f="guestEnabled" bindchange="toggle" /></view>
+        <view class="lrow" data-op="ping" bindtap="runOp"><text class="lk">AI 自检</text><text class="lo">{{busy === 'ping' ? '检查中…' : '运行 ›'}}</text></view>
+        <view class="lrow" data-op="runDaily" bindtap="runOp"><text class="lk">立即生成今日批量</text><text class="lo">{{busy === 'runDaily' ? '生成中…' : '运行 ›'}}</text></view>
+      </view>
+    </block>
+
+    <view class="qmask" wx:if="{{qOpen}}" bindtap="closeQuota" catchtouchmove="noop"></view>
+    <view class="qsheet" wx:if="{{qOpen}}" catchtap="noop" catchtouchmove="noop">
+      <view class="qhd">{{qName}}的每日额度</view>
+      <!-- 2026-09-18：「不限」这一档取消了（放开通用能力后，无限额度没有东西拦得住失控调用），
+           所以这里必须填数，不再有开关 -->
+      <view class="frow"><text class="lk">每天次数</text><input class="fin" type="number" value="{{qCalls}}" cursor-spacing="100" bindinput="qInCalls" /><text class="fu">次</text></view>
+      <view class="frow"><text class="lk">每天 token</text><input class="fin" type="digit" value="{{qTokens}}" cursor-spacing="100" bindinput="qInTokens" /><text class="fu">万</text></view>
+      <view class="qact">
+        <button class="qbtn ghost" bindtap="closeQuota">取消</button>
+        <button class="qbtn main" loading="{{qSaving}}" bindtap="saveQuota">{{qSaving ? '保存中…' : '保存'}}</button>
+      </view>
+    </view>
+
+    <oksign id="ok" />
+
+    <!-- 2026-09-23 待办 4.8（L2）：AI 查询审计——谁查了谁的数据（近 7 天；按人或关键词，如客户公司名、规格、单号） -->
+    <view class="sec">查询审计<text class="secx">近 7 天</text></view><!-- 2026-09-23 设计 6.3 复核 §四-13：只留「近 7 天」 -->
+    <view class="card au">
+      <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+      <view class="auin"><input class="auf" cursor-spacing="100" value="{{auWho}}" placeholder="姓名" placeholder-class="sph" bindinput="onAuWho" /><input class="auf" cursor-spacing="100" value="{{auKw}}" placeholder="查的内容" placeholder-class="sph" bindinput="onAuKw" /></view>
+      <view class="aubtn {{auBusy ? 'off' : ''}}" bindtap="runAudit">{{auBusy ? '查询中…' : '查询'}}</view>
+      <view class="auerr" wx:if="{{auErr}}">{{auErr}}</view>
+      <view class="aurow" wx:for="{{auRows}}" wx:key="index">
+        <view class="aut">{{item.t}} · {{item.who}}<text class="aus"> {{item.scope}}</text></view>
+        <view class="aud">{{item.tools}}{{item.args ? '（' + item.args + '）' : ''}}</view>
+        <view class="aud" wx:if="{{item.q}}">问：{{item.q}}</view>
+      </view>
+      <view class="aud" wx:if="{{auDone && !auRows.length}}">没有查到</view>
+    </view>
+
+    <view class="metrics">
+      <view class="mt" wx:for="{{metrics}}" wx:key="*this">{{item}}</view>
+    </view>
+  </block>
+</view>

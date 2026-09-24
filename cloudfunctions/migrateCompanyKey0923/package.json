@@ -1,0 +1,9 @@
+{
+  "name": "migrateCompanyKey0923",
+  "version": "1.0.0",
+  "description": "一次性：客户单据按提交当时的公司回填 companyKey（I8）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

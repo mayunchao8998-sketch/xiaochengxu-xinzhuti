@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山晋国贸 · 闻喜库 — 流水 UI 预览</title>
+<style>
+  :root{
+    --bg:#F5F3EE; --card:#FCF8F1; --ink:#1F1E1D; --ink2:#3D3A35;
+    --gray:#8C867C; --gray2:#A8A199; --faint:#C4BDB2;
+    --line:#EBE6DD; --border:#E3DED3;
+    --in:#436E4D; --out:#BC5A36; --direct:#516180; --red:#B24A38;
+    --numink:#2A251C;
+    --warnfg:#96601F;
+    --radius:22px;
+    --font:"PingFang SC","PingFang TC",-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Source Han Sans SC","Noto Sans CJK SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#EEEAE2;font-family:var(--font);color:var(--ink);
+       -webkit-font-smoothing:antialiased;padding:40px 20px 80px;
+       background-image:radial-gradient(1200px 600px at 50% -10%, #F3EFE7 0%, #EAE5DB 60%);}
+  .wrap{max-width:920px;margin:0 auto}
+  .head{text-align:center;margin-bottom:36px}
+  .head h1{font-size:28px;font-weight:600;letter-spacing:0}
+  .head p{color:var(--gray);font-size:15px;margin-top:8px;letter-spacing:0;line-height:1.6}
+  .stage{display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+
+  /* ---------- phone ---------- */
+  .phone{width:390px;flex:0 0 390px;border-radius:52px;background:#0e0d0c;
+         padding:12px;box-shadow:0 40px 90px rgba(40,32,24,.28), 0 8px 24px rgba(40,32,24,.18)}
+  .screen{border-radius:42px;overflow:hidden;height:812px;position:relative;display:flex;flex-direction:column;
+          background:
+            radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.08) 0%, rgba(150,170,202,0) 55%),
+            radial-gradient(72% 46% at 90% 44%, rgba(212,162,120,.07) 0%, rgba(212,162,120,0) 55%),
+            linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+            linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%)}
+  .statusbar{height:52px;display:flex;align-items:center;justify-content:space-between;
+             padding:0 30px 0 34px;font-size:15px;font-weight:600;flex:0 0 auto;color:var(--ink)}
+  .statusbar .dots{display:flex;gap:6px;align-items:center}
+  .nav{flex:0 0 auto;text-align:center;padding:8px 0 12px}
+  .nav .brand{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .scroll{flex:1;overflow-y:auto;padding:6px 16px 98px}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* segmented control：托在薄玻璃槽里，选中块浮一层亮玻璃 */
+  .seg{display:flex;border-radius:14px;padding:3px;margin:8px 0 16px;position:relative;
+       background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.14));
+       -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+       box-shadow:inset 0 0 0 .8px rgba(255,255,255,.4), inset 0 1px .5px rgba(255,255,255,.8)}
+  .seg .s{flex:1;text-align:center;font-size:13px;font-weight:500;color:var(--gray);
+          padding:9px 0;border-radius:11px;letter-spacing:0}
+  .seg .s.on{color:var(--numink);
+             background:radial-gradient(140% 120% at 85% -30%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 46%),
+                        linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.5));
+             box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .7px rgba(255,255,255,.5),
+                        0 2px 6px rgba(70,60,50,.10)}
+
+  /* month row */
+  .mrow{display:flex;justify-content:space-between;align-items:center;padding:0 4px 12px}
+  .mpick{display:flex;align-items:baseline;gap:6px}
+  .mv{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .ma{font-size:12px;color:var(--gray2)}
+  .exp{font-size:13px;color:var(--ink2);font-weight:500}
+
+  /* glass 卡：与看板同一套收力玻璃 */
+  .card{position:relative;border-radius:var(--radius);margin-bottom:20px;padding:6px 24px;
+        background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                   linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+        -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+        box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 -1.5px 2px rgba(255,255,255,.32),
+                   inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                   inset 0 0 0 .8px rgba(255,255,255,.4),
+                   0 10px 26px rgba(70,60,50,.11), 0 2px 6px rgba(70,60,50,.06)}
+
+  .item{display:flex;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .item.voided{opacity:.5}
+
+  /* 方向图标：裸箭头、中性描边（↓入 ↑出 →直发），进出靠图标+正负号，不靠色块 */
+  .ricon{width:24px;flex:0 0 auto;margin-right:15px;display:flex;align-items:center;justify-content:center}
+  .ricon svg{width:21px;height:21px;fill:none;stroke:#9E958A;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+             animation:iconglow 3.2s ease-in-out infinite}
+  @keyframes iconglow{0%,100%{filter:drop-shadow(0 0 1px rgba(158,149,138,.35))}
+    50%{filter:drop-shadow(0 0 3px rgba(158,149,138,.62))}}
+
+  .mid{flex:1;min-width:0}
+  .line1{display:flex;align-items:center;gap:8px}
+  .truck{font-size:15px;font-weight:500;letter-spacing:0;color:var(--numink)}
+  /* 状态标签：中性半透玻璃底，颜色只进文字（同库存超卖标一套） */
+  .flag{font-size:11px;font-weight:500;padding:2px 9px;border-radius:8px;letter-spacing:0;position:relative;
+         -webkit-backdrop-filter:blur(6px) saturate(1.4);backdrop-filter:blur(6px) saturate(1.4);
+         background:radial-gradient(150% 140% at 85% -50%, rgba(255,255,255,.5) 0%, transparent 48%),
+                    linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.08)),
+                    rgba(242,243,245,.3);
+         box-shadow:inset 0 1px .5px rgba(255,255,255,.92), inset 0 0 0 .7px rgba(255,255,255,.48),
+                    inset 1px 0 2px rgba(255,255,255,.42), inset -1px 0 2px rgba(255,255,255,.42),
+                    0 1px 4px rgba(75,72,66,.08)}
+  .flag.void{color:var(--gray)}
+  .flag.miss{color:var(--red)}
+  .flag.pend{color:var(--warnfg)}
+  .line2{font-size:12px;color:var(--ink2);margin-top:4px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .line3{font-size:11px;color:var(--gray2);margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lcode{color:var(--gray)}
+  .right{text-align:right;flex:0 0 auto;padding-left:12px}
+  .right .w{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--numink)}
+  .right .p{font-size:11px;color:var(--gray2);margin-top:4px;font-variant-numeric:tabular-nums}
+
+  .daylab{font-size:12px;color:var(--gray);font-weight:500;padding:12px 4px 4px;letter-spacing:0}
+
+  /* tabbar：同看板玻璃光感浮层 */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:82px;z-index:5;display:flex;padding-bottom:16px;
+          background:linear-gradient(180deg, rgba(253,251,247,.80) 0%, rgba(250,248,243,.9) 100%);
+          -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);
+          border-top:.5px solid rgba(255,255,255,.75);
+          box-shadow:inset 0 1.5px .5px rgba(255,255,255,.95),
+                     inset 2px 0 4px rgba(255,255,255,.5), inset -2px 0 4px rgba(255,255,255,.5),
+                     0 -5px 18px rgba(60,50,40,.05)}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+       font-size:11px;color:var(--gray2)}
+  .tab.on{color:var(--ink)}
+  .tab svg{width:23px;height:23px}
+
+  .notes{flex:0 0 300px;max-width:340px}
+  .notes h3{font-size:13px;color:var(--gray);letter-spacing:.4px;font-weight:600;text-transform:uppercase;margin-bottom:16px}
+  .note{margin-bottom:20px}
+  .note .nt{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:5px}
+  .note .nd{font-size:13px;color:var(--gray);line-height:1.65;letter-spacing:0}
+  @media(max-width:840px){.stage{gap:32px}.notes{flex-basis:390px}}
+
+  @keyframes rise{0%{opacity:0;transform:translateY(15px)}100%{opacity:1;transform:translateY(0)}}
+  .scroll .card{opacity:0;animation:rise .62s cubic-bezier(.2,.7,.2,1) forwards}
+  .scroll .seg{opacity:0;animation:rise .55s cubic-bezier(.2,.7,.2,1) .03s forwards}
+  .scroll .mrow{opacity:0;animation:rise .55s cubic-bezier(.2,.7,.2,1) .08s forwards}
+  .scroll .card:nth-of-type(1){animation-delay:.14s}
+  .scroll .card:nth-of-type(2){animation-delay:.22s}
+  .item:active{background:rgba(60,50,40,.02)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>流水 · 新版预览</h1>
+    <p>第三种版式：时间流。分段控件切「出入库流水 / 库存台账」，下面是按天分组的单据流。<br>这是预览，不动你的生产版本。</p>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="dots">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#1F1E1D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#1F1E1D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#1F1E1D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1F1E1D"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12"><rect x="1" y="1" width="20" height="10" rx="3" fill="none" stroke="#1F1E1D" stroke-opacity=".5"/><rect x="3" y="3" width="15" height="6" rx="1.5" fill="#1F1E1D"/><rect x="22" y="4" width="1.5" height="4" rx="1" fill="#1F1E1D" fill-opacity=".5"/></svg>
+          </span>
+        </div>
+        <div class="nav"><div class="brand">流水 · 闻喜库</div></div>
+
+        <div class="scroll">
+          <div class="seg">
+            <div class="s on">出入库流水</div>
+            <div class="s">库存台账</div>
+          </div>
+          <div class="mrow">
+            <div class="mpick"><span class="mv">2026 年 8 月</span><span class="ma">切换 ›</span></div>
+            <span class="exp">导出 Excel</span>
+          </div>
+
+          <div class="daylab">今天 · 8 月 18 日</div>
+          <div class="card">
+            <div class="item">
+              <div class="ricon"><svg viewBox="0 0 24 24"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5"/></svg></div>
+              <div class="mid">
+                <div class="line1"><span class="truck">晋A·12345</span></div>
+                <div class="line2">Φ12×12000　Φ14×12000</div>
+                <div class="line3"><span class="lcode">RK-0818-01</span>　08-18 · 山西建龙 · 2 项</div>
+              </div>
+              <div class="right"><div class="w">+30.10</div><div class="p">248 件</div></div>
+            </div>
+            <div class="item">
+              <div class="ricon"><svg viewBox="0 0 24 24"><path d="M12 20V8M6.5 13.5 12 8l5.5 5.5"/></svg></div>
+              <div class="mid">
+                <div class="line1"><span class="truck">晋B·88801</span><span class="flag pend">未结算</span></div>
+                <div class="line2">Φ16×12000</div>
+                <div class="line3"><span class="lcode">CK-0818-03</span>　08-18 · 闻喜建工</div>
+              </div>
+              <div class="right"><div class="w">−25.60</div><div class="p">210 件</div></div>
+            </div>
+            <div class="item">
+              <div class="ricon"><svg viewBox="0 0 24 24"><path d="M4 12h12M11 6.5 17 12l-6 5.5"/></svg></div>
+              <div class="mid">
+                <div class="line1"><span class="truck">晋C·60277</span><span class="flag miss">缺凭证</span></div>
+                <div class="line2">盘螺Φ8</div>
+                <div class="line3"><span class="lcode">ZF-0818-01</span>　08-18 · 中铁项目部</div>
+              </div>
+              <div class="right"><div class="w">18.00</div><div class="p">150 件</div></div>
+            </div>
+          </div>
+
+          <div class="daylab">8 月 17 日</div>
+          <div class="card">
+            <div class="item">
+              <div class="ricon"><svg viewBox="0 0 24 24"><path d="M12 4v12M6.5 10.5 12 16l5.5-5.5"/></svg></div>
+              <div class="mid">
+                <div class="line1"><span class="truck">晋A·55620</span></div>
+                <div class="line2">Φ20×9000</div>
+                <div class="line3"><span class="lcode">RK-0817-02</span>　08-17 · 山西建龙</div>
+              </div>
+              <div class="right"><div class="w">+32.40</div><div class="p">180 件</div></div>
+            </div>
+            <div class="item voided">
+              <div class="ricon"><svg viewBox="0 0 24 24"><path d="M12 20V8M6.5 13.5 12 8l5.5 5.5"/></svg></div>
+              <div class="mid">
+                <div class="line1"><span class="truck">晋B·33418</span><span class="flag void">已作废</span></div>
+                <div class="line2">Φ12×12000</div>
+                <div class="line3"><span class="lcode">CK-0817-05</span>　08-17 · 汾西重工</div>
+              </div>
+              <div class="right"><div class="w">−14.80</div><div class="p">120 件</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabbar">
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+            看板</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>
+            出入库</div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#1F1E1D" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+            流水</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/></svg>
+            结算</div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#A8A199" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6" stroke-linecap="round"/></svg>
+            我的</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>这一页的重点</h3>
+      <div class="note"><div class="nt">分段控件</div><div class="nd">出入库流水 / 库存台账 用 iOS 那种滑块分段控件切，选中块浮起一层亮玻璃 + 细影，手感和系统一致。</div></div>
+      <div class="note"><div class="nt">按天分组</div><div class="nd">单据按日期成组，「今天」单独标出。领导扫一眼就知道哪天进出多、节奏对不对。</div></div>
+      <div class="note"><div class="nt">方向靠图标，不靠色</div><div class="nd">↓入 ↑出 →直发，行首一个裸箭头 + 右边正负号。去掉了满屏色块标签，画面更干净，异常状态才用颜色。</div></div>
+      <div class="note"><div class="nt">状态一眼可见</div><div class="nd">缺凭证、未结算、已作废——都用中性玻璃底的小标签，颜色只落在字上（红 / 琥珀 / 灰）：看得见、不刺眼、不抢玻璃质感。</div></div>
+      <div class="note"><div class="nt">导出就在手边</div><div class="nd">月份和「导出 Excel」放在流水正上方，库管当月对账、导表一步到位，不用翻菜单。</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function(){
+    function play(){
+      document.querySelectorAll('.scroll .card,.scroll .seg,.scroll .mrow').forEach(function(el){
+        el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+      });
+    }
+    setInterval(play, 6000);
+  })();
+</script>
+</body>
+</html>

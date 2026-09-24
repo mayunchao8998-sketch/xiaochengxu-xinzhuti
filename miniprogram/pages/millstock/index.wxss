@@ -1,0 +1,148 @@
+/* 建龙厂库存 · 暖灰白（与看板/流水统一）。区别行情看板靠"库存量为主、无涨跌色"，不靠底色。
+   2026-09-05 统一：原来这一页自己抄了一份光斑，但 alpha 只有全局的四分之一，
+   而且写在 .page 上 —— radial 的百分比按元素高算，页面越长光斑摊得越淡，等于没有。
+   现在交给全局 .bglow（钉在视口上），本页背景清空。 */
+.page{
+  --numink:#2A251C;
+  min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(144rpx + env(safe-area-inset-bottom));
+  background:transparent;
+}
+.hero{ padding:32rpx 8rpx 16rpx; }
+.htop{ display:flex; align-items:center; justify-content:space-between; }
+.htitle{ font-size:34rpx; font-weight:600; color:var(--numink); }
+/* 拟物撕页日历：顶红条写月、下大数字写日，苹果经典日历图标感 */
+.cal{ width:96rpx; border-radius:16rpx; overflow:hidden; background:#FFFFFF; flex-shrink:0; /* PURE-OK 撕页日历的纸面，拟物件，用户定过不动 */
+  box-shadow:0 6rpx 16rpx rgba(70,60,50,.16), inset 0 0 0 1rpx rgba(60,50,40,.06), inset 0 1rpx 0 rgba(255,255,255,.9); }
+.calm{ background:linear-gradient(180deg,#BC6152,#A8503F); color:#FFF4F0; font-size:22rpx; font-weight:600; text-align:center; padding:8rpx 0; letter-spacing:2rpx; }
+.cald{ font-size:56rpx; font-weight:700; color:var(--numink); text-align:center; padding:4rpx 0 8rpx; letter-spacing:-2rpx; line-height:1.05; }
+.hsub{ font-size:24rpx; color:var(--gray2); margin-top:16rpx; letter-spacing:0; }
+
+/* 搜索条换玻璃：跟流水页那条同款。描边框 + 实底是网页做法，
+   背板铺开以后，一条实底白会在页面上戳出一块「不透明的补丁」 */
+.searchbar{
+  display:flex;
+  align-items:center;
+  height:88rpx;
+  padding:0 32rpx;
+  margin:16rpx 0 16rpx;
+  border-radius:24rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.10);
+}
+.sicon{ width:36rpx; height:36rpx; margin-right:16rpx; flex-shrink:0; background-repeat:no-repeat; background-position:center; background-size:34rpx 34rpx;
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A29A8F' stroke-width='1.8' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>"); }
+.sinput{ flex:1; font-size:30rpx; color:var(--numink); height:88rpx; }
+.sph{ color:var(--gray2); }
+.sclear{ position:relative; font-size:30rpx; color:var(--gray2); height:88rpx; line-height:88rpx; padding:0 16rpx 0 24rpx; }   /* 走查 W27 */
+
+.updrow{ padding:0 8rpx 24rpx; }
+.updlink{ font-size:26rpx; color:var(--out); font-weight:500; }
+
+/* 库存卡换真玻璃：和流水 / 结算 / 详情那 19 页同一张卡。
+   原来是「半透实底 + 亮边」的仿玻璃，没有 backdrop-filter ——
+   底下没背板时那样写是对的（模糊一片均匀色还是那片色），
+   现在背板铺开了，就该让它真的透。 */
+.card {
+  position:relative; border-radius:44rpx; padding:8rpx 32rpx; margin-bottom:24rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.sec{ font-size:26rpx; font-weight:500; color:var(--gray); padding:24rpx 0 8rpx; letter-spacing:0; }
+.row{ padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.row:last-child{ border-bottom:none; }
+.rn{ font-size:30rpx; font-weight:600; color:var(--numink); letter-spacing:0; }
+.rcols{ display:flex; margin-top:16rpx; }
+.rcol{ flex:1; }
+.rct{ font-size:22rpx; color:var(--gray); display:block; letter-spacing:0; }
+.rcv{ font-size:34rpx; font-weight:600; color:var(--numink); margin-top:8rpx; display:block; letter-spacing:-1rpx; }
+.rcv.zero{ color:var(--gray2); font-weight:500; }
+.rsingle{ margin-top:16rpx; }
+.rsingle .rcv{ font-size:34rpx; }
+
+.tip{ text-align:center; color:var(--gray2); font-size:26rpx; padding:64rpx 0; }
+
+/* 粘贴更新弹窗（暖色，与全 app 一致）*/
+.dmask{ position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(30,26,22,.42); z-index:120; display:flex; align-items:flex-end; }
+.dsheet{ width:100%; box-sizing:border-box; background:#FFFDF9; border-radius:28rpx 28rpx 0 0; padding:40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); box-shadow:0 -8rpx 40rpx rgba(60,50,40,.16); }
+.dtt{ font-size:34rpx; font-weight:600; color:var(--numink); }
+.dtext{ width:100%; box-sizing:border-box; height:300rpx; margin-top:24rpx; padding:24rpx; background:var(--card); border:1rpx solid #EFEBE3; border-radius:20rpx; font-size:26rpx; color:var(--numink); line-height:1.6; }
+.dph{ color:var(--faint); }
+.dwarn{
+  position:relative;
+  overflow:hidden;
+  font-size:24rpx;
+  color:var(--ink2);
+  padding:16rpx 0 0;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.dwarn::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.dbtn{ margin-top:24rpx; height:112rpx; line-height:112rpx; text-align:center; border-radius:28rpx; font-size:34rpx;   /* 走查 C30 */ font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.6rpx .8rpx rgba(255,255,255,.30),inset 0 -2rpx 3rpx rgba(30,44,30,.24),inset 0 0 0 1rpx rgba(255,255,255,.14),0 2rpx 5rpx rgba(56,74,56,.20),0 8rpx 20rpx rgba(56,74,56,.22); }
+.dbtn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.dcancel{ position:relative; margin-top:24rpx; text-align:center; font-size:30rpx; color:var(--gray); padding:8rpx 0; }
+
+/* 扫描图片导入入口（拟物相机图标）*/
+/* 扫描导入是入口，不套框：原来它是一张整宽卡，跟 hero、搜索框、库存卡并排四个区块，
+   库存数字要到第二屏才成片。改成裸行。 */
+.scanrow{ display:flex; align-items:center; margin:0 0 24rpx; padding:24rpx 8rpx; }
+.scanic{ width:56rpx; height:56rpx; margin-right:24rpx; flex-shrink:0; background-repeat:no-repeat; background-position:center; background-size:50rpx 50rpx; filter:drop-shadow(0 2rpx 3rpx rgba(78,80,90,.22));
+  background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><defs><linearGradient id='b' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ECE8E1'/><stop offset='.55' stop-color='%23D6CFC5'/><stop offset='1' stop-color='%23BEB6AB'/></linearGradient><radialGradient id='g' cx='.38' cy='.32' r='.85'><stop offset='0' stop-color='%236E7896'/><stop offset='.55' stop-color='%23454F65'/><stop offset='1' stop-color='%23283040'/></radialGradient></defs><rect x='7.3' y='3.4' width='9.4' height='4' rx='2' fill='%23CCC5BB'/><rect x='2.5' y='6.4' width='19' height='14.2' rx='3.8' fill='url(%23b)'/><circle cx='12' cy='13.7' r='4.5' fill='%23EFEBE4'/><circle cx='12' cy='13.7' r='3.7' fill='url(%23g)'/><circle cx='10.5' cy='12.2' r='1.05' fill='%23D2DEEE' opacity='.9'/><circle cx='18.1' cy='9.3' r='1' fill='%23F1ECE5'/></svg>"); }
+.scanl{ flex:1; min-width:0; }
+.scann{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.scanar{ font-size:34rpx; color:var(--faint); margin-left:16rpx; }
+
+/* 图片识别后的逐条核对 */
+.octt{ font-size:34rpx; font-weight:600; color:var(--numink); padding:32rpx 8rpx 8rpx; }
+.occard{ position:relative; border-radius:28rpx; padding:8rpx 32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.ocrow{ padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.ocrow:last-child{ border-bottom:none; }
+.ocl{ display:flex; align-items:center; justify-content:space-between; }
+.ocn{ font-size:30rpx; font-weight:600; color:var(--numink); }
+.ocdel{ position:relative; font-size:24rpx; color:var(--red); padding:4rpx 16rpx; /* WARN-OK「删」是破坏性操作，红是通行约定 */ }
+.ocnums{ display:flex; margin-top:16rpx; }
+.ocnum{ flex:1; min-width:0; margin-right:16rpx; }
+.ocnum:last-child{ margin-right:0; }
+.ocnl{ font-size:22rpx; color:var(--gray); display:block; }
+.ocni{ margin-top:8rpx; height:66rpx; width:100%; background:var(--card); border:1rpx solid #EFEBE3; border-radius:14rpx; padding:0 16rpx; font-size:30rpx; color:var(--numink); box-sizing:border-box; }
+.ocwarn{
+  position:relative;
+  overflow:hidden;
+  font-size:24rpx;
+  color:var(--ink2);
+  padding:16rpx 8rpx 0;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.ocwarn::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.ocbtn{ margin:24rpx 0 0; height:112rpx; line-height:112rpx; text-align:center; border-radius:28rpx; font-size:34rpx;   /* 走查 C30 */ font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.6rpx .8rpx rgba(255,255,255,.30),inset 0 -2rpx 3rpx rgba(30,44,30,.24),inset 0 0 0 1rpx rgba(255,255,255,.14),0 2rpx 5rpx rgba(56,74,56,.20),0 8rpx 20rpx rgba(56,74,56,.22); }
+.occancel{ position:relative; margin-top:16rpx; text-align:center; font-size:30rpx; color:var(--gray); padding:8rpx 0; }
+
+/* 云端没拉到时的告警条：页面上摆的是内置旧数据，不说出来会被当成当前库存 */
+.stalebar{ font-size:24rpx; color:var(--warnfg); line-height:1.6;
+  margin:0 0 16rpx; padding:16rpx 24rpx; border-radius:16rpx;
+  background:rgba(255,255,255,.5);
+  box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.6); }
+
+/* 粘贴更新的入口：拍照识别不清时的退路。原来 openImport 在 js 里孤零零挂着，没人绑 */
+.pasterow{ text-align:right; padding:0 8rpx 16rpx; }
+.pastet{ display:inline-block; font-size:24rpx; color:var(--gray); }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.dcancel:active,.ocbtn:active,.occancel:active,.ocdel:active,.pasterow:active,.scanrow:active,.sclear:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 走查 V10：提交中不可再点 */
+.dbtn.off, .ocbtn.off{ opacity:.45; pointer-events:none; }
+/* 走查 W27：小链接扩大点击区 */
+.ocdel::after, .dcancel::after, .occancel::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }

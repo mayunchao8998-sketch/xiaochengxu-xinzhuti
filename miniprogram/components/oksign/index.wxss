@@ -1,0 +1,66 @@
+/* 盖在整页上的一层薄玻璃：不是纯遮罩，底下那一页还看得见，
+   所以人知道自己没被弹到别处去，只是刚才那一下成了。 */
+.okmask{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:999;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(240,237,231,.42);
+  backdrop-filter:blur(8rpx) saturate(1.2); -webkit-backdrop-filter:blur(8rpx) saturate(1.2);
+  animation:okfade .18s linear; }
+@keyframes okfade{ from{opacity:0} to{opacity:1} }
+
+.okbox{ min-width:224rpx; padding:48rpx 40rpx 40rpx; border-radius:48rpx;
+  display:flex; flex-direction:column; align-items:center;
+  /* 走查 X8：玻璃套玻璃发灰，内层改实底 .90，不再叠模糊 */
+  background:rgba(255,255,255,.90);
+  box-shadow:
+    inset 0 0 0 1rpx rgba(255,255,255,.95),
+    inset 0 0 0 3rpx rgba(255,255,255,.30),
+    inset 0 2.5rpx 1rpx rgba(255,255,255,1),
+    inset 0 -3rpx 5rpx rgba(140,128,112,.14),
+    0 1rpx 2rpx rgba(70,60,50,.10),
+    0 14rpx 34rpx rgba(70,60,50,.16),
+    0 30rpx 60rpx rgba(70,60,50,.10);
+  animation:okpop .34s cubic-bezier(.05,.7,.1,1) both; }
+/* 一点点过冲（1.03）就够了。回弹再大就成了玩具 */
+@keyframes okpop{
+  0%{ opacity:0; transform:scale(.86); }
+  60%{ opacity:1; transform:scale(1.03); }
+  100%{ opacity:1; transform:scale(1); }
+}
+
+/* 对勾用两根线「长」出来：短的那笔先落下，长的那笔跟上。
+   wxss 没有 svg 的 stroke-dashoffset，所以用两个直角旋转过的方块条各自变长，
+   拼在一起就是一个描出来的勾。两笔的转折点必须重合，不然勾是断的。 */
+.okmark{ position:relative; width:96rpx; height:96rpx; }
+.okmark .s1,.okmark .s2{ position:absolute; height:9rpx; border-radius:5rpx; background:var(--in,#436E4D);
+  transform-origin:0 50%; }
+.okmark .s1{ left:16rpx; top:52rpx; width:38rpx; transform:rotate(45deg) scaleX(0);
+  animation:s1 .18s cubic-bezier(0,0,0,1) .2s forwards; }
+.okmark .s2{ left:43rpx; top:79rpx; width:66rpx; transform:rotate(-50deg) scaleX(0);
+  animation:s2 .26s cubic-bezier(0,0,0,1) .36s forwards; }
+@keyframes s1{ to{ transform:rotate(45deg) scaleX(1); } }
+@keyframes s2{ to{ transform:rotate(-50deg) scaleX(1); } }
+
+/* 2026-09-05 用户要「加动画效果」。加的是**这一笔落定的余波**，不是再加一个新动作：
+     · 勾收笔那一刻（.62s）从勾心荡出一圈绿晕，.52 秒扩散完就没
+     · 勾自己在收笔时轻轻沉一下（scale 1.06 → 1），像笔尖压到纸上
+     · 字随后浮起，最后整块玻璃抬着淡出
+   一件事只该有一个主语。主语是那一笔，其余都是它带出来的。 */
+.okmark{ animation:oksettle .34s cubic-bezier(.05,.7,.1,1) .58s both; }
+@keyframes oksettle{ 0%{ transform:scale(1.06); } 60%{ transform:scale(.99); } 100%{ transform:scale(1); } }
+.okwave{ position:absolute; left:50%; top:50%; width:64rpx; height:64rpx; margin:-32rpx 0 0 -32rpx;
+  border-radius:50%; pointer-events:none;
+  animation:okwave .52s cubic-bezier(0,0,0,1) .62s both; }
+@keyframes okwave{
+  0%{ opacity:.55; box-shadow:0 0 0 0 rgba(67,110,77,.42); }
+  100%{ opacity:0;  box-shadow:0 0 0 76rpx rgba(67,110,77,0); } }
+
+.oktxt{ max-width:480rpx; text-align:center;   /* 走查 W40：批准多单时文字不撑出屏幕 */
+  margin-top:24rpx; font-size:26rpx; color:var(--ink2,#3D3A35);
+  animation:oktxt .32s cubic-bezier(.05,.7,.1,1) .68s both; }
+@keyframes oktxt{ from{ opacity:0; transform:translateY(10rpx); } to{ opacity:1; transform:translateY(0); } }
+
+/* 收场：玻璃块抬一点淡出，底下那层薄玻璃跟着退。直接拆节点是「啪」地没了 */
+.okmask.out{ animation:okout .26s cubic-bezier(.3,0,.8,.15) both; }
+@keyframes okout{ to{ opacity:0; } }
+.okmask.out .okbox{ animation:okboxout .26s cubic-bezier(.3,0,.8,.15) both; }
+@keyframes okboxout{ to{ opacity:0; transform:translateY(-12rpx) scale(.97); } }

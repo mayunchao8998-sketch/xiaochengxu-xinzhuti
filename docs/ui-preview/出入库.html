@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山晋国贸 · 闻喜库 — 出入库 UI 预览</title>
+<style>
+  :root{
+    --bg:#F5F3EE; --card:#FCF8F1; --ink:#1F1E1D; --ink2:#3D3A35;
+    --gray:#8C867C; --gray2:#A8A199; --faint:#C4BDB2;
+    --line:#EBE6DD; --border:#E3DED3;
+    --in:#436E4D; --out:#BC5A36; --direct:#516180; --red:#B24A38;
+    --numink:#2A251C;
+    --warnfg:#96601F;
+    --radius:22px;
+    --font:"PingFang SC","PingFang TC",-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Source Han Sans SC","Noto Sans CJK SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#EEEAE2;font-family:var(--font);color:var(--ink);
+       -webkit-font-smoothing:antialiased;padding:40px 20px 80px;
+       background-image:radial-gradient(1200px 600px at 50% -10%, #F3EFE7 0%, #EAE5DB 60%);}
+  .wrap{max-width:920px;margin:0 auto}
+  .head{text-align:center;margin-bottom:36px}
+  .head h1{font-size:28px;font-weight:600;letter-spacing:0}
+  .head p{color:var(--gray);font-size:15px;margin-top:8px;letter-spacing:0;line-height:1.6}
+  .stage{display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+
+  .phone{width:390px;flex:0 0 390px;border-radius:52px;background:#0e0d0c;
+         padding:12px;box-shadow:0 40px 90px rgba(40,32,24,.28), 0 8px 24px rgba(40,32,24,.18)}
+  .screen{border-radius:42px;overflow:hidden;height:812px;position:relative;display:flex;flex-direction:column;
+          background:
+            radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.08) 0%, rgba(150,170,202,0) 55%),
+            radial-gradient(72% 46% at 90% 44%, rgba(212,162,120,.07) 0%, rgba(212,162,120,0) 55%),
+            linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+            linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%)}
+  .statusbar{height:52px;display:flex;align-items:center;justify-content:space-between;
+             padding:0 30px 0 34px;font-size:15px;font-weight:600;flex:0 0 auto;color:var(--ink)}
+  .statusbar .dots{display:flex;gap:6px;align-items:center}
+  .nav{flex:0 0 auto;text-align:center;padding:8px 0 12px}
+  .nav .brand{font-size:17px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .scroll{flex:1;overflow-y:auto;padding:6px 16px 88px}
+  .scroll::-webkit-scrollbar{display:none}
+
+  /* segmented mode：玻璃槽 + 选中块亮玻璃，文字随模式取色（语义色只落在字上） */
+  .seg{display:flex;border-radius:14px;padding:3px;margin:8px 0 16px;
+       background:linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.14));
+       -webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);
+       box-shadow:inset 0 0 0 .8px rgba(255,255,255,.4), inset 0 1px .5px rgba(255,255,255,.8)}
+  .seg .s{flex:1;text-align:center;font-size:15px;font-weight:500;color:var(--gray);
+          padding:10px 0;border-radius:11px;letter-spacing:1px}
+  .seg .s.on{background:radial-gradient(140% 120% at 85% -30%, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 46%),
+                        linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.5));
+             box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .7px rgba(255,255,255,.5),
+                        0 2px 6px rgba(70,60,50,.10)}
+  .seg .s.on.in{color:var(--in)} .seg .s.on.out{color:var(--out)} .seg .s.on.direct{color:var(--direct)}
+
+  /* 快捷直达卡：与看板同套收力玻璃；图标块中性玻璃底，色只在描边 */
+  .imp{border-radius:18px;padding:16px 18px;margin-bottom:12px;display:flex;align-items:center;position:relative;
+       background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                  linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+       -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+       box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 0 0 .8px rgba(255,255,255,.4),
+                  inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                  0 8px 22px rgba(70,60,50,.10), 0 2px 6px rgba(70,60,50,.06)}
+  .imp .ic{width:42px;height:42px;border-radius:13px;flex:0 0 auto;margin-right:14px;
+           display:flex;align-items:center;justify-content:center;
+           background:radial-gradient(130% 110% at 82% -30%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 46%),
+                      linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.26)), rgba(242,243,245,.3);
+           box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .6px rgba(255,255,255,.5)}
+  .imp .tl{flex:1;min-width:0}
+  .imp .tn{font-size:15px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .imp .td{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5;letter-spacing:0}
+  .imp .ar{color:var(--faint);font-size:17px;margin-left:8px;flex:0 0 auto}
+
+  /* 主卡：同看板收力玻璃 */
+  .card{border-radius:var(--radius);margin-bottom:16px;padding:2px 24px;position:relative;
+        background:radial-gradient(140% 100% at 85% -35%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 42%),
+                   linear-gradient(180deg, rgba(255,255,255,.44) 0%, rgba(255,255,255,.26) 100%);
+        -webkit-backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);backdrop-filter:blur(18px) saturate(1.18) brightness(1.04);
+        box-shadow:inset 0 1px .5px rgba(255,255,255,.9), inset 0 -1.5px 2px rgba(255,255,255,.32),
+                   inset 1.5px 0 3px rgba(255,255,255,.42), inset -1.5px 0 3px rgba(255,255,255,.42),
+                   inset 0 0 0 .8px rgba(255,255,255,.4),
+                   0 10px 26px rgba(70,60,50,.11), 0 2px 6px rgba(70,60,50,.06)}
+  .field{display:flex;align-items:center;padding:15px 0;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:none}
+  .field .k{width:96px;flex:0 0 auto;font-size:15px;color:var(--ink2);letter-spacing:0}
+  .field .v{flex:1;font-size:15px;color:var(--numink);letter-spacing:0}
+  .field .v.ph{color:var(--faint)}
+  .field .arrow{color:var(--faint);font-size:17px}
+
+  .grouplab{font-size:12px;color:var(--gray);font-weight:500;padding:4px 4px 8px;letter-spacing:0}
+
+  /* spec row */
+  .spec{padding:16px 0;border-bottom:1px solid var(--line)}
+  .spec:last-child{border-bottom:none}
+  .spec .st{display:flex;justify-content:space-between;align-items:center}
+  .spec .sn{font-size:15px;font-weight:600;letter-spacing:0;color:var(--numink)}
+  .spec .sx{font-size:12px;color:var(--gray2)}
+  .spec .sg{display:flex;gap:12px;margin-top:12px}
+  /* 件数/净重方块：中性玻璃小块 */
+  .spec .box{flex:1;border-radius:12px;padding:10px 14px;position:relative;
+       background:radial-gradient(130% 100% at 85% -30%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 45%),
+                  linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,.28) 100%);
+       box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .6px rgba(255,255,255,.5),
+                  inset 1px 0 2px rgba(255,255,255,.4), inset -1px 0 2px rgba(255,255,255,.4),
+                  0 2px 7px rgba(70,60,50,.06)}
+  .spec .box .bl{font-size:11px;color:var(--gray)}
+  .spec .box .bv{font-size:17px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--numink);margin-top:4px}
+  .addspec{text-align:center;font-size:13px;color:var(--ink2);font-weight:500;padding:16px 0;letter-spacing:0}
+
+  /* 暂估条：中性半透玻璃底，琥珀只落在字上 */
+  .sug{font-size:12px;color:var(--warnfg);border-radius:12px;padding:12px 16px;margin:0 0 16px;line-height:1.55;letter-spacing:0;position:relative;
+       -webkit-backdrop-filter:blur(8px) saturate(1.4) brightness(1.04);backdrop-filter:blur(8px) saturate(1.4) brightness(1.04);
+       background:radial-gradient(150% 130% at 88% -45%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%),
+                  linear-gradient(180deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,.08) 100%),
+                  rgba(242,243,245,.3);
+       box-shadow:inset 0 1px .5px rgba(255,255,255,.95), inset 0 0 0 .8px rgba(255,255,255,.45),
+                  inset 1.5px 0 3px rgba(255,255,255,.5), inset -1.5px 0 3px rgba(255,255,255,.5),
+                  0 4px 14px rgba(75,72,66,.07)}
+
+  /* submit */
+  .submit{position:absolute;left:16px;right:16px;bottom:20px;height:52px;border-radius:16px;z-index:6;
+          background:linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 24%),
+                     linear-gradient(180deg,#4A443A,#2A251C);color:#F5F1EA;font-size:17px;font-weight:600;
+          letter-spacing:0;display:flex;align-items:center;justify-content:center;
+          border:.5px solid rgba(255,255,255,.14);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 10px 28px rgba(42,37,28,.30)}
+
+  .notes{flex:0 0 300px;max-width:340px}
+  .notes h3{font-size:13px;color:var(--gray);letter-spacing:.4px;font-weight:600;text-transform:uppercase;margin-bottom:16px}
+  .note{margin-bottom:20px}
+  .note .nt{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:5px}
+  .note .nd{font-size:13px;color:var(--gray);line-height:1.65;letter-spacing:0}
+  @media(max-width:840px){.stage{gap:32px}.notes{flex-basis:390px}}
+
+  @keyframes rise{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
+  .scroll>*{opacity:0;animation:rise .55s cubic-bezier(.2,.7,.2,1) forwards}
+  .scroll>*:nth-child(1){animation-delay:.03s}
+  .scroll>*:nth-child(2){animation-delay:.08s}
+  .scroll>*:nth-child(3){animation-delay:.13s}
+  .scroll>*:nth-child(4){animation-delay:.18s}
+  .scroll>*:nth-child(5){animation-delay:.23s}
+  .scroll>*:nth-child(6){animation-delay:.28s}
+  .scroll>*:nth-child(7){animation-delay:.33s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>出入库 · 新版预览</h1>
+    <p>第四种版式：录入。分段切入 / 出 / 直发，顶上「一键导入」把核心观念「快捷直达」摆在最顺手的位置。<br>这是预览，不动你的生产版本。</p>
+  </div>
+
+  <div class="stage">
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar">
+          <span>9:41</span>
+          <span class="dots">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="7" width="3" height="5" rx="1" fill="#1F1E1D"/><rect x="5" y="4" width="3" height="8" rx="1" fill="#1F1E1D"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#1F1E1D"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#1F1E1D"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12"><rect x="1" y="1" width="20" height="10" rx="3" fill="none" stroke="#1F1E1D" stroke-opacity=".5"/><rect x="3" y="3" width="15" height="6" rx="1.5" fill="#1F1E1D"/><rect x="22" y="4" width="1.5" height="4" rx="1" fill="#1F1E1D" fill-opacity=".5"/></svg>
+          </span>
+        </div>
+        <div class="nav"><div class="brand">出入库 · 闻喜库</div></div>
+
+        <div class="scroll">
+          <div class="seg">
+            <div class="s on in">入 库</div>
+            <div class="s">出 库</div>
+            <div class="s">直 发</div>
+          </div>
+
+          <div class="imp">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#436E4D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+            <div class="tl"><div class="tn">一键导入 · 发货表 / 报价 / 结算单</div><div class="td">三类表格自动识别，报价生效日自表内读取，不用手填</div></div>
+            <span class="ar">›</span>
+          </div>
+          <div class="imp q">
+            <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#516180" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+            <div class="tl"><div class="tn">查库存 · 对清单看有没有货</div><div class="td">传规格清单（Excel 或图片），逐条查在库多少吨，报价前先看货</div></div>
+            <span class="ar">›</span>
+          </div>
+
+          <div class="grouplab">单据信息</div>
+          <div class="card">
+            <div class="field"><span class="k">车牌号</span><span class="v">晋MA3358</span></div>
+            <div class="field"><span class="k">提货通知单号</span><span class="v">SFN26089794</span></div>
+            <div class="field"><span class="k">供货方</span><span class="v">山西建龙实业</span></div>
+            <div class="field"><span class="k">司机</span><span class="v ph">司机姓名</span></div>
+            <div class="field"><span class="k">入库日期</span><span class="v">2026-08-18</span><span class="arrow">›</span></div>
+            <div class="field"><span class="k">入库时间</span><span class="v">09:24</span><span class="arrow">›</span></div>
+          </div>
+
+          <div class="grouplab">货物明细</div>
+          <div class="card">
+            <div class="spec">
+              <div class="st"><span class="sn">Φ12×12000</span><span class="sx">螺纹钢 · 建龙</span></div>
+              <div class="sg">
+                <div class="box"><div class="bl">件数</div><div class="bv">248</div></div>
+                <div class="box"><div class="bl">净重（吨）</div><div class="bv">30.10</div></div>
+              </div>
+            </div>
+            <div class="spec">
+              <div class="st"><span class="sn">Φ14×12000</span><span class="sx">螺纹钢 · 建龙</span></div>
+              <div class="sg">
+                <div class="box"><div class="bl">件数</div><div class="bv">156</div></div>
+                <div class="box"><div class="bl">净重（吨）</div><div class="bv">19.80</div></div>
+              </div>
+            </div>
+            <div class="addspec">＋ 添加规格</div>
+          </div>
+
+          <div class="sug">当日 Φ12 指导价 3,250 元 / 吨，系统按发货日就近取价预估货值，结算单回填后自动更新为实际价。</div>
+        </div>
+
+        <div class="submit">登记入库 · 2 项 49.90 吨</div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>这一页的重点</h3>
+      <div class="note"><div class="nt">快捷直达放最顶</div><div class="nd">「一键导入」和「查库存」两张快捷卡压在表单最上方——库管十有八九是传张建龙的表进来，而不是一栏栏手打。核心观念直接变成手感。</div></div>
+      <div class="note"><div class="nt">入 / 出 / 直发一眼分</div><div class="nd">分段控件的选中块是亮玻璃，文字随模式取色：入库绿、出库赤陶、直发蓝，和全站语言一致，不会点错。</div></div>
+      <div class="note"><div class="nt">iOS 分组表单</div><div class="nd">车牌、单号、供货方…用系统那种分组列表，一行一栏、细线分隔，规矩、好填、不费眼。</div></div>
+      <div class="note"><div class="nt">件数 / 吨位并排框</div><div class="nd">每个规格的件数和净重用两个中性玻璃小块并排，数字大、对得齐，录入和核对都快。</div></div>
+      <div class="note"><div class="nt">底部常驻主按钮</div><div class="nd">「登记入库」固定在底部，还顺手把项数和总吨报出来，提交前最后一眼确认，少犯错。</div></div>
+      <div class="note"><div class="nt">暂估价当场说清</div><div class="nd">没结算价时按发货当日指导价预估，中性玻璃条 + 琥珀字明说是暂估、结算后更新，不让人误以为是最终价。</div></div>
+    </div>
+  </div>
+</div>
+<script>
+  (function(){
+    function play(){
+      document.querySelectorAll('.scroll>*').forEach(function(el){
+        el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+      });
+    }
+    setInterval(play, 6000);
+  })();
+</script>
+</body>
+</html>

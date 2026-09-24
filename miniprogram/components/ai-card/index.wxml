@@ -1,0 +1,11 @@
+<view class="aic ext-class" wx:if="{{status !== 'off'}}">
+  <view class="aic-hd">
+    <text class="aic-t">{{title}}</text>
+    <ai-tag text="{{tag}}" />
+  </view>
+  <!-- 走查 J40：生成时间从底部挪到标题下——让人一进卡就知道数据是什么时候的，不用读到底。
+       隔夜的（早于今天 06:00）加「（非今日）」提醒。date 字段本来就有，页面不用改。 -->
+  <view class="aic-gen" wx:if="{{date}}">{{date}}{{stale ? '（非今日）' : ''}}</view>
+  <view class="aic-bd"><slot /></view>
+  <view class="aic-ft">{{note}}</view>
+</view>

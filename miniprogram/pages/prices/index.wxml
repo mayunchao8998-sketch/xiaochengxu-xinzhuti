@@ -1,0 +1,96 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <view class="okbanner" wx:if="{{saveOk}}" catchtap="dismissOk">
+    <view class="okhead"><text class="okic">✓</text>指导价已保存 · {{saveOk.date}} · {{saveOk.count}} 条</view>
+    <view class="okline" wx:if="{{saveOk.mirror}}">已按周末规则同时覆盖 {{saveOk.mirror}}</view>
+  </view>
+
+  <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
+  <view class="tip err" wx:if="{{loadErr}}">{{loadErr}}</view>
+
+  <block wx:if="{{!loading}}">
+
+    <!-- AI 价格走势预判（2026-09-17，预生成）：只读，不改价 -->
+    <ai-card wx:if="{{aiBand}}" ext-class="aicx" title="价格走势预判" tag="AI 研判" date="{{aiBand.gen}}" stale="{{aiBand.stale}}">
+      <view class="aib-row" wx:for="{{aiBand.rows}}" wx:key="spec">
+        <text class="aib-spec">{{item.spec}}</text>
+        <text class="aib-range">{{item.range}}<text class="aib-u"> 元/吨</text></text>
+        <text class="aib-tr {{item.cls}}">{{item.trend}}</text>
+      </view>
+      <view class="aib-note" wx:if="{{aiBand.note}}">{{aiBand.note}}</view>
+      <view class="aib-n">区间约八成把握</view>
+    </ai-card>
+
+    <view class="glabel" wx:if="{{pending.length}}">这些发货日有到货、还缺当日指导价</view>
+    <view class="bare" wx:if="{{pending.length}}">
+      <view class="pendr" wx:for="{{pending}}" wx:key="date" data-date="{{item.date}}" bindtap="fillDate">
+        <text class="pendd">{{item.date}}</text>
+        <text class="pendn">缺 {{item.n}} 档</text>
+        <text class="pendgo">填这天</text>
+      </view>
+      <button class="fixall" wx:if="{{canEdit}}" loading="{{fixing}}" bindtap="saveAllPending">按当前价补齐全部（{{pending.length}} 天）</button>
+    </view>
+
+    <view class="card entrycard" bindtap="goImport">
+      <view class="erow">
+        <view class="iic"></view>
+        <view class="iel">
+          <view class="ien">扫描图片导入指导价</view>
+        </view>
+        <text class="iearrow">›</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="field">
+        <text class="k">生效日期</text>
+        <picker mode="date" value="{{date}}" bindchange="onDate">
+          <view class="v">{{date}}</view>
+        </picker>
+      </view>
+      <view class="field last">
+        <text class="k">价差（元/吨）</text>
+        <input cursor-spacing="100" class="v input" type="digit" value="{{spread}}" bindinput="onSpread" />
+      </view>
+    </view>
+
+    <view class="hint warn" wx:if="{{dateHint}}">{{dateHint}}</view>
+
+    <view class="card">
+      <view class="hrow">
+        <text class="h1">规格</text>
+        <text class="hin">建龙价</text>
+        <text class="hin">网价</text>
+      </view>
+      <view class="prow" wx:for="{{rows}}" wx:key="key">
+        <view class="p1">
+          <view class="pl">{{item.label}}</view>
+          <view class="pc">{{item.category}} · 进价 {{item.our}}</view>
+        </view>
+        <input cursor-spacing="100" class="pin" type="number" value="{{item.mill}}" data-i="{{index}}" bindinput="onMill" />
+        <input cursor-spacing="100" class="pin" type="number" value="{{item.net}}" data-i="{{index}}" bindinput="onNet" />
+      </view>
+    </view>
+
+    <button class="submit" wx:if="{{canEdit}}" loading="{{saving}}" bindtap="save">保存本期指导价</button>
+
+
+    <view class="glabel" wx:if="{{savedDates.length}}">已存报价日期</view>
+    <view class="bare" wx:if="{{savedDates.length}}">
+      <view class="drow" wx:for="{{savedDates}}" wx:key="date">
+        <view class="dinfo">
+          <text class="dd">{{item.date}}</text>
+          <text class="dn">{{item.n}} 条</text>
+          <text class="dmir" wx:if="{{item.mirror}}">周末 · 同 {{item.mirror}}</text>
+        </view>
+        <view class="ddel" wx:if="{{canEdit}}" data-date="{{item.date}}" bindtap="delDate">删除</view>
+      </view>
+    </view>
+
+    <view class="link" bindtap="goInventory">查看库存 ›</view>
+
+  </block>
+
+</view>

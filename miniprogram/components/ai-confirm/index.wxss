@@ -1,0 +1,35 @@
+/* ① 厚液态玻璃底部弹层 */
+.acf-mask{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:60; background:rgba(40,34,28,.28);
+  display:flex; align-items:flex-end; }
+.acf{ width:100%; box-sizing:border-box; max-height:88vh; display:flex; flex-direction:column;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-radius:40rpx 40rpx 0 0;
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6); -webkit-backdrop-filter:blur(16px) saturate(1.6); border:none;
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), inset 4rpx 5rpx 2rpx -2rpx rgba(255,255,255,1), inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85),
+    inset 0 0 32rpx 4rpx rgba(255,255,255,.30), 0 0 0 1rpx rgba(60,50,40,.12), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16); }
+.acf-hd{ display:flex; align-items:center; }
+.acf-t{ font-size:34rpx; font-weight:600; color:var(--numink,#2A251C); margin-right:16rpx; }
+.acf-chk{ margin-left:auto; font-size:22rpx; color:var(--gray,#766F65); animation:acfbreath 1.6s ease-in-out infinite; }
+@keyframes acfbreath{ 0%,100%{ opacity:.35; } 50%{ opacity:1; } }
+.acf-list{ flex:1; min-height:0; max-height:60vh; }
+.acf-row{ position:relative; padding:24rpx 16rpx 24rpx 24rpx; border-bottom:1rpx solid var(--line,#EBE6DD); }
+.acf-row.low{ background:rgba(150,96,31,.08); border-radius:16rpx; }
+.acf-row.low::before{ content:''; position:absolute; left:0; top:16rpx; bottom:16rpx; width:6rpx; border-radius:0 6rpx 6rpx 0; background:var(--warnfg,#96601F); }
+.acf-line{ display:flex; align-items:baseline; }
+.acf-k{ font-size:30rpx; color:var(--ink2,#3D3A35); flex-shrink:0; max-width:50%; }
+.acf-star{ font-size:22rpx; color:var(--gray,#766F65); }
+.acf-v{ margin-left:auto; padding-left:24rpx; font-size:30rpx; color:var(--ink,#1F1E1D); font-variant-numeric:tabular-nums; text-align:right; word-break:break-all; }
+.acf-lowt{ margin-left:12rpx; font-size:22rpx; color:var(--warnfg,#96601F); flex-shrink:0; }
+.acf-ai{ position:relative; display:flex; align-items:center; margin-top:16rpx; padding:8rpx 0 8rpx 24rpx; }
+.acf-ai::before{ content:''; position:absolute; left:0; top:8rpx; bottom:8rpx; width:6rpx; border-radius:0 6rpx 6rpx 0; background:var(--warnfg,#96601F); }
+.acf-ait{ font-size:24rpx; color:var(--ink2,#3D3A35); flex:1; }
+.acf-adopt, .acf-ign{ position:relative; font-size:24rpx; margin-left:32rpx; }
+.acf-adopt{ color:var(--ink,#1F1E1D); font-weight:600; }
+.acf-ign{ color:var(--gray,#766F65); }
+.acf-adopt::after, .acf-ign::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+.acf-warn{ font-size:24rpx; color:var(--warnfg,#96601F); margin-top:16rpx; }
+.acf-btns{ display:flex; margin-top:24rpx; }
+.acf-btn{ flex:1; height:88rpx; line-height:88rpx; text-align:center; border-radius:44rpx; font-size:30rpx; font-weight:600; }
+.acf-btn.sub{ background:rgba(118,112,104,.12); color:var(--ink2,#3D3A35); margin-right:16rpx; }
+.acf-btn.main{ background:#2F2A22; color:var(--ondark,#FDFBF7); }
+.acf-note{ margin-top:16rpx; font-size:22rpx; color:var(--gray,#766F65); text-align:center; }

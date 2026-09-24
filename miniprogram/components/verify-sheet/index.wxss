@@ -1,0 +1,40 @@
+/* 核实到货弹层（2026-09-20）。弹层壳是 L1，内容行走 L3（浅灰底、不用玻璃）。
+   数值等宽右对齐（规矩 6）；热区 ≥88rpx（规矩 9）。色板一律用变量，不新造值。 */
+.vfload{ padding:32rpx 0; font-size:26rpx; color:var(--gray); }
+.vfrow{ display:flex; align-items:center; justify-content:space-between;
+  min-height:88rpx; border-bottom:1rpx solid var(--line); }
+.vfk{ font-size:30rpx; color:var(--numink); font-weight:600; }
+.vfg{ font-size:24rpx; color:var(--gray); font-weight:400; }
+.vfv{ font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; }
+.vfmeta{ padding:16rpx 0 0; font-size:24rpx; color:var(--gray); }
+.vfleft{ color:var(--warnfg); }
+.vfshot{ margin-top:24rpx; padding:40rpx 0; text-align:center; border-radius:20rpx;
+  background:rgba(118,112,104,.08); border:1rpx dashed var(--line); }
+.vfshot:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.vft{ font-size:30rpx; color:var(--ink2); font-weight:600; }
+.vfpv{ margin-top:24rpx; display:flex; align-items:center; gap:24rpx; }
+.vfimg{ width:200rpx; height:200rpx; border-radius:20rpx; background:rgba(118,112,104,.08); }
+/* 「重拍」是一条**纯文字可点**：灰字、没框、没箭头，跟旁边的说明字长得一模一样 ——
+   压着照片看，他不点它就不知道还能重拍（而拍糊了只能重拍，没有别的出口）。
+   全项目纯文字可点一律加下划线（detail:219/460、mine:268、myplan:123、todobar:17 同款），这里补齐。
+   下划线不用 ::after 做 —— 下面那条 ::after 是撑热区的，占掉了。 */
+.vfre{ position:relative; font-size:26rpx; color:var(--gray); padding:16rpx 0;
+       text-decoration:underline; text-underline-offset:4rpx; }
+.vfre::after{ content:''; position:absolute; top:-20rpx; bottom:-20rpx; left:-24rpx; right:-24rpx; }
+/* 同组 .vfshot / .vfsub 都有按压反馈，就它漏了：点了没反应会让人以为没点上、连点两次 */
+.vfre:active{ opacity:.6; }
+.vferr{ position:relative; overflow:hidden; margin-top:16rpx; padding:16rpx 24rpx; border-radius:16rpx;
+  font-size:24rpx; color:var(--ink2); background:rgba(118,112,104,.08); }
+.vferr::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.vfsub{ flex:1; height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx;
+  font-size:30rpx; font-weight:600; color:#FBF3EC;
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.vfsub:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.vfsub.off{ opacity:.55; }   /* 没拍照片：按钮先不亮，别让他白点一次被服务端拒 */
+
+/* 弹层底部按钮区：slot="foot" 那个 view 是 .sheet-act（display:flex）的**直接 flex 项**，
+   不给宽度就收缩到文字宽 —— 而按钮自己的 flex:1 在一个不是 flex 容器的父节点里是空操作。
+   所以这一层必须自己撑满。写法照 components/saleinvoice-sheet/index.wxss:47，不另造。 */
+.foot{ display:flex; align-items:center; width:100%; }

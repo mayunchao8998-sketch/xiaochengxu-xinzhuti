@@ -1,0 +1,28 @@
+.lkbtns{ display:flex; padding:16rpx 0 0; }
+.lkbtns .lkub+.lkub{ margin-left:24rpx; }
+.lkub{ flex:1; border-radius:24rpx; padding:32rpx 20rpx; text-align:center;
+  background:rgba(118,112,104,.10); }
+.lkub:active{ opacity:.6; }
+.lkubt{ font-size:30rpx; color:var(--ink); font-weight:600; }
+
+.lkerr{ color:var(--red); font-size:26rpx; line-height:1.6; padding:16rpx 0; }
+
+.lksf{ font-size:26rpx; color:var(--ink); padding:8rpx 0 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lksum{ font-size:26rpx; color:var(--gray); padding:8rpx 0 16rpx; }
+.lksh{ color:var(--in); font-weight:600; }
+
+.lkrlist{ border-radius:24rpx; padding:0 24rpx; background:rgba(118,112,104,.10); }
+.lkri{ padding:20rpx 0; border-bottom:1rpx solid var(--line); }
+.lkri:last-child{ border-bottom:none; }
+.lkrm{ display:flex; align-items:center; justify-content:space-between; }
+.lkrs{ flex:1; min-width:0; font-size:28rpx; color:var(--ink); word-break:break-all; margin-right:24rpx; }
+.lkrv{ font-size:30rpx; font-weight:600; flex-shrink:0; }
+.lkrv.yes{ color:var(--in); }
+.lkrv.no{ color:var(--gray); }
+.lkro{ font-size:22rpx; color:var(--gray); margin-top:12rpx; line-height:1.6; }
+
+.lkagr{ text-align:center; padding:24rpx 0 8rpx; }
+.lkag{ display:inline-block; font-size:26rpx; color:var(--ink2); padding:16rpx 24rpx;
+  border-radius:999rpx; background:rgba(118,112,104,.10); }
+.lkag:active{ opacity:.6; }
+.lkempty{ text-align:center; color:var(--gray2); font-size:26rpx; padding:48rpx 0; }

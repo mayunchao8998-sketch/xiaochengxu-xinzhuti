@@ -1,0 +1,58 @@
+<!-- 2026-09-23 待办 0.4：输入框补 cursor-spacing="100"（项目惯用值），键盘不盖住填写位 -->
+<view class="page">
+  <view class="hero"><view class="ht">{{role === 'guest' ? '我的存货' : '客户存货'}}</view><!-- 返修 W4：客户看叫「我的存货」 --><!-- 2026-09-23 待办 5.2：「不占公司资金」是内部话，客户看不懂；客户看大白话 --></view>
+
+  <block wx:if="{{role === 'guest'}}">
+    <view class="card" wx:if="{{balance.length}}">
+      <view class="title">我的可用存货</view>
+      <view class="row" wx:for="{{balance}}" wx:key="spec"><text>{{item.spec}}</text><text>{{item.pieces ? item.pieces + ' 件 · ' : ''}}{{item.weight}} 吨</text></view>
+    </view>
+    <view class="card form">
+      <!-- 2026-09-23 返修 Q1：正在改哪一张被驳回的，写明；可取消回到新提 -->
+      <view class="redo" wx:if="{{redoOf}}">改的是被驳回的 {{redoCode}}，提交后那张不再等你处理<text class="redo-x" bindtap="cancelRedo">取消</text></view>
+      <view class="seg"><view class="s {{direction === 'in' ? 'on' : ''}}" data-d="in" bindtap="pickDir">申请入库</view><view class="s {{direction === 'out' ? 'on' : ''}}" data-d="out" bindtap="pickDir">申请出库</view></view>
+      <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+      <view class="field"><text>车号</text><input cursor-spacing="100" value="{{truck}}" data-f="truck" bindinput="input" placeholder="车号" /></view>
+      <!-- 2026-09-23 待办 5.3：车牌输完整后的建议行，点「带入」才填司机和电话（不自动填）；常拉规格只显示 -->
+      <view class="thint" wx:if="{{truckHint}}"><view class="thl"><view>{{truckHint.line1}}</view><view wx:if="{{truckHint.line2}}">{{truckHint.line2}}</view></view><text class="thb" bindtouchstart="useTruckHint">带入</text></view>
+      <view class="field"><text>司机</text><input cursor-spacing="100" value="{{driver}}" data-f="driver" bindinput="input" placeholder="司机" /></view>
+      <view class="field"><text>电话</text><input cursor-spacing="100" value="{{driverPhone}}" data-f="driverPhone" bindinput="input" type="number" placeholder="电话" /></view>
+      <view class="goods" wx:for="{{rows}}" wx:key="index">
+        <view class="field"><text>规格 {{index + 1}}</text><input cursor-spacing="100" value="{{item.spec}}" data-i="{{index}}" data-f="spec" bindinput="rowInput" placeholder="规格" /></view>
+        <view class="field"><text>件数</text><input cursor-spacing="100" value="{{item.pieces}}" data-i="{{index}}" data-f="pieces" bindinput="rowInput" type="number" placeholder="件数" /></view>
+        <view class="field last"><text>重量</text><input cursor-spacing="100" value="{{item.weight}}" data-i="{{index}}" data-f="weight" bindinput="rowInput" type="digit" placeholder="吨" /></view>
+        <view class="del" wx:if="{{rows.length > 1}}" data-i="{{index}}" bindtap="delRow">删除本行</view>
+      </view>
+      <view class="add" bindtap="addRow">＋ 增加规格</view>
+      <button class="submit" loading="{{saving}}" bindtap="submit">{{redoOf ? '改好了，重新提交' : ('提交' + (direction === 'in' ? '入库' : '出库') + '申请')}}</button>
+    </view>
+  </block>
+
+  <view class="title listtitle">业务进度</view>
+  <view class="empty" wx:if="{{!loading && !jobs.length}}">暂无客户存货业务</view>
+  <!-- 2026-09-23 待办 2.3：服务通知点进来定位的那一张，外包一层 todofocus-wrap 柔光（设计线资产，同待办卡定位） -->
+  <view class="{{focusCode === item.code ? 'todofocus-wrap' : ''}}" wx:for="{{jobs}}" wx:key="_id">
+  <view class="title listtitle" wx:if="{{index === doneFrom}}">已处理</view><!-- 2026-09-23 审核定：库管 / 领导办完的当场落到这下面 -->
+  <view class="card job">
+    <view class="jtop"><text class="code">{{item.code}}<text class="mism" wx:if="{{item.mismatch}}"> · 现场不一致</text></text><text class="state {{item.status === 'completed' || item.status === 'rejected' || item.status === 'canceled' ? 'done' : ''}}">{{item.statusText}}</text></view>
+    <view class="meta">{{item.coLabel}}</view>
+    <view class="meta">{{item.dirText}} · {{item.truck}} · {{item.totalWeight}} 吨{{item.zone ? ' · 库区 ' + item.zone : (item.direction === 'in' && item.status === 'completed' ? ' · 未填库区' : '')}}</view><!-- 2026-09-23 待办 5.4：库区 -->
+    <view class="next" wx:if="{{item.waitText}}">{{item.waitText}}</view><!-- 2026-09-23 待办 5.1：先说等谁 -->
+    <view class="next" wx:if="{{item.nextText}}">下一步：{{item.nextText}}</view><!-- 2026-09-24 C9：不再读旧字段 nextNode（客户不下发），读 st.next -->
+    <!-- 2026-09-23 返修 Q1（客户存货规格 §五-1）：驳回原因写在卡上；还等客户动手的给「改了重提」（带着原来的车和货回到上面表单） -->
+    <view class="rej" wx:if="{{item.status === 'rejected' && item.reviewNote}}">驳回原因：{{item.reviewNote}}</view>
+    <view class="rej" wx:if="{{item.overdrawW && role !== 'guest'}}">超出可用存货 {{item.overdrawW}} 吨 · 已照实入账，已知会领导</view><!-- 2026-09-23 返修 K1：事后只能记，只提示 -->
+    <button class="action ghost" wx:if="{{role === 'guest' && item.canRedo}}" data-i="{{index}}" bindtap="redo">改了重提</button>
+    <view class="acts" wx:if="{{item.canReview}}"><!-- 2026-09-23 待办 3.4：按钮取自权限表（acts） -->
+      <button size="mini" data-id="{{item._id}}" data-pass="0" bindtap="review" disabled="{{busyId === item._id}}">{{busyId === item._id && busyText === '驳回中…' ? busyText : '驳回'}}</button><button size="mini" type="primary" data-id="{{item._id}}" data-pass="1" bindtap="review" disabled="{{busyId === item._id}}">{{busyId === item._id && busyText === '批准中…' ? busyText : '批准'}}</button><!-- 2026-09-24 C5：忙态 -->
+    </view>
+    <button class="action" wx:if="{{item.canExport}}" data-id="{{item._id}}" bindtap="exportNotice" disabled="{{busyId === item._id}}">{{busyId === item._id ? busyText : '导出' + (item.direction === 'in' ? '入库通知单' : '提货通知单')}}</button>
+    <button class="action" wx:if="{{item.canConfirm}}" data-id="{{item._id}}" bindtap="confirm" disabled="{{busyId === item._id}}">{{busyId === item._id ? busyText : '核实并确认入账'}}</button>
+    <view class="fulldoc" data-id="{{item._id}}" catchtap="openFullDoc">查看完整单据 ›</view><!-- 2026-09-23 第五类：卡片最底进详情，同其他列表页 -->
+  </view>
+  </view>
+  <view class="pad"></view>
+</view>
+<!-- 2026-09-23 待办 0.7 S5：撤掉页签条组件——客户页签恢复原样后没有任何角色把这页当页签，
+     navigateTo 进来的二级页有返回箭头、没有页签条 -->
+<oksign id="ok" /><!-- 2026-09-24 C5：办完的对勾（同审批页 T3） -->

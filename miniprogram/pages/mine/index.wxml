@@ -1,0 +1,218 @@
+<view class="page {{pin}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+
+  <!-- 2026-09-23 待办 1.11 G1/G3（规格-我的页用户卡与业务工具，用户选方向一「工牌卡」）：原用户卡、卡外资料条、物采 p-hero 三块换成
+       工牌卡 + 面板（组件 components/usercard，「我的计划」页客户版共用）。整卡点进账号资料（2026-09-18 规格② 不变）。
+       面板三格「本月经手」：物采是原 p-hero 那组数；其余岗服务端 qMonthStats；取不到整块不出（不显示 0）。
+       资料状态（utils/orgask.js 四态，判定与文案不改）挪进面板底。原样备份：_备份/钩子/（改前自动备份） -->
+  <usercard name="{{name}}" role-text="{{previewing ? roleName + ' · 预览中' : roleName}}" org="{{orgLine}}" phone="{{maskPhone}}"
+            title="本月经手" stats="{{stats}}" bind:tapcard="goProfile">
+    <view slot="foot" class="u2-slot">
+      <view class="u2-foot {{profReq.state}}" wx:if="{{profReq}}">
+        <view class="u2-dot"></view><view class="u2-ft">{{profReq.text}}</view><text class="u2-act" catchtap="profAct">{{profReq.actText}}</text>
+      </view>
+      <!-- 物采那三格拉不回来时：数字位不塞长句，另给一行能点的重试（2026-09-20 口径照旧） -->
+      <view class="p-herr" wx:if="{{isPurchaseView && (pErr || pFundErr) && !previewing}}" bindtap="loadPurchaseView">{{pErr || pFundErr}}</view>
+      <!-- 2026-09-23 1.11 返修：预览别的岗时本月经手三格不出（服务端给的是运维本人的数），留一行状态 -->
+      <view class="u2-pv" wx:if="{{previewing}}">预览中不显示本人统计</view>
+    </view>
+  </usercard>
+
+  <!-- 我的待办：一笔业务没走完就一直挂着，不能挂起不管（2026-08-31 用户定）。
+       2026-09-02 重做版式（用户：「待办的那个改一下，太丑了」）。原来是缝线皮革夹板 +
+       打孔 + 横线纸纹 + 每行一个空复选框，问题有四处：横线的 71/72rpx 周期跟行高对不齐，
+       字压在线上；六个孔和五个空框都是纯装饰，噪点比信息还多；标题给中文加了字距；
+       「压了 N 天」既有底色又有内描边，跟左边的胶囊堆在一起。
+       现在只留一条红页边线当拟物记号，状态靠左侧一个小圆点（自己赤陶、别人浅灰），
+       色只落在圆点和「N 天」上，别的一律去色近黑。 -->
+  <view class="glabel">
+    <text>我的待办</text>
+    <text class="glr" wx:if="{{!tdLoad && tdTotal}}">{{tdTotal}} 笔{{tdMaxDays ? ' · 最长 ' + tdMaxDays + ' 天' : ''}}</text>
+  </view>
+  <!-- 待办卡：原生横滑（2026-09-19 用户：上下滑跟页面滚动冲突，改左右滑）。
+       scroll-view scroll-x 让纵向手势自然冒泡给页面滚动，横向自己滚；不再用 wxs 手势拦截 -->
+
+  <view class="pempty" wx:if="{{tdLoad}}">加载中</view>
+  <view class="pempty" wx:elif="{{tdErr}}" bindtap="retryTodo">没加载出来，点此重试</view>
+  <view class="pempty" wx:elif="{{!tdMine.length && !tdOthers.length && !tdErr}}">暂无待办</view>
+
+  <scroll-view class="wallet-row" scroll-x wx:if="{{tdMine.length}}">
+    <view class="wcard {{tdMine.length === 1 ? 'solo' : ''}}" wx:for="{{tdMine}}" wx:key="label"
+          data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}"
+          data-items="{{item.items}}" data-n="{{item.n}}" bindtap="goTodo">
+      <view class="wc-top">
+        <text class="wc-label">{{item.label}}</text>
+        <text class="wc-days" wx:if="{{item.maxDays >= 2}}">{{item.maxDays}} 天</text>
+      </view>
+      <view class="wc-bot">
+        <text class="wc-detail">{{item.n}} 笔{{item.weight ? ' · ' + item.weight + ' 吨' : ''}}{{item.hint ? ' · ' + item.hint : ''}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="psep" wx:if="{{tdOthers.length}}">其他环节待办</view>
+  <scroll-view class="wallet-row" scroll-x wx:if="{{tdOthers.length}}">
+    <view class="wcard dim {{tdOthers.length === 1 ? 'solo' : ''}}" wx:for="{{tdOthers}}" wx:key="label"
+          data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}"
+          data-items="{{item.items}}" data-n="{{item.n}}" bindtap="goTodo">
+      <view class="wc-top">
+        <text class="wc-label"><text class="wc-who">{{item.whoName}}</text>{{item.label}}</text>
+        <text class="wc-days" wx:if="{{item.maxDays >= 2}}">{{item.maxDays}} 天</text>
+      </view>
+      <view class="wc-bot">
+        <text class="wc-detail">{{item.n}} 笔{{item.weight ? ' · ' + item.weight + ' 吨' : ''}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+
+
+
+
+
+  <!-- 2026-09-23 待办 1.6（规格-我的页业务工具整合 M1/M2/M3）：一张业务卡 + 一张设置卡。
+       ① 带红点的申请行挪到卡首（这张卡里唯一会冒「有事等你」的行）；② 其余按「每天 → 看数 → 月度」排；
+       ③「设置」单独一张卡放最底；运维专属低频的「AI 使用统计」「封账关闭」收进设置弹层。
+       所有 wx:if 判定一个没改——纯搬行，回退＝搬回原位（原样见 _备份/mine-index.wxml.before-20260923-待办1.6）。 -->
+  <!-- 2026-09-23 待办 1.12 G4（规格 §五，审核定）：业务工具换 4 列宫格。顺序、wx:if 判定、跳转方法跟 1.6 一律原样，只换样子。
+       运维宫格上方两块大数字（注册申请 / 改单申请，N > 0 才有红点）；其余岗「我的申请」是首格，不挂红点、格下灰字「N 条在批」。 -->
+  <view class="glabel" style="margin-top:16rpx">业务工具</view>
+  <view class="card tgcard">
+    <view class="rq" wx:if="{{isBoss && !bossOnly}}">
+      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoUser}}"></view>注册申请</view><view class="rqn">{{todoUser}}<text class="rqu">人在等</text></view></view>
+      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoReq}}"></view>改单申请</view><view class="rqn">{{todoReq}}<text class="rqu">张在等</text></view></view>
+    </view>
+    <view class="tg {{isBoss && !bossOnly ? 'sep' : ''}}">
+      <view class="tgi" wx:if="{{!(isBoss && !bossOnly)}}" bindtap="goApprove"><view class="mic gappr"></view><view class="tgt">我的申请</view><view class="tgs" wx:if="{{todo}}">{{todo}} 条在批</view></view>
+      <view class="tgi" wx:if="{{canPrice}}" bindtap="goPrices"><view class="mic gprice"></view><view class="tgt">指导价</view></view>
+      <view class="tgi" wx:if="{{canQuote}}" bindtap="goQuote"><view class="mic gquote"></view><view class="tgt">出库定价</view></view>
+      <view class="tgi" wx:if="{{canSettle}}" bindtap="goSettle"><view class="mic gsettle"></view><view class="tgt">结算</view></view>
+      <view class="tgi" wx:if="{{canSaleBill}}" bindtap="goSaleBill"><view class="mic gbill"></view><view class="tgt">开销售结算单</view></view>
+      <view class="tgi" wx:if="{{canCustStock}}" bindtap="goCustStock"><view class="mic ginv"></view><view class="tgt">客户存货</view></view>
+      <view class="tgi" wx:if="{{canFund}}" bindtap="goClimit"><view class="mic gclimit"></view><view class="tgt">预付额度</view></view>
+      <view class="tgi" wx:if="{{bossOnly}}" bindtap="goReport"><view class="mic grpt"></view><view class="tgt">经营报告</view></view>
+      <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goSfc"><view class="mic gsfc"></view><view class="tgt">收发存报表</view></view>
+      <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goBinder"><view class="mic gbinder"></view><view class="tgt">装订清单</view></view>
+    </view>
+  </view>
+
+  <!-- 2026-09-23 待办 1.6 M2：设置不是业务工具，单独一张卡放最底（通知提醒、账号资料、协议、退出登录都在弹层里） -->
+  <view class="card menucard setcard" style="margin-top:32rpx">
+    <view class="mrow" bindtap="openSettings">
+      <view class="mic gnotice"></view>
+      <view class="mt">设置</view>
+    </view>
+  </view>
+
+  <!-- 物采视角：最近入库（C-26）-->
+  <view wx:if="{{isPurchaseView && purchaseRecent.length}}">
+    <view class="glabel" style="margin-top:16rpx">
+      <text>最近入库</text>
+      <text class="glr" bindtap="goAllInbound">查看全部 ›</text>
+    </view>
+    <view class="bare">
+      <view class="p-flow-row" wx:for="{{purchaseRecent}}" wx:key="code" data-id="{{item._id}}" bindtap="openInbound">
+        <view class="p-flow-top">
+          <text class="p-flow-code">{{item.code}}</text>
+          <text class="p-flow-weight">{{item.weight}} 吨</text>
+        </view>
+        <view class="p-flow-bottom">
+          <text class="p-flow-spec">{{item.specLine}}</text>
+          <text class="p-flow-date">{{item.date}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<!-- 销项发票导入弹层（2026-09-19 弹层化）：待办「销项票没开」当场在本页开，零跳转 -->
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
+<!-- 进项发票核销弹层（2026-09-19 弹层化）：待办「进项票没核销」当场在本页开 -->
+<invoice-sheet show="{{ivOpen}}" can-write="{{ivWrite}}" bind:close="closeIv" bind:done="onIvDone" bind:gosettle="onIvGoSettle" />
+<!-- 结算对账弹层（2026-09-20 A 第一段）：进项票弹层里「去导入结算单」就地换成这个，
+     不再 reLaunch 去结算整页（reLaunch 清栈，回不来）。settle 整页保留不删。 -->
+<settle-sheet show="{{seOpen}}" can-write="{{seWrite}}" bind:close="closeSe" bind:done="onSeDone" />
+
+<!-- 到货通知单弹层（2026-09-20）：库管的「到货通知单还没导出」待办在这一页也有，就地开、不跳流水页 -->
+<arrival-sheet show="{{arrOpen}}" from="{{arrFrom}}" to="{{arrTo}}" bind:close="closeArrival" bind:done="onArrivalDone" />
+
+<!-- 核实到货弹层（2026-09-20）：库管待办点开就是那一张单，不再是"去流水页自己找"。
+     detail:397 那个按钮保留不动——弹层是新增的近路，不是替换。 -->
+<verify-sheet show="{{vfOpen}}" list="{{vfList}}" bind:close="closeVerify" bind:done="onVerifyDone" />
+
+<!-- 设置（2026-09-20）：点开、改一下、关掉——典型轻操作，做成本页半屏弹层，不新建路由。
+     「设置」那一行不带 ›（开弹层不跳页）；弹层里真跳页的行才带 ›；「当前岗位」只是显示、不做成可点样。
+     四个现有方法（openNotice/goProfile/pickRole/logout）一个没改，只是挪了调用位置；回退＝把这几行搬回页面。 -->
+<!-- 批量封账关闭（2026-09-20 审核定的形状）：**逐笔列出来让他看一眼再确认，不许"一键关掉全部"**。
+     依据：Apple《HIG · Alerts》「uncommon destructive action that they can't undo → 要弹确认」；
+     以及今晚那条「确认要说清代价」。**数字写在按钮上**，让他点之前就看见规模。
+     原因填一次、对这一批都生效 —— 46 笔逐条填原因是折磨人，而原因本身是同一个。 -->
+<sheet show="{{sealOpen}}" title="封账关闭" sub="这些单永远走不完，关掉它们不再出现在待办里"
+       mask-close="{{false}}" confirm-close="{{!!sealWhy}}" bind:close="closeSeal">
+  <view class="sealtip">账上的数一个不动 —— 结算状态、开票状态、核实状态、库存、成本全是原样。只是不再出现在待办里。关错了随时能在单据详情里重新打开。</view>
+  <!-- ★ 2026-09-20 审核定：原因框**摆在清单上面**，不摆下面。
+       理由是实测的：这一批有 46 笔，清单撑得老长 —— 原因框在底下，他得先划过 46 行才看见
+       「这里还有个必填」；而按钮上写着「关闭这 46 笔」，看着像点了就能走。
+       必填项要在他动手之前就露脸，不能藏在清单尽头。 -->
+  <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+  <textarea class="fixwhy sealwhy" wx:if="{{sealRows.length}}" cursor-spacing="160" maxlength="60" value="{{sealWhy}}"
+            placeholder="原因" placeholder-class="sph" bindinput="onSealWhy" />
+  <view class="sealload" wx:if="{{sealLoading}}">正在找…</view>
+  <view class="sealload" wx:elif="{{!sealRows.length}}">没有需要关的单据</view>
+  <view class="sealrow" wx:for="{{sealRows}}" wx:key="id">
+    <view class="srl"><text class="src">{{item.code}}</text><text class="srd">{{item.date}} · {{item.party}}</text></view>
+    <text class="srw">{{item.weight}} 吨</text>
+  </view>
+  <view class="sealerr" wx:if="{{sealErr}}">{{sealErr}}</view>
+  <view slot="foot" class="foot" wx:if="{{sealRows.length}}">
+    <view class="fixsub {{sealBusy ? 'off' : ''}}" bindtap="doSeal">{{sealBusy ? '处理中…' : '关闭这 ' + sealRows.length + ' 笔'}}</view>
+  </view>
+</sheet>
+
+<sheet show="{{setOpen}}" title="设置" has-foot="{{false}}" bind:close="closeSettings">
+  <view class="srow" bindtap="goProfile">账号资料<text class="sarr">›</text></view>
+  <view class="srow" bindtap="openNotice">通知提醒<text class="sarr">›</text></view>
+  <view class="srow" bindtap="openPrivacy">隐私政策<text class="sarr">›</text></view>
+  <view class="srow" bindtap="openService">用户服务协议<text class="sarr">›</text></view>
+  <!-- 2026-09-20 撤掉「当前岗位」这一行：它显示的是 {{roleName}}，而**用户卡上的岗位标（:11）
+       用的是同一个变量** —— 同一个值在同一屏出现两次。
+       更要紧的是：两处都是**本机视角**（roleName 来自 getRole()，切视角时 pickRole 会一起改），
+       所以它也不是「看出自己真实岗位」的那张牌 —— 我一度以为它是，实测推翻了。
+       走查 R9 当初要的是「运维别看不到自己现在是什么岗位」，那件事用户卡的岗位标已经做到了。
+       （规格 1.2 把它放进运维块，与 R9 冲突；以 R9 为准，改规格不改代码 —— 见
+        docs/规格-设置页收纳与客户动线-20260920.md 的更正记录。） -->
+  <!-- 运维专用：切换页签视图是调试项，别和「指导价」这种日常业务并列摆着——
+       他点错了会以为自己权限被改了。
+       ★ 2026-09-20 重做（用户原话「丑死了」）。三件事：
+       ① 小标题从「运维」改成一句话 —— 原来那两个字**没说这一段是干什么的**，
+          而这一段最容易被误解成「改权限」。上面那句担心，用一行小字就能消掉；
+       ② 每行补上这个角色的页签串 —— **它叫「切换页签视图」，屏幕上却一个页签都没显示**；
+       ③ 「当前」做成紧跟名字的琥珀小标 + 整块琥珀描边。原来 `.srow.on` **在 wxss 里根本没定义**，
+          所以「当前」两个字之外毫无区别 —— 那就是「当前标记不明显」的全部原因。 -->
+  <view class="mrow" wx:if="{{isAdmin}}" bindtap="auditDupCode">
+    <text>单号自检</text>
+  </view>
+  <!-- 2026-09-23 待办 1.6 M3：运维专属、低频的两件从业务卡收进这里，放在「单号自检」旁边。
+       点了先关设置弹层再去（M4/M5：不许弹层叠弹层，返回时也不留一个开着的弹层） -->
+  <view class="mrow" wx:if="{{isAdmin}}" bindtap="setAiStats">
+    <text>AI 使用统计</text><text class="sarr">›</text><!-- 返修 V13：会跳页，补 › -->
+  </view>
+  <!-- 封账关闭（2026-09-20）：给的是"有些事永远走不完"的出路，不是"今天不想办"的开关 —— 所以不在日常业务入口里 -->
+  <view class="mrow" wx:if="{{isAdmin}}" bindtap="setSeal">
+    <text>封账关闭</text>
+  </view>
+  <block wx:if="{{isAdmin}}">
+    <view class="ssec swsec">切换页签视图</view>
+    <view class="srow swrow {{item.on ? 'on' : ''}}" wx:for="{{roles}}" wx:key="key"
+          data-r="{{item.key}}" bindtap="pickRole">
+      <view class="swl">
+        <view class="swn">{{item.name}}<text class="swcur" wx:if="{{item.on}}">当前</text></view>
+        <view class="swt">{{item.tabs}}</view>
+      </view>
+    </view>
+  </block>
+  <view class="sout" bindtap="logout">退出登录</view>
+</sheet>

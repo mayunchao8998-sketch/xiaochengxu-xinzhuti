@@ -1,0 +1,28 @@
+<!-- 开场动画 · B 案「落章」（2026-09-05 用户选的）
+     微信那个启动页（白底 + 圆形图标 + 小程序名）是微信画的，改不了。
+     能做的是第一屏自己的开场，而且**它必须盖住冷启动那一到三秒的等待，不是加在等待之上**——
+     原来这段时间是一片空白等云函数，白白浪费着。
+
+     B 案之所以是 B：**它没有断层**。印章不是「消失然后界面出现」，
+     是印章本人缩小飞到左上角，变成页头那个 logo —— 开场和界面是同一个东西的两个时刻。
+     A（开库）和 C（光起）都是演完淡出、界面淡入，中间那一下总归是断的。
+     盖章也最贴这门生意：出入库的底层动作就是盖章认账。 -->
+<view class="op" wx:if="{{show}}">
+  <view class="opbg {{fly ? 'go' : ''}}"></view><!-- 走查 L34：背板跟着印章起飞一起退，不再按固定时间消失 -->
+  <!-- 印章用**用户自己那张** seal-logo.png（篆书「山晉國貿」，透明底）。
+       之前是我画的一个绿方块写「晋」—— 2026-09-05 用户：「印章还是用我这个印章，别自己画」。
+       拟物件一律用他给的原件，不许自己发挥（§11 第 24 条）。 -->
+  <view class="opsealwrap">
+    <view class="opring" wx:if="{{!fly}}"></view>
+    <image class="opseal {{fly ? 'fly' : ''}}" style="{{flyStyle}}" src="/images/seal-logo.png" mode="widthFix" />
+  </view>
+  <view class="opbrand {{out ? 'out' : ''}}">
+    <view class="opbn">山晋国贸</view>
+    <view class="opbd">闻 喜 库</view>
+  </view>
+  <view class="opcreed {{out ? 'out' : ''}}">
+    <view class="opln"></view>
+    <view class="opw"><text class="opc" wx:for="{{creed}}" wx:key="*this" style="animation-delay:{{index * 0.07 + 0.88}}s">{{item}}</text></view>
+    <view class="opln r"></view>
+  </view>
+</view>

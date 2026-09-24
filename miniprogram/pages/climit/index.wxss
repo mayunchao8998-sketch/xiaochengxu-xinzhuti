@@ -1,0 +1,99 @@
+/* 预付额度。样式沿用系统那一套：暖灰白渐变底、玻璃卡、内容中性近黑。 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
+ 
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+/* 玻璃卡：与报表/看板同一份配方。.card 不是全局的，每页各自定义。 */
+.card{ position:relative; border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+.tip{ text-align:center; color:var(--gray); font-size:26rpx; padding:96rpx 0; }
+.tip.err{ color:var(--red); padding:32rpx 24rpx; line-height:1.6; text-align:left; }
+
+.ph{ color:var(--faint); font-weight:400; letter-spacing:0; }
+
+/* === 方案：climit 预付额度（2026-09-17 设计）=== */
+/* ① 顶部额度卡：可用额度是主角 */
+.hero{ text-align:left; }
+.ht{ font-size:24rpx; color:var(--gray); }
+.hv{ font-size:76rpx; font-weight:600; color:var(--numink); letter-spacing:-2rpx; line-height:1.1; margin:8rpx 0 24rpx; font-variant-numeric:tabular-nums; }
+.hv.warn{ color:var(--out); }
+.hu{ font-size:26rpx; font-weight:400; color:var(--gray2); letter-spacing:0; margin-left:8rpx; }
+.hbar{ height:16rpx; border-radius:8rpx; background:rgba(140,128,112,.16); overflow:hidden; display:flex; }
+.hseg{ height:100%; }
+.hseg.used{ background:linear-gradient(180deg,#8EAE84,#4E6B4E); }
+.hseg.over{ background:linear-gradient(180deg,#D98A68,#BC5A36); }
+.hstats{ display:flex; margin-top:24rpx; }
+.hs1{ flex:1; }
+.hs1 + .hs1{ padding-left:24rpx; border-left:1rpx solid var(--line); }
+.hk{ font-size:22rpx; color:var(--gray); }
+.hn{ margin-top:4rpx; font-size:30rpx; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+.hmeta{ margin-top:24rpx; font-size:22rpx; color:var(--gray); }
+.hwarn{ margin-top:16rpx; font-size:24rpx; color:var(--out); }
+/* 卡片标题行 */
+.sec{ display:flex; align-items:baseline; font-size:26rpx; font-weight:500; color:var(--gray); margin-bottom:16rpx; }   /* 走查 C34：卡片内分区标题 26rpx / 500 / 灰 */
+.secx{ margin-left:auto; font-size:22rpx; font-weight:400; color:var(--gray); }
+/* ② 批次看板：一批一块，块是卡内浅灰底 */
+.bitem{ padding:24rpx; border-radius:28rpx; background:rgba(118,112,104,.07); margin-top:16rpx; }
+.bitem.cur{ background:rgba(78,107,78,.08); box-shadow:inset 0 0 0 2rpx rgba(78,107,78,.18); }
+.bhd{ display:flex; align-items:center; }
+.bno{ font-size:30rpx;   /* 走查 W12：字阶 */
+  font-weight:600; color:var(--numink); }
+.bdt{ margin-left:16rpx; font-size:22rpx; color:var(--gray); }
+.bnow{ margin-left:12rpx; padding:2rpx 12rpx; border-radius:12rpx; font-size:22rpx; color:var(--in); background:rgba(78,107,78,.12); }
+.bdel{ position:relative; margin-left:auto; font-size:22rpx; color:var(--gray); }
+.bdel::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-24rpx; right:-16rpx; }
+.bbig{ display:flex; align-items:baseline; margin-top:16rpx; }
+.brem{ font-size:56rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; font-variant-numeric:tabular-nums; }
+.bremu{ font-size:22rpx; color:var(--gray); margin-left:6rpx; }
+.bof{ margin-left:auto; font-size:22rpx; color:var(--gray); font-variant-numeric:tabular-nums; }
+.bbar{ height:12rpx; border-radius:6rpx; background:rgba(140,128,112,.16); margin:16rpx 0 12rpx; overflow:hidden; }
+.bfill{ height:100%; border-radius:6rpx; background:linear-gradient(180deg,#8EAE84,#4E6B4E); }
+.bft{ display:flex; font-size:22rpx; color:var(--gray); font-variant-numeric:tabular-nums; }
+.bft .r{ margin-left:auto; }
+.bnote{ margin-top:8rpx; font-size:22rpx; color:var(--gray); }
+/* 用完的批次：收成一行 */
+.bitem.done{ padding:20rpx 24rpx; }
+.bdone{ display:flex; align-items:center; font-size:24rpx; color:var(--gray); }
+.bchk{ width:32rpx; height:32rpx; border-radius:50%; margin-right:12rpx; background:rgba(140,128,112,.18); color:var(--gray); font-size:22rpx; line-height:32rpx; text-align:center; }
+.bdone .bno{ font-size:26rpx; color:var(--ink2); }
+.bdone .r{ margin-left:auto; font-variant-numeric:tabular-nums; }
+.bover{ margin-top:16rpx; font-size:24rpx; color:var(--out); }
+/* ③ 流水 */
+.lgrow{ display:flex; align-items:center; padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.lgrow:last-of-type{ border-bottom:0; }
+.lgic{ flex-shrink:0; width:64rpx; height:64rpx; border-radius:50%; margin-right:20rpx; text-align:center; line-height:64rpx; font-size:30rpx; font-weight:600; background:rgba(118,112,104,.10); color:var(--ink2); }
+.lgic.add{ background:rgba(78,107,78,.12); color:var(--in); }
+.lgic.offset{ background:rgba(188,90,54,.10); color:var(--out); }
+.lgm{ flex:1; min-width:0; }
+.lgt{ font-size:30rpx; color:var(--numink); }
+.lgd{ margin-top:4rpx; font-size:22rpx; color:var(--gray); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.lgr{ flex-shrink:0; margin-left:16rpx; text-align:right; }
+.lga{ font-size:30rpx; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+.lga.add{ color:var(--in); }
+.lga.offset{ color:var(--out); }
+.lgb{ display:block; margin-top:4rpx; font-size:22rpx; color:var(--gray); font-variant-numeric:tabular-nums; }
+.lgmore{ position:relative; text-align:center; font-size:26rpx; color:var(--ink2); padding-top:24rpx; }
+/* ④ 记一笔 */
+.fbseg{ display:flex; padding:8rpx; margin:8rpx 0 8rpx; border-radius:28rpx; background:rgba(118,112,104,.12); }
+.fbsi{ flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:30rpx; font-weight:500; color:var(--gray); }   /* 走查 C33：分段控件统一（外框 8/28，每段 24/20/30rpx/500） */
+.fbsi.on{ background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白 */; color:var(--numink); font-weight:600; box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04); }
+.fbsi.on.sub{ color:var(--out); }
+.frow{ display:flex; align-items:center; min-height:104rpx; border-bottom:1rpx solid var(--line); }
+.fk{ width:200rpx; font-size:30rpx; color:var(--gray); flex-shrink:0; }   /* 走查 C35：输入行 104 高、标签 200 宽 30rpx 灰、值右对齐 30rpx 近黑 */
+.fv{ flex:1; min-width:0; text-align:right; font-size:30rpx; color:var(--numink); }
+.fv.amt{ font-size:34rpx; font-weight:600; letter-spacing:-1rpx; }
+.fv.amt.sub{ color:var(--out); }
+.fu{ margin-left:12rpx; font-size:24rpx; color:var(--gray2); flex-shrink:0; }
+.fnote{ font-size:22rpx; color:var(--gray); line-height:1.7; padding-top:16rpx; }
+.save{ height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx; /* 走查 C30：卡片内按钮 92 / 46 / 30rpx */ margin:24rpx 0 0; font-size:30rpx; font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.save.sub{ background:linear-gradient(180deg,#C8704B,#A9532F); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(169,83,47,.26); }
+.bdsub{ margin:6rpx 0 0 44rpx; font-size:22rpx; color:var(--gray); }
+/* 补充 */
+.fpk{ flex:1; min-width:0; }
+.fv.amt{ flex:1; width:auto; margin-left:0; }
+.save.off{ opacity:.45; pointer-events:none; }   /* 走查 C32 */
+.save:active,.fbsi:active,.lgmore:active,.bdel:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.hero .tip{ padding:40rpx 0; }
+.fbtip{ margin-top:16rpx; font-size:22rpx; color:var(--gray); line-height:1.6; }

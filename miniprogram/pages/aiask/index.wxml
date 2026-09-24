@@ -1,0 +1,166 @@
+<view class="page" bindtap="skipType">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 走查 J40：aiConfig 还没回来时 ready=false、on=false，整页一片空白，像坏了。给一个载入态 -->
+  <view class="tip" wx:if="{{!ready}}">正在载入…</view>
+  <view class="tip" wx:if="{{ready && !on}}">{{offText || 'AI 助手暂未开放'}}</view>
+
+  <block wx:if="{{on}}">
+    <!-- 欢迎态（2026-09-18 精简）：小人 + 标题 + 一行副标题 + 3 张推荐问题卡片 -->
+    <view class="welcome" wx:if="{{!msgs.length}}">
+      <view class="hero {{small ? 'sm' : ''}}">
+        <view class="halo {{live ? '' : 'paused'}}"></view>
+        <view class="herorig"><ai-rig w="{{small ? '180rpx' : '250rpx'}}" lw="{{small ? '2rpx' : '2.8rpx'}}" /></view>
+      </view>
+      <view class="gt">{{greet ? greet.title : '我是山晋国贸智能体'}}</view>
+      <view class="gl">{{greet && greet.sub ? greet.sub : ''}}</view>
+      <view class="sugs">
+        <view class="sug" wx:for="{{welcome}}" wx:key="key" data-k="{{item.key}}" data-l="{{item.label}}" data-ask="{{item.ask}}" bindtap="tapQuick">
+          <view class="sic"><view class="sicl"></view></view>
+          <view class="stx"><view class="st">{{item.label}}</view><view class="ss" wx:if="{{!small && item.sub}}">{{item.sub}}</view></view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:else>
+      <view class="chathd"><text class="newc" bindtap="newChat">新对话</text></view>
+      <scroll-view class="quick" scroll-x enable-flex wx:if="{{quicks.length}}">
+        <view class="qp {{usedUp ? 'dim' : ''}}" wx:for="{{quicks}}" wx:key="key" data-k="{{item.key}}" data-l="{{item.label}}" bindtap="tapQuick">{{item.label}}</view>
+      </scroll-view>
+    </block>
+
+    <view class="msgs">
+      <block wx:for="{{msgs}}" wx:key="id">
+        <view class="me" wx:if="{{item.who === 'me'}}" id="{{item.id}}"><view class="bub">{{item.text}}</view></view>
+        <view class="ai" wx:else id="{{item.id}}">
+          <!-- 最新那条 AI 消息用会动的小人（打字时前倾、打完点一次头），更早的用静图，别让一屏十几个循环动画一起跑 -->
+          <view class="avrig" wx:if="{{item.id === rigId}}"><ai-rig w="72rpx" lw="1rpx" pose="{{item.id === typeId ? 'think' : 'idle'}}" nod="{{nodN}}" /></view>
+          <image class="av" wx:else src="/images/ai-mascot.png" mode="aspectFit" />
+          <view class="acard">
+            <view class="atop" wx:if="{{item.kind === 'draft'}}"><text class="att">提货申请草稿</text><ai-tag text="AI 建议" /></view>
+            <view class="atx">{{item.id === typeId ? typeText : item.text}}</view>
+            <!-- 数字格 / 表格 / 草稿卡不打字，等文字打完整块淡入 -->
+            <view class="grid fin" wx:if="{{item.done && item.grid.length}}">
+              <view class="gc" wx:for="{{item.grid}}" wx:for-item="g" wx:key="k"><view class="gv">{{g.v}}</view><view class="gk">{{g.k}}（{{g.u}}）</view></view>
+            </view>
+            <view class="lst fin" wx:if="{{item.done && item.rows.length}}">
+              <view class="lr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="k"><text class="lk">{{r.k}}</text><text class="lv">{{r.v}}</text></view>
+            </view>
+            <!-- 2026-09-23 待办 5.3：问到某辆车时，回答下面给进车辆记录页的按钮 -->
+            <view class="alinks fin" wx:if="{{item.done && item.links.length}}">
+              <view class="alink" wx:for="{{item.links}}" wx:for-item="l" wx:key="url" data-url="{{l.url}}" bindtap="openLink">{{l.text}} ›</view>
+            </view>
+            <!-- 草稿表（2026-09-20）：AI 填好、他就地改、就地提交，不离开这一页。
+                 规格一律 picker 选、不手打（钢材规格手打必错，从源头堵）；✦＝AI 填的、标黄＝AI 没把握，
+                 两个标注沿用 ai-confirm 那一套，不新造符号。所有 input 带 cursor-spacing="160"：
+                 这一页底部有输入条，不给的话键盘弹起正好盖住表（规矩 10，preflight 第 16 条有闸）。 -->
+            <view class="dtb fin" wx:if="{{item.done && item.kind === 'draft' && !item.form.okCode}}">
+              <view class="dtcar" wx:for="{{item.form.cars}}" wx:for-item="c" wx:for-index="ci" wx:key="ci">
+                <view class="dtch" wx:if="{{item.form.cars.length > 1}}">
+                  <text class="dtcn">第 {{ci + 1}} 车</text>
+                  <text class="dtcx" data-id="{{item.id}}" data-ci="{{ci}}" bindtap="onDraftDelCar">删这车</text>
+                </view>
+                <view class="dtr" wx:for="{{c.rows}}" wx:for-item="r" wx:for-index="ri" wx:key="uid">
+                  <picker class="dtc spec" range="{{specNames}}" value="{{r.specIndex}}"
+                          data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" bindchange="onDraftSpec">
+                    <view class="dtv {{r.specLow ? 'low' : ''}}">{{r.spec || '选规格'}}<text class="dstar" wx:if="{{r.specAI}}"> ✦</text><text class="dar">›</text></view>
+                  </picker>
+                  <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+                  <input class="dtc num" type="number" cursor-spacing="160" value="{{r.pieces}}" placeholder="件"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="pieces" bindinput="onDraftCell" />
+                  <input class="dtc num" type="digit" cursor-spacing="160" value="{{r.weight}}" placeholder="吨"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="weight" bindinput="onDraftCell" />
+                  <input class="dtc num" type="digit" cursor-spacing="160" value="{{r.price}}" placeholder="单价"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="price" bindinput="onDraftCell" />
+                  <view class="dtdel" data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" bindtap="onDraftDelRow">✕</view>
+                </view>
+                <view class="dtadd" data-id="{{item.id}}" data-ci="{{ci}}" bindtap="onDraftAddRow">＋ 再加一个规格</view>
+                <!-- 车牌司机：要么都不填（批准后业务经理补），要么四项填齐（api:3120 同口径） -->
+                <view class="dtf"><text class="dfk">车牌</text>
+                  <input class="dfv" cursor-spacing="160" value="{{c.truckNo}}" placeholder="车牌号"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="truckNo" bindinput="onDraftCar" />
+                  <text class="dstar" wx:if="{{c.aiTruck}}">✦</text></view>
+                <view class="dtf"><text class="dfk">司机</text>
+                  <input class="dfv" cursor-spacing="160" value="{{c.driver}}" placeholder="司机"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driver" bindinput="onDraftCar" />
+                  <text class="dstar" wx:if="{{c.aiDriver}}">✦</text></view>
+                <view class="dtf"><text class="dfk">司机电话</text>
+                  <input class="dfv" type="number" cursor-spacing="160" value="{{c.driverPhone}}" placeholder="司机电话"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driverPhone" bindinput="onDraftCar" />
+                  <text class="dstar" wx:if="{{c.aiPhone}}">✦</text></view>
+                <view class="dtf"><text class="dfk">司机证件号</text>
+                  <input class="dfv" cursor-spacing="160" value="{{c.driverIdNo}}" placeholder="司机证件号"
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driverIdNo" bindinput="onDraftCar" /></view>
+              </view>
+              <view class="dtadd car" data-id="{{item.id}}" bindtap="onDraftAddCar">＋ 再加一车</view>
+
+              <view class="dtf" wx:if="{{item.form.staff}}"><text class="dfk">客户名称</text>
+                <input class="dfv" cursor-spacing="160" value="{{item.form.customerName}}" placeholder="客户"
+                       data-id="{{item.id}}" data-k="customerName" bindinput="onDraftField" /></view>
+              <!-- 业务经理：选，不手打（名字打错了单子就归错人） -->
+              <picker class="dtf pick" range="{{salesNames}}" data-id="{{item.id}}" bindchange="onDraftSales">
+                <text class="dfk">业务经理</text>
+                <view class="dfv {{item.form.salesManager ? '' : 'ph'}}">{{item.form.salesManager || '选一位 ›'}}</view>
+              </picker>
+              <view class="dtf"><text class="dfk">项目名称</text>
+                <input class="dfv" cursor-spacing="160" value="{{item.form.projectName}}" placeholder="项目名称"
+                       data-id="{{item.id}}" data-k="projectName" bindinput="onDraftField" />
+                <text class="dstar" wx:if="{{item.form.aiProject}}">✦</text></view>
+              <view class="dtf"><text class="dfk">项目地点</text>
+                <input class="dfv" cursor-spacing="160" value="{{item.form.address}}" placeholder="地址"
+                       data-id="{{item.id}}" data-k="address" bindinput="onDraftField" />
+                <text class="dstar" wx:if="{{item.form.aiAddress}}">✦</text></view>
+              <view class="dtf"><text class="dfk">提货日期</text>
+                <input class="dfv" cursor-spacing="160" value="{{item.form.planDate}}" placeholder="日期"
+                       data-id="{{item.id}}" data-k="planDate" bindinput="onDraftField" />
+                <text class="dstar" wx:if="{{item.form.aiDate}}">✦</text></view>
+
+              <view class="dterr" wx:if="{{item.form.err}}">{{item.form.err}}</view>
+              <view class="dtsub {{item.form.busy ? 'off' : ''}}" data-id="{{item.id}}" bindtap="onDraftSubmit">{{item.form.busy ? '提交中…' : '提交给业务经理'}}</view>
+            </view>
+            <!-- 提交成功：原地换成结果态，不跳页。留一条「再提一张」——提交完发现填错了得有路走（容错） -->
+            <view class="dtok fin" wx:if="{{item.done && item.kind === 'draft' && item.form.okCode}}">
+              <view class="dtokt">已提交 · {{item.form.okCode}}</view>
+              <view class="dtoks">等业务经理确认</view>
+              <view class="dtagain" data-id="{{item.id}}" bindtap="onDraftAgain">填错了？照这张再提一张</view>
+            </view>
+            <view class="sugs2" wx:if="{{item.kind === 'refused' && item.sug.length}}">
+              <view class="qp" wx:for="{{item.sug}}" wx:for-item="s" wx:key="key" data-k="{{s.key}}" data-l="{{s.label}}" bindtap="tapQuick">{{s.label}}</view>
+            </view>
+            <text class="rt" wx:if="{{item.kind === 'fail' && item.canRetry}}" data-id="{{item.id}}" bindtap="retry">重试</text>
+            <view class="afoot ris" wx:if="{{item.foot && item.used}}">查了：{{item.used}}</view>
+            <view class="afoot ris" wx:if="{{item.foot && item.kind === 'draft'}}">AI 建议，需人工确认</view>
+          </view>
+        </view>
+        <!-- 操作行：只挂在最新那条答出来的消息下（重答后旧的那条就不再显示） -->
+        <view class="acts ris" wx:if="{{item.id === actsId}}">
+          <text class="act" data-id="{{item.id}}" bindtap="copyMsg">复制</text>
+          <text class="dot">·</text>
+          <text class="act" data-id="{{item.id}}" bindtap="retry">重答</text>
+          <text class="dot">·</text>
+          <text class="act {{item.good ? 'on' : ''}}" data-id="{{item.id}}" bindtap="markGood">有用</text>
+        </view>
+      </block>
+      <view class="ai" wx:if="{{thinking}}" id="thinking">
+        <view class="avrig"><ai-rig w="72rpx" lw="1rpx" pose="think" /></view>
+        <view class="think">
+          <view class="sp {{spin ? 'spin' : ''}}" wx:if="{{!thinkOk}}"></view>
+          <view class="ck" wx:else></view>
+          <text class="tt {{thinkFlip ? 'inb' : 'ina'}}">{{thinkText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="foot">
+      <!-- 走查 J17：剩最后几次先提醒；用完了说清原因、何时恢复、还能干什么（文案由服务端给） -->
+      <view class="quotatip" wx:if="{{usedUp}}">{{limitMsg || '今天的次数用完了，明天 0 点自动恢复。下面几个常用问题仍然可以点。'}}</view>
+      <view class="quotatip warn" wx:elif="{{leftCalls !== null && leftCalls > 0 && leftCalls <= 3}}">今天还能问 {{leftCalls}} 次</view>
+      <view class="bar">
+        <!-- ③ 2026-09-19：单行 input 改可换行 textarea，auto-height 自增高、超过约 4-5 行后内部滚（.inp max-height:200rpx）。
+             回车改为换行（去掉 confirm-type/bindconfirm），发送只走右侧发送键。show-confirm-bar 关掉 iOS 顶部「完成」条免得顶版面 -->
+        <textarea class="inp" value="{{input}}" disabled="{{typing || usedUp}}" placeholder="{{usedUp ? '今天的次数用完了，明天 0 点恢复' : '发消息问我…'}}" placeholder-class="ph" auto-height cursor-spacing="20" show-confirm-bar="{{false}}" bindinput="onInput"></textarea>
+        <view class="sendb {{input && !typing && !usedUp ? '' : 'dim'}}" bindtap="send" aria-role="button" aria-label="发送"><!-- 走查 A2 --><view class="arr"></view></view>
+      </view>
+    </view>
+  </block>
+</view>

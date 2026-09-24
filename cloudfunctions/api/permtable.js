@@ -1,0 +1,135 @@
+// 权限状态表（2026-09-23 待办 1.3，审7 + D9）：「角色 × 范围 × 状态 → 能做的动作」一份数据。
+//
+// ★ 前后端同一份：本文件与 cloudfunctions/api/permtable.js 逐字一致（preflight【十二】镜像闸查），从这里复制过去。
+// ★ 状态用 state12.js 的统一状态码（13 态），同目录镜像。
+// ★ 三处从这张表来：
+//   · 演练：lab/d153_permtable.js 按表逐条生成用例，真调服务端，**服务端放行/拦截必须和表一致**；
+//   · 按钮：页面用 can() 决定显不显（待办 3.4 逐页换）；
+//   · 服务端：各 action 现有的岗位/状态闸以本表为准，d153 保证两边不分叉（不一致就是 bug，改代码或改表二选一，报审核）。
+//
+// scope（谁的单能动）：
+//   any   —— 这个岗位的人都能动（库房共用、认领池）
+//   own   —— 业务经理只动自己名下的（salesOpenid，D3）；其他岗位同 any
+//   self  —— 只动自己提交的（_openid / customerOpenid）
+//   unit  —— 按所属单位（D9，待办 1.7）：领导所属单位是「公司领导」或没填 → 全部；否则只动 orgUnit 相同的单（没 orgUnit 的单归公司领导）
+//   signer —— 在会签名单里的领导（申请发起时快照）
+//   co    —— 客户按公司（同公司员工权限同主账号，待办 1.4）；非客户同 self（C1）
+//   mine  —— 业务经理名下或本人提的；其他岗位同 self（C1）
+const ST = require('./state12.js');
+
+const RULES = [
+  // ---- 客户存货（customer_stock_jobs）----
+  { kind: 'custstock', action: 'reviewCustStock',  label: '审批入库',     states: ['pending_approval'], roles: { boss: 'unit', admin: 'any' } },
+  { kind: 'custstock', action: 'exportCustStock',  label: '转闻喜库',     states: ['keeper_export'],    roles: { keeper: 'any', admin: 'any' } },
+  { kind: 'custstock', action: 'uploadWenxiBill',  label: '传现场资料',   states: ['wenxi_pending'],    roles: { wenxi: 'any', admin: 'any' } },
+  { kind: 'custstock', action: 'confirmCustStock', label: '确认入账',     states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },
+  // 2026-09-23 5.4 返修（审核）：库区是不动账字段，按「单据两类改法」库管直接改——只改已入账的入库；业务单改、台账追加一条「库区更正」留痕，原行不动
+  // 2026-09-23 F1 返修：现场与申请不一致、入账时没写说明的，库管事后补写（只追加说明，不动数和账）
+  { kind: 'custstock', action: 'noteCustMismatch', label: '补写说明',     states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csMismatchNoNote' },
+  { kind: 'custstock', action: 'fixCustZone',      label: '改库区',       states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csInbound' },
+  // ---- 提货计划（plans）----
+  // 认领池：谁确认归谁。运维顶班（isSales 含运维，d153 核出）
+  { kind: 'plan', action: 'confirmPlan',        label: '确认客户计划', states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
+  { kind: 'plan', action: 'rejectCustomerPlan', label: '退回客户',     states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
+  { kind: 'plan', action: 'reviewPlan',         label: '审批计划',     states: ['pending_approval'], roles: { boss: 'unit', admin: 'any' } },
+  { kind: 'plan', action: 'markPlanExported',   label: '导出提货单',   states: ['keeper_export'],    roles: { keeper: 'any', admin: 'any' } },
+  // 2026-09-23 待办 C1（规格-C1 §2.2）：详情页钉底栏按 acts 出按钮——客户 / 提交人这几样也进表。范围照各动作服务端原有的闸逐字对：
+  //   cancelMyPlan  = actCancelMyPlan 的 where _openid in coIn(me)（谁提的谁撤，客户按公司）
+  //   applyPlanWithdraw = 客户按公司、业务经理名下或本人提的、运维顶班；已有待批申请 / 已开销售结算的不给（when）
+  //   resubmitPlan  = actResubmitPlan 的 mine（客户按公司、本人提的、业务经理名下、运维）
+  //   issuePickup   = ownsLock（客户按公司、本人提的、业务经理名下、运维），只锁货单（when）
+  { kind: 'plan', action: 'cancelMyPlan',       label: '撤回',         states: ['to_submit'],        roles: { guest: 'co', sales: 'co', keeper: 'co', boss: 'co', purchase: 'co', wenxi: 'co', admin: 'co' } },
+  { kind: 'plan', action: 'applyPlanWithdraw',  label: '申请撤回',     states: ['pending_approval', 'keeper_export', 'approved'], roles: { guest: 'co', sales: 'mine', admin: 'any' }, when: 'noWithdrawReq' },
+  { kind: 'plan', action: 'resubmitPlan',       label: '改了重提',     states: ['rejected'],         roles: { guest: 'co', sales: 'mine', keeper: 'self', boss: 'self', purchase: 'self', wenxi: 'self', admin: 'any' } },
+  { kind: 'plan', action: 'issuePickup',        label: '去提货',       states: ['approved'],         roles: { guest: 'co', sales: 'mine', keeper: 'self', boss: 'self', purchase: 'self', wenxi: 'self', admin: 'any' }, when: 'isLocked' },
+  // ---- 出入库单（orders）----
+  { kind: 'order', action: 'uploadWenxiBill',   label: '传库房出库单', states: ['wenxi_pending', 'keeper_confirm'], roles: { wenxi: 'any', admin: 'any' } },  // 传齐后库管确认前仍可补传/换
+  { kind: 'order', action: 'keeperConfirmBill', label: '确认实发',     states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },
+  { kind: 'order', action: 'issueSaleBill',     label: '开销售结算单', states: ['settle_pending'],   roles: { sales: 'own', admin: 'any' } },
+  // 2026-09-23 待办 3.3 第二类（审核定）：核实到货是状态以外的一个标记（verified），用 when 补判；服务端对出库单同样拒
+  { kind: 'order', action: 'verifyOrder',       label: '核实到货',     states: ['purchase_settle', 'completed'], roles: { keeper: 'any', admin: 'any' }, when: 'inUnverified' },
+  // ---- 申请（requests）----
+  { kind: 'request', action: 'reviewRequest',   label: '审批申请',     states: ['pending_approval'], roles: { boss: 'signer', admin: 'any' } },
+  { kind: 'request', action: 'cancelRequest',   label: '撤回申请',     states: ['pending_approval'], roles: { boss: 'self', admin: 'self', keeper: 'self', purchase: 'self', sales: 'self', guest: 'self' } }
+];
+
+// 规则上的附加条件（状态表达不了的单据标记）。前后端同一份
+const WHEN = {
+  inUnverified: function (doc) { return !!doc && doc.mode !== 'out' && doc.verified !== true && doc.voided !== true; },   // 入库 / 直发、还没核实、没作废
+  // 2026-09-23 待办 C1：withdrawPending / saleSettled 由服务端读的时候挂上（qPlanDoc / myPlans），没挂就按没有算——服务端动作自己还会再拦
+  noWithdrawReq: function (doc) { return !!doc && doc.withdrawPending !== true && !doc.withdrawReq && doc.saleSettled !== true; },
+  isLocked: function (doc) { return !!doc && doc.status === 'locked'; },
+  csInbound: function (doc) { return !!doc && doc.direction === 'in'; },   // 5.4：改库区只对入库
+  csMismatchNoNote: function (doc) { return !!doc && doc.mismatch === true && !doc.confirmNote; }   // F1 返修
+};
+function ids(me) { return [me && me._openid, me && me.oldOpenid, me && me.uid].filter(Boolean).map(String); }
+function scopeOk(scope, me, kind, doc) {
+  if (scope === 'any') return true;
+  if (scope === 'unit') {   // 2026-09-23 待办 1.7：同 api unitScope / inUnit
+    const mu = String((me && me.orgUnit) || '');
+    if (!mu || mu === '公司领导') return true;
+    return String((doc && doc.orgUnit) || '公司领导') === mu;
+  }
+  if (scope === 'own') return me.role !== 'sales' || (!!doc && !!doc.salesOpenid && ids(me).indexOf(String(doc.salesOpenid)) >= 0);
+  if (scope === 'self') return !!doc && ids(me).indexOf(String(doc._openid || doc.customerOpenid || '')) >= 0;
+  // 2026-09-23 待办 C1：co —— 客户按公司（同 api coIds：服务端请求开头给客户挂好 me._coIds）；非客户没有 _coIds，等同 self
+  // 2026-09-23 I8 根治：单上有 companyKey 的只认它（提交当时的公司，和人现在在哪家无关）；老单没有的照旧按提交人认（同 api coDocOk）
+  if (scope === 'co') {
+    if (!doc) return false;
+    if (typeof doc.companyKey === 'object' && doc.companyKey && me && me.role === 'guest') return false;   // 2026-09-24 隔离返修（r95_hash）：哨兵（业务经理录的）客户一律认不上
+    if (doc.companyKey && me && me.role === 'guest') { const mk = String(me._coKey || me.companyKey || ''); return mk.charAt(0) !== '#' && String(doc.companyKey) === mk; }
+    return ((me && me._coIds) || ids(me)).map(String).indexOf(String(doc._openid || doc.customerOpenid || '')) >= 0;
+  }
+  // mine —— 业务经理：名下（own）或本人提的（self）；其他岗位同 self
+  if (scope === 'mine') return scopeOk('self', me, kind, doc) || (me.role === 'sales' && scopeOk('own', me, kind, doc));
+  if (scope === 'signer') return !!doc && (doc.signers || []).some(function (s) { return s && ids(me).indexOf(String(s.openid)) >= 0; });
+  return false;
+}
+function rule(kind, action) {
+  for (let i = 0; i < RULES.length; i++) if (RULES[i].kind === kind && RULES[i].action === action) return RULES[i];
+  return null;
+}
+// 能不能做：me 服务端身份；kind / doc 业务和单据；action 动作名；ctx 传给 state12（如 { wbDone }）
+function can(me, kind, doc, action, ctx) {
+  const r = rule(kind, action);
+  if (!r || !me || !doc) return false;
+  const scope = r.roles[me.role];
+  if (!scope) return false;
+  const st = ST.of(kind, doc, ctx);
+  if (!st || r.states.indexOf(st.code) < 0) return false;
+  if (r.when && !(WHEN[r.when] && WHEN[r.when](doc))) return false;
+  return scopeOk(scope, me, kind, doc);
+}
+// 这张单当前这个人能做哪些（页面按钮用）
+function actionsFor(me, kind, doc, ctx) {
+  return RULES.filter(function (r) { return r.kind === kind && can(me, kind, doc, r.action, ctx); })
+    .map(function (r) { return { action: r.action, label: r.label }; });
+}
+
+// 2026-09-23 1.11 口径对齐（审核第 8 条）：入口给不给，也从这张表推——这个岗位在这类业务里有没有一条动作、
+// 按它的范围够得着一张「没写单位」的单（客户存货没有单位，归公司领导）。分公司领导 reviewCustStock 是 unit，够不着 → 入口不给
+function entryOk(me, kind) {
+  if (!me || !me.role) return false;
+  return RULES.some(function (r) { return r.kind === kind && r.roles[me.role] && scopeOk(r.roles[me.role], me, kind, {}); });
+}
+// 2026-09-24 渲染复核第五批 5-2（审核）：人员类动作也进这张表，前端按钮、服务端拦截同一个判定。
+// top = 公司领导（没填单位或「公司领导」）；分公司 / 科室领导不能删人（D9，I8 返修 6）
+// 2026-09-24 口径审查（§98 复核 1）：对象是领导或闻喜库的，只有运维能删（原来只在服务端单写一句）——adminOnlyTargets，前后端同一个判定
+const USER_ACTS = { removeUser: { admin: 'any', boss: 'top', adminOnlyTargets: ['boss', 'wenxi'] } };
+function userActOk(me, action, target) {
+  const A = USER_ACTS[action];
+  const sc = me && A && A[me.role];
+  if (!sc || me.role === 'adminOnlyTargets') return false;
+  if (target && A.adminOnlyTargets && A.adminOnlyTargets.indexOf(target.role) >= 0 && me.role !== 'admin') return false;
+  if (sc === 'top') { const u = String(me.orgUnit || ''); return !u || u === '公司领导'; }
+  return sc === 'any';
+}
+// 2026-09-24 隔离返修 8（审核）：只读汇总类接口的范围也登记在这张表（服务端按它筛、d153 按它测）。
+// qSaleInvoiceDone：已回填销项发票——业务经理本人名下（own）、领导按单位（unit）、运维全部；库管、物采不在表里＝看不到
+const READS = { qSaleInvoiceDone: { kind: 'order', roles: { sales: 'own', boss: 'unit', admin: 'any' } } };
+function readRoleOk(me, action) { return !!(me && READS[action] && READS[action].roles[me.role]); }
+function readOk(me, action, doc) {
+  const r = READS[action]; const sc = me && r && r.roles[me.role];
+  return !!sc && scopeOk(sc, me, r.kind, doc);
+}
+module.exports = { RULES: RULES, can: can, actionsFor: actionsFor, rule: rule, scopeOk: scopeOk, entryOk: entryOk, USER_ACTS: USER_ACTS, userActOk: userActOk, READS: READS, readRoleOk: readRoleOk, readOk: readOk };   // scopeOk：服务端读表拦截用（3.4）

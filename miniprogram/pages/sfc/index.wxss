@@ -1,0 +1,46 @@
+/* 收发存报表（2026-09-18，设计定稿） */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); background:transparent; }
+.card{ position:relative; border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+.tip{ text-align:center; color:var(--gray); font-size:26rpx; padding:48rpx 0 16rpx; }
+.tipsub{ margin-top:8rpx; font-size:24rpx; }
+.note{ position:relative; overflow:hidden; font-size:24rpx; color:var(--ink2); line-height:1.6; padding:16rpx 24rpx; margin-bottom:32rpx; border-radius:16rpx; background:rgba(118,112,104,.08); }
+.note::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; background:var(--in); border-radius:16rpx 0 0 16rpx; }
+.sec{ font-size:26rpx; font-weight:500; color:var(--gray); margin-bottom:16rpx; }   /* 走查 C34：卡片内分区标题 26rpx / 500 / 灰 */
+.seg{ display:flex; padding:8rpx; margin:8rpx 0 8rpx; border-radius:28rpx; background:rgba(118,112,104,.12); }
+.si{ flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:30rpx; font-weight:500; color:var(--gray); }   /* 走查 C33：分段控件统一（外框 8/28，每段 24/20/30rpx/500） */
+.si.on{ background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白 */; color:var(--numink); font-weight:600; box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04); }
+.frow{ display:flex; align-items:center; min-height:104rpx; border-bottom:1rpx solid var(--line); }
+.fk{ width:200rpx; font-size:30rpx; color:var(--gray); flex-shrink:0; }   /* 走查 C35：输入行 104 高、标签 200 宽 30rpx 灰、值右对齐 30rpx 近黑 */
+.fpk{ flex:1; min-width:0; }
+.fv{ text-align:right; font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; }
+.arr{ color:var(--gray); }
+.save{ height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx; /* 走查 C30：卡片内按钮 92 / 46 / 30rpx */ margin-top:32rpx; font-size:30rpx; font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.save.off{ opacity:.45; pointer-events:none; }   /* 走查 C32 */
+.hint{ margin-top:16rpx; text-align:center; font-size:22rpx; color:var(--gray); }
+.save:active,.si:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 页底次级入口（设计 09-18：两页互相串） */
+.golink{ padding:24rpx 8rpx; text-align:center; font-size:26rpx; color:var(--ink2); }
+
+/* 头卡的回形针：与装订清单同一枚（设计 09-18，两页归档件成对） */
+.arch{ padding-top:72rpx; }
+.clip{ position:absolute; left:48rpx; top:-16rpx; width:44rpx; height:96rpx; z-index:2; }
+.clip::before{ content:""; position:absolute; left:0; top:0;
+  width:40rpx; height:92rpx;
+  border:4rpx solid #B8B0A4; border-radius:20rpx;
+  border-bottom-color:transparent;
+  background:linear-gradient(180deg, rgba(255,255,255,.7) 0%, transparent 36%); }
+.clip::after{ content:""; position:absolute; left:9rpx; top:12rpx;
+  width:22rpx; height:66rpx;
+  border:3rpx solid #9A9286; border-radius:11rpx;
+  border-top-color:transparent;
+  box-shadow:0 2rpx 4rpx rgba(70,60,50,.14); }
+.golink:active{ transform:scale(.99); transition:transform .12s cubic-bezier(.2,0,0,1); }   /* §9：可点的要有按压反馈 */
+
+/* 说明卡折叠（2026-09-19 删啰嗦）：内容一个字不删——收发存/装订这套口径删了会算错账，
+   但它不该常驻铺在页上。改成点标题展开。依据：C 端规则说明走帮助入口/折叠面板，不常驻；
+   官方《设计指南》1.1「每页明确重点、去无关干扰」。热区 88rpx（规矩 9）。 */
+.sec-fold{ display:flex; align-items:center; min-height:88rpx; margin-bottom:0; }
+/* 2026-09-24 第四批 4-3 / 口径审查 5：无权一行（同 dayin .noperm） */
+.noperm{ text-align:center; font-size:24rpx; color:var(--gray); padding:120rpx 0; }

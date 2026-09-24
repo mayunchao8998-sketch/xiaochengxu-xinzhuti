@@ -1,0 +1,8 @@
+{
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "ai-card": "/components/ai-card/index"
+  },
+  "navigationBarTitleText": "出库定价",
+  "enablePullDownRefresh": true
+}

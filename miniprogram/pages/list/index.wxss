@@ -1,0 +1,299 @@
+/* ===== 流水 · 普通 WebView 实底磨砂版 =====
+   实底偏暖白卡 + 一层柔投影 + 白细边。高不透明度，边缘不透深色 → 真机零黑边。 */
+.page{
+  --numink:#2A251C;
+  min-height:100vh;box-sizing:border-box;padding:16rpx 16rpx calc(200rpx + env(safe-area-inset-bottom));
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss） */
+}
+
+/* 实底磨砂卡 */
+.card{
+  position:relative; margin-bottom:32rpx; padding:8rpx 32rpx; /* 平铺卡片收着做：背后只有底色，透光本来就出不来（第 11 章第 4 条），靠边缘折射亮撑。
+     体压到 .34/.16 —— 体越白壁越隐形，壁要立起来体就得让路。 */
+  border-radius:40rpx;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
+  /* 走查 X1：循环里的卡片不用毛玻璃，低端安卓滚动不掉帧 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+/* 分段控件：iOS 实心药丸（放大版：轨道更厚、字更大、选中白胶囊浮起） */
+/* 段控做成 sticky 浮层：列表从它下面滚过去，透光才有东西可透（第 11 章第 4 条）。
+   平铺在底色上时 backdrop-filter 是无效的——模糊一片均匀色还是那片色。 */
+.seg{
+  display:flex;
+  border-radius:28rpx;
+  padding:8rpx;
+  margin:16rpx 0 24rpx;
+  position:sticky;
+  top:0;
+  z-index:5;
+  /* iOS 27 ① 吸顶轨道厚玻璃（2026-09-17 设计交接第二轮）*/
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), inset 4rpx 5rpx 2rpx -2rpx rgba(255,255,255,1), inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85), inset 0 0 32rpx 4rpx rgba(255,255,255,.30), 0 0 0 1rpx rgba(60,50,40,.12), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16);
+}
+.seg .s{flex:1;text-align:center;font-size:30rpx;font-weight:500;color:var(--gray);padding:24rpx 0;/* 走查 C33 */border-radius:20rpx;transition:color .2s;}
+.seg .s.on{
+  color:var(--numink);
+  font-weight:600;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
+  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04);
+}
+
+/* 月份行 */
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:0 8rpx 24rpx;}
+.mpick{display:flex;align-items:baseline;min-width:0;}
+.mv{font-size:34rpx;font-weight:600;color:var(--numink);white-space:nowrap;}
+.ma{font-size:24rpx;color:var(--gray2);margin-left:16rpx;white-space:nowrap;}
+.exps{display:flex;align-items:center;flex-shrink:0;}
+.exp{font-size:26rpx;color:var(--ink2);font-weight:500;padding:8rpx 0;white-space:nowrap;flex-shrink:0;}
+/* 次级项：按日导单在前，与主项之间用一根细竖线分隔，拉开呼吸。
+   类名不能再叫 .doc —— 同一份 wxss 里 .doc 是凭证图标（44×44rpx），
+   两处同名会把这四个字压成一个方块、竖排成一列。 */
+.exp.sub{color:var(--gray);font-weight:400;margin-right:16rpx;padding-right:16rpx;
+  border-right:1rpx solid var(--line);}
+
+/* 按日分组 */
+.day-group{}
+.day-label{font-size:26rpx;font-weight:500;color:var(--gray);padding:0 32rpx 16rpx;margin-top:16rpx;}
+.day-group:first-child .day-label{margin-top:0;}
+
+/* 流水行：裸箭头 + 正负号 */
+.item{display:flex;align-items:center;padding:32rpx 0;border-bottom:1rpx solid var(--line);}
+.item:last-child{border-bottom:none;}
+.item.voided{opacity:.45;}
+.ricon{width:48rpx;flex-shrink:0;margin-right:32rpx;display:flex;align-items:center;justify-content:center;}
+.arw{font-size:34rpx;color:#A29A8F;line-height:1;}   /* 走查 X2：去掉常驻发光动画 */
+.mid{flex:1;min-width:0;}
+/* 允许换行：两个标签挤不下时让标签落到第二行，绝不能去挤车牌 */
+.line1{display:flex;align-items:center;flex-wrap:wrap;row-gap:8rpx;}
+/* 车牌走全局 .plate（拟物蓝牌）。这里只管布局：不许收缩、不许断字——
+   原来两样都没写，带两个标签的行会把「晋M07730D」压成「晋 / M07730D」两截 */
+.truck{flex-shrink:0;white-space:nowrap;}
+/* 状态标签：中性玻璃底，语义只进字。标签自身也不许断字（如「未结算」这类；「待补磅单」标签 2026-09-19 按用户要求已撤，数据字段保留） */
+.flag{font-size:22rpx;font-weight:500;padding:4rpx 16rpx;/* GRID-OK 胶囊内距；走查 C16 */border-radius:16rpx;margin-left:16rpx;
+  flex-shrink:0;white-space:nowrap;
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);
+  box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5);}
+.flag.void{color:var(--gray);}
+.flag.miss{color:var(--red);background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.flag.pend{color:var(--warnfg);background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
+.line2{font-size:24rpx;color:var(--ink2);margin-top:8rpx;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.line3{font-size:22rpx;color:var(--gray);margin-top:8rpx;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.lcode{color:var(--gray);}
+.right{text-align:right;flex-shrink:0;padding-left:24rpx;}
+.right .w{font-size:34rpx;font-weight:600;color:var(--numink);}
+.right .p{font-size:22rpx;color:var(--gray);margin-top:8rpx;}
+
+/* 台账视图 */
+.lr2{display:flex;align-items:center;justify-content:space-between;padding:24rpx 0;border-bottom:1rpx solid var(--line);}
+.lr2:last-of-type{border-bottom:none;}
+.ll{flex:1;min-width:0;}
+.lspec2{font-size:30rpx;font-weight:600;color:var(--numink);}
+.lmeta{font-size:22rpx;color:var(--gray);margin-top:8rpx;}
+.lrr{text-align:right;flex-shrink:0;padding-left:24rpx;}
+.lend{font-size:34rpx;font-weight:600;color:var(--numink);}
+.lend.neg{color:var(--red);}
+/* 台账均价：结存×均价=货值，与库存页同口径；均价数字近黑作次级，单位灰 */
+.lunit{font-size:24rpx;color:var(--numink);font-weight:500;margin-top:8rpx;}
+.lunit .lus{font-size:22rpx;color:var(--gray);font-weight:400;margin-left:2rpx;}
+.lu{font-size:22rpx;color:var(--gray);font-weight:400;margin-left:8rpx;}
+.lval{font-size:24rpx;color:var(--gray);margin-top:8rpx;}
+.lval.no{color:var(--warnfg);}
+.lest{font-size:22rpx;color:var(--warnfg);margin-left:8rpx; /* WARN-OK「暂估」两个字的行内标，规矩 18 允许语义色留在针尖上 */ }
+.lsum2{display:flex;align-items:center;justify-content:space-between;padding:24rpx 0 8rpx;margin-top:8rpx;border-top:2rpx solid var(--line);}
+.lsum2 .lspec2{color:var(--numink);}
+.lamt{font-size:22rpx;line-height:1.6;margin-top:24rpx;padding-top:16rpx;border-top:1rpx solid var(--line);}
+.lamt.red{color:var(--red);}
+
+.tip{text-align:center;color:var(--gray2);font-size:26rpx;padding:32rpx 0;line-height:1.6;}
+.tip.err{color:var(--red);}
+
+
+/* 卡片进场：.card 那一支收进了 app.wxss 的 T4 入场编排（逐张升起、按 nth-child 递增延时）。
+   这里只留 hero / 顶部块这些不是卡片的整块——它们在第 0 拍一起落地，卡片跟在后面。
+   曲线和时长跟 cardin 对齐，同一个进场不能两条曲线。 */
+@keyframes rise{from{opacity:0;transform:translateY(16rpx)}to{opacity:1;transform:translateY(0)}}
+.hero,.cap,.house,.impbar,.add-item{animation:rise .30s cubic-bezier(.05,.7,.1,1) both;}
+
+/* 按日导单：底部抽屉（自选起止日期） */
+.dmask{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(30,26,22,.42);z-index:120;display:flex;align-items:flex-end;}
+.dsheet{width:100%;box-sizing:border-box;background:#FFFDF9;border-radius:36rpx 36rpx 0 0;padding:40rpx 40rpx calc(176rpx + env(safe-area-inset-bottom));
+  max-height:88vh;display:flex;flex-direction:column;   /* 走查 V1/V4 */
+  box-shadow:0 -8rpx 40rpx rgba(60,50,40,.16);}
+.dtt{font-size:34rpx;font-weight:600;color:var(--numink);}
+.drow{display:flex;align-items:center;justify-content:space-between;padding:32rpx 0;border-bottom:1rpx solid var(--line);}
+.drow.last{border-bottom:none;}
+.dk{font-size:30rpx;color:var(--gray);}
+.dv{font-size:34rpx;font-weight:600;color:var(--numink);}
+.dar{font-size:30rpx;color:var(--faint);margin-left:16rpx;font-weight:400;}
+.dwarn{
+  position:relative;
+  overflow:hidden;
+  font-size:24rpx;
+  color:var(--ink2);
+  padding:8rpx 0 0;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.dwarn::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.dbtn{margin-top:16rpx;height:92rpx;line-height:92rpx;text-align:center;border-radius:46rpx;/* 走查 C30：卡片内按钮 92 / 46 / 30rpx */
+  font-size:30rpx;font-weight:600;color:#FBF3EC;}
+.dbtn.out{background:linear-gradient(180deg,#5E785E,#486048);box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);}   /* 走查 C31：三个导出按钮统一主绿 */
+.dbtn.in{background:linear-gradient(180deg,#5E785E,#486048);box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);}
+.dbtn.xls{background:linear-gradient(180deg,#5E785E,#486048);box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);}
+.dbtn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.dcancel{margin-top:24rpx;text-align:center;font-size:30rpx;color:var(--gray);padding:16rpx 0;}
+
+/* 缺价提示：大段中性，只有规格数标红 */
+.lamt.warnline{color:var(--numink);}
+.lamt.warnline .hl{color:var(--red);font-weight:600;}
+
+/* ===== 单据图标（结算·回款/发票）：线性中性灰裸放 + 右上状态灯点 =====
+   原来有第三枚「磅单」(.dicon.scale)，2026-09-19 按用户要求撤除磅单显示后成孤儿，已删；dPound 数据字段保留。 */
+.docs{ display:flex; margin-top:16rpx; }
+.doc{ position:relative; width:44rpx; height:44rpx; margin-right:24rpx; }
+.dicon{ width:44rpx; height:44rpx; background-repeat:no-repeat; background-position:center; background-size:44rpx 44rpx; }
+.dicon.big{ width:36rpx; height:36rpx; background-size:36rpx 36rpx; margin-right:24rpx; }
+.dicon.yuan{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc+PHBhdGggZD0nTTcgNGw1IDcgNS03TTEyIDExdjlNOCAxNGg4TTggMTcuNWg4Jy8+PC9zdmc+"); }
+.dicon.inv{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjQTI5QThGJyBzdHJva2Utd2lkdGg9JzInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc+PHBhdGggZD0nTTYgMy41aDEydjE3bC0yLTEuNC0yIDEuNC0yLTEuNC0yIDEuNC0yLTEuNC0yIDEuNHpNOSA4LjVoNk05IDEyaDYnLz48L3N2Zz4="); }
+
+.dst{ position:absolute; top:-2rpx; right:-4rpx; width:12rpx; height:12rpx; border-radius:50%; }
+.dst.g, .dst2.g{ background:#436E4D; box-shadow:0 0 8rpx rgba(67,110,77,.45); }
+.dst.a, .dst2.a{ background:#96601F; box-shadow:0 0 8rpx rgba(150,96,31,.45); }
+.dst.r, .dst2.r{ background:#B24A38; box-shadow:0 0 8rpx rgba(178,74,56,.45); }
+.dst.x, .dst2.x{ background:var(--faint); }
+
+/* ===== 行详情浮层 ===== */
+.shandle{ width:72rpx; height:8rpx; border-radius:4rpx; background:rgba(140,134,124,.28); margin:0 auto 32rpx; }
+.stitle{ display:flex; align-items:center; justify-content:space-between; }
+.stons{ font-size:34rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; white-space:nowrap; }
+.su{ font-size:24rpx; color:var(--gray2); font-weight:400; letter-spacing:0; margin-left:8rpx; }
+.sspec{ font-size:34rpx; font-weight:600; color:var(--numink); margin-top:32rpx; }
+.smeta{ font-size:26rpx; color:var(--gray); margin-top:16rpx; }
+.sinset{ margin-top:24rpx; border-radius:24rpx; padding:24rpx 32rpx;
+  background:rgba(118,112,104,.10); }
+.sinset:first-of-type{ margin-top:40rpx; }
+.sirow{ display:flex; align-items:center; justify-content:space-between; }
+/* 走查 W23 标签不折行、值靠右；X9 安卓 500 字重不生效，改 600 */
+.silabel{ font-size:30rpx; font-weight:600; color:var(--numink); display:flex; align-items:center; flex-shrink:0; white-space:nowrap; }
+.sival{ font-size:30rpx; font-weight:600; color:var(--numink); display:flex; align-items:center;
+  flex:1; min-width:0; justify-content:flex-end; margin-left:24rpx; text-align:right; word-break:break-all; }
+.sival .dst2{ width:12rpx; height:12rpx; border-radius:50%; margin-right:16rpx; }
+.samber{ color:var(--warnfg); }
+.sred{ color:var(--red); }
+.siact{ position:relative; font-size:26rpx; color:var(--gray); margin-top:16rpx; padding-left:56rpx; }
+.schainhead{ font-size:26rpx; color:var(--gray); font-weight:500; margin-top:48rpx; }
+.sstep{ font-size:26rpx; color:var(--numink); margin-top:24rpx; display:flex; align-items:center; }
+.sstep .dst2{ width:12rpx; height:12rpx; border-radius:50%; margin-right:16rpx; flex-shrink:0; }
+.sbtnrow{ display:flex; margin-top:40rpx; }
+.sbtn{ flex:1; text-align:center; font-size:30rpx; font-weight:500; color:var(--numink);
+  height:92rpx; line-height:92rpx; border-radius:46rpx;   /* 走查 C30 */
+  background:rgba(118,112,104,.10);
+  box-shadow:0 4rpx 12rpx rgba(70,60,50,.08); }
+.sbtn.ghost{ color:var(--gray); font-weight:400; margin-right:24rpx; }
+.sbtn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.sdetail{ position:relative; text-align:center; font-size:26rpx; color:var(--gray); margin-top:32rpx; padding:8rpx 0; }
+
+/* ===== 流水行：三层，每层左右各一件事 =====
+   原来左侧竖堆四段（车牌 / 规格 / 单号·日期·往来·项数 / 三枚凭证图标），右侧再并排吨与件。
+   实测第三段那一行三条单据的往来单位全被截断，只剩省略号。 */
+.line1 .w1{ margin-left:auto; padding-left:24rpx; flex-shrink:0;
+  font-size:34rpx; font-weight:600; color:var(--numink); }
+.line2n{ display:flex; align-items:baseline; margin-top:16rpx; }
+.line2n .l2l{ flex:1; min-width:0; font-size:26rpx; color:var(--ink2);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.line2n .smgr{color:var(--gray2);font-size:26rpx;}
+.line2n .p1{ flex-shrink:0; margin-left:24rpx; font-size:22rpx; color:var(--gray); }
+.line3n{ display:flex; align-items:center; margin-top:16rpx; }
+.line3n .l3l{ flex:1; min-width:0; font-size:22rpx; color:var(--gray);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 凭证图标由独占一行挪到规格行右端 */
+.line3n .docs{ margin-top:0; margin-left:24rpx; flex-shrink:0; }
+.line3n .doc{ margin-right:0; margin-left:24rpx; }
+
+/* ===== 库存台账：四柱排成对齐小列，数字一个不删 ===== */
+.lr3{ padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.lr3:last-of-type{ border-bottom:none; }
+.lhead{ display:flex; align-items:baseline; }
+.lhead .lspec2{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lhead .lend{ flex-shrink:0; padding-left:24rpx; }
+.lcols{ display:flex; margin-top:16rpx; }
+.lc{ flex:0 0 128rpx; display:flex; flex-direction:column; }
+.lc.r{ flex:1; min-width:0; align-items:flex-end; text-align:right; }
+.lcv{ font-size:24rpx; font-weight:500; color:var(--ink2); }
+.lc.r .lcv{ font-size:24rpx; font-weight:600; color:var(--numink); }
+.lcv.no{ color:var(--warnfg); }
+.lck{ font-size:22rpx; color:var(--gray); margin-top:4rpx; }
+
+/* 台账结存占比条：整页原来只有灰字与数字，没有任何节奏。用与看板「规格结存」同一套细条，
+   宽度按本库最大结存归一化。不加色，只加结构 */
+.lbarw{ height:8rpx; border-radius:6rpx; background:#EAE5DD; overflow:hidden; margin-top:16rpx; }
+.lbar{ height:100%; border-radius:6rpx; background:linear-gradient(90deg,#A79E90,#6E665A); }
+
+/* 出 PDF 用的离屏画布：挪到屏外，不占版面。与 planexport 同一份写法 */
+.billcv{ position:fixed; left:-4000rpx; top:0; width:800rpx; height:566rpx; }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.dcancel:active,.exp:active,.item:active,.sdetail:active,.siact:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 点击热区（2026-09-17 设计交接·上线前检查）：目标不小于 44pt≈88rpx。
+   用透明 ::after 往外扩可点范围，不动 padding/margin，所以带底色的胶囊视觉大小不变。 */
+.exp{ position:relative; }
+.exp::after{ content:''; position:absolute; top:-16rpx; bottom:-16rpx; left:-0; right:-0; }
+/* 走查 W27 */
+.siact::after,.sdetail::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+
+/* 走查 G28：流水筛选 chip 行 */
+.lflt{ white-space:nowrap; margin:8rpx 0 16rpx; }
+.lchip{ position:relative; display:inline-block; margin-right:16rpx; padding:12rpx 28rpx; border-radius:32rpx;
+  font-size:26rpx; color:var(--ink2); background:rgba(118,112,104,.10); }
+/* 走查 ④热区：chip 自身可点、原高约 58rpx 偏小。只向上下扩透明热区到 ~90rpx；
+   左右不扩——chip 间距仅 16rpx，横向扩会盖住隔壁 chip 热区（点左选右更糟）。 */
+.lchip::after{ content:''; position:absolute; left:0; right:0; top:-16rpx; bottom:-16rpx; }
+.lchip.on{ color:var(--ondark); background:var(--in); }
+.lfltempty{ padding:32rpx 16rpx; text-align:center; font-size:24rpx; color:var(--gray); line-height:1.6; }
+
+/* 2026-09-23 待办 1.7 U6/U7：分公司领导的范围说明，灰色小字一行（规格-按单位隔开后的呈现 §一-3） */
+.lscope{ margin:0 0 16rpx; font-size:24rpx; color:var(--gray); }
+
+
+/* ===== 2026-09-23 待办 1.13 F4 流水（普查定稿片段：方向稿追加段 + 定稿段）===== */
+/* ===== 普查⑥ A：账单式（参照支付宝账单 / 微信支付账单） ===== */
+.bl-day{ display:flex; justify-content:space-between; font-size:24rpx !important; font-weight:600; color:var(--ink2) !important; padding:24rpx 8rpx 12rpx !important; }
+.bl-card{ padding:8rpx 28rpx !important; }
+.bl-row{ display:flex; align-items:center; padding:24rpx 0; border-bottom:1rpx solid rgba(90,78,62,.1); }
+.bl-row:last-child{ border-bottom:none; }
+.bl-ic{ width:80rpx; height:80rpx; border-radius:24rpx; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:30rpx; font-weight:700; }
+.bl-ic.in{ background:rgba(67,110,77,.12); color:var(--in); } .bl-ic.out{ background:rgba(178,74,56,.10); color:#B24A38; } .bl-ic.direct{ background:rgba(62,98,140,.10); color:var(--direct); }
+.bl-mid{ flex:1; min-width:0; margin:0 20rpx; }
+.bl-party{ font-size:30rpx; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bl-sub{ display:flex; align-items:center; margin-top:10rpx; }
+.bl-plate{ font-size:20rpx !important; padding:2rpx 10rpx !important; flex-shrink:0; }
+.bl-spec{ font-size:22rpx; color:var(--gray); margin-left:12rpx; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bl-r{ text-align:right; flex-shrink:0; }
+.bl-w{ font-size:34rpx; font-weight:700; font-variant-numeric:tabular-nums; } .bl-w.in{ color:var(--in); } .bl-w.out{ color:var(--numink); }
+.bl-u{ font-size:20rpx; font-weight:400; color:var(--gray); margin-left:4rpx; }
+.bl-tags{ margin-top:8rpx; }
+.bl-tag{ font-size:20rpx; padding:2rpx 10rpx; border-radius:8rpx; margin-left:8rpx; color:var(--gray); box-shadow:inset 0 0 0 1rpx rgba(120,108,92,.3); }
+.bl-tag.g{ box-shadow:none; background:rgba(118,112,104,.10); }
+.bl-tag.a, .bl-tag.r{ color:var(--warnfg); box-shadow:inset 0 0 0 1rpx rgba(150,96,31,.45); }
+
+.bl-p{ font-size:22rpx; font-weight:400; color:var(--gray); }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.bl-party{ display:flex; min-width:0; }
+.bl-pn{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bl-p{ flex:0 0 auto; white-space:nowrap; }
+.bl-ic{ box-shadow:inset 0 2rpx 0 rgba(255,255,255,.75), inset 0 0 0 1.5rpx rgba(255,255,255,.55), 0 6rpx 14rpx -8rpx rgba(60,44,30,.3); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+
+/* 走查 X1：循环里的卡不开 backdrop-filter（一屏十几张同时模糊，真机掉帧）；材质靠半透明底 + 顶边高光 + 细亮描边 + 折射光斑 */
+.bl-ic{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }

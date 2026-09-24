@@ -1,0 +1,888 @@
+===== pages/settleF（定稿）index.wxml
+<view class="page {{pin}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 上传建龙结算单这一整段只给物采。业务经理看到的是下面那三个销售侧入口。
+       2026-09-18 用户：「物采这个功能不要放在最下面」。原来它排在「已结算单据」之后，
+       而那张列表按单据数无限增长——今天滚一屏、三个月后滚三屏，主动作的位置取决于历史有多长。
+       规矩：会随数据变长的区块（列表、历史、待办）一律不排在页面主动作前面。
+       说明句删掉了（和卡标题重复六个字），有用的后半句并进副标题。 -->
+  <view class="card pick sb-file" wx:if="{{isPurchase}}" bindtap="choose">
+    <view class="sb-ic"><view class="sb-fold"></view><text class="sb-ict">xlsx</text></view>
+    <view class="sb-fm"><view class="pt">{{fileName || '上传建龙结算单'}}</view><view class="ps">{{fileName ? '重新选择' : ''}}</view></view>
+    <text class="sb-go">›</text>
+  </view>
+
+  <view class="tip err" wx:if="{{isPurchase && error}}">{{error}}</view>
+  <block wx:if="{{isPurchase && stat}}">
+
+    <!-- 2026-09-05 试过汇总裸顶 + 每车裸块，马看过并排后选**保留有框**。回退。 -->
+    <view class="sb-stat">
+      <view class="sb-tl ok"><view class="sv ok">{{stat.matched}}</view><view class="sk">已匹配（行）</view></view>
+      <view class="sb-tl warn"><view class="sv warn">{{stat.diff}}</view><view class="sk">数量不符（行）</view></view>
+      <view class="sb-tl miss"><view class="sv miss">{{stat.missing}}</view><view class="sk">未登记（行）</view></view>
+      <view class="sb-tl gray"><view class="sv gray">{{stat.extra}}</view><view class="sk">我方多出（行）</view></view>
+    </view>
+    <view class="sb-foot"><text></text><text class="exp" bindtap="exportSettle">导出对账表 Excel</text></view>
+
+    <block wx:if="{{diffGroups.length}}">
+      <view class="gtitle warn-t">数量不符 · {{diffGroups.length}} 车</view>
+      <view class="sub-t">钢厂计量与我方登记不一致，需逐条核实</view>
+      <view class="card g" wx:for="{{diffGroups}}" wx:key="key">
+        <view class="gh">
+          <text class="plate">{{item.truck}}</text>
+          <text class="gd">{{item.date}}</text>
+        </view>
+        <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}"> · {{item.area}}</text></view>
+        <view class="gr sb-cmp" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+          <text class="rs">{{r.sshort}}</text>
+          <view class="sb-side"><view class="sb-l">钢厂</view><view class="sb-v">{{r.qty}}</view></view>
+          <view class="sb-vs"><text class="rd">{{r.diffText}}</text></view>
+          <view class="sb-side r"><view class="sb-l">我方</view><view class="sb-v">{{r.ourQty}}</view></view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{missGroups.length}}">
+      <view class="gtitle miss-t">未登记 · {{missGroups.length}} 车</view>
+      <view class="sub-t">结算单中存在、我方无登记记录。核实无误后补录</view>
+      <view class="card g" wx:for="{{missGroups}}" wx:key="key" wx:for-index="gi">
+        <view class="gh">
+          <text class="plate">{{item.truck}}</text>
+          <text class="gd">{{item.date}}</text>
+        </view>
+        <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}"> · {{item.area}}</text></view>
+        <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+          <text class="rs">{{r.sshort}}</text>
+          <text class="rq">{{r.qty}} 吨</text>
+          <text class="ra">{{r.amount}} 元</text>
+        </view>
+        <view class="gf">
+          <text class="gsum">{{item.n}} 项 · {{item.qty}} 吨 · {{item.amount}} 元</text>
+          <text class="gbtn" data-i="{{gi}}" bindtap="createOne">补录登记</text>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{redPairedGroups.length}}">
+      <view class="gtitle gray-t">作废重开 · {{stat.redPaired}} 行</view>
+      <view class="sub-t">以下行钢厂已作废重开，按新价回填</view>
+      <view class="card g" wx:for="{{redPairedGroups}}" wx:key="key">
+        <view class="gh">
+          <text class="plate">{{item.truck}}</text>
+          <text class="gd">{{item.date}}</text>
+        </view>
+        <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+          <text class="rs">{{r.sshort}}</text>
+          <text class="rq">{{r.qty}} 吨</text>
+          <text class="ra">{{r.amount}} 元</text>
+        </view>
+        <view class="gf"><text class="gsum">{{item.n}} 项 · {{item.qty}} 吨 · {{item.amount}} 元</text></view>
+      </view>
+    </block>
+
+    <block wx:if="{{redGroups.length}}">
+      <view class="gtitle warn-t">作废退货 · {{stat.redAlone}} 行</view>
+      <view class="sub-t">以下负数行无对应修正行，请核对后通过「申请修改」调整</view>
+      <view class="card g" wx:for="{{redGroups}}" wx:key="key">
+        <view class="gh">
+          <text class="plate">{{item.truck}}</text>
+          <text class="gd">{{item.date}}</text>
+        </view>
+        <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+          <text class="rs">{{r.sshort}}</text>
+          <text class="rq">{{r.qty}} 吨</text>
+          <text class="ra">{{r.amount}} 元</text>
+        </view>
+        <view class="gf"><text class="gsum">{{item.n}} 项 · {{item.qty}} 吨 · {{item.amount}} 元</text></view>
+      </view>
+    </block>
+
+    <block wx:if="{{extraList.length}}">
+      <view class="gtitle gray-t">我方多出 · {{extraList.length}} 项</view>
+      <view class="sub-t">我方已登记，本期结算单中无对应记录</view>
+      <view class="card">
+        <view class="gr" wx:for="{{extraList}}" wx:key="index">
+          <text class="rs">{{item.sshort}}</text>
+          <text class="plate rqp">{{item.truck}}</text><text class="rq">{{item.date}}</text>
+          <text class="ra">{{item.qty}} 吨</text>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{okGroups.length}}">
+      <view class="gtitle ok-t" bindtap="toggleOk">已匹配 · {{okGroups.length}} 车 · {{showOk ? '收起' : '展开'}}</view>
+      <block wx:if="{{showOk}}">
+        <view class="card g" wx:for="{{okGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gp" wx:if="{{item.code}}">{{item.code}}</view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs">{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨 · {{r.price}} 元/吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+        </view>
+      </block>
+      <button class="apply" loading="{{applying}}" bindtap="apply">回填 {{stat.matched}} 行金额</button>
+    </block>
+
+  </block>
+
+  <!-- 快捷直达卡：原三入口从 entrycard 拆为独立 imp 玻璃卡（预览 6） -->
+  <!-- 入库入口（2026-09-11 马超定）：入库从物采的页签挪到这里，页签位置让给看板。
+       入库是低频动作（到货才录），看板天天要看。走查 G22：入库换箱子+入箱箭头 iic-in，doc+勾留给发票对账。 -->
+  <navigator class="imp" wx:if="{{isPurchase}}" url="/pages/add/index" open-type="switchTab" hover-class="none">
+    <view class="iic iic-in"></view>
+    <view class="tl">
+      <view class="tn">入库</view>
+      <!-- 2026-09-20 改一行（设计查实、审核裁）：旧说明里写着「建龙发货表一键导入」，可**这件事 add 页根本不做**
+           ——一键导入一直在 pages/import，add 只做手工记一车。老卡本来就写着一件它不干的事，
+           新卡加上去之后这个旧毛病才显出来。改后两张卡一个「手工记一车」、一个「表格批量导」，一眼分得清。
+           依据：微信官方《设计指南》1.1「每个页面都应有明确的重点……尽量避免出现与用户的决策和操作无关的干扰因素」
+           → 同屏两个入口的说明必须互斥，不能让人做一次无谓的判断。 -->
+      <view class="td">到货核实，一车一车登记入库</view>
+    </view>
+    <view class="ar">›</view>
+  </navigator>
+  <!-- 导入建龙发货表（2026-09-20 用户定的入口重排第三步，规格由设计给）：
+       物采本来就在这页对建龙的账——导发货表和对结算是同一摊事，不该让他走
+       看板 → 指导价维护 → 导入 三跳、穿过一个跟入库无关的页。
+       带 ›（真跳走）；版面照本页现有 .imp 入口卡，图标复用已定义但没人用的 .iic-price（单据图标），不新造样式。
+       add 上那行「一键导入」继续留着，两边并存一版，确认这条路通了再撤。 -->
+  <navigator class="imp" wx:if="{{isPurchase}}" url="/pages/import/index" hover-class="none">
+    <view class="iic iic-price"></view>
+    <view class="tl">
+      <view class="tn">导入建龙发货表</view>
+      <view class="td">钢厂发货明细表，导进来自动入库</view>
+    </view>
+    <view class="ar">›</view>
+  </navigator>
+  <!-- 弹层化（2026-09-19）：入口从 navigator 跳页改成本页开弹层，入口断干净 -->
+  <view class="imp" wx:if="{{isPurchase}}" bindtap="openIv">
+    <view class="iic iic-inv"></view>
+    <view class="tl">
+      <view class="tn">发票对账</view>
+      <view class="td">钢厂发来发票 zip 后，核对发票与结算是否一致</view>
+    </view>
+    <view class="ar">›</view>
+  </view>
+  <!-- 弹层化（2026-09-19）：入口从 navigator 跳页改成本页开弹层，入口断干净、不留两条路 -->
+  <view class="imp" wx:if="{{isSales}}" bindtap="openSi">
+    <view class="iic iic-simp"></view>
+    <view class="tl">
+      <view class="tn">销项发票导入</view>
+      <view class="td">导入开票文件或拍照识别，自动回填到对应提货单</view>
+    </view>
+    <view class="ar">›</view>
+  </view>
+
+  <!-- C-20 待办列表：qTodo mine 里 go∈{settle, planexport, saleinvoice} -->
+  <view class="glabel" wx:if="{{todoItems.length}}">
+    <text>等我办的</text>
+    <text class="glr" wx:if="{{todoMax}}">最久压了 {{todoMax}} 天</text>
+  </view>
+  <view class="bare" wx:if="{{todoItems.length}}">
+    <view class="ti" wx:for="{{todoItems}}" wx:key="label" data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}" data-items="{{item.items}}" data-n="{{item.n}}" bindtap="goTodo">
+      <view class="tidot"></view>
+      <view class="tib">
+        <view class="ti1">{{item.label}}</view>
+        <view class="ti2">{{item.n}} 笔{{item.weight ? ' · ' + item.weight + ' 吨' : ''}}{{item.hint ? ' · ' + item.hint : ''}}</view>
+      </view>
+      <text class="titag" wx:if="{{item.maxDays >= 2}}">{{item.maxDays}} 天</text>
+    </view>
+  </view>
+
+  <emptydraw show="{{!todoItems.length && !stat && !loading && !error}}" text="{{isPurchase ? '上传建龙结算单开始对账' : '暂无待办结算事项'}}" />
+
+    <!-- 预结算：钢厂正式结算单来之前，先按发货当日指导价看应付多少 -->
+  <!-- 2026-09-20：失败不能显示成「没有待结算」。空和坏是两回事，坏了要能重试。 -->
+  <view class="glabel" wx:if="{{isSales && saleTodoErr}}">销售待结算</view>
+  <view class="card" wx:if="{{isSales && saleTodoErr}}">
+    <view class="snote2" bindtap="loadSaleTodo">没加载出来，点此重试</view>
+  </view>
+  <view class="glabel" wx:if="{{isSales && saleTodo.length}}">销售待结算</view>
+  <view class="card" wx:if="{{isSales && saleTodo.length}}">
+    <view class="srow2" wx:for="{{saleTodo}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail2">
+      <view class="s1">
+        <view class="sname2">{{item.code}}<text class="spart" wx:if="{{item.fromPlan}}">计划单</text></view>
+        <view class="ssub2">{{item.party}} · {{item.date}} · {{item.weight}} 吨</view>
+      </view>
+      <view class="s2q" wx:if="{{item.quote}}">{{item.quote}}<text class="s2u">报价 · 待核</text></view>
+    </view>
+    <!-- 2026-09-20 删掉一条常驻小字：「开销售结算单时按报价定价，单价变动请在单据详情中修改」。
+         铁律 3 之外，这句话本身**已经过期**：开单那张表里单价就能直接改（planexport 的 onSaleP），
+         改了确认框还会逐行列出「单价调整：… → …」。**指他去单据详情等于指一条更远的路。** -->
+  </view>
+
+  <view class="tip err" wx:if="{{isPurchase && preErr}}">{{preErr}}</view>
+  <view class="card pre" wx:if="{{isPurchase && pre}}">
+    <view class="pretop">
+      <view class="prel">
+        <view class="prek">建龙结算合计</view>
+        <view class="prev">¥{{pre.total}}</view>
+      </view>
+      <view class="prer" bindtap="togglePre">{{preOpen ? '收起 ∧' : '按日期查看 ∨'}}</view>
+    </view>
+
+    <view class="presplit">
+      <view class="pi">
+        <view class="piv est">¥{{pre.est}}</view>
+        <view class="pik">未结算 · 按当日指导价预估</view>
+      </view>
+      <view class="pbar"></view>
+      <view class="pi">
+        <view class="piv ok">¥{{pre.done}}</view>
+        <view class="pik">已正式结算</view>
+      </view>
+    </view>
+
+    <view class="prefoot">共 {{pre.cars}} 车 · {{pre.weight}} 吨</view>
+    <view class="prewarn" wx:if="{{pre.noPrice > 0}}">
+      {{pre.noPrice}} 行缺少指导价，金额偏低，补录报价后自动更正
+    </view>
+
+    <view class="prelist" wx:if="{{preOpen}}">
+      <view class="prow" wx:for="{{pre.rows}}" wx:key="date" data-date="{{item.date}}" bindtap="openDay">
+        <view class="p1">
+          <view class="pd">{{item.date}}</view>
+          <view class="pc">{{item.cars}} 车 · {{item.weight}} 吨</view>
+        </view>
+        <view class="p2">
+          <view class="pa">¥{{item.total}}</view>
+          <view class="pt2 {{item.allDone ? 'ok' : 'est'}}">
+            {{item.allDone ? '已结算' : '预结算'}}
+          </view>
+        </view>
+      </view>
+    </view>
+
+  </view>
+
+
+  <!-- 已结算单据：集中撤销 -->
+  <view class="glabel" wx:if="{{isPurchase && settledList.length}}">已结算单据</view>
+  <view class="bare" wx:if="{{isPurchase && settledList.length}}">
+    <view class="srow2" wx:for="{{settledShown}}" wx:key="id">
+      <view class="s1" data-id="{{item.id}}" bindtap="goDetail2">
+        <view class="sname2">{{item.title}}<text class="spart" wx:if="{{item.part}}">部分结算</text></view>
+        <view class="ssub2">{{item.date}} · 结算金额 ¥{{item.cost}}</view>
+        <view class="scheck" wx:if="{{item.check}}"><text class="scdot {{item.checkCls}}"></text>{{item.check}}</view>
+      </view>
+      <!-- 马超 2026-09-11：9-11 之前结算的锁死，之后结算的可申请撤销 -->
+      <view class="sundo" wx:if="{{!item.frozen}}" data-id="{{item.id}}" catchtap="unsettleOne">申请撤销</view>
+    </view>
+    <!-- 历史越长，下面的块沉得越深：默认只露最近 5 条，点开才展全（不做「收起」，列表页不用来回折） -->
+    <view class="golink" wx:if="{{settledMore}}" bindtap="showAllSettled">查看全部 {{settledList.length}} 张 ›</view>
+    <!-- 2026-09-18：原来这里写死「9 月 18 日前」，过了这天就是错话（用户会以为 9-19 结算的也不能撤）。
+         封账日改由 utils/settlelock.js 那一份口径算出来，跟服务端同源。 -->
+    <view class="snote2">{{lockDayText}}前结算的单据不可撤销；之后的单据可申请撤销，负责人批准后生效</view>
+  </view>
+
+  <view class="tip err" wx:if="{{isPurchase && settledErr}}">{{settledErr}}</view>
+
+
+</view>
+<custom-tab-bar id="tabbar" />
+
+<!-- 销项发票导入弹层（2026-09-19 弹层化）：结算页里业务经理顺手用 -->
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
+<!-- 进项发票核销弹层（2026-09-19 弹层化）：结算页里物采顺手用 -->
+<invoice-sheet show="{{ivOpen}}" can-write="{{ivWrite}}" bind:close="closeIv" bind:done="onIvDone" bind:gosettle="onIvGoSettle" />
+===== pages/settleF（定稿）index.wxss —— 方向稿追加段 + 定稿段
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.sb-file{ display:flex; align-items:center; text-align:left !important; padding:28rpx 32rpx !important; gap:24rpx; }
+.sb-ic{ position:relative; width:80rpx; height:96rpx; border-radius:10rpx; background:linear-gradient(180deg,#D8C39F,#B99A6B);
+  display:flex; align-items:flex-end; justify-content:center; padding-bottom:12rpx; box-sizing:border-box; box-shadow:0 6rpx 14rpx rgba(120,90,50,.28), inset 0 1.5rpx 0 rgba(255,255,255,.4); }
+.sb-fold{ position:absolute; right:0; top:0; width:24rpx; height:24rpx; background:linear-gradient(225deg, var(--bg,#F3F0EA) 50%, #EADBC2 50%); border-radius:0 10rpx 0 6rpx; }
+.sb-ic text{ font-size:20rpx; font-weight:700; color:#fff; }
+.sb-fm{ flex:1; min-width:0; }
+.sb-file .pt{ font-size:30rpx !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sb-file .ps{ margin-top:6rpx !important; }
+.sb-go{ font-size:40rpx; color:var(--gray); }
+.sb-stat{ display:flex; flex-wrap:wrap; gap:16rpx; margin:0 0 8rpx; }
+.sb-tl{ width:calc(50% - 8rpx); box-sizing:border-box; padding:28rpx 28rpx 24rpx; border-radius:32rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.72)); box-shadow:0 8rpx 24rpx rgba(60,44,30,.08), inset 0 1.5rpx 0 rgba(255,255,255,.9); }
+.sb-tl .sv{ font-size:64rpx; line-height:1; }
+.sb-tl .sk{ margin-top:12rpx; font-size:24rpx; }
+.sb-foot{ display:flex; align-items:center; justify-content:space-between; padding:16rpx 16rpx 24rpx; }
+.sb-foot .stip{ margin:0; }
+.sb-foot .exp{ margin:0; padding:12rpx 24rpx; border:none; border-radius:999rpx; background:rgba(118,112,104,.12); font-size:24rpx; }
+.sb-cmp{ align-items:center; }
+.sb-side{ flex:1; }
+.sb-side.r{ text-align:right; }
+.sb-l{ font-size:20rpx; color:var(--gray); }
+.sb-v{ font-size:30rpx; font-weight:600; color:var(--numink); margin-top:4rpx; }
+.sb-vs{ padding:8rpx 18rpx; border-radius:999rpx; background:rgba(200,60,50,.08); }
+.sb-vs .rd{ width:auto; font-size:24rpx; }
+
+.sb-ict{ font-size:20rpx; font-weight:700; color:#fff; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.rd{ width:auto !important; white-space:nowrap; }
+.sb-ic{ background:linear-gradient(155deg, rgba(214,186,142,.86) 0%, rgba(176,144,102,.84) 100%) !important; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  box-shadow:inset 0 2rpx 0 rgba(255,250,236,.7), inset 0 0 0 1.5rpx rgba(255,244,222,.4), 0 8rpx 18rpx -6rpx rgba(120,90,50,.4) !important; }
+.sb-fold{ opacity:.9; }
+.sb-vs{ background:rgba(200,60,50,.08); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(200,60,50,.12); }
+===== pages/registerF（定稿）index.wxml
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 品牌印章+标语只在注册/状态页显示；账号资料(editMode 从「我的」进来改名)是设置类二级页，
+       不放落地页的品牌图（2026-09-19 用户：账号资料页乱七八糟——品牌图占半屏把内容挤到折叠线下） -->
+  <view class="rb-badge" wx:if="{{!editMode && !loading && !me && !netErr}}">
+    <view class="rb-top"><image class="rb-seal" src="/images/seal-logo.png" mode="widthFix" /><text class="rb-co">山晋国贸</text><text class="rb-tag">{{role === 'guest' ? '客户' : '员工'}}</text></view>
+    <view class="rb-name {{name ? '' : 'ph'}}">{{name || '你的名字'}}</view>
+    <view class="rb-role"><block wx:for="{{roles}}" wx:key="key"><text wx:if="{{item.key === role}}">{{item.name}}</text></block><text wx:if="{{!role}}">先在下面选职务</text></view>
+    <view class="rb-ln"><text wx:if="{{phoneVerified}}">{{phone}}</text><button class="rb-phone" wx:elif="{{role}}" open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button><text class="rb-chip" wx:if="{{phoneVerified}}">已验证</text></view>
+  </view>
+  <view class="hero" wx:if="{{!editMode && me}}">
+    <image class="seal" src="/images/seal-logo.png" mode="widthFix" />
+    <view class="htitle">山晋国贸</view>
+    <view class="hsub">出入库 · 库存 · 结算 一体化管理</view>
+  </view>
+
+  <block wx:if="{{!loading && me && !editMode}}">
+    <view class="card st">
+      <view class="stt {{me.status === 'active' ? (me.loggedOut ? 'wait' : 'ok') : ((me.status === 'rejected' || me.status === 'retired') ? 'no' : 'wait')}}">
+        {{me.status === 'active' ? (me.loggedOut ? '已退出登录' : '已启用') : (me.status === 'rejected' ? (me.joinRejected ? '加入未同意' : '注册被驳回') : (me.status === 'retired' ? '账号已停用' : (me.status === 'removed' ? '已不在公司员工里' : (me.status === 'canceled' ? '已撤回加入申请' : (me.companyRole === 'staff' ? '等公司主账号确认' : '等待审批')))))}}
+      </view>
+      <view class="stn">{{me.name}} · {{me.position}}</view>
+      <view class="std" wx:if="{{me.status === 'active' && me.loggedOut}}">当前微信已绑定此账号{{maskPhone ? '（' + maskPhone + '）' : ''}}</view>
+
+      <!-- 已停用（actRetireUsers 写 retired）：原来落进「等待审批」，刷新多少次都没用（2026-09-11 审计） -->
+      <block wx:if="{{me.status === 'retired'}}">
+        <view class="std">此账号已停用。如需恢复，请联系领导或运维。</view>
+      </block>
+
+      <!-- 2026-09-23 待办 1.4 K2：申请加入已有公司的员工，等的是公司主账号、不是领导（三段式：申请加入 X ｜ 等确认 ｜ 公司主账号） -->
+      <block wx:if="{{me.status === 'pending' && me.companyRole === 'staff'}}">
+        <view class="std">已申请加入「{{me.company}}」，等公司主账号确认。</view>
+        <button class="go" open-type="requestSubscribe" wx:if="{{!subOn}}" bindtap="subApprove">通过后提醒我</button>
+        <view class="std sub-on" wx:else>有结果会发消息提醒你</view>
+        <button class="go ghost" bindtap="cancelJoin">撤回申请</button>
+        <button class="go ghost" bindtap="refresh">刷新</button>
+      </block>
+      <block wx:if="{{me.status === 'removed'}}">
+        <view class="std">你已不在「{{me.company}}」的员工里。</view>
+        <button class="go" bindtap="reapply">重新申请加入</button>
+        <button class="go ghost" bindtap="logoutHere">退出登录</button>
+      </block>
+
+      <block wx:if="{{me.status !== 'active' && me.status !== 'rejected' && me.status !== 'retired' && me.status !== 'removed' && me.status !== 'canceled' && me.companyRole !== 'staff'}}">
+        <!-- 规格③C：待审这一态原来只有一个「刷新」，人不知道要等多久、也不知道催谁 -->
+        <view class="std">注册信息已提交，等领导审批。一般当天处理；着急可以直接联系公司领导。</view>
+        <button class="go" open-type="requestSubscribe" wx:if="{{!subOn}}" bindtap="subApprove">通过后提醒我</button>
+        <view class="std sub-on" wx:else>审批有结果会发消息提醒你</view>
+        <button class="go ghost" bindtap="refresh">刷新</button>
+      </block>
+
+      <block wx:if="{{me.status === 'rejected'}}">
+        <!-- 规格③C：只说「未通过」等于没说——申请人不知道哪里不对，重申也不知道改什么。
+             原因常显在这里，重申表单顶上还会再显一次。 -->
+        <view class="std" wx:if="{{!me.joinRejected}}">注册申请未通过，改好之后可以重新申请。</view>
+        <view class="std" wx:else>「{{me.company}}」的主账号没有同意你加入。</view>
+        <view class="rejbox" wx:if="{{me.rejectNote}}">
+          <view class="rejk">没通过的原因</view>
+          <view class="rejv">{{me.rejectNote}}</view>
+        </view>
+        <button class="go" bindtap="reapply">{{me.joinRejected ? '改公司名重新申请' : '重新申请'}}</button>
+      </block>
+
+      <!-- 老账号补验手机号（2026-09-17）：手机号以微信核验为准，一个号只对应一个账号 -->
+      <block wx:if="{{needPhone || (me.role === 'admin' && me.status === 'active' && !me.loggedOut && !me.phoneVerified)}}">
+        <view class="std">请用微信验证本人手机号{{needPhone ? '后继续使用' : ''}}。</view>
+        <button class="go" open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button>
+      </block>
+      <block wx:if="{{me.status === 'active' && !me.loggedOut && me.orgProfileBlocked}}">
+        <view class="std">请先补全公司和所属单位，提交领导审批后才能进入系统。</view>
+        <button class="go" bindtap="editOrg">补全资料</button>
+      </block>
+      <button class="go {{(me.role === 'admin' && !me.phoneVerified) ? 'ghost' : ''}}" wx:if="{{me.status === 'active' && !me.loggedOut && !needPhone && !me.orgProfileBlocked}}" bindtap="enter">进入系统</button>
+      <button class="go" wx:if="{{me.status === 'active' && me.loggedOut}}" bindtap="doLogin">登录</button>
+    </view>
+  </block>
+
+  <!-- ══ 账号资料（规格②）════════════════════════════════════════════
+       从「我的 → 用户卡」进来，带 ?mode=edit。**四个字段规则不一样，别做成一律可改**：
+         · 姓名   —— 能改，但要领导批（印在提货单、结算单上）；
+         · 手机号 —— 能改，但走微信重新验证，不给手填（一人一号靠的就是这道验证）；
+         · 公司全称 —— 不能改。换公司＝换客户身份，他名下的流水、额度、往来单位都挂在这个名字上；
+         · 岗位   —— 不能改。自己给自己换岗就是自己给自己发权限。
+       后两条这里只读，服务端 applyProfile 也直接拒——两道都要有。 -->
+  <block wx:if="{{!loading && editMode && me && !netErr}}">
+    <view class="card">
+      <view class="field">
+        <text class="k">姓名</text>
+        <input cursor-spacing="100" class="v input" value="{{name}}" data-field="name" bindinput="onInput"
+               placeholder="填写真实姓名" placeholder-class="ph" />
+      </view>
+      <!-- 字段下的规则小字全撤（2026-09-19 用户：这种啰嗦的话大厂没有，规则在交互上体现）：
+           姓名改要领导批 → 保存时弹「已提交，等领导批准」（saveProfile 已有）；
+           手机不能手填 → 按钮本身就是「重新验证 ›」；公司/岗位不可改 → 字段上已有「不可改」标 -->
+      <view class="ferr" wx:if="{{ferr.name}}">{{ferr.name}}</view>
+
+      <view class="field">
+        <text class="k">手机号</text>
+        <view class="v" wx:if="{{phoneVerified}}">
+          <text class="phone-ok">{{phone}}</text>
+          <text class="phone-tag">已验证</text>
+        </view>
+        <button class="v phonebtn" wx:else open-type="getPhoneNumber" bindgetphonenumber="onPhone">重新验证手机号 ›</button>
+      </view>
+      <button class="v phonebtn rev" wx:if="{{phoneVerified}}" open-type="getPhoneNumber" bindgetphonenumber="onPhone">换个号：重新验证 ›</button>
+
+      <!-- 锁定字段：平时只挂「不可改」一个词；点它才弹一句"谁能改"（2026-09-19 d94 裁定：
+           规则在触发时说，不做常驻小字。锁定字段"平时不解释、点了才说为什么锁、找谁开"是**行业通行惯例，
+           未能对实物核验**；官方依据引《设计指南》1.1「避免与用户的决策和操作无关的干扰因素」） -->
+      <view class="field" wx:if="{{company && !orgMode}}" bindtap="whyLocked" data-what="company">
+        <text class="k">公司全称</text>
+        <view class="v">{{company}}<text class="lockmark"> 不可改</text></view>
+      </view>
+
+      <view class="field" wx:if="{{orgMode && role === 'guest'}}">
+        <text class="k">公司全称</text>
+        <input cursor-spacing="100" class="v input" value="{{company}}" data-field="company" bindinput="onInput" placeholder="填写公司全称" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{orgMode && ferr.company}}">{{ferr.company}}</view>
+      <view class="field" wx:if="{{orgMode && (role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss')}}">
+        <text class="k">公司全称</text>
+        <view class="v">{{internalCompany}}<text class="lockmark"> 不可改</text></view><!-- 2026-09-23 返修 Q3：同首次注册，公司行标「不可改」 -->
+      </view>
+      <view class="field" wx:if="{{orgMode && (role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss')}}">
+        <text class="k">所属单位</text>
+        <picker mode="selector" range="{{orgUnits}}" value="{{orgIndex}}" bindchange="onOrgUnit"><view class="v">{{orgUnit || '请选择'}} ›</view></picker>
+      </view>
+      <view class="ferr" wx:if="{{orgMode && ferr.orgUnit}}">{{ferr.orgUnit}}</view>
+      <!-- 2026-09-23 待办 0.7 R10：账号资料页给内部四岗加「所属单位」一行，点进补全表单走领导审批（选错了也走这条）。
+           真跳页所以带 ›；客户不加，公司名维持「不可改」。已有待审申请不在入口拦，进表单由 R8 接住 -->
+      <view class="field" wx:if="{{!orgMode && internalRole}}" bindtap="editOrg">
+        <text class="k">所属单位</text>
+        <view class="v">{{orgUnit || '未选'}} ›</view>
+      </view>
+
+      <view class="field last" bindtap="whyLocked" data-what="role">
+        <text class="k">岗位</text>
+        <view class="v">{{roleName}}<text class="lockmark"> 不可改</text></view>
+      </view>
+    </view>
+
+    <view class="card reason-card" wx:if="{{nameChanged}}">
+      <view class="rk"><text>为什么要改</text></view>
+      <textarea cursor-spacing="100" class="rt" value="{{reason}}" bindinput="onReason" maxlength="100"
+                placeholder="如：注册时打错了一个字" placeholder-class="ph" />
+    </view>
+
+    <!-- 按钮写动作、不写状态（2026-09-19 用户样板）：没改动时置灰（.off），不写「姓名没有改动」；
+         底部那句「手机号…立即生效；姓名要等领导批准」删——重复、且规则在保存弹窗里说 -->
+    <!-- 已有一条在等审批时：按钮不亮 + 原地说清在哪儿撤（2026-09-20）。
+         不说「等结果出来再提」——他明明还能撤回再提，那是「只说不行、不说出路」。
+         「撤回」两个字与「我的」页那颗按钮（mine/index.wxml:23）一个字不差。 -->
+    <view class="rnote out" wx:if="{{profReq && !orgMode && profReq.type !== 'org'}}"><!-- 返修 V9 页面层留边；W3 改单位的申请不说「改名字」 -->你有一条资料修改申请在等审批。要改成别的名字，先去「我的」撤回那条申请。</view>
+    <!-- 2026-09-23 待办 0.7 R8：补资料模式换话术（原话是改姓名的、且指向客户没有的「我的」页），并就地给「撤回」 -->
+    <view class="rnote out" wx:if="{{profReq && (orgMode || profReq.type === 'org')}}">资料补全在等领导批。要重填，先撤回那条申请。<text class="rn-cancel" catchtap="cancelOrgReq">撤回</text></view>
+    <!-- 2026-09-23 返修 Q3（审核定）：改单位表单同首次注册——内部岗没选单位按钮置灰，按钮下常显一行说缺什么 -->
+    <button class="submit {{(orgMode || nameChanged) && !profReq && !(orgMode && role !== 'guest' && !orgUnit) ? '' : 'off'}}" loading="{{saving}}" bindtap="saveProfile">提交申请</button>
+    <view class="rnote out" wx:if="{{orgMode && role !== 'guest' && !orgUnit && !profReq}}">{{orgMsg}}</view>
+  </block>
+
+  <block wx:if="{{!loading && !me && !netErr}}">
+    <view class="tipbar" wx:if="{{first}}">
+      你提交后会直接成为负责人并启用，不用再走审批。岗位先随便选一个，之后可以改。
+    </view>
+
+    <!-- 规格③C：重申时把上次驳回原因常显在表单顶上——改的时候看得见要改什么，
+         不用退回去再看一遍（而且上一屏一提交就没了） -->
+    <view class="rejbox" wx:if="{{lastReject}}">
+      <view class="rejk">上次没通过的原因</view>
+      <view class="rejv">{{lastReject}}</view>
+    </view>
+
+    <view class="card">
+      <view class="sec">职务</view>
+      <view class="r rb-r {{item.key === role ? 'on' : ''}}" wx:for="{{roles}}" wx:key="key"
+            data-r="{{item.key}}" bindtap="pickRole">
+        <view class="rb-ic">{{item.name[0]}}</view>
+        <view class="rl">
+          <view class="rn">{{item.name}}</view>
+          <view class="rd">{{item.desc}}</view>
+        </view>
+        <view class="radio {{item.key === role ? 'on' : ''}}" aria-role="radio" aria-checked="{{item.key === role}}"></view>
+      </view>
+      <view class="rnote" wx:if="{{role === 'admin'}}">运维岗位仅限指定账号注册，账号不符将在提交时被拒绝</view>
+    </view>
+
+    <!-- 2026-09-23 待办 1.5①：先选岗位，选了才出下面的字段 -->
+    <block wx:if="{{role}}">
+    <view class="card">
+      <view class="field">
+        <text class="k">姓名</text>
+        <input cursor-spacing="100" class="v input" value="{{name}}" data-field="name" bindinput="onInput"
+               placeholder="填写真实姓名" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{ferr.name}}">{{ferr.name}}</view>
+      <!-- 2026-09-16 马超定：取消账号密码，只用手机号。身份仍由微信 openid 认，
+           手机号是登记与查重的凭据，一键获取，不用记账号密码。 -->
+      <view class="field last">
+        <text class="k">手机号</text>
+        <view class="v" wx:if="{{phoneVerified}}">
+          <text class="phone-ok">{{phone}}</text>
+          <text class="phone-tag">已验证</text>
+        </view>
+        <button class="v phonebtn" wx:else open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button>
+      </view>
+      <view class="ferr" wx:if="{{ferr.phone}}">{{ferr.phone}}</view>
+    </view>
+
+    <view class="card" wx:if="{{role === 'guest'}}">
+      <view class="field last">
+        <text class="k">公司全称</text>
+        <input cursor-spacing="100" class="v input" value="{{company}}" data-field="company" bindinput="onInput"
+               placeholder="必填" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{ferr.company}}">{{ferr.company}}</view>
+      <view class="rnote">注册后不可修改</view>
+    </view>
+
+    <view class="card" wx:if="{{role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss'}}">
+      <view class="field" bindtap="whyLocked" data-what="internal">
+        <text class="k">公司全称</text>
+        <!-- 2026-09-23 待办 1.5 K7：锁定行加「不可改」，和编辑态一致 -->
+        <view class="v">{{internalCompany}}<text class="lockmark"> 不可改</text></view>
+      </view>
+      <view class="field last">
+        <text class="k">所属单位</text>
+        <picker mode="selector" range="{{orgUnits}}" value="{{orgIndex}}" bindchange="onOrgUnit">
+          <view class="v">{{orgUnit || '请选择'}} ›</view>
+        </picker>
+      </view>
+      <view class="ferr" wx:if="{{ferr.orgUnit}}">{{ferr.orgUnit}}</view>
+    </view>
+
+    <!-- 走查 L25：整行可点 -->
+    <view class="agree" bindtap="toggleAgree">
+      <view class="cbox {{agreed ? 'on' : ''}}" aria-role="checkbox" aria-checked="{{agreed}}" aria-label="同意用户服务协议与隐私政策"><view class="tick" wx:if="{{agreed}}"></view></view>
+      <view class="atext">我已阅读并同意<text class="alink" catchtap="openService">《用户服务协议》</text>与<text class="alink" catchtap="openPrivacy">《隐私政策》</text></view>
+    </view>
+
+    <view class="ferr agreeerr" wx:if="{{ferr.agree}}">{{ferr.agree}}</view>
+    <!-- 2026-09-23 待办 1.5②（审核裁定）：内部四岗没选单位 → 按钮置灰，按钮下常显一行说缺什么；点灰按钮照样走 submit，在单位行下标红 -->
+    <button class="submit {{agreed && !(internalPick && !orgUnit) ? '' : 'off'}}" loading="{{saving}}" bindtap="submit">提交注册</button>
+    <view class="rnote out" wx:if="{{internalPick && !orgUnit}}">{{orgMsg}}</view>
+    </block>
+  </block>
+
+  <!-- 走查 C23：载入用 brandload -->
+  <brandload show="{{loading}}" tip="正在载入…" />
+  <!-- 走查 V9 / L29：断网时不显示表单，重试做成药丸按钮 -->
+  <!-- 出错不能伪装成「什么都没有」（SKILL 第 2 节第 15 条）。三样缺一不可：
+       **发生了什么**（不写"网络错误/加载失败"这种）、**能点的重试**、**还不行时找谁**。
+       依据：官方 2.3「在出现异常时予以用户必要的状态提示，并告知解决方案，使其有路可退」
+       「要杜绝异常状态下，用户莫名其妙又无处可去，停滞在某一个页面的情况」。 -->
+  <view class="neterr" wx:if="{{!loading && netErr}}">
+    <text class="neterr-t">没连上服务器，现在判不出你的身份</text>
+    <text class="neterr-b" bindtap="onShow">点此重试</text>
+    <text class="neterr-h">一直这样的话，联系运维</text>
+  </view>
+
+</view>
+
+<!-- 2026-09-23 待办 1.4 K2：公司名撞上已开通的公司 → 本页半屏确认，不跳页。不显示主账号是谁（防套联系人）。
+     「申请加入」和「开通一家新公司」是两件事，让他知道自己在做哪件；名字相近可能只是打错了 -->
+<sheet show="{{joinOpen}}" title="这家公司已经开通" bind:close="closeJoin">
+  <view class="std">{{joinPending ? '「' + joinCompany + '」的开通申请还在审批中。你可以先申请加入，公司开通后由主账号确认。' : '「' + joinCompany + '」已在本系统开通。你可以作为员工加入，由这家公司的主账号确认。'}}</view>
+  <view class="std">加入后能看到公司的全部计划和存货，也能提计划。</view>
+  <view slot="foot" class="jfoot">
+    <button class="go" bindtap="doJoin">申请加入</button>
+    <button class="go ghost" bindtap="closeJoin">公司名填错了，回去改</button>
+  </view>
+</sheet>
+===== pages/registerF（定稿）index.wxss —— 方向稿追加段 + 定稿段
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.rb-badge{ position:relative; margin:8rpx 8rpx 36rpx; padding:36rpx 36rpx 32rpx; border-radius:36rpx; overflow:hidden;
+  background:linear-gradient(150deg,#7A6450 0%,#4E3F31 70%); box-shadow:0 18rpx 44rpx rgba(60,44,30,.3), inset 0 1.5rpx 0 rgba(255,255,255,.2); }
+.rb-badge::before{ content:''; position:absolute; left:50%; top:-10rpx; width:120rpx; height:24rpx; margin-left:-60rpx; border-radius:0 0 16rpx 16rpx; background:rgba(0,0,0,.18); }
+.rb-top{ display:flex; align-items:center; gap:16rpx; }
+.rb-seal{ width:64rpx; border-radius:10rpx; background:#F7F1E7; padding:4rpx; box-sizing:border-box; }
+.rb-co{ font-size:28rpx; font-weight:600; color:#F7F1E7; letter-spacing:4rpx; flex:1; }
+.rb-tag{ font-size:22rpx; color:#4E3F31; background:#E7CFA0; padding:6rpx 18rpx; border-radius:999rpx; font-weight:600; }
+.rb-name{ font-size:56rpx; font-weight:700; color:#F7F1E7; margin-top:40rpx; letter-spacing:4rpx; }
+.rb-name.ph{ color:rgba(245,238,226,.4); }
+.rb-role{ font-size:28rpx; color:#E7CFA0; margin-top:8rpx; }
+.rb-ln{ display:flex; justify-content:space-between; align-items:center; margin-top:32rpx; padding-top:20rpx; border-top:1rpx dashed rgba(255,255,255,.22); font-size:24rpx; color:rgba(245,238,226,.72); }
+.rb-chip{ font-size:20rpx; color:rgba(245,238,226,.6); }
+.rb-r{ align-items:center; }
+.rb-ic{ width:72rpx; height:72rpx; line-height:72rpx; text-align:center; border-radius:22rpx; margin-right:20rpx; flex:0 0 auto; font-size:30rpx; font-weight:700; color:#6E5A47; background:linear-gradient(180deg,#F1E6D2,#E2D0B2); }
+.rb-r.on .rb-ic{ background:linear-gradient(160deg,#6E5A47,#4E3F31); color:#F7F1E7; }
+.rb-badge{ margin-left:24rpx; margin-right:24rpx; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.rb-badge{ margin:0 24rpx 28rpx !important; padding:28rpx 32rpx 24rpx !important; }
+.rb-badge > view{ position:relative; z-index:1; }
+.rb-name{ margin-top:24rpx !important; font-size:52rpx !important; }
+.rb-ln{ margin-top:20rpx !important; padding-top:16rpx !important; }
+.rb-phone{ margin:0; padding:0 28rpx; height:60rpx; line-height:60rpx; border-radius:30rpx; font-size:26rpx; font-weight:600; color:#4E3F31;
+  background:linear-gradient(180deg,#F2DDB4,#E0C28E); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.7), 0 6rpx 14rpx -6rpx rgba(40,28,18,.5); }
+.rb-phone::after{ border:none; }
+.rb-r.on .rb-ic{ background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important; box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 1.5rpx rgba(255,240,215,.2); }
+.rb-r{ padding-top:20rpx !important; padding-bottom:20rpx !important; }
+.rb-badge{ position:relative; overflow:hidden; border-radius:36rpx;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.rb-badge::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+===== pages/listEF（定稿）index.wxml
+<view class="page {{pin}}">
+  <brandload show="{{loading || lLoading}}" tip="正在载入流水…" /><!-- 走查 C22：加载只靠品牌动画，不再叠「加载中」文字 -->
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <view class="seg">
+    <view class="s {{view === 'flow' ? 'on' : ''}}" data-v="flow" bindtap="switchView">出入库流水</view>
+    <view class="s {{view === 'ledger' ? 'on' : ''}}" data-v="ledger" bindtap="switchView">库存台账</view>
+  </view>
+
+  <view class="mrow">
+    <picker mode="date" fields="month" value="{{ym}}" bindchange="pickMonth">
+      <view class="mpick">
+        <text class="mv">{{ymLabel}}</text>
+        <text class="ma">切换 ›</text>
+      </view>
+    </picker>
+    <view class="exps">
+      <text class="exp sub" bindtap="openDocRange">按日导单</text>
+      <text class="exp" bindtap="exportNow">导出 Excel</text>
+    </view>
+  </view>
+
+  <block wx:if="{{view === 'ledger'}}">
+    <!-- 2026-09-05 试过去框（裸行 + 裸顶汇总），马看了改前改后并排后选**保留有框**。
+         理由是他的：这一页要的是「一份台账」的整体感，不是一条条流水。
+         去框那版留在 docs/未完成清单.md 第八节，别再自作主张改回去。 -->
+    <view class="card">
+      <view class="lr3" wx:for="{{ledger}}" wx:key="spec">
+        <view class="lhead">
+          <text class="lspec2">{{item.sshort}}</text>
+          <text class="lend {{item.neg ? 'neg' : ''}}">{{item.end}}<text class="lu">吨</text></text>
+        </view>
+        <view class="lcols">
+          <view class="lc"><text class="lcv">{{item.begin}}</text><text class="lck">期初</text></view>
+          <view class="lc"><text class="lcv">{{item.inW}}</text><text class="lck">进</text></view>
+          <view class="lc"><text class="lcv">{{item.outW}}</text><text class="lck">出</text></view>
+          <view class="lc r">
+            <text class="lcv" wx:if="{{item.amt}}">¥{{item.amt}}</text>
+            <text class="lcv no" wx:elif="{{item.noP}}">待定价</text>
+            <text class="lck">
+              <block wx:if="{{item.amt}}">货值<text wx:if="{{item.unit}}"> · {{item.unit}}/吨</text><text wx:if="{{item.est}}" class="lest">估价</text></block>
+            </text>
+          </view>
+        </view>
+        <view class="lbarw" wx:if="{{item.bar}}"><view class="lbar" style="width:{{item.bar}}%"></view></view>
+      </view>
+
+      <view class="lamt warnline" wx:if="{{ledgerNoPrice > 0}}">
+        <text class="hl">{{ledgerNoPrice}}</text> 个规格缺指导价，货值偏低
+      </view>
+      <view class="lsum2" wx:if="{{ledger.length}}">
+        <view class="ll">
+          <view class="lspec2">合计</view>
+          <view class="lmeta">进 {{sumIn}} · 出 {{sumOut}}</view>
+        </view>
+        <view class="lrr">
+          <view class="lend">{{sumEnd}}<text class="lu">吨</text></view>
+          <view class="lval" wx:if="{{sumAmount > 0}}">¥{{sumAmount}}</view>
+        </view>
+      </view>
+
+      <view class="tip err" wx:if="{{lError}}">{{lError}}</view>
+      <emptydraw show="{{!lLoading && !lError && ledger.length === 0}}" text="本期没有出入库记录" />
+    </view>
+  </block>
+
+  <block wx:if="{{view === 'flow'}}">
+    <!-- 走查 G28：筛选。从看板「待补磅单/未结算」跳来会自动选中对应项，一眼定位 -->
+    <!-- 2026-09-23 待办 1.7 U6/U7：分公司领导只看本单位的单；入库单归公司领导范围，他这里一张都没有——说一句，别让他以为丢了 -->
+    <view class="lscope" wx:if="{{scopeTag}}">{{scopeTag}}的单据 · 入库单由公司统一管理</view>
+    <scroll-view class="lflt" scroll-x enable-flex wx:if="{{!scopeTag}}">
+      <view class="lchip {{flt === 'all' ? 'on' : ''}}" data-f="all" bindtap="pickFlt">全部</view>
+      <!-- 「待补磅单」筛选撤（2026-09-19 用户定：磅单不再在界面体现） -->
+      <view class="lchip {{flt === 'settle' ? 'on' : ''}}" data-f="settle" bindtap="pickFlt">未结算</view>
+      <view class="lchip {{flt === 'invoice' ? 'on' : ''}}" data-f="invoice" bindtap="pickFlt">未开票</view>
+    </scroll-view>
+    <view class="lfltempty" wx:if="{{flt !== 'all' && !days.length && !loading}}">本月已加载的记录里没有这一类；点「加载更多」再看，或切回「全部」</view>
+    <view class="day-group" wx:for="{{days}}" wx:key="date" wx:for-item="day">
+      <view class="day-label">{{day.label}}</view>
+      <view class="card">
+        <view class="item {{item.voided ? 'voided' : ''}}"
+              wx:for="{{day.items}}" wx:key="_id" wx:for-item="item"
+              data-id="{{item._id}}" bindtap="tapItem">
+
+          <view class="ricon"><text class="arw {{item.mode}}">{{item.mode === 'in' ? '↓' : item.mode === 'out' ? '↑' : '→'}}</text></view>
+
+          <view class="mid">
+            <view class="line1">
+              <text class="truck plate">{{item.truck}}</text>
+              <text class="flag void" wx:if="{{item.voided}}">已作废</text>
+              <text class="w1">{{item.mode === 'in' ? '+' : item.mode === 'out' ? '−' : ''}}{{item.weight}}</text>
+            </view>
+            <view class="line2n">
+              <text class="l2l">{{item.party}}<text class="smgr" wx:if="{{item.salesManager}}"> · {{item.salesManager}}</text></text>
+              <text class="p1">{{item.pieces}} 件</text>
+            </view>
+            <view class="line3n">
+              <text class="l3l">{{item.specs}}</text>
+              <view class="docs" wx:if="{{!item.voided}}">
+                <!-- 磅单状态点撤（2026-09-19 用户定：磅单不再在界面体现）。剩金额、发票两枚，行内自然重排 -->
+                <view class="doc"><view class="dicon yuan"></view><view class="dst {{item.dMoney}}"></view></view>
+                <view class="doc"><view class="dicon inv"></view><view class="dst {{item.dInv}}"></view></view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="tip err" wx:if="{{error}}">{{error}}</view>
+    <view class="exb" wx:if="{{!loading && !error && list.length === 0}}"><view class="ex-art"><view class="ex-g"></view></view><view class="ex-t">{{scopeTag ? scopeTag + '本月暂无单据' : '这个条件下没有记录'}}</view></view>
+    <view class="tip" wx:if="{{done && list.length > 0 && !error}}">已加载全部</view>
+  </block>
+
+
+  <!-- 行详情浮层 -->
+  <!-- 走查 V3/V4：遮罩拦住滑动；弹层限高，内容在 scroll-view 里滚 -->
+  <view class="dmask" wx:if="{{sheetOpen}}" bindtap="closeSheet" catchtouchmove="noop">
+    <view class="dsheet" catchtap="noop">
+      <view class="shandle"></view>
+      <scroll-view scroll-y style="flex:1;min-height:0">
+      <view class="stitle">
+        <text class="plate">{{sheet.truck}}</text>
+        <view class="stons">{{sheet.sign}}{{sheet.weight}}<text class="su">吨</text></view>
+      </view>
+      <view class="sspec">{{sheet.spec1}}</view>
+      <view class="smeta">{{sheet.meta}}</view>
+
+      <!-- 磅单栏撤（2026-09-19 用户定：磅单不再在界面体现）。sheet.pound 数据保留、不删，只撤显示 -->
+
+      <view class="sinset">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon yuan big"></view>{{sheet.moneyLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.money}}"></view><text class="{{sheet.money === 'a' ? 'samber' : ''}}">{{sheet.moneyText}}</text></view>
+        </view>
+      </view>
+
+      <view class="sinset">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon inv big"></view>{{sheet.invLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.inv}}"></view><text class="{{sheet.inv === 'r' ? 'sred' : sheet.inv === 'a' ? 'samber' : ''}}">{{sheet.invText}}</text></view>
+        </view>
+        <view class="siact" wx:if="{{sheet.canMarkInv}}" bindtap="markInvoice">开票后标记已开票</view>
+      </view>
+
+      <view class="schainhead">这一车的单据</view>
+      <view class="sstep" wx:for="{{sheet.chain}}" wx:key="index">
+        <view class="dst2 {{item.st}}"></view><text>{{item.t}}</text>
+      </view>
+
+      <view class="sbtnrow" wx:if="{{!sheet.isBuy}}">
+        <view class="sbtn ghost" bindtap="exportSaleBill">导出销售单</view>
+        <!-- 提货申请单只归库管/领导/运维（export DOC_ROLE），别的岗点了必被拒，不给按钮（2026-09-11 审计） -->
+        <view class="sbtn" wx:if="{{canPickup && sheet.mode !== 'direct'}}" bindtap="exportOutBill">导出提货申请单</view>
+      </view>
+      <view class="sdetail" bindtap="goDetail">查看完整单据详情 ›</view>
+      </scroll-view>
+      <!-- 出 PDF 用的离屏画布：makeSaleBillPdf 靠 #billCv 拿 2d node（放在 scroll-view 外） -->
+      <canvas type="2d" id="billCv" class="billcv"></canvas>
+    </view>
+  </view>
+
+  <!-- 按日导单：自选起止日期 -->
+  <view class="dmask" wx:if="{{docOpen}}" bindtap="closeDocRange" catchtouchmove="noop">
+    <view class="dsheet" catchtap="noop">
+      <view class="dtt">按日导单</view>
+      <scroll-view scroll-y style="flex:1;min-height:0">
+
+      <picker mode="date" value="{{docStart}}" bindchange="onDocStart">
+        <view class="drow">
+          <text class="dk">开始日期</text>
+          <text class="dv">{{docStart}}<text class="dar">›</text></text>
+        </view>
+      </picker>
+      <picker mode="date" value="{{docEnd}}" bindchange="onDocEnd">
+        <view class="drow last">
+          <text class="dk">结束日期</text>
+          <text class="dv">{{docEnd}}<text class="dar">›</text></text>
+        </view>
+      </picker>
+
+      <view class="dwarn" wx:if="{{docErr}}">{{docErr}}</view>
+
+      <view class="dbtn out" wx:if="{{canPickup}}" bindtap="doExportPickup">导出提货申请单 · 出库</view>
+      <view class="dbtn in" wx:if="{{canArrival}}" bindtap="doExportArrival">导出到货通知单 · 入库</view>
+      <view class="dbtn xls" bindtap="doExportSheet">导出 Excel · {{view === 'ledger' ? '库存台账' : '出入库流水'}}</view>
+      <view class="dcancel" bindtap="closeDocRange">取消</view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <oksign id="ok" />
+</view>
+===== pages/listEF（定稿）index.wxss —— 方向稿追加段 + 定稿段
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.exb{ display:flex; flex-direction:column; align-items:center; padding:72rpx 0 56rpx; }
+.exb .ex-art{ width:200rpx; height:200rpx; border-radius:56rpx; display:flex; align-items:center; justify-content:center; transform:rotate(-6deg);
+  background:linear-gradient(150deg,#8A7159 0%,#4E3F31 100%); box-shadow:0 22rpx 48rpx rgba(60,44,30,.3), inset 0 2rpx 0 rgba(255,255,255,.28); }
+.exb .ex-g{ width:140rpx; height:98rpx; transform:rotate(6deg); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 90'%3E%3Cg fill='%23FFFFFF' fill-opacity='.95'%3E%3Crect x='26' y='58' width='30' height='16' rx='2'/%3E%3Crect x='60' y='58' width='30' height='16' rx='2'/%3E%3Crect x='34' y='43' width='30' height='14' rx='2'/%3E%3Crect x='68' y='43' width='22' height='14' rx='2'/%3E%3Crect x='44' y='29' width='30' height='13' rx='2'/%3E%3C/g%3E%3Crect x='14' y='75' width='102' height='3' rx='1.5' fill='%23FFFFFF' fill-opacity='.6'/%3E%3C/svg%3E") center/contain no-repeat; }
+.exb .ex-t{ font-size:30rpx; font-weight:600; color:var(--ink2); margin-top:44rpx; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.exb .ex-g{ position:relative; z-index:1; }
+.exb .ex-art{ position:relative; overflow:hidden; border-radius:56rpx;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.exb .ex-art::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+===== components/sheetf（定稿）index.wxml
+<!-- 通用半屏弹层壳（2026-09-19）：三页工具（saleinvoice/settle/invoice）弹层化复用同一个壳，交互一致（微信官方设计指南 四·统一稳定）。
+     照 wxtask 上传弹层的现成做法（mask 防穿透 catchtouchmove、sheet 吸顶标题、内部 scroll、底部按钮 + 安全区），别另造。
+     壳只管容器/滚动/键盘避让/关闭；内容与逻辑在宿主页（default slot 放内容、foot slot 放按钮，宿主 setData 喂状态）。 -->
+<view class="sheet-mask" wx:if="{{show}}" bindtap="onMask" catchtouchmove="noop"></view>
+<view class="sheet {{show ? 'in' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
+  <view class="sheet-band"><view class="sheet-grab"></view>
+  <view class="sheet-hd">
+    <text class="sheet-t">{{title}}</text>
+    <view class="sheet-x" catchtap="onClose" aria-role="button" aria-label="关闭">✕</view>
+  </view>
+  <view class="sheet-sub" wx:if="{{sub}}">{{sub}}</view></view>
+  <scroll-view scroll-y class="sheet-sc"><slot></slot></scroll-view>
+  <view class="sheet-act" wx:if="{{hasFoot}}"><slot name="foot"></slot></view>
+</view>
+===== components/sheetf（定稿）index.wxss —— 方向稿追加段 + 定稿段
+/* ==== 普查⑨⑩⑫ 提案 ==== */
+
+.sheet{ border-radius:44rpx 44rpx 0 0 !important; }
+.sheet-band{ flex:0 0 auto; background:linear-gradient(160deg,#6E5A47 0%,#4E3F31 100%); padding-bottom:12rpx; margin-bottom:16rpx;
+  box-shadow:inset 0 -1rpx 0 rgba(0,0,0,.08); }
+.sheet-grab{ width:72rpx; height:10rpx; border-radius:5rpx; background:rgba(255,255,255,.35); margin:16rpx auto 0; }
+.sheet-hd{ padding:20rpx 32rpx 16rpx !important; }
+.sheet-t{ color:#F7F1E7 !important; font-size:36rpx !important; letter-spacing:2rpx; }
+.sheet-x{ width:60rpx !important; height:60rpx !important; line-height:60rpx !important; border-radius:50%; font-size:26rpx !important; font-weight:700; color:#F7F1E7 !important; background:rgba(255,255,255,.16); }
+.sheet-sub{ color:rgba(245,238,226,.7) !important; }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.sheet-band > view{ position:relative; z-index:1; }
+.sheet-band{ margin-bottom:16rpx; }
+.sheet-band{ position:relative; overflow:hidden; border-radius:44rpx 44rpx 0 0;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.sheet-band::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }

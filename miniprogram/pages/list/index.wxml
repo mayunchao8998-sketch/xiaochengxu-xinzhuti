@@ -1,0 +1,181 @@
+<!-- 2026-09-23 待办 1.13 F4 流水：账单式行 + 玻璃方章 + .bl-pn（对方名自己截断）（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="page {{pin}}">
+  <brandload show="{{loading || lLoading}}" tip="正在载入流水…" /><!-- 走查 C22：加载只靠品牌动画，不再叠「加载中」文字 -->
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <view class="seg">
+    <view class="s {{view === 'flow' ? 'on' : ''}}" data-v="flow" bindtap="switchView">出入库流水</view>
+    <view class="s {{view === 'ledger' ? 'on' : ''}}" data-v="ledger" bindtap="switchView">库存台账</view>
+  </view>
+
+  <view class="mrow">
+    <picker mode="date" fields="month" value="{{ym}}" bindchange="pickMonth">
+      <view class="mpick">
+        <text class="mv">{{ymLabel}}</text>
+        <text class="ma">切换 ›</text>
+      </view>
+    </picker>
+    <view class="exps">
+      <text class="exp sub" bindtap="openDocRange">按日导单</text>
+      <text class="exp" bindtap="exportNow">导出 Excel</text>
+    </view>
+  </view>
+
+  <block wx:if="{{view === 'ledger'}}">
+    <!-- 2026-09-05 试过去框（裸行 + 裸顶汇总），马看了改前改后并排后选**保留有框**。
+         理由是他的：这一页要的是「一份台账」的整体感，不是一条条流水。
+         去框那版留在 docs/未完成清单.md 第八节，别再自作主张改回去。 -->
+    <view class="card">
+      <view class="lr3" wx:for="{{ledger}}" wx:key="spec">
+        <view class="lhead">
+          <text class="lspec2">{{item.sshort}}</text>
+          <text class="lend {{item.neg ? 'neg' : ''}}">{{item.end}}<text class="lu">吨</text></text>
+        </view>
+        <view class="lcols">
+          <view class="lc"><text class="lcv">{{item.begin}}</text><text class="lck">期初</text></view>
+          <view class="lc"><text class="lcv">{{item.inW}}</text><text class="lck">进</text></view>
+          <view class="lc"><text class="lcv">{{item.outW}}</text><text class="lck">出</text></view>
+          <view class="lc r">
+            <text class="lcv" wx:if="{{item.amt}}">¥{{item.amt}}</text>
+            <text class="lcv no" wx:elif="{{item.noP}}">待定价</text>
+            <text class="lck">
+              <block wx:if="{{item.amt}}">货值<text wx:if="{{item.unit}}"> · {{item.unit}}/吨</text><text wx:if="{{item.est}}" class="lest">估价</text></block>
+            </text>
+          </view>
+        </view>
+        <view class="lbarw" wx:if="{{item.bar}}"><view class="lbar" style="width:{{item.bar}}%"></view></view>
+      </view>
+
+      <view class="lamt warnline" wx:if="{{ledgerNoPrice > 0}}">
+        <text class="hl">{{ledgerNoPrice}}</text> 个规格缺指导价
+      </view>
+      <view class="lsum2" wx:if="{{ledger.length}}">
+        <view class="ll">
+          <view class="lspec2">合计</view>
+          <view class="lmeta">进 {{sumIn}} · 出 {{sumOut}}</view>
+        </view>
+        <view class="lrr">
+          <view class="lend">{{sumEnd}}<text class="lu">吨</text></view>
+          <view class="lval" wx:if="{{sumAmount > 0}}">¥{{sumAmount}}</view>
+        </view>
+      </view>
+
+      <view class="tip err" wx:if="{{lError}}">{{lError}}</view>
+      <emptydraw show="{{!lLoading && !lError && ledger.length === 0}}" text="本期没有出入库记录" />
+    </view>
+  </block>
+
+  <block wx:if="{{view === 'flow'}}">
+    <!-- 走查 G28：筛选。从看板「待补磅单/未结算」跳来会自动选中对应项，一眼定位 -->
+    <!-- 2026-09-23 待办 1.7 U6/U7：分公司领导只看本单位的单；入库单归公司领导范围，他这里一张都没有——说一句，别让他以为丢了 -->
+    <view class="lscope" wx:if="{{scopeTag}}">{{scopeTag}}的单据 · 入库单由公司统一管理</view>
+    <scroll-view class="lflt" scroll-x enable-flex wx:if="{{!scopeTag}}">
+      <view class="lchip {{flt === 'all' ? 'on' : ''}}" data-f="all" bindtap="pickFlt">全部</view>
+      <!-- 「待补磅单」筛选撤（2026-09-19 用户定：磅单不再在界面体现） -->
+      <view class="lchip {{flt === 'settle' ? 'on' : ''}}" data-f="settle" bindtap="pickFlt">未结算</view>
+      <view class="lchip {{flt === 'invoice' ? 'on' : ''}}" data-f="invoice" bindtap="pickFlt">未开票</view>
+    </scroll-view>
+    <view class="lfltempty" wx:if="{{flt !== 'all' && !days.length && !loading}}">本月已加载的记录里没有这一类；点「加载更多」再看，或切回「全部」</view>
+    <view class="day-group" wx:for="{{days}}" wx:key="date" wx:for-item="day">
+      <view class="day-label bl-day"><text>{{day.label}}</text></view>
+      <view class="card bl-card">
+        <view class="bl-row {{item.voided ? 'voided' : ''}}" wx:for="{{day.items}}" wx:key="_id" wx:for-item="item" data-id="{{item._id}}" bindtap="tapItem">
+          <view class="bl-ic {{item.mode}}"><text>{{item.mode === 'in' ? '入' : item.mode === 'out' ? '出' : '直'}}</text></view>
+          <view class="bl-mid">
+            <view class="bl-party"><text class="bl-pn">{{item.party}}</text><text class="bl-p"><text wx:if="{{item.salesManager}}"> · {{item.salesManager}}</text> · {{item.pieces}} 件</text></view>
+            <view class="bl-sub"><text class="plate bl-plate">{{item.truck}}</text><text class="bl-spec">{{item.specs}}</text></view>
+          </view>
+          <view class="bl-r">
+            <view class="bl-w {{item.mode}}">{{item.mode === 'in' ? '+' : item.mode === 'out' ? '−' : ''}}{{item.weight}}<text class="bl-u">吨</text></view>
+            <view class="bl-tags" wx:if="{{!item.voided}}"><text class="bl-tag {{item.dMoney}}">{{item.dMoney === 'g' ? '已结算' : '未结算'}}</text><text class="bl-tag {{item.dInv}}" wx:if="{{item.dInv !== 'x'}}">{{item.dInv === 'g' ? '已开票' : '未开票'}}</text></view>
+            <text class="flag void" wx:else>已作废</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="tip err" wx:if="{{error}}">{{error}}</view>
+    <emptydraw show="{{!loading && !error && list.length === 0}}" text="{{scopeTag ? scopeTag + '本月暂无单据' : '这个条件下没有记录'}}" />
+    <view class="tip" wx:if="{{done && list.length > 0 && !error}}">已加载全部</view>
+  </block>
+
+
+  <!-- 行详情浮层 -->
+  <!-- 走查 V3/V4：遮罩拦住滑动；弹层限高，内容在 scroll-view 里滚 -->
+  <view class="dmask" wx:if="{{sheetOpen}}" bindtap="closeSheet" catchtouchmove="noop">
+    <view class="dsheet" catchtap="noop">
+      <view class="shandle"></view>
+      <scroll-view scroll-y style="flex:1;min-height:0">
+      <view class="stitle">
+        <text class="plate">{{sheet.truck}}</text>
+        <view class="stons">{{sheet.sign}}{{sheet.weight}}<text class="su">吨</text></view>
+      </view>
+      <view class="sspec">{{sheet.spec1}}</view>
+      <view class="smeta">{{sheet.meta}}</view>
+
+      <!-- 磅单栏撤（2026-09-19 用户定：磅单不再在界面体现）。sheet.pound 数据保留、不删，只撤显示 -->
+
+      <view class="sinset">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon yuan big"></view>{{sheet.moneyLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.money}}"></view><text class="{{sheet.money === 'a' ? 'samber' : ''}}">{{sheet.moneyText}}</text></view>
+        </view>
+      </view>
+
+      <view class="sinset">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon inv big"></view>{{sheet.invLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.inv}}"></view><text class="{{sheet.inv === 'r' ? 'sred' : sheet.inv === 'a' ? 'samber' : ''}}">{{sheet.invText}}</text></view>
+        </view>
+        <view class="siact" wx:if="{{sheet.canMarkInv}}" bindtap="markInvoice">标记已开票</view>
+      </view>
+
+      <view class="schainhead">这一车的单据</view>
+      <view class="sstep" wx:for="{{sheet.chain}}" wx:key="index">
+        <view class="dst2 {{item.st}}"></view><text>{{item.t}}</text>
+      </view>
+
+      <view class="sbtnrow" wx:if="{{!sheet.isBuy}}">
+        <view class="sbtn ghost" bindtap="exportSaleBill">导出销售单</view>
+        <!-- 提货申请单只归库管/领导/运维（export DOC_ROLE），别的岗点了必被拒，不给按钮（2026-09-11 审计） -->
+        <view class="sbtn" wx:if="{{canPickup && sheet.mode !== 'direct'}}" bindtap="exportOutBill">导出提货申请单</view>
+      </view>
+      <view class="sdetail" bindtap="goDetail">查看完整单据详情 ›</view>
+      </scroll-view>
+      <!-- 出 PDF 用的离屏画布：makeSaleBillPdf 靠 #billCv 拿 2d node（放在 scroll-view 外） -->
+      <canvas type="2d" id="billCv" class="billcv"></canvas>
+    </view>
+  </view>
+
+  <!-- 按日导单：自选起止日期 -->
+  <view class="dmask" wx:if="{{docOpen}}" bindtap="closeDocRange" catchtouchmove="noop">
+    <view class="dsheet" catchtap="noop">
+      <view class="dtt">按日导单</view>
+      <scroll-view scroll-y style="flex:1;min-height:0">
+
+      <picker mode="date" value="{{docStart}}" bindchange="onDocStart">
+        <view class="drow">
+          <text class="dk">开始日期</text>
+          <text class="dv">{{docStart}}<text class="dar">›</text></text>
+        </view>
+      </picker>
+      <picker mode="date" value="{{docEnd}}" bindchange="onDocEnd">
+        <view class="drow last">
+          <text class="dk">结束日期</text>
+          <text class="dv">{{docEnd}}<text class="dar">›</text></text>
+        </view>
+      </picker>
+
+      <view class="dwarn" wx:if="{{docErr}}">{{docErr}}</view>
+
+      <view class="dbtn out" wx:if="{{canPickup}}" bindtap="doExportPickup">导出提货申请单 · 出库</view>
+      <view class="dbtn in" wx:if="{{canArrival}}" bindtap="doExportArrival">导出到货通知单 · 入库</view>
+      <view class="dbtn xls" bindtap="doExportSheet">导出 Excel · {{view === 'ledger' ? '库存台账' : '出入库流水'}}</view>
+      <view class="dcancel" bindtap="closeDocRange">取消</view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <oksign id="ok" />
+</view>

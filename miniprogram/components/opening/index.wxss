@@ -1,0 +1,63 @@
+.op{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:1000;   /* 走查 V2：盖过页签条（z 900） */
+ 
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  pointer-events:none; }
+/* 底不是纯色遮罩，是同一张液态玻璃背板 —— 开场和界面本来就该是同一个空间，
+   换一张底就等于告诉人「你先在另一个地方待一会儿」。 */
+.opbg{ position:absolute; left:0; top:0; right:0; bottom:0;
+  background:
+    radial-gradient(78% 46% at 14% 7%, rgba(150,170,202,.08) 0%, rgba(150,170,202,0) 58%),
+    radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.07) 0%, rgba(212,162,120,0) 58%),
+    linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+}
+/* 走查 L34/L35：光晕淡到 .08 / .07、去掉第三团蓝光；背板在起飞时（.go）才淡出 */
+.opbg.go{ animation:opbg .45s ease both; }
+@keyframes opbg{ to{ opacity:0; } }
+
+/* 印章：落下时带一点角度和过冲，像真的砸下去。
+   这是用户自己那张 seal-logo.png（360×448 透明底），不是画的方块 ——
+   所以这儿没有背景、没有圆角、没有投影，图自己就是全部。 */
+/* 套一层壳：震晕要和印章严丝合缝地重合。
+   原来靠负 margin 对齐，值一改就错位，而且负 margin 天然不落 8rpx 网格。 */
+.opsealwrap{ position:relative; z-index:2; width:176rpx; }
+.opseal{ position:relative; z-index:2; width:176rpx; display:block;
+  animation:opdrop .52s cubic-bezier(.2,.9,.3,1.02) .1s both; }
+@keyframes opdrop{
+  0%  { opacity:0; transform:translateY(-112rpx) scale(1.28) rotate(-9deg); }
+  70% { opacity:1; transform:translateY(8rpx) scale(.97) rotate(1.5deg); }
+  100%{ opacity:1; transform:translateY(0) scale(1) rotate(0deg); } }
+/* 飞到页头 logo 的位置。位移和缩放由 JS 量出来给（--dx/--dy/--sc），不写死像素。
+   最后 30% 淡出：印章是红的、页头那个 logo 是绿方块，两者形不一样，
+   硬变过去会看见「红章变绿块」。所以飞到位的同时淡出，界面正好淡入，交接在这一下完成。 */
+.opseal.fly{ animation:opfly .5s cubic-bezier(.5,0,.15,1) both; }
+@keyframes opfly{
+  0%  { transform:translate3d(0,0,0) scale(1); opacity:1; }
+  70% { opacity:1; }
+  100%{ transform:translate3d(var(--dx), var(--dy), 0) scale(var(--sc)); opacity:0; } }
+
+/* 砸下去震出的一圈晕 */
+.opring{ position:absolute; z-index:1; left:0; top:0; right:0; bottom:0; border-radius:12rpx;
+  animation:opring .7s cubic-bezier(0,0,0,1) .48s both; }
+@keyframes opring{
+  0%  { opacity:.7;  box-shadow:0 0 0 0 rgba(153,63,38,.34); }
+  100%{ opacity:0;   box-shadow:0 0 0 92rpx rgba(153,63,38,0); } }
+
+.opbrand{ position:relative; z-index:2; margin-top:40rpx; text-align:center;
+  animation:oprise .42s cubic-bezier(.05,.7,.1,1) .62s both; }
+.opbn{ font-size:34rpx; font-weight:600; color:var(--numink,#2A251C); letter-spacing:4rpx; }
+.opbd{ font-size:22rpx; color:var(--gray,#766F65); margin-top:8rpx; letter-spacing:0; }   /* 走查 W7/T13：字面空格已撑开，字距设 0 */
+@keyframes oprise{ from{ opacity:0; transform:translateY(14rpx); } to{ opacity:1; transform:translateY(0); } }
+
+.opcreed{ position:relative; z-index:2; margin-top:48rpx; display:flex; align-items:center; gap:24rpx;
+  animation:oprise .42s cubic-bezier(.05,.7,.1,1) .8s both; }
+.opln{ width:36rpx; height:2rpx; background:linear-gradient(90deg,transparent,rgba(140,134,124,.42)); }
+.opln.r{ background:linear-gradient(90deg,rgba(140,134,124,.42),transparent); }
+.opw{ display:flex; }
+.opc{ font-size:30rpx; color:var(--gray,#766F65); letter-spacing:2rpx; margin:0 8rpx; opacity:0;
+  animation:opchar .34s ease-out both; }
+@keyframes opchar{ from{ opacity:0; transform:translateY(6rpx); } to{ opacity:1; transform:translateY(0); } }
+
+/* 印章起飞之前，落款和八字先退场 —— 舞台上只留印章一个，飞过去才干净 */
+.opbrand.out, .opcreed.out{ animation:opout .3s cubic-bezier(.3,0,.8,.15) both; }
+@keyframes opout{ to{ opacity:0; transform:translateY(-8rpx); } }

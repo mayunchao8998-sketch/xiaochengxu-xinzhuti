@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "emptydraw": "/components/emptydraw/index"
+  },
+  "navigationBarTitleText": "发票对账"
+}

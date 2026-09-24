@@ -1,0 +1,15 @@
+<!-- 2026-09-23 待办 1.13 F10 弹层壳：暖棕玻璃品牌头带（全部弹层联动）（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<!-- 通用半屏弹层壳（2026-09-19）：三页工具（saleinvoice/settle/invoice）弹层化复用同一个壳，交互一致（微信官方设计指南 四·统一稳定）。
+     照 wxtask 上传弹层的现成做法（mask 防穿透 catchtouchmove、sheet 吸顶标题、内部 scroll、底部按钮 + 安全区），别另造。
+     壳只管容器/滚动/键盘避让/关闭；内容与逻辑在宿主页（default slot 放内容、foot slot 放按钮，宿主 setData 喂状态）。 -->
+<view class="sheet-mask" wx:if="{{show}}" bindtap="onMask" catchtouchmove="noop"></view>
+<view class="sheet {{show ? 'in' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
+  <view class="sheet-band"><view class="sheet-grab"></view>
+  <view class="sheet-hd">
+    <text class="sheet-t">{{title}}</text>
+    <view class="sheet-x" catchtap="onClose" aria-role="button" aria-label="关闭">✕</view>
+  </view>
+  <view class="sheet-sub" wx:if="{{sub}}">{{sub}}</view></view>
+  <scroll-view scroll-y class="sheet-sc"><slot></slot></scroll-view>
+  <view class="sheet-act" wx:if="{{hasFoot}}"><slot name="foot"></slot></view>
+</view>

@@ -1,0 +1,38 @@
+<!-- 核实到货（2026-09-20，规格 docs/规格-库管待办接弹层-20260920.md 第二节）。
+     死线：点开就是这一张单，不在弹层里再给一个列表让他选。多张时一张一张来，核完接下一张。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<!-- ★ 这一个比别的更重：observers.show 每次打开都走 loadOne，photo 会被清空 ——
+     **误关一次，已经拍好的照片就真没了，重开也找不回**（库管在库房里，重拍要再跑一趟车位）。 -->
+<sheet show="{{show}}" title="核实到货" sub="{{code}}{{party ? ' · ' + party : ''}}"
+       mask-close="{{false}}" confirm-close="{{!!photo}}"
+       confirm-text="关掉的话这张照片要重拍。" bind:close="onSheetClose">
+  <view class="vfload" wx:if="{{loading}}">正在取这张单…</view>
+  <block wx:else>
+    <!-- 把货摆出来：他是对着实物核，屏幕上得有东西可对 -->
+    <view class="vfrow" wx:for="{{rows}}" wx:key="disp">
+      <text class="vfk">{{item.disp}}<text class="vfg" wx:if="{{item.grade}}"> {{item.grade}}</text></text>
+      <text class="vfv">{{item.pieces}} 件 · {{item.wText}} 吨</text>
+    </view>
+    <view class="vfmeta">{{date}}{{truck ? ' · ' + truck : ''}}<text class="vfleft" wx:if="{{left}}">　还有 {{left}} 张</text></view>
+
+    <view class="vfshot" wx:if="{{!photo}}" bindtap="pickPhoto">
+      <view class="vft">拍一张到货实物照片</view>
+    </view>
+    <view class="vfpv" wx:else>
+      <image class="vfimg" src="{{photo}}" mode="aspectFill" />
+      <view class="vfre" bindtap="pickPhoto">重拍</view>
+    </view>
+
+    <view class="vferr" wx:if="{{err}}">{{err}}</view>
+  </block>
+  <view slot="foot" class="foot">
+    <view class="vfsub {{(!photo || busy) ? 'off' : ''}}" bindtap="submit">{{busy ? '提交中…' : '确认到货'}}</view>
+  </view>
+</sheet>

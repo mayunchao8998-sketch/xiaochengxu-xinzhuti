@@ -1,0 +1,21 @@
+// 规格短显示（wxml 内用）：定尺 9000/12000 → 9米/12米，其余不动。只改显示。
+// 纯字符串实现，绝不用正则：微信 wxs 的 getRegExp 在真机(尤其 iOS)对
+// lookahead (?!...) 支持不稳，曾导致 ×9000 在真机没转成 ×9米。改成 indexOf/substring 后一定生效。
+function short(s) {
+  s = s ? '' + s : '';
+  var i = s.indexOf('×');
+  if (i < 0) return s;
+  var head = s.substring(0, i + 1);
+  var tail = s.substring(i + 1);
+  if (tail.length < 4) return s;
+  var allDigit = true;
+  for (var k = 0; k < tail.length; k++) {
+    var c = tail.charCodeAt(k);
+    if (c < 48 || c > 57) { allDigit = false; break; }
+  }
+  if (allDigit && tail.substring(tail.length - 3) === '000') {
+    return head + tail.substring(0, tail.length - 3) + '米';
+  }
+  return s;
+}
+module.exports = { short: short };

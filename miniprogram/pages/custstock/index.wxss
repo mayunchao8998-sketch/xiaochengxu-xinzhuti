@@ -1,0 +1,20 @@
+/* 2026-09-23 待办 5.2：写死色值全部换成设计系统变量（--bg/--card/--ink/--gray/--gray2/--line/--warnfg/--warnbg），走查 C 类规矩 */
+/* 2026-09-23 待办 0.4：两处纯白换暖调变量（选中段 → --card，深底按钮字 → --ondark）；其余写死色值留待办 5.2；
+   待办 0.7 S6：没有页签条了，页底留白改为安全区 + 常规留白（原来按页签条留 180rpx） */
+.page{min-height:100vh;padding:28rpx 24rpx calc(48rpx + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}.hero{padding:28rpx 8rpx}.ht{font-size:48rpx;font-weight:700}.hs{margin-top:8rpx;color:var(--gray);font-size:25rpx}.card{margin:18rpx 0;padding:28rpx;border-radius:28rpx;background:var(--card);box-shadow:0 10rpx 36rpx rgba(59,48,36,.08)}.title{font-size:28rpx;font-weight:650;margin-bottom:16rpx}.row,.field,.jtop{display:flex;align-items:center;justify-content:space-between;min-height:78rpx;border-bottom:1rpx solid var(--line)}.row:last-child,.field.last{border-bottom:0}.field text{width:130rpx;color:var(--gray)}.field input{flex:1;text-align:right}.seg{display:flex;background:rgba(118,112,104,.10);border-radius:18rpx;padding:6rpx;margin-bottom:18rpx}.s{flex:1;text-align:center;padding:16rpx;border-radius:14rpx;color:var(--gray)}.s.on{background:var(--card);color:var(--ink);font-weight:650}.submit,.action{margin-top:24rpx;border:0;border-radius:999rpx;background:var(--ink);color:var(--ondark);font-size:28rpx}.listtitle{margin:34rpx 8rpx 8rpx}.code{font-weight:700}.state{color:var(--warnfg)}.meta,.next{margin-top:12rpx;color:var(--gray);font-size:25rpx}.next{color:var(--ink)}.acts{display:flex;justify-content:flex-end;gap:16rpx;margin-top:20rpx}.empty{text-align:center;padding:80rpx;color:var(--gray2)}.pad{height:60rpx}
+.goods{margin-top:12rpx;padding:0 16rpx;border-radius:18rpx;background:rgba(236,232,225,.55)}.add,.del{text-align:center;padding:20rpx;color:var(--warnfg);font-size:25rpx}.del{text-align:right;padding:10rpx 0 16rpx}
+
+/* 2026-09-23 返修 Q1：驳回原因 / 改了重提 */
+.rej{margin-top:12rpx;padding:16rpx 20rpx;border-radius:16rpx;background:var(--warnbg);color:var(--warnfg);font-size:25rpx;line-height:1.6}.action.ghost{background:rgba(118,112,104,.10);color:var(--ink)}.redo{margin-bottom:18rpx;padding:16rpx 20rpx;border-radius:16rpx;background:rgba(118,112,104,.08);font-size:25rpx;color:var(--ink);line-height:1.6}.redo-x{float:right;display:inline-block;padding:25rpx 16rpx;margin:-25rpx -16rpx -25rpx 16rpx;color:var(--gray);text-decoration:underline}
+
+/* 2026-09-23 第五类：卡片最底「查看完整单据 ›」——同 salesplan / planexport / planapprove / myplan 一个样子 */
+.fulldoc{min-height:88rpx;display:flex;align-items:center;justify-content:flex-end;font-size:24rpx;color:var(--gray,#8C867C)}.fulldoc:active{opacity:.6}
+
+/* 2026-09-23 待办 5.3：输车号带出建议行 */
+.thint{display:flex;align-items:center;margin:4rpx 0 12rpx;padding:16rpx 20rpx;border-radius:16rpx;background:rgba(118,112,104,.08);font-size:24rpx;color:var(--gray);line-height:1.6}.thl{flex:1;min-width:0}.thb{display:inline-block;padding:25rpx 20rpx;margin:-25rpx -8rpx -25rpx 16rpx;font-size:26rpx;font-weight:600;color:var(--ink)}
+
+/* 2026-09-23 设计渲染复核 R2-2：琥珀只给等人动手的状态；已完成 / 已驳回 / 已取消用灰 */
+.state.done{color:var(--gray)}
+
+/* 2026-09-23 F1：现场与申请不一致——卡头琥珀标记 */
+.mism{color:var(--warnfg);font-weight:600}

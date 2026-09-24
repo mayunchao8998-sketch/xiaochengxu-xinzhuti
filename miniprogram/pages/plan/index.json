@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "提计划",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index",
+    "emptydraw": "/components/emptydraw/index",
+    "custom-tab-bar": "/custom-tab-bar/index"
+  }
+}

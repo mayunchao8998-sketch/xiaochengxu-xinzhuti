@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "装订清单",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "sheet": "/components/sheet/index",
+    "emptydraw": "/components/emptydraw/index"
+  }
+}

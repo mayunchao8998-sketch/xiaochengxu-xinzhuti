@@ -1,0 +1,12 @@
+{
+  "name": "ai",
+  "version": "1.0.0",
+  "description": "AI 凭证审核员 + 经营决策助手（2026-09-17）：独立云函数，不动主链路",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2",
+    "tencentcloud-sdk-nodejs": "^4.0.0",
+    "jimp": "^0.22.12",
+    "xlsx": "0.18.5"
+  }
+}

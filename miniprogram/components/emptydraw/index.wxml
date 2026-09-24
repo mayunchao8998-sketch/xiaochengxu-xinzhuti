@@ -1,0 +1,14 @@
+<!-- ③ 空状态图（2026-09-06 canvas→SVG，U-03）：view + SVG 背景图（canvas 是原生组件、滚动盖页签栏，弃用）。
+     2026-09-19：去描线动画（真机闪屏），js 一次性输出画完的图，入场淡入交给 wxss 纯 CSS opacity。见 index.js 顶部注释。 -->
+<!-- 2026-09-23 待办 1.13 F9（规格-普查定稿 ⑫ 空态 B）：品牌图标块——暖棕玻璃圆角方块（倾斜 −6°）+ 白色实心钢材垛；文案 30rpx 600 --ink2。
+     全 App 空态一起变；文案仍由各页传；入场仍是纯 CSS 淡入（不回逐帧描线，09-19 真机闪屏） -->
+<!-- 2026-09-23 1.13 返修（审核）：闻喜库「配色与玻璃样式」冻结——legacy 时原样出改版前那一版（描好的钢材垛 + 24rpx 灰字，样式 .ed/.edcv/.edt 原封未动），
+     wxtask 两处传 legacy；preflight【四十一】钉住 -->
+<view class="ed" wx:if="{{show && legacy}}">
+  <view class="edcv" style="{{edStyle}}"></view>
+  <view class="edt">{{text}}</view>
+</view>
+<view class="ed exb" wx:elif="{{show}}">
+  <view class="ex-art"><view class="ex-g"></view></view>
+  <view class="edt ex-t">{{text}}</view>
+</view>

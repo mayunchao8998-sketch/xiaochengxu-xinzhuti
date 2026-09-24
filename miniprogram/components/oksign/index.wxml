@@ -1,0 +1,11 @@
+<!-- T3 提交成功的对勾（§15 新增）。
+     原来提交完只弹一个系统 toast，一个灰底黑字的小方块，跟这一页一点关系没有。
+     换成一块玻璃上把对勾**描出来**：先弹出玻璃块（.34s，带一点回弹），
+     再描线（.34s，延迟 .16s 起），收笔时荡出一圈绿晕、字随后浮起，最后整块抬着淡出。
+     演到「看清」是 .68s，比 toast 的 1.5s 还短。 -->
+<view class="okmask {{out ? 'out' : ''}}" wx:if="{{show}}" catchtouchmove="noop"><!-- 走查 V3 -->
+  <view class="okbox">
+    <view class="okmark"><view class="okwave"></view><view class="s1"></view><view class="s2"></view></view>
+    <view class="oktxt" wx:if="{{text}}">{{text}}</view>
+  </view>
+</view>

@@ -1,0 +1,41 @@
+==== stockP / customerP 插入的 wxml 块（stock 插在 .grid 之前；customer 插在「我要提货」绿卡之前）====
+  <view class="card dp" wx:if="{{dp}}">
+    <view class="dp-hd"><view class="dp-t">{{dp.title}}</view><view class="dp-date {{dp.stale ? 'stale' : ''}}">{{dp.dateText}}</view></view>
+    <view class="dp-seg"><view class="dp-s {{item.on ? 'on' : ''}}" wx:for="{{dp.cats}}" wx:key="k">{{item.k}}</view></view>
+    <view class="dp-bar"><text class="dp-to">送到</text><view class="dp-region">{{dp.region}}</view><text class="dp-fr">{{dp.frText}}</text></view>
+    <view class="dp-th"><text class="c1">规格</text><text class="c2" wx:if="{{dp.showBase}}">指导价</text><text class="c3" wx:if="{{dp.showBase}}">加价</text><text class="c4">自提价</text><text class="c5">送货价</text></view>
+    <view class="dp-row" wx:for="{{dp.rows}}" wx:key="s"><text class="c1">{{item.s}}</text><view class="c2" wx:if="{{dp.showBase}}">{{item.base}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{item.chg}}">{{item.chg}}</text></view><text class="c3 {{item.addNeg ? 'neg' : ''}}" wx:if="{{dp.showBase}}">{{item.add}}</text><view class="c4">{{item.p1}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{!dp.showBase && item.chg}}">{{item.chg}}</text></view><text class="c5">{{item.p2}}</text></view>
+    <view class="dp-ft"><text class="dp-note">{{dp.foot}}</text><text class="dp-act" wx:if="{{dp.act}}">{{dp.act}}</text></view>
+  </view>
+
+==== 样式 ====
+/* ===== 1.14 每日指导价 · 报价（设计 2026-09-23 提案） ===== */
+.dp{ padding:32rpx 28rpx 20rpx; margin-bottom:32rpx; }
+.dp-hd{ display:flex; align-items:baseline; justify-content:space-between; padding:0 4rpx; }
+.dp-t{ font-size:32rpx; font-weight:600; color:var(--ink); }
+.dp-date{ font-size:22rpx; color:var(--gray); }
+.dp-date.stale{ color:var(--warnfg); font-weight:500; }
+.dp-seg{ display:flex; margin:24rpx 0 16rpx; padding:6rpx; border-radius:20rpx; background:rgba(118,112,104,.12); }
+.dp-s{ flex:1; text-align:center; font-size:26rpx; color:var(--ink2); padding:12rpx 0; border-radius:16rpx; }
+.dp-s.on{ background:#FDFBF7; color:var(--ink); font-weight:600; box-shadow:0 2rpx 6rpx rgba(60,50,40,.12); }
+.dp-bar{ display:flex; align-items:center; padding:8rpx 4rpx 16rpx; font-size:24rpx; color:var(--gray); }
+.dp-region{ margin:0 12rpx; padding:8rpx 20rpx; border-radius:999rpx; background:rgba(118,112,104,.10); color:var(--ink); font-size:24rpx; }
+.dp-region::after{ content:' ▾'; color:var(--gray); }
+.dp-th, .dp-row{ display:flex; align-items:center; padding:0 4rpx; }
+.dp-th{ font-size:22rpx; color:var(--gray); padding-bottom:10rpx; border-bottom:1rpx solid rgba(90,78,62,.14); }
+.dp-row{ min-height:84rpx; border-bottom:1rpx solid rgba(90,78,62,.08); font-size:28rpx; color:var(--ink); font-variant-numeric:tabular-nums; }
+.dp-row:last-of-type{ border-bottom:none; }
+.c1{ flex:1.25; font-weight:500; }
+.c2, .c3, .c4, .c5{ flex:1; text-align:right; }
+.dp-row .c2{ color:var(--ink2); }
+.dp-row .c3{ color:var(--ink2); }
+.dp-row .c3.neg{ color:var(--ink2); }
+.dp-row .c4, .dp-row .c5{ font-weight:600; color:var(--numink); }
+.dp-chg{ display:block; font-size:20rpx; font-weight:500; line-height:1.2; }
+.dp-chg.up{ color:var(--red); }
+.dp-chg.dn{ color:var(--in); }
+.dp-ft{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 4rpx 4rpx; }
+.dp-note{ font-size:22rpx; color:var(--gray); flex:1; min-width:0; }
+.dp-act{ flex-shrink:0; margin-left:16rpx; padding:14rpx 24rpx; border-radius:999rpx; font-size:24rpx; font-weight:500; color:#FDFBF7; background:linear-gradient(180deg,#6E5C47,#4E4136); }
+
+==== 1.15：stock speccard 条件 !bossOnly → !bossOnly || bossStock（落地时直接去掉 !bossOnly）====

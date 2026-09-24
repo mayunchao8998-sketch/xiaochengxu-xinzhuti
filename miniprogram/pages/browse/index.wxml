@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 印章海报头（整页同一背景，无分块，无接缝）
+       2026-09-05 统一：底从自己那套暖纸+网格换成全项目同一张液态玻璃背板，
+       主按钮换 E 档绿，底部那行说明进淡玻璃条。
+       **印章和四言一个字不动** —— 那是这一页的全部内容，动它就不是统一是重做。 -->
+  <view class="hero">
+    <image class="seal" src="/images/seal-logo.png" mode="widthFix" />
+
+    <view class="divider">
+      <view class="dl"></view><view class="dd"></view><view class="dl r"></view>
+    </view>
+
+    <view class="couplet">
+      <view class="cline">
+        <view class="ph a"><text>厂</text><text>边</text><text>仓</text><text>储</text><text>全</text><text>新</text><text>启</text><text>航</text></view>
+        <view class="ph b"><text>钢</text><text>材</text><text>集</text><text>散</text><text>快</text><text>捷</text><text>直</text><text>达</text></view>
+      </view>
+      <view class="cline">
+        <view class="ph c"><text>深</text><text>化</text><text>厂</text><text>企</text><text>协</text><text>同</text><text>合</text><text>作</text></view>
+        <view class="ph d"><text>筑</text><text>牢</text><text>物</text><text>资</text><text>保</text><text>供</text><text>防</text><text>线</text></view>
+      </view>
+    </view>
+
+    <view class="tagline">出入库 · 库存 · 结算 · 发票 · 一体化管理平台</view>
+
+    <!-- 从开屏带过来的判定结论（2026-09-20）：摆在印章海报之下、登录按钮之上 ——
+         他视线落下来第一眼就在这儿，而且**在这一页他有的是时间截图**。
+         不用红也不用琥珀：它不是报错，是**说明你现在为什么在这一页**；
+         用语义色会把「等审批」这种正常状态也吓成故障。 -->
+    <view class="vbar" wx:if="{{vmsg}}">
+      <text class="vbm">{{vmsg}}</text>
+      <text class="vbd" wx:if="{{vdiag}}">（{{vdiag}}）</text>
+    </view>
+
+    <view class="cta" bindtap="goLogin">登录 / 注册<text class="ar">›</text></view>
+
+    <!-- 走查 L31：写明是谁家的、给谁用的；底部给协议入口 -->
+  </view>
+
+  <view class="legal">
+    <text class="lglink" bindtap="openService">用户服务协议</text>
+    <text class="lgsep">·</text>
+    <text class="lglink" bindtap="openPrivacy">隐私政策</text>
+  </view>
+
+</view>

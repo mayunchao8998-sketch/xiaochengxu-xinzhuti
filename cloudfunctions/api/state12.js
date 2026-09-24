@@ -1,0 +1,114 @@
+// 统一状态换算（2026-09-23 待办 1.2，审8）：共 13 态 = C 方案七节 11 态 + 审核加的「待销售结算」「待采购结算」。
+// 文件名沿用 state12（审核定不必改名）。「待采购结算」单独一态，不借 settle_pending——借码会把物采的待办算到业务经理头上。
+//
+// ★ 只在读取时换算，老数据一条不回写。出问题把调用处撤掉即恢复原样。
+// ★ 前后端同一份：本文件与 cloudfunctions/api/state12.js 逐字一致（preflight【十二】镜像闸查）。
+//   改一处必须两处一起改——从这里复制过去。
+// ★ 不许 require 别的文件：云函数和小程序两头都要能直接用。
+//
+// 用法：state12.of(kind, doc, ctx) → { code, label, role, next, done }
+//   kind：'order' | 'plan' | 'request' | 'custstock'
+//   ctx（可选）：{ wbDone: true/false } —— 出库单每辆车的库房出库单是否传齐。
+//     服务端用 wbMissing(o).length === 0 算好传进来；前端详情页用已有的 o.wbDone。
+//     不传时退回看 wxStatus（kconfirm = 闻喜库传齐等库管确认），老单没有 wxStatus 就当没传齐。
+//   返回：code 统一状态码、label 显示文字、role 当前处理岗位（'' = 没人要处理）、next **这一步办完之后的下一环**、done 是否终态
+//   （2026-09-23 返修 F6：原来 next 写的是当前这一步要做的事，详情页拼成「下一步：库管确认实发」挂在「待库管确认」上＝说的是这一步）
+
+const STATES = {
+  draft:            '草稿',
+  to_submit:        '待提交',
+  pending_approval: '待审批',
+  approved:         '已批准',
+  rejected:         '已驳回',
+  keeper_export:    '待库管导出',
+  wenxi_pending:    '待现场核实',
+  keeper_confirm:   '待库管确认',
+  settle_pending:   '待销售结算',   // 审核 2026-09-23 加：库管确认之后、已完成之前，处理人业务经理
+  purchase_settle:  '待采购结算',   // 审核 2026-09-23 加（第 13 态）：入库/直发登记之后、结算完之前，处理人物采
+  completed:        '已完成',
+  canceled:         '已取消',
+  exception:        '异常'
+};
+const ORDER = Object.keys(STATES);
+
+function mk(code, role, next, label) {
+  return { code: code, label: label || STATES[code], role: role || '', next: next || '',
+    done: code === 'completed' || code === 'canceled' };
+}
+
+// 出入库单（orders 没有 status 字段，按现有字段推；口径同 pages/detail 的链路 okAt 与服务端待办）
+function ofOrder(o, ctx) {
+  if (!o) return null;
+  if (o.voided === true) return mk('canceled');
+  if (o.mode !== 'out') {
+    // 入库 / 直发：登记 → 结算两环（detail 链路同口径），没结完就是「待采购结算」（第 13 态，处理人物采）
+    // 同 detail 链路：整单 settled 才算；老单没有 settleStatus 时，行上有一行结过就算（部分结算 part 仍卡在结算）
+    const full = o.settleStatus === 'settled' || (!o.settleStatus && (o.items || []).some(function (i) { return i && i.settled === true; }));
+    if (full) return mk('completed');
+    return mk('purchase_settle', 'purchase', '结算完即完成');
+  }
+  if (o.saleSettleStatus === 'settled') return mk('completed');
+  if (!(o.exported === true || o.ticketNo)) return mk('keeper_export', 'keeper', '闻喜库传库房出库单和车辆照片');
+  // 2026-09-23 待办 4.1：放行过的（领导 / 运维豁免盖章出库单，wbWaived）＝「不再要盖章单，就能开销售结算单」（放行那块原话）——
+  // 服务端 wbBlocked 对它开绿灯、不再经库管确认，统一状态同口径到「待销售结算」，否则待办、按钮、状态行三处说的不一样
+  const keeperOk = o.wbConfirmed === true || o.wxStatus === 'done' || o.wbWaived === true;
+  if (keeperOk) return mk('settle_pending', 'sales', '开出即完成');
+  const wbDone = ctx && typeof ctx.wbDone === 'boolean' ? ctx.wbDone : o.wxStatus === 'kconfirm';
+  if (!wbDone) return mk('wenxi_pending', 'wenxi', '库管确认实发');
+  return mk('keeper_confirm', 'keeper', '业务经理开销售结算');
+}
+
+// 提货计划（plans.status：customer_submitted / pending / approved / rejected / canceled / locked）
+function ofPlan(p) {
+  if (!p) return null;
+  switch (p.status) {
+    case 'customer_submitted': return mk('to_submit', 'sales', '领导审批');
+    case 'pending':            return mk('pending_approval', 'boss', '库管导出提货单');
+    case 'approved':
+      // 已排提货单的，后面跟着那张出库单走；还没排的等库管导
+      return p.exported === true ? mk('approved', '', '看提货单进度') : mk('keeper_export', 'keeper', '闻喜库出库');
+    case 'locked':             return mk('approved', 'guest', '库管导出提货单', '已批准（锁货待提）');
+    case 'rejected':           return mk('rejected', p.salesOpenid ? 'sales' : 'guest', '改了重提后重新审批');
+    case 'canceled':           return mk('canceled');
+    default:                   return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(p.status || '空') + '）');
+  }
+}
+
+// 改单 / 作废 / 资料等申请（requests.status：pending / approved / rejected / canceled）
+function ofRequest(q) {
+  if (!q) return null;
+  switch (q.status) {
+    case 'pending':  return mk('pending_approval', 'boss', '批了即生效');
+    case 'approved': return mk('completed');
+    case 'rejected': return mk('rejected', '', '按驳回原因改了重提后重新审批');
+    case 'canceled': return mk('canceled');
+    default:         return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(q.status || '空') + '）');
+  }
+}
+
+// 客户存货（customer_stock_jobs.status 本来就接近统一态；currentRole / nextNode 以单据上存的为准）
+const CS = { pending_approval: 'pending_approval', keeper_export: 'keeper_export', wenxi_pending: 'wenxi_pending',
+  keeper_confirm: 'keeper_confirm', completed: 'completed', rejected: 'rejected',
+  // 2026-09-24 C6（审核：最急的 4 处之②）：撤单、异常的存货单原来落到「异常（canceled）」——认成 state12 的「已取消」「异常」
+  canceled: 'canceled', exception: 'exception' };
+const CS_NEXT = { pending_approval: '库管导出通知单', keeper_export: '闻喜库现场核实', wenxi_pending: '库管确认入账',
+  keeper_confirm: '入账即完成', rejected: '改了重提后重新审批', exception: '核清后处理' };
+const CS_ROLE = { pending_approval: 'boss', keeper_export: 'keeper', wenxi_pending: 'wenxi', keeper_confirm: 'keeper', rejected: 'guest', exception: 'keeper' };
+function ofCustStock(j) {
+  if (!j) return null;
+  const code = CS[j.status];
+  if (!code) return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(j.status || '空') + '）');
+  // 2026-09-23 待办 3.3 第五类（同返修 F6）：next 是下一环。单据上的 nextNode 写的是「当前这一步」，不拿来当下一步
+  const role = j.currentRole !== undefined ? j.currentRole : (CS_ROLE[j.status] || '');
+  return mk(code, role, role ? (CS_NEXT[j.status] || '') : '');
+}
+
+function of(kind, doc, ctx) {
+  if (kind === 'order') return ofOrder(doc, ctx);
+  if (kind === 'plan') return ofPlan(doc);
+  if (kind === 'request') return ofRequest(doc);
+  if (kind === 'custstock') return ofCustStock(doc);
+  return null;
+}
+
+module.exports = { STATES: STATES, ORDER: ORDER, of: of };

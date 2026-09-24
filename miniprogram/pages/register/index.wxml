@@ -1,0 +1,271 @@
+<!-- 2026-09-23 待办 1.13 F8 首次注册：工牌预览 + 工牌上一键验证手机号（同一个 onPhone）+ 职务首字图标块（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="page">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 品牌印章+标语只在注册/状态页显示；账号资料(editMode 从「我的」进来改名)是设置类二级页，
+       不放落地页的品牌图（2026-09-19 用户：账号资料页乱七八糟——品牌图占半屏把内容挤到折叠线下） -->
+  <view class="rb-badge" wx:if="{{!editMode && !loading && !me && !netErr}}">
+    <view class="rb-top"><image class="rb-seal" src="/images/seal-logo.png" mode="widthFix" /><text class="rb-co">山晋国贸</text><text class="rb-tag">{{role === 'guest' ? '客户' : '员工'}}</text></view>
+    <view class="rb-name {{name ? '' : 'ph'}}">{{name || '你的名字'}}</view>
+    <view class="rb-role"><block wx:for="{{roles}}" wx:key="key"><text wx:if="{{item.key === role}}">{{item.name}}</text></block></view>
+    <view class="rb-ln"><text wx:if="{{phoneVerified}}">{{phone}}</text><button class="rb-phone" wx:elif="{{role}}" open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button><text class="rb-chip" wx:if="{{phoneVerified}}">已验证</text></view>
+  </view>
+  <view class="hero" wx:if="{{!editMode && me}}">
+    <image class="seal" src="/images/seal-logo.png" mode="widthFix" />
+    <view class="htitle">山晋国贸</view>
+    <view class="hsub">出入库 · 库存 · 结算 一体化管理</view>
+  </view>
+
+  <block wx:if="{{!loading && me && !editMode}}">
+    <view class="card st">
+      <view class="stt {{me.status === 'active' ? (me.loggedOut ? 'wait' : 'ok') : ((me.status === 'rejected' || me.status === 'retired') ? 'no' : 'wait')}}">
+        {{me.status === 'active' ? (me.loggedOut ? '已退出登录' : '已启用') : (me.status === 'rejected' ? (me.joinRejected ? '加入未同意' : '注册被驳回') : (me.status === 'retired' ? '账号已停用' : (me.status === 'removed' ? '已不在公司员工里' : (me.status === 'canceled' ? '已撤回加入申请' : (me.companyRole === 'staff' ? '等公司主账号确认' : '等待审批')))))}}
+      </view>
+      <view class="stn">{{me.name}} · {{me.position}}</view>
+      <view class="std" wx:if="{{me.status === 'active' && me.loggedOut}}">当前微信已绑定此账号{{maskPhone ? '（' + maskPhone + '）' : ''}}</view>
+
+      <!-- 已停用（actRetireUsers 写 retired）：原来落进「等待审批」，刷新多少次都没用（2026-09-11 审计） -->
+      <block wx:if="{{me.status === 'retired'}}">
+        <view class="std">此账号已停用。如需恢复，请联系领导或运维。</view>
+      </block>
+
+      <!-- 2026-09-23 待办 1.4 K2：申请加入已有公司的员工，等的是公司主账号、不是领导（三段式：申请加入 X ｜ 等确认 ｜ 公司主账号） -->
+      <block wx:if="{{me.status === 'pending' && me.companyRole === 'staff'}}">
+        <view class="std">已申请加入「{{me.company}}」，等公司主账号确认。</view>
+        <button class="go" open-type="requestSubscribe" wx:if="{{!subOn}}" bindtap="subApprove">通过后提醒我</button>
+        <view class="std sub-on" wx:else>有结果会发消息提醒你</view>
+        <button class="go ghost" bindtap="cancelJoin">撤回申请</button>
+        <button class="go ghost" bindtap="refresh">刷新</button>
+      </block>
+      <block wx:if="{{me.status === 'removed'}}">
+        <view class="std">你已不在「{{me.company}}」的员工里。</view>
+        <button class="go" bindtap="reapply">重新申请加入</button>
+        <button class="go ghost" bindtap="logoutHere">退出登录</button>
+      </block>
+
+      <block wx:if="{{me.status !== 'active' && me.status !== 'rejected' && me.status !== 'retired' && me.status !== 'removed' && me.status !== 'canceled' && me.companyRole !== 'staff'}}">
+        <!-- 规格③C：待审这一态原来只有一个「刷新」，人不知道要等多久、也不知道催谁 -->
+        <view class="std">注册信息已提交，等领导审批。一般当天处理；着急可以直接联系公司领导。</view>
+        <button class="go" open-type="requestSubscribe" wx:if="{{!subOn}}" bindtap="subApprove">通过后提醒我</button>
+        <view class="std sub-on" wx:else>审批有结果会发消息提醒你</view>
+        <button class="go ghost" bindtap="refresh">刷新</button>
+      </block>
+
+      <block wx:if="{{me.status === 'rejected'}}">
+        <!-- 规格③C：只说「未通过」等于没说——申请人不知道哪里不对，重申也不知道改什么。
+             原因常显在这里，重申表单顶上还会再显一次。 -->
+        <view class="std" wx:if="{{!me.joinRejected}}">注册申请未通过，改好之后可以重新申请。</view>
+        <view class="std" wx:else>「{{me.company}}」的主账号没有同意你加入。</view>
+        <view class="rejbox" wx:if="{{me.rejectNote}}">
+          <view class="rejk">没通过的原因</view>
+          <view class="rejv">{{me.rejectNote}}</view>
+        </view>
+        <button class="go" bindtap="reapply">{{me.joinRejected ? '改公司名重新申请' : '重新申请'}}</button>
+      </block>
+
+      <!-- 老账号补验手机号（2026-09-17）：手机号以微信核验为准，一个号只对应一个账号 -->
+      <block wx:if="{{needPhone || (me.role === 'admin' && me.status === 'active' && !me.loggedOut && !me.phoneVerified)}}">
+        <view class="std">请用微信验证本人手机号{{needPhone ? '后继续使用' : ''}}。</view>
+        <button class="go" open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button>
+      </block>
+      <block wx:if="{{me.status === 'active' && !me.loggedOut && me.orgProfileBlocked}}">
+        <view class="std">请先补全公司和所属单位，提交领导审批后才能进入系统。</view>
+        <button class="go" bindtap="editOrg">补全资料</button>
+      </block>
+      <button class="go {{(me.role === 'admin' && !me.phoneVerified) ? 'ghost' : ''}}" wx:if="{{me.status === 'active' && !me.loggedOut && !needPhone && !me.orgProfileBlocked}}" bindtap="enter">进入系统</button>
+      <button class="go" wx:if="{{me.status === 'active' && me.loggedOut}}" bindtap="doLogin">登录</button>
+    </view>
+  </block>
+
+  <!-- ══ 账号资料（规格②）════════════════════════════════════════════
+       从「我的 → 用户卡」进来，带 ?mode=edit。**四个字段规则不一样，别做成一律可改**：
+         · 姓名   —— 能改，但要领导批（印在提货单、结算单上）；
+         · 手机号 —— 能改，但走微信重新验证，不给手填（一人一号靠的就是这道验证）；
+         · 公司全称 —— 不能改。换公司＝换客户身份，他名下的流水、额度、往来单位都挂在这个名字上；
+         · 岗位   —— 不能改。自己给自己换岗就是自己给自己发权限。
+       后两条这里只读，服务端 applyProfile 也直接拒——两道都要有。 -->
+  <block wx:if="{{!loading && editMode && me && !netErr}}">
+    <view class="card">
+      <view class="field">
+        <text class="k">姓名</text>
+        <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+        <input cursor-spacing="100" class="v input" value="{{name}}" data-field="name" bindinput="onInput"
+               placeholder="姓名" placeholder-class="ph" />
+      </view>
+      <!-- 字段下的规则小字全撤（2026-09-19 用户：这种啰嗦的话大厂没有，规则在交互上体现）：
+           姓名改要领导批 → 保存时弹「已提交，等领导批准」（saveProfile 已有）；
+           手机不能手填 → 按钮本身就是「重新验证 ›」；公司/岗位不可改 → 字段上已有「不可改」标 -->
+      <view class="ferr" wx:if="{{ferr.name}}">{{ferr.name}}</view>
+
+      <view class="field">
+        <text class="k">手机号</text>
+        <view class="v" wx:if="{{phoneVerified}}">
+          <text class="phone-ok">{{phone}}</text>
+          <text class="phone-tag">已验证</text>
+        </view>
+        <button class="v phonebtn" wx:else open-type="getPhoneNumber" bindgetphonenumber="onPhone">重新验证手机号 ›</button>
+      </view>
+      <button class="v phonebtn rev" wx:if="{{phoneVerified}}" open-type="getPhoneNumber" bindgetphonenumber="onPhone">换个号：重新验证 ›</button>
+
+      <!-- 锁定字段：平时只挂「不可改」一个词；点它才弹一句"谁能改"（2026-09-19 d94 裁定：
+           规则在触发时说，不做常驻小字。锁定字段"平时不解释、点了才说为什么锁、找谁开"是**行业通行惯例，
+           未能对实物核验**；官方依据引《设计指南》1.1「避免与用户的决策和操作无关的干扰因素」） -->
+      <view class="field" wx:if="{{company && !orgMode}}" bindtap="whyLocked" data-what="company">
+        <text class="k">公司全称</text>
+        <view class="v">{{company}}<text class="lockmark"> 不可改</text></view>
+      </view>
+
+      <view class="field" wx:if="{{orgMode && role === 'guest'}}">
+        <text class="k">公司全称</text>
+        <input cursor-spacing="100" class="v input" value="{{company}}" data-field="company" bindinput="onInput" placeholder="公司全称" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{orgMode && ferr.company}}">{{ferr.company}}</view>
+      <view class="field" wx:if="{{orgMode && (role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss')}}">
+        <text class="k">公司全称</text>
+        <view class="v">{{internalCompany}}<text class="lockmark"> 不可改</text></view><!-- 2026-09-23 返修 Q3：同首次注册，公司行标「不可改」 -->
+      </view>
+      <view class="field" wx:if="{{orgMode && (role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss')}}">
+        <text class="k">所属单位</text>
+        <picker mode="selector" range="{{orgUnits}}" value="{{orgIndex}}" bindchange="onOrgUnit"><view class="v">{{orgUnit || '请选择'}} ›</view></picker>
+      </view>
+      <view class="ferr" wx:if="{{orgMode && ferr.orgUnit}}">{{ferr.orgUnit}}</view>
+      <!-- 2026-09-23 待办 0.7 R10：账号资料页给内部四岗加「所属单位」一行，点进补全表单走领导审批（选错了也走这条）。
+           真跳页所以带 ›；客户不加，公司名维持「不可改」。已有待审申请不在入口拦，进表单由 R8 接住 -->
+      <view class="field" wx:if="{{!orgMode && internalRole}}" bindtap="editOrg">
+        <text class="k">所属单位</text>
+        <view class="v">{{orgUnit || '未选'}} ›</view>
+      </view>
+
+      <view class="field last" bindtap="whyLocked" data-what="role">
+        <text class="k">岗位</text>
+        <view class="v">{{roleName}}<text class="lockmark"> 不可改</text></view>
+      </view>
+    </view>
+
+    <view class="card reason-card" wx:if="{{nameChanged}}">
+      <view class="rk"><text>为什么要改</text></view>
+      <textarea cursor-spacing="100" class="rt" value="{{reason}}" bindinput="onReason" maxlength="100"
+                placeholder="改名原因" placeholder-class="ph" />
+    </view>
+
+    <!-- 按钮写动作、不写状态（2026-09-19 用户样板）：没改动时置灰（.off），不写「姓名没有改动」；
+         底部那句「手机号…立即生效；姓名要等领导批准」删——重复、且规则在保存弹窗里说 -->
+    <!-- 已有一条在等审批时：按钮不亮 + 原地说清在哪儿撤（2026-09-20）。
+         不说「等结果出来再提」——他明明还能撤回再提，那是「只说不行、不说出路」。
+         「撤回」两个字与「我的」页那颗按钮（mine/index.wxml:23）一个字不差。 -->
+    <view class="rnote out" wx:if="{{profReq && !orgMode && profReq.type !== 'org'}}"><!-- 返修 V9 页面层留边；W3 改单位的申请不说「改名字」 -->你有一条资料修改申请在等审批。要改成别的名字，先去「我的」撤回那条申请。</view>
+    <!-- 2026-09-23 待办 0.7 R8：补资料模式换话术（原话是改姓名的、且指向客户没有的「我的」页），并就地给「撤回」 -->
+    <view class="rnote out" wx:if="{{profReq && (orgMode || profReq.type === 'org')}}">资料补全在等领导批。要重填，先撤回那条申请。<text class="rn-cancel" catchtap="cancelOrgReq">撤回</text></view>
+    <!-- 2026-09-23 返修 Q3（审核定）：改单位表单同首次注册——内部岗没选单位按钮置灰，按钮下常显一行说缺什么 -->
+    <button class="submit {{(orgMode || nameChanged) && !profReq && !(orgMode && role !== 'guest' && !orgUnit) ? '' : 'off'}}" loading="{{saving}}" bindtap="saveProfile">提交申请</button>
+    <view class="rnote out" wx:if="{{orgMode && role !== 'guest' && !orgUnit && !profReq}}">{{orgMsg}}</view>
+  </block>
+
+  <block wx:if="{{!loading && !me && !netErr}}">
+
+    <!-- 规格③C：重申时把上次驳回原因常显在表单顶上——改的时候看得见要改什么，
+         不用退回去再看一遍（而且上一屏一提交就没了） -->
+    <view class="rejbox" wx:if="{{lastReject}}">
+      <view class="rejk">上次没通过的原因</view>
+      <view class="rejv">{{lastReject}}</view>
+    </view>
+
+    <view class="card">
+      <view class="sec">职务</view>
+      <view class="r rb-r {{item.key === role ? 'on' : ''}}" wx:for="{{roles}}" wx:key="key"
+            data-r="{{item.key}}" bindtap="pickRole">
+        <view class="rb-ic">{{item.name[0]}}</view>
+        <view class="rl">
+          <view class="rn">{{item.name}}</view>
+          <view class="rd">{{item.desc}}</view>
+        </view>
+        <view class="radio {{item.key === role ? 'on' : ''}}" aria-role="radio" aria-checked="{{item.key === role}}"></view>
+      </view>
+      <view class="rnote" wx:if="{{role === 'admin'}}">运维岗位仅限指定账号注册，账号不符将在提交时被拒绝</view>
+    </view>
+
+    <!-- 2026-09-23 待办 1.5①：先选岗位，选了才出下面的字段 -->
+    <block wx:if="{{role}}">
+    <view class="card">
+      <view class="field">
+        <text class="k">姓名</text>
+        <input cursor-spacing="100" class="v input" value="{{name}}" data-field="name" bindinput="onInput"
+               placeholder="姓名" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{ferr.name}}">{{ferr.name}}</view>
+      <!-- 2026-09-16 马超定：取消账号密码，只用手机号。身份仍由微信 openid 认，
+           手机号是登记与查重的凭据，一键获取，不用记账号密码。 -->
+      <view class="field last">
+        <text class="k">手机号</text>
+        <view class="v" wx:if="{{phoneVerified}}">
+          <text class="phone-ok">{{phone}}</text>
+          <text class="phone-tag">已验证</text>
+        </view>
+        <button class="v phonebtn" wx:else open-type="getPhoneNumber" bindgetphonenumber="onPhone">一键验证手机号</button>
+      </view>
+      <view class="ferr" wx:if="{{ferr.phone}}">{{ferr.phone}}</view>
+    </view>
+
+    <view class="card" wx:if="{{role === 'guest'}}">
+      <view class="field last">
+        <text class="k">公司全称</text>
+        <input cursor-spacing="100" class="v input" value="{{company}}" data-field="company" bindinput="onInput"
+               placeholder="公司全称" placeholder-class="ph" />
+      </view>
+      <view class="ferr" wx:if="{{ferr.company}}">{{ferr.company}}</view>
+      <view class="rnote">注册后不可修改</view>
+    </view>
+
+    <view class="card" wx:if="{{role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss'}}">
+      <view class="field" bindtap="whyLocked" data-what="internal">
+        <text class="k">公司全称</text>
+        <!-- 2026-09-23 待办 1.5 K7：锁定行加「不可改」，和编辑态一致 -->
+        <view class="v">{{internalCompany}}<text class="lockmark"> 不可改</text></view>
+      </view>
+      <view class="field last">
+        <text class="k">所属单位</text>
+        <picker mode="selector" range="{{orgUnits}}" value="{{orgIndex}}" bindchange="onOrgUnit">
+          <view class="v">{{orgUnit || '请选择'}} ›</view>
+        </picker>
+      </view>
+      <view class="ferr" wx:if="{{ferr.orgUnit}}">{{ferr.orgUnit}}</view>
+    </view>
+
+    <!-- 走查 L25：整行可点 -->
+    <view class="agree" bindtap="toggleAgree">
+      <view class="cbox {{agreed ? 'on' : ''}}" aria-role="checkbox" aria-checked="{{agreed}}" aria-label="同意用户服务协议与隐私政策"><view class="tick" wx:if="{{agreed}}"></view></view>
+      <view class="atext">我已阅读并同意<text class="alink" catchtap="openService">《用户服务协议》</text>与<text class="alink" catchtap="openPrivacy">《隐私政策》</text></view>
+    </view>
+
+    <view class="ferr agreeerr" wx:if="{{ferr.agree}}">{{ferr.agree}}</view>
+    <!-- 2026-09-23 待办 1.5②（审核裁定）：内部四岗没选单位 → 按钮置灰，按钮下常显一行说缺什么；点灰按钮照样走 submit，在单位行下标红 -->
+    <button class="submit {{agreed && !(internalPick && !orgUnit) ? '' : 'off'}}" loading="{{saving}}" bindtap="submit">提交注册</button>
+    <view class="rnote out" wx:if="{{internalPick && !orgUnit}}">{{orgMsg}}</view>
+    </block>
+  </block>
+
+  <!-- 走查 C23：载入用 brandload -->
+  <brandload show="{{loading}}" tip="正在载入…" />
+  <!-- 走查 V9 / L29：断网时不显示表单，重试做成药丸按钮 -->
+  <!-- 出错不能伪装成「什么都没有」（SKILL 第 2 节第 15 条）。三样缺一不可：
+       **发生了什么**（不写"网络错误/加载失败"这种）、**能点的重试**、**还不行时找谁**。
+       依据：官方 2.3「在出现异常时予以用户必要的状态提示，并告知解决方案，使其有路可退」
+       「要杜绝异常状态下，用户莫名其妙又无处可去，停滞在某一个页面的情况」。 -->
+  <view class="neterr" wx:if="{{!loading && netErr}}">
+    <text class="neterr-t">没连上服务器，现在判不出你的身份</text>
+    <text class="neterr-b" bindtap="onShow">点此重试</text>
+    <text class="neterr-h">一直这样的话，联系运维</text>
+  </view>
+
+</view>
+
+<!-- 2026-09-23 待办 1.4 K2：公司名撞上已开通的公司 → 本页半屏确认，不跳页。不显示主账号是谁（防套联系人）。
+     「申请加入」和「开通一家新公司」是两件事，让他知道自己在做哪件；名字相近可能只是打错了 -->
+<sheet show="{{joinOpen}}" title="这家公司已经开通" bind:close="closeJoin">
+  <view class="std">{{joinPending ? '「' + joinCompany + '」的开通申请还在审批中' : '「' + joinCompany + '」已在本系统开通'}}</view>
+  <view slot="foot" class="jfoot">
+    <button class="go" bindtap="doJoin">申请加入</button>
+    <button class="go ghost" bindtap="closeJoin">公司名填错了，回去改</button>
+  </view>
+</sheet>

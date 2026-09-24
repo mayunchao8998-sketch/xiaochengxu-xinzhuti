@@ -1,0 +1,1828 @@
+===== detailC1 index.wxml（整份）
+<!-- 2026-09-23 待办 1.13 F6 详情头部：单据封面 + 暖棕玻璃（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="page" wx:if="{{ready && o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 顶部摘要不进框（§18.6 第 1 条 / §14.1）：吨数、车牌直接长在暖灰底上。
+       原来是一张通栏白卡，压住玻璃背板，下面第一张卡也就看不出是「浮着的一块玻璃」。 -->
+  <!-- Preview 6: 玻璃分段控件替代纯色标题 -->
+  <!-- 走查 G11：单据的类型是定死的，摆成三段分段控件像能切、其实点不动。
+       改成单个类型标签，只标这张单是什么。 -->
+  <view class="dh-band {{o.mode}}">
+    <view class="dh-top"><text class="dh-kind">{{o.mode === 'in' ? '入库单' : (o.mode === 'out' ? '出库单' : '直发单')}}</text><text class="dh-code">{{o.code}}</text></view>
+    <view class="void-banner" wx:if="{{o.voided}}">已作废 · 不计入库存</view>
+    <view class="settle-banner" wx:if="{{o.fromSettle && !o.voided}}">由结算单补录 · 无现场单据</view>
+    <view class="dh-mid"><view class="dh-big">{{o.weight}}<text class="uu">吨</text></view><text class="plate dh-plate" wx:if="{{o.truck}}">{{o.truck}}</text></view>
+    <view class="dh-sub">{{o.pieces}} 件<text wx:if="{{o.grade}}"> · {{o.grade}}</text><text wx:if="{{o.party}}"> · {{o.party}}</text></view>
+  </view>
+  
+
+  <!-- ⑧ 单据流转链路：这一单走到哪儿了，一条链上看。
+       「这单走到哪儿了」是他们每天问最多的一句，原来要读一串状态文字才知道。 -->
+  <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 D1/D2/D3/D5/D6/D7）：② 状态行（新增）——现在是什么 · 等谁 · 已多久 / 下一步。不进卡，直接长在页底色上（同 ① 头部）。
+       点只在状态点上着色（规矩 3）：进行中琥珀、已完成进绿、驳回/取消灰、异常红 -->
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <!-- D3：有 ② 就不再传 hint（「卡在 X 这一环」和状态行是同一件事，说两遍） -->
+  <docchain steps="{{chain}}" hint="{{stRow ? '' : chainHint}}" wx:if="{{chain.length}}" />
+
+  <!-- ══ 这张单现在是什么状况（2026-09-18 规格③A）══════════════════════════
+       原来这四块提示排在操作记录之后、按钮区之前——**要滑到底才看得见**。
+       用户的话是「改过的单要让人一眼看到」，功能做了却放在没人看的位置等于没做，
+       所以整组挪到这儿（单据链路之后、金额卡之前）；按钮区仍留在底部：**入口在底、状态在顶**。
+       顺序按「要不要我动手」排：待审批（有人在等）→ 实发告警（领导要点知道了）→ 纯告知的状态条。
+       三块靠左边那道竖标的颜色分，正文一律不染色（规矩 3/18）。 -->
+
+  <!-- ① 有人在等 -->
+  <view class="pending-req" wx:if="{{pendingReq}}">
+    待审批：{{pendingReq.byName}} 申请{{pendingReq.typeText}} · {{pendingReq.reason}}
+    <text class="preq-cancel" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text>
+  </view>
+
+  <!-- ② 实发和计划/单车上限/库存对不上：**照实记了**，这里只提醒，不代表谁做错了。
+       未知悉时展开（最多列 3 条）；有人点过「知道了」就收成一行、竖标降成灰——
+       事已经有人管了，告警不该一直保持最高音量。 -->
+  <view class="alertbox {{alertAck ? 'acked' : ''}}" wx:if="{{actualAlerts.length && !o.voided}}">
+    <block wx:if="{{alertAck && !alertOpen}}">
+      <view class="alerth one" bindtap="toggleAlert">实发与计划不一致 · 负责人已知悉<text class="edited-arr">›</text></view>
+    </block>
+    <block wx:else>
+      <view class="alerth" bindtap="toggleAlert">实发与计划不一致，已照实记录<text class="edited-arr" wx:if="{{alertAck}}">▲</text></view>
+      <view class="alerti" wx:for="{{alertsShown}}" wx:key="*this">{{item}}</view>
+      <view class="alertmore" wx:if="{{alertsMore}}" bindtap="moreAlerts">还有 {{alertsMore}} 条 ▼</view>
+      <view class="alertf" wx:if="{{alertAck}}">负责人已知悉</view>
+      <view class="alertack" wx:elif="{{canApprove}}" bindtap="ackAlert">{{ackBusy ? '处理中…' : '知道了'}}</view>
+    </block>
+  </view>
+
+  <!-- ③ 纯告知：封账和「改过 N 次」是同一类（都不用动手），合成一条。
+       「请重新导出」那句不收进折叠——那是要人去做事的。
+       「已解封待修正」是流程中的状态，不合并、竖标用琥珀。 -->
+  <view class="edited unsealed" wx:if="{{unsealed && !o.voided}}">
+    <view class="edited-l">已批准，现在可以改吨数和价格</view>
+  </view>
+  <view class="edited" wx:if="{{stateLine && !o.voided}}" bindtap="toggleEdits">
+    <view class="edited-l">{{stateLine}}<text class="edited-arr">{{editsOpen ? '▲' : '›'}}</text></view>
+    <view class="edited-s" wx:if="{{editInfo && editInfo.last && !editsOpen}}">最近：{{editInfo.last}}</view>
+    <view class="edited-s warn" wx:if="{{editInfo && editInfo.reexport}}">导出过的文书、报表和大表已不是最新，请重新导出</view>
+
+    <block wx:if="{{editsOpen}}">
+      <view class="edited-s" wx:if="{{sealed && !unsealed}}">这张单的账已经记上：司机、车牌、单号可以直接申请改；吨数、价格要先经领导批准</view>
+      <view class="edit-one" wx:for="{{editsShown}}" wx:for-item="ed" wx:key="reqId">
+        <view class="edit-hd">第 {{ed.n}} 次 · {{ed.at}}</view>
+        <view class="edit-by">{{ed.by}} 改 · {{ed.approvedBy}} 批<text wx:if="{{ed.reason}}"> · {{ed.reason}}</text></view>
+        <view class="diffs">
+          <view class="df {{d.money ? 'money' : ''}}" wx:for="{{ed.diffs}}" wx:for-item="d" wx:key="index">
+            <text class="dl">{{d.label}}</text>
+            <view class="dv">
+              <view class="dvl"><text class="da">{{d.from}}</text><text class="dm">→</text><text class="db">{{d.to}}</text></view>
+              <view class="dnote {{d.down ? 'down' : ''}}" wx:if="{{d.note}}">{{d.note}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="alertmore" wx:if="{{editsMore}}" catchtap="moreEdits">还有 {{editsMore}} 次 ▼</view>
+    </block>
+  </view>
+
+
+  <!-- 金额和常看字段合成一张（§18.6 第 4 条的一半）。
+       首屏只露：金额、结算方式、往来单位、日期——这四个是用户最常看的。
+       提货单号/司机/电话/身份证/装车时间/备注十次有九次是「—」，收进折叠区。 -->
+  <!-- 走查 V7：带上 money，.mline/.mk/.mv 这组样式才生效 -->
+  <view class="card money">
+    <view class="mline" wx:if="{{o.cost}}">
+      <text class="mk">采购成本</text><text class="mv">{{o.cost}} 元<text wx:if="{{o.unitCost}}" class="mvu"> · {{o.unitCost}} 元/吨</text></text>
+    </view>
+    <view class="mline" wx:if="{{o.sale}}">
+      <text class="mk">销售金额</text><text class="mv">{{o.sale}} 元</text>
+    </view>
+    <view class="mline" wx:if="{{o.channelText}}">
+      <text class="mk">结算方式</text>
+      <text class="mv">{{o.channelText}}<text class="pay {{o.paid ? 'paid' : ''}}">{{o.payText}}</text></text>
+    </view>
+    <!-- 2026-09-20 改错三步：改的入口长在错的数旁边，不在页底按钮区、不在另一页。
+     **不出现「封账/解封」任何一个字**（那是系统内部状态，跟他要干的事无关）。
+     行上原来还标「要领导批」，2026-09-20 撤掉：服务端所有字段改动一律走领导会签
+     （`api:1664`「照样领导批、强留痕」），只标在客户名/日期两行＝在说"别的行不用批"，是假区分。
+     要批这件事由弹层的副标题和按钮说一次就够（§0.5 铁律三：别提前解释规则）。 -->
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="party" data-was="{{o.party}}" bindtap="openFix"><text class="k">{{o.partyLabel}}</text><text class="v">{{o.party || '—'}}</text><block wx:if="{{pendFix.party}}"><text class="fxto">→ {{pendFix.party.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 日期也要能改（B-d）：LABEL 里本来就有 date、服务端 EDITABLE 里也有，只差这一行没挂 data-f——
+         「写了但永远不触发」那一类。日期错了直接串月份、连着台账期初，是真会发生的错。
+         归属：服务端 MONEY_FIELDS = ['party','date']，动它跟动吨数一个量级 —— 那决定的是
+         **封账之后还能不能申请**（要走 unseal），不是"要不要审批"（所有字段都要审批）。 -->
+    <view class="line last {{canFix ? 'fixable' : ''}}" data-f="date" data-was="{{o.date}}" bindtap="openFix"><text class="k">{{o.dateLabel}}</text><text class="v">{{o.date}}</text><block wx:if="{{pendFix.date}}"><text class="fxto">→ {{pendFix.date.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+  </view>
+
+  <view class="dfold" bindtap="toggleMore">
+    <text class="dfk">司机 · 运输详情</text>
+    <text class="dfa">{{showMore ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+  <view class="card" wx:if="{{showMore}}">
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="ticketNo" data-was="{{o.ticketNo}}" bindtap="openFix"><text class="k">{{o.ticketLabel}}</text><text class="v">{{o.ticketNo || '—'}}</text><block wx:if="{{pendFix.ticketNo}}"><text class="fxto">→ {{pendFix.ticketNo.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 车牌（2026-09-20 ⑨闸抓出来的）：顶上那块蓝牌是用户定死「保持原样」的，不在它身上挂「改」；
+         车牌本来就在 EDITABLE 里、也是最常打错的一个，所以在「司机·运输详情」里补一行，改的入口长在这儿。 -->
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="truck" data-was="{{o.truck}}" bindtap="openFix"><text class="k">车牌</text><text class="v">{{o.truck || '—'}}</text><block wx:if="{{pendFix.truck}}"><text class="fxto">→ {{pendFix.truck.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="driver" data-was="{{o.driver}}" bindtap="openFix"><text class="k">司机</text><text class="v">{{o.driver || '—'}}</text><block wx:if="{{pendFix.driver}}"><text class="fxto">→ {{pendFix.driver.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 走查 P3：库管/业务经理/运维看分段号、点了拨号；领导/物采看打码号。证件号默认打码，前三个岗位可点「显示」 -->
+    <view class="line" wx:if="{{o.driverPhone}}"><text class="k">司机电话</text>
+      <text wx:if="{{fullPii}}" class="v vtel" bindtap="callDriver" aria-role="button" aria-label="{{'拨打司机电话 ' + o.phoneShow}}">{{o.phoneShow}}</text>
+      <text wx:else class="v">{{o.phoneShow}}</text>
+      <!-- 「改」单独挂，不跟上面那个拨号热区抢（点号码＝打电话，点「改」＝改号码，两件事分开） -->
+      <block wx:if="{{pendFix.driverPhone}}"><text class="fxto">→ {{pendFix.driverPhone.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block>
+      <text class="fix" wx:elif="{{canFix}}" data-f="driverPhone" data-was="{{o.phoneShow}}" catchtap="openFix">改</text>
+    </view>
+    <view class="line" wx:if="{{o.driverIdNo}}"><text class="k">司机身份证号</text>
+      <text class="v">{{fullPii && showId ? o.driverIdNo : o.idMask}}</text>
+      <text wx:if="{{fullPii}}" class="idtog" bindtap="toggleId" aria-role="button" aria-label="{{showId ? '隐藏完整证件号' : '显示完整证件号'}}">{{showId ? '隐藏' : '显示'}}</text>
+      <block wx:if="{{pendFix.driverIdNo}}"><text class="fxto">→ {{pendFix.driverIdNo.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block>
+      <!-- 原值传打码值：改证件号是重填一遍，没必要把完整号铺进弹层（弹层会留在截图里） -->
+      <text class="fix" wx:elif="{{canFix}}" data-f="driverIdNo" data-was="{{o.idMask}}" catchtap="openFix">改</text>
+    </view>
+    <view class="line"><text class="k">{{o.timeLabel}}</text><text class="v">{{o.opTime || '—'}}</text></view>
+    <view class="line {{o.remark ? '' : 'last'}}"><text class="k">牌号</text><text class="v">{{o.grade || '—'}}</text></view>
+    <view class="line last" wx:if="{{o.remark}}"><text class="k">备注</text><text class="v">{{o.remark}}</text></view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">货物明细</view>
+    <view class="ih">
+      <!-- 走查 G16：库房盖章出库单传上来之后，这一列装的是**实发**吨数，表头不能还写「理论重量」——
+           两个概念挤在一格，对账的人会拿它去核对实收（磅单相关显示 2026-09-19 按用户要求撤除，数据保留） -->
+      <text class="a">规格</text><text class="b">件数</text><text class="c">{{actualW ? '实发重量' : '理论重量'}}</text>
+    </view>
+    <!-- 货物行：点「改」就地改这一行的吨数（件数同理，各点各的——本轮按规格默认"一次一个字段"，
+         设计在规格第六节问的"吨数/件数要不要一起改"等 aa审核 定，定了再合并）。
+         已结算的单**整单**不给「改」（不是只挡结算了的那一行）：服务端 api:actApplyRequest
+         「已结算的单，成本是按行位置挂上去的，动明细会把成本对错行」对 order.items 里**任意一行**
+         settled 就整单拒改明细。只挡那一行＝留下一颗点了必被拒的按钮。canFixItems 在 js 里算（规格第五节）。 -->
+    <view class="ir {{canFixItems ? 'fixable' : ''}}" wx:for="{{items}}" wx:key="index">
+      <view class="a">
+        <view class="sp">{{item.spec}}</view>
+        <view class="heat" wx:if="{{item.heat}}">炉批 {{item.heat}}</view>
+        <view class="upc" wx:if="{{item.costPrice}}">{{item.settled ? '结算单价' : '单价'}} {{item.costPrice}} 元/吨</view>
+        <view class="upc sale" wx:if="{{item.salePrice}}">销售单价 {{item.salePrice}} 元/吨</view>
+      </view>
+      <!-- 待审那一格改成上下两行（2026-09-20 设计 1 渲图发现）：这一格本来只装一个吨数，
+           现在要装「原值 + → + 新值」三样，`.fxto` 和原值一样大，必然超格 ——
+           图上拆成了「38.420 →」和「38.200」两行，**看着像两个不相干的数**，
+           正好把这一行唯一要说的那件事（原来多少、申请改成多少、还在等批）弄丢了。
+           解法是**分层不是缩字**：原值降成 --gray、新值 --ink2 另起一行。
+           缩字会撞规矩 4（小字必须 --gray、对比度 ≥4.5），而这是涉钱的数，不许为了塞进去牺牲可读性。 -->
+      <text class="b {{pendItems[index].p ? 'stack' : ''}}" data-f="pieces" data-i="{{index}}" data-was="{{item.pieces}}" catchtap="openFix">
+        <block wx:if="{{pendItems[index].p}}"><text class="wasv">{{item.pieces}} →</text><text class="fxto">{{pendItems[index].p.to}}</text></block>
+        <block wx:else>{{item.pieces}}<text class="fix" wx:if="{{canFixItems}}"> 改</text></block>
+      </text>
+      <text class="c {{pendItems[index].w ? 'stack' : ''}}" data-f="weight" data-i="{{index}}" data-was="{{item.weight}}" catchtap="openFix">
+        <block wx:if="{{pendItems[index].w}}"><text class="wasv">{{item.weight}} →</text><text class="fxto">{{pendItems[index].w.to}}</text></block>
+        <block wx:else>{{item.weight}}<text class="fix" wx:if="{{canFixItems}}"> 改</text></block>
+      </text>
+    </view>
+    <view class="ir sum">
+      <text class="a">合计</text>
+      <text class="b">{{o.pieces}}</text>
+      <text class="c">{{o.weight}}</text>
+    </view>
+
+    <!-- 明细行改了的那一笔：新值显示在那一格上（上面 .fxto），这里给「等领导批 · 撤回」。
+         撤回只给本人（`pendingReq.mine`，与服务端 cancelRequest 同口径）。 -->
+    <view class="fixpend" wx:if="{{hasPendItems}}">
+      <text class="fxw">等领导批</text>
+      <text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text>
+    </view>
+
+    <!-- 已结算：不给「改」，但必须当场说清他现在能干什么（§0.255 刹车、官方 2.3「有路可退」）。
+         两支的判据是 sealed（＝settleFrozen），不是 locked —— 服务端 actApplyRequest
+         `if (sealed && type === 'unsettle') return fail(FROZEN_MSG)`，认的就是 sealed。
+         按 locked（＝sealed && !unsealed）分支的话，解封过的封账单会显示成"可以撤"，点了必被拒。
+         两句都不提日期、不说「老单」：settleFrozen 取不到结算时刻(`!t`)的单一样算封账，
+         今天结算的也可能落进来，说日期就是对着一张今天的单说瞎话。（aa审核 2026-09-20 定的措辞，逐字） -->
+    <view class="fixno" wx:if="{{canApply && hasSettled && !sealed}}">
+      <text class="fnt">这一笔已经结算，数改不了。先申请撤销结算，领导批了就能改。</text>
+      <text class="fnb" bindtap="unsettle">申请撤销结算</text>
+    </view>
+    <!-- 封账那一支从"死路"改成"活路"（2026-09-20 审核裁）：原来写「要动得找运维」——
+         那是今晚全 app 剩下的唯一一条死路。追加订正的形状（不动原单、另开一条反向记录）
+         **正好是封账场景唯一能用的形状**：它不需要解封，所以封账保护一条都不用减。 -->
+    <block wx:elif="{{canApply && hasSettled && sealed}}">
+      <!-- 三种态各说各的话，**一条都不是死路**（审核 2026-09-20 裁）：
+           没订正过 → 去订正；提了还没批 → 能撤回；已经批了 → 先撤销、再重新订正。
+           账上任何时刻只有「原单 + 至多一笔订正」，所以"现在到底多少吨"永远不用把一串记录加起来；
+           而他想怎么犯怎么犯 —— 错了能自己在小程序里退回来，不用找人。这就是退款的完整形状。 -->
+      <view class="fixno" wx:if="{{corrState === 'none'}}">
+        <text class="fnt">这一笔已经封账，原始记录不能动。数不对的话，可以追加一条订正 —— 原单留着，订正另记一笔。</text>
+        <text class="fnb" bindtap="openCorr">这个数不对 · 追加订正</text>
+      </view>
+      <view class="fixno" wx:elif="{{corrState === 'pending'}}">
+        <text class="fnt">已经提了一笔订正，等领导批。批了这张单的账就按订正后的算。</text>
+        <text class="fnb" wx:if="{{pendingReq.mine}}" bindtap="cancelReq">撤回这笔订正</text>
+      </view>
+      <view class="fixno" wx:else>
+        <text class="fnt">这张单已经订正过一笔（{{corrW}} 吨，订正单 {{corrCode}}）。数还不对的话，先撤销这笔订正，再重新订正。</text>
+        <text class="fnb" bindtap="askUncorrect">撤销这笔订正</text>
+      </view>
+    </block>
+
+    <!-- §18.6 第 4 条的另一半：销售结算并进这张卡（2026-09-05）。
+         这两块讲的是同一件事的两半 —— 上面是「这批货有多少」，下面是「这批货多少钱」，
+         规格是同一批规格，报价和结算价就长在明细下面。原来分两张卡，中间隔一道缝，
+         人得记着上面那几行规格再往下看价，等于让人在两张卡之间自己对账。 -->
+    <block wx:if="{{o.isSale}}">
+      <view class="subsec">销售结算</view>
+
+      <block wx:if="{{o.saleSettled}}">
+        <view class="line"><text class="k">出库报价</text><text class="v">{{o.quoteAvg}} 元/吨</text></view>
+        <view class="line"><text class="k">结算单价</text><text class="v">{{o.saleSettlePrice}} 元/吨</text></view>
+        <view class="line"><text class="k">较报价差额</text><text class="v {{o.saleDiffUp ? 'up' : 'down'}}">{{o.saleDiffUp ? '+' : ''}}{{o.saleDiff}} 元</text></view>
+        <view class="line" wx:if="{{o.saleSettleNo}}" bindtap="openSettle"><text class="k">结算单号</text><text class="v">{{o.saleSettleNo}} ›</text></view><!-- 2026-09-23 第四类：点进这张结算单（同号的一批单） -->
+        <view class="line last"><text class="k">回填日期</text><text class="v">{{o.saleSettleDate || '—'}}</text></view>
+        <!-- 马超 2026-09-11：9-11 之前结算的锁死，之后结算的负责人可撤。
+             2026-09-20 同上改判据：服务端 actUnsettleSale 里 `if (settleFrozen(order)) throw FROZEN_MSG`,
+             认的是 sealed；原来判 `!locked || pendingReq` —— 解封过的、以及**任何挂着待审申请的封账单**
+             都会把这颗按钮亮出来，点了必被拒。`pendingReq` 跟能不能撤销销售结算没有关系，一并去掉。 -->
+        <view class="btns" wx:if="{{canApprove && !sealed}}">
+          <button class="btn ghost red-text" bindtap="unsettleSale">撤销销售结算</button>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="line"><text class="k">出库报价</text><text class="v">{{o.quoteAvg ? o.quoteAvg + ' 元/吨' : '待定价'}}</text></view>
+        <!-- 回填结算价只在服务端放行时给：库管确认过（或直发 / 老单不走盖章单）。原来按钮常驻，点了被 wbBlocked 拒 -->
+        <block wx:if="{{canSettleSale && settleReady}}">
+          <!-- 逐规格填：同一张单里 Φ12 和 Φ14 可以不同价，整单一个价会把两个规格的钱抹平 -->
+          <view class="line" wx:for="{{saleRows}}" wx:key="spec">
+            <text class="k kw">{{item.disp}}<text class="sq" wx:if="{{item.quote}}"> · 报价 {{item.quote}}</text></text>
+            <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin sinw" type="digit" value="{{item.price}}" data-i="{{index}}"
+                   bindinput="onSalePrice" placeholder="结算价" placeholder-class="sph" />
+          </view>
+          <view class="line last">
+            <text class="k">结算单号</text>
+            <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin" value="{{saleForm.settleNo}}" data-field="settleNo"
+                   bindinput="onSaleField" placeholder="选填" placeholder-class="sph" />
+          </view>
+          <view class="btns">
+            <button class="btn ghost" loading="{{saleBusy}}" bindtap="submitSaleSettle">回填结算价</button>
+          </view>
+        </block>
+        <view class="snote last" wx:else>还没结算，货款先按出库报价算</view>
+      </block>
+    </block>
+  </view>
+
+  <!-- 库房盖章出库单：实发吨数的唯一凭证，库管上传。
+       「计划单待导出」页那个入口是顺着计划走的；批量导入建的单没有计划，只能从这儿传。
+       条件只看 isSale，不看 wbRequired —— wbRequired 是卡口用的戳（老单不该被卡住不让开单），
+       入口不能跟着它走，否则 8 月那些老单库管翻遍详情页也找不到地方补传。 -->
+  <view class="card" wx:if="{{o.isSale}}">
+    <!-- 2026-09-23 待办 3.3 D4：这一块改名「车辆」——这笔业务有几辆车、每辆拉了什么、每辆的库房出库单和照片；上传行为一律不动 -->
+    <!-- D4：单车的业务不为一辆车起一个组——不出「车辆」小标题，直接这辆车的块头 -->
+    <view class="sec-title" wx:if="{{wbCars.length > 1}}">车辆</view>
+    <view class="line carhd" wx:if="{{wbCars.length === 1}}"><!-- 返修 V2：.carhd .k 放开宽度 -->
+      <text class="k"><text class="plate" data-ci="0" bindtap="openCar">{{wbCars[0].truck}}</text><text class="cw">{{wbCars[0].driver ? ' ' + wbCars[0].driver + ' ·' : ''}}{{wbCars[0].w ? ' 本车 ' + wbCars[0].w + ' 吨' : ''}}</text></text>
+    </view>
+    <!-- AI 核对（2026-09-17）：只提示，不改单 -->
+    <block wx:for="{{aiPlates}}" wx:key="truck">
+      <view class="line"><text class="k"><text class="plate">{{item.truck}}</text></text><ai-status state="{{item.state}}" text="{{item.text}}" small /></view>
+      <ai-note wx:if="{{item.note}}" text="{{item.note}}" />
+    </block>
+    <!-- 一车一个口子（2026-09-02 用户定：「几车就留几个口子，才能形成闭环」）。
+         传完一辆，剩下的口子还开着；全部齐了才收起来。 -->
+    <!-- 2026-09-02 用户截图：三车单在这页找不到另外两辆的口子。原因是下面这张上传表单
+         只写在了单车单那个 elif 分支里，多车单命中上面的分支，表单永远不渲染——
+         js 里把口子算得清清楚楚，wxml 没接上。现在列表和表单是两段，互不排斥。 -->
+    <block wx:if="{{wbCars.length > 1}}">
+      <view class="line carhd" wx:for="{{wbCars}}" wx:key="truck">
+        <text class="k"><text class="plate" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}}{{item.w ? ' 本车 ' + item.w + ' 吨' : ''}}</text></text>
+        <text class="v" wx:if="{{item.done}}">已传 · {{item.by}}</text>
+        <text class="v vwarn" wx:elif="{{canUploadWb}}" data-truck="{{item.truck}}" bindtap="pickWbCar">未传 · 上传</text>
+        <text class="v vwarn" wx:else>未传</text>
+      </view>
+      <!-- 每辆车的盖章单/车头/车尾照片就摆在这辆车下面，点开放大；样式复用本页「单据照片」的 photos/ph -->
+      <block wx:for="{{wbCars}}" wx:key="truck" wx:for-index="ci" wx:for-item="car">
+        <view class="photos" wx:if="{{car.files.length}}">
+          <block wx:for="{{car.files}}" wx:key="*this">
+            <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+            <image wx:else class="ph" src="{{item}}" mode="aspectFill" aria-label="{{car.truck + ' 库房出库单照片，点击查看大图'}}"
+                   data-src="{{item}}" data-ci="{{ci}}" bindtap="previewWb" binderror="onImgErr" />
+          </block>
+        </view>
+      </block>
+      <view class="snote" wx:if="{{wbMissText}}">{{wbMissText}}的库房出库单未上传，传齐后可开销售结算单</view>
+    </block>
+    <block wx:if="{{wbCars.length <= 1 && o.wbDone}}">
+      <view class="line"><text class="k">单号</text><text class="v">{{o.wbNo || '—'}}</text></view>
+      <view class="line last"><text class="k">核定人</text><text class="v">{{o.wbBy}}</text></view>
+      <view class="photos" wx:if="{{wbCars.length && wbCars[0].files.length}}">
+        <block wx:for="{{wbCars[0].files}}" wx:key="*this">
+          <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+          <image wx:else class="ph" src="{{item}}" mode="aspectFill" aria-label="库房出库单照片，点击查看大图"
+                 data-src="{{item}}" data-ci="0" bindtap="previewWb" binderror="onImgErr" />
+        </block>
+      </view>
+    </block>
+    <block wx:elif="{{canUploadWb && !o.wbDone}}">
+      <view class="line" wx:if="{{wbCars.length > 1 && wbOpen}}"><text class="k">这张是</text><text class="v">{{wbTruck || '—'}} 的库房出库单</text></view>
+      <!-- 已结算的只补存凭证、吨数只读：一张照片不许悄悄改掉已经开给客户的结算单 -->
+      <view class="snote" wx:if="{{o.saleSettled}}">本单已开销售结算单{{o.saleSettleNo ? '（' + o.saleSettleNo + '）' : ''}}，上传仅作凭证存档，不改吨数</view>
+      <block wx:if="{{wbOpen}}">
+        <view class="wbscan {{wbBusy ? 'off' : ''}}" bindtap="scanWb">
+          <view class="wbsi">{{wbFile ? '✓' : '＋'}}</view>
+          <view class="wbsl">
+            <view class="wbsn">{{wbFile ? '已传照片 · 重拍' : '拍照或选图 · 自动识别'}}</view>
+            <view class="wbss">请横向拍摄，确保规格、件数、重量清晰</view>
+          </view>
+        </view>
+        <view class="wbtip" wx:if="{{wbTip}}">{{wbTip}}</view>
+        <view class="line"><text class="k">单据编号</text>
+          <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin" value="{{wbNo}}" bindinput="onWbNo" placeholder="如 SJTH-202608-002" placeholder-class="sph" /></view>
+        <view class="line" wx:for="{{wbRows}}" wx:key="spec">
+          <text class="k kw">{{item.disp}}<text class="sq"> · 计划 {{item.planW}} 吨</text></text>
+          <text class="v" wx:if="{{o.saleSettled}}">{{item.wText}} 吨</text>
+          <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" wx:else class="v sin sinw {{item.chg ? 'chg' : ''}}" type="digit" value="{{item.wText}}"
+                 data-i="{{index}}" bindinput="onWbW" placeholder="实发吨数" placeholder-class="sph" />
+        </view>
+        <view class="line last"><text class="k">实发合计</text><text class="v">{{wbW}} 吨</text></view>
+        <view class="btns">
+          <button class="btn ghost" loading="{{wbBusy}}" bindtap="doUploadWb">{{o.saleSettled ? '补存出库单' : '核对无误 · 确认上传'}}</button>
+          <button class="btn ghost" bindtap="toggleWb">收起</button>
+        </view>
+      </block>
+      <view class="btns" wx:else>
+        <button class="btn ghost" bindtap="toggleWb">{{o.saleSettled ? '补存库房出库单' : (wbCars.length > 1 ? '上传下一辆的库房出库单' : '上传库房出库单')}}</button>
+      </view>
+    </block>
+    <view class="snote last" wx:elif="{{!o.wbDone}}">未上传，由库管上传库房出库单</view>
+  </view>
+
+
+  <!-- 2026-09-23 待办 3.3 第二类（规格 §八）：入库 / 直发的「车辆」——没有盖章单那一块，车辆单列；单车不出组标题，点车牌本页半屏 -->
+  <view class="card" wx:if="{{!o.isSale && inCars.length}}">
+    <view class="sec-title" wx:if="{{inCars.length > 1}}">车辆</view>
+    <view class="line carhd {{index === inCars.length - 1 ? 'last' : ''}}" wx:for="{{inCars}}" wx:key="truck">
+      <text class="k"><text class="plate" data-list="in" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}}{{item.w ? ' 本车 ' + item.w + ' 吨' : ''}}</text></text>
+    </view>
+  </view>
+
+  <!-- 凭证与照片：车辆照片 + 物流轨迹 + 单据照片合一卡（C-23） -->
+  <view class="card">
+    <view class="sec-title">凭证与照片</view>
+
+    <!-- 车辆照片 -->
+    <block wx:if="{{!o.voided && carCars.length}}">
+      <view class="psub">车辆照片</view>
+      <block wx:for="{{carCars}}" wx:key="truck" wx:for-item="c">
+        <view class="cmhd">
+          <text class="plate">{{c.truck}}</text>
+          <text class="cmtag">{{o.isPickup ? '自提' : (o.ourLogi ? '我方物流' : o.modeText)}}</text>
+        </view>
+        <view class="cmtiles">
+          <view class="cmtile">
+            <view class="cmslot {{c.head ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="head" data-src="{{c.head}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.head ? '车头照，已上传，点击查看' : '上传车头照'}}">
+              <image wx:if="{{c.head}}" class="cmimg" src="{{c.head}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.head}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">车头照<text class="cmsub">含车牌</text></view>
+          </view>
+          <view class="cmtile">
+            <view class="cmslot {{c.tail ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="tail" data-src="{{c.tail}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.tail ? '车尾照，已上传，点击查看' : '上传车尾照'}}">
+              <image wx:if="{{c.tail}}" class="cmimg" src="{{c.tail}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.tail}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">车尾照<text class="cmsub">　</text></view>
+          </view>
+          <view class="cmtile" wx:if="{{o.ourLogi}}">
+            <view class="cmslot {{c.unload ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="unload" data-src="{{c.unload}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.unload ? '卸货照，已上传，点击查看' : '上传卸货照'}}">
+              <image wx:if="{{c.unload}}" class="cmimg" src="{{c.unload}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.unload}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">卸货照<text class="cmsub">卸货后拍</text></view>
+          </view>
+        </view>
+      </block>
+    </block>
+
+    <!-- 物流轨迹 -->
+    <block wx:if="{{!o.voided && o.ourLogi}}">
+      <view class="psub">物流轨迹</view>
+      <block wx:for="{{carCars}}" wx:key="truck" wx:for-item="c">
+        <view class="cmhd">
+          <text class="plate">{{c.truck}}</text>
+          <text class="cmtag" wx:if="{{c.tracks.length}}">{{c.tracks.length}} 张</text>
+          <view class="cmexp" wx:if="{{c.tracks.length}}" data-truck="{{c.truck}}" bindtap="exportTracks">导出本车</view>
+        </view>
+        <view class="trkw">
+          <view class="trkb" wx:for="{{c.tracks}}" wx:key="*this" wx:for-item="t">
+            <view wx:if="{{badImg[t]}}" class="trkimg phbad" data-src="{{t}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+            <image wx:else class="trkimg" src="{{t}}" mode="aspectFill" aria-label="{{c.truck + ' 物流轨迹截图，点击查看大图'}}" data-truck="{{c.truck}}" data-src="{{t}}" bindtap="previewTrack" binderror="onImgErr" />
+            <view wx:if="{{canCarMedia}}" class="trkx" data-truck="{{c.truck}}" data-src="{{t}}" catchtap="removeTrack" aria-role="button" aria-label="删除这张轨迹截图">✕</view>
+          </view>
+          <view wx:if="{{canCarMedia}}" class="trkadd" data-truck="{{c.truck}}" bindtap="addTracks">
+            <view class="cmplus">＋</view><view class="trkt">上传截图</view>
+          </view>
+        </view>
+      </block>
+      <view class="btns" wx:if="{{hasTracks}}">
+        <button class="btn ghost" bindtap="exportTracks">导出全部物流轨迹（打包 ZIP）</button>
+      </view>
+    </block>
+
+    <!-- 单据照片 -->
+    <view class="psub">单据照片</view>
+    <view class="photos" wx:if="{{o.photos.length}}">
+      <block wx:for="{{o.photos}}" wx:key="*this">
+        <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+        <image wx:else class="ph" src="{{item}}" aria-label="单据照片，点击查看大图"
+               mode="aspectFill" data-src="{{item}}" bindtap="preview" binderror="onImgErr" />
+      </block>
+    </view>
+    <!-- 2026-09-20：非库管看到的那一行要说清"谁能补、影不影响我"。
+         原来只有「未上传单据照片」六个字 —— 他既动不了（核实到货只有库管能点），
+         这件事又和他要办的事（进项票核销）无关，于是卡在这儿问了 8 天。
+         撞微信 1.1「避免页面上出现与用户的决策和操作无关的干扰因素」。
+         **最后半句是关键**：把"我是不是被这个卡住了"这个疑问当场消掉。不解释为什么只有库管能补。 -->
+    <view class="miss-box" wx:elif="{{canVerify}}">未上传单据照片</view>
+    <view class="miss-box miss-note" wx:else>暂无照片 · 不影响你的操作</view>
+  </view>
+
+
+  <!-- §18.6 第 5 条：操作记录折叠（2026-09-05）。
+       一单走完能有十几条记录，全铺开就是详情页最长的一块，而人来这一页九成是看货和钱，
+       不是看谁在几点几分点了什么。默认只露最近两条 —— 「最后发生了什么」是唯一高频的问题，
+       其余按需展开。折叠用的是跟「司机 · 运输详情」同一条 .dfold，不另发明控件。 -->
+  <view class="card">
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-sign" wx:if="{{item.sign}}">{{item.sign}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：「申请恢复」收进钉底栏「更多」 -->
+  <view class="btns" wx:if="{{canApply && !o.voided}}">
+    <button class="btn ghost" bindtap="applyEdit">申请修改</button>
+    <button class="btn ghost" wx:if="{{sealed && !unsealed}}" bindtap="applyUnseal">申请改吨数/价格</button>
+    <button class="btn ghost red-text" wx:if="{{!sealed}}" bindtap="applyVoid">申请作废</button>
+  </view>
+  <view class="btns" wx:if="{{canApprove && unsealed && !o.voided}}">
+    <button class="btn ghost" bindtap="reseal">重新封账</button>
+  </view>
+
+  <view class="btns" wx:if="{{canApprove && (!locked || pendingReq)}}">
+    <button class="btn ghost" bindtap="approve">前往审批</button>
+  </view>
+
+  <!-- 马超 2026-09-11：9-11 之前结算的锁死，之后结算的可申请撤销。
+       2026-09-20 改判据：原来判 `!locked`（= sealed && !unsealed），**解封过的封账单会落进来**，
+       而服务端 actApplyRequest 是 `if (sealed && type === 'unsettle') return fail(FROZEN_MSG)` ——
+       认的是 sealed。两边不一致 ＝ 这颗按钮点了必被拒，**而撤销结算是已结算单唯一的出路**，
+       等于把唯一的门画在墙上。现在与上面 .fixno 那两支同一个判据（aa审核 2026-09-20 裁）。 -->
+  <!-- 2026-09-20：页底这颗「申请撤销结算」撤掉 —— 同一屏上它和货物明细下面那个 .fixno 里的
+       是**同名、同动作、同判据**，出现两次。按「错在哪就在哪改」留上面那个：
+       他正看着那个改不了的数，出路就该长在那儿，不该让他再滚到页底找一遍。
+       （判据 sealed 那条口径没变，只是不再重复渲一颗。） -->
+  <!-- 撤掉按钮之后不能什么都不说，否则他更不知道该干什么（官方 2.3 有路可退）。
+       这句与货物明细下面那一支逐字相同——同一件事只有一种说法。 -->
+  <view class="btns fnwall" wx:if="{{canApply && !o.voided && sealed && hasSettled}}">
+    <text class="fnt">这一笔已经封账，在小程序里改不了。要动得找运维。</text>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：放行（豁免盖章）的原因框和按钮收进钉底栏「更多」半屏，文案和必填规则原样搬过去 -->
+  <!-- 放行过的**永远显示**这一条（不是提示一下就没了）：以后谁翻这一单，
+       要一眼看出它的凭证是被放行的，不是传齐的。 -->
+  <view class="sealed warn" wx:if="{{o.wbWaived}}">
+    <view class="sealt">已豁免盖章出库单</view>
+    <view class="seald">{{o.wbWaivedWhy}}</view>
+    <view class="seald">{{o.wbWaivedBy}} · {{o.wbWaivedAt}}</view>
+    <view class="sealb" wx:if="{{canSeal}}" bindtap="unwaiveWb">撤销豁免</view>
+  </view>
+
+  <!-- 封账关闭（2026-09-20 马超定：「不要让他再出现在待办里」）：
+       这一笔永远走不完（建龙不出票了、实物早就没了…），关掉它让它从所有人的待办里消失。
+       **账上的字段一个没动** —— 结算状态、开票状态、核实状态、库存、成本全是原样。
+       关了要能开回来，而且开这个动作本身也留痕（否则关和开一来一回就没影了）。 -->
+  <view class="sealed" wx:if="{{o.todoSealed}}">
+    <view class="sealt">已封账关闭 · 不再出现在待办里</view>
+    <view class="seald">{{o.todoSealedWhy}}</view>
+    <view class="seald">{{o.todoSealedBy}} · {{o.todoSealedAt}}</view>
+    <view class="sealb" wx:if="{{canSeal}}" bindtap="unsealTodo">重新打开</view>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：「核实到货 · 拍凭证」收进钉底栏「更多」 -->
+
+  <canvas type="2d" id="dnote" class="dnote-canvas"></canvas>
+
+  <!-- 主操作钉在屏幕底部（§18.6 第 3 条）。
+       原来它是一块 62% 宽、居中、上下各空一截的实色按钮，夹在两张通栏卡中间——
+       横向不对齐任何东西，眼睛找不到它属于上面还是下面，用户原话「悬浮的感觉很差」。
+       钉到底部之后三件事一起治了：它归屏幕不归某条缝、它在自己那条玻璃栏上不再是页面里的异色块、
+       滚多远都够得着。不用 <button>：微信的 button 自带一堆默认样式，
+       width:100% 都压不住（这个悬浮块变窄就是被它默认样式改的）。 -->
+  <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 D1/D2/D3/D5/D6/D7）：⑨ 钉底栏——左次按钮（生成送货单，谁都能用的工具）、右主按钮（当前节点动作，只给当前处理人，取自权限状态表）。
+       不是当前处理人就只有次按钮（他在 ② 已经看到「等谁」） -->
+  <view class="actbar {{kb ? 'kbhide' : ''}} {{stPri && moreBtn ? 'two' : ''}}" wx:if="{{moreBtn || stPri}}">
+    <view class="abtn sub" wx:if="{{moreBtn}}" bindtap="tapMoreBtn">{{moreBtn}}</view><!-- 2026-09-23 返修 V1：只有它一颗时也不是深绿主按钮（不是「该我办」） -->
+    <view class="abtn pri" wx:if="{{stPri}}" bindtap="doPrimary">{{stPri.label}}</view>
+  </view>
+
+</view>
+
+<view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+<!-- T3 提交成功：描出一个对勾。必须在最外层——原来被塞进了「出错才显示」那个 view 里，
+     正常提交成功时它根本没渲染，selectComponent 拿到 null，动效等于没做。 -->
+<oksign id="ok" />
+
+<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
+     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
+<brandload show="{{!ready && !error}}" tip="正在取这单的账…" />
+
+<!-- AI 校对确认层（2026-09-17）：有分歧才出现，采纳由人点 -->
+<ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="outBill" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
+
+<!-- 改错三步 · 第 3 步「填」：点了就地弹半屏，不跳页（2026-09-20）。
+     按钮把后果写出来——**一律写「提交给领导」**。原来不动账的字段写「保存」，是界面在替一个不存在的功能说话：
+     服务端 actApplyRequest 结尾无条件 `status:'pending'` + 会签名单，`api:1664` 注释写死了设计意图
+     「不动账的字段……照样领导批、强留痕」。他点「保存」以为存上了、转身就走，实际还在等领导批
+     （界面说谎那一类里最坏的一种）。fixNeedApprove 只留着决定要不要填原因。（aa审核 2026-09-20 裁）
+     「现在 → 改成」两行摆在一起，不用他自己记原值。失败写在弹层里，他填的数一个不丢。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<!-- 追加订正弹层（2026-09-20）：他填「实际应该是多少」，差额由系统算 ——
+     **不让他自己算要冲减几吨**（算错一次，账上就多一笔无中生有的货）。
+     提交走 applyRequest type='correct'：会签 + 留痕，**批了才落那条记录**。 -->
+<sheet show="{{corrOpen}}" title="追加订正" sub="原单 {{o.code}} · 不改原记录，另记一笔"
+       mask-close="{{false}}" confirm-close="{{!!corrVal || !!corrWhy}}" bind:close="closeCorr">
+  <view class="corrrow {{index === corrIdx ? 'on' : ''}}" wx:for="{{items}}" wx:key="index"
+        data-i="{{index}}" bindtap="pickCorrRow">
+    <text class="crs">{{item.spec}}</text>
+    <text class="crw">{{item.weight}} 吨</text>
+  </view>
+  <view class="fixwas"><text class="fk">现在</text><text class="fv">{{corrWas}} 吨</text></view>
+  <view class="fixnew">
+    <text class="fk">实际应该是</text>
+    <input bindblur="kbBlur" bindfocus="kbFocus" class="fv fin" cursor-spacing="160" value="{{corrVal}}" type="digit"
+           placeholder="填实际吨数" placeholder-class="sph" bindinput="onCorrVal" />
+  </view>
+  <view class="corrd" wx:if="{{corrDelta}}">这一笔会记 {{corrDelta}} 吨，原单一个字不动</view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="100" value="{{corrWhy}}"
+            placeholder="为什么要订正，一句话（必填）" placeholder-class="sph" bindinput="onCorrWhy" />
+  <view class="fixerr" wx:if="{{corrErr}}">{{corrErr}}</view>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{corrBusy ? 'off' : ''}}" bindtap="submitCorr">{{corrBusy ? '提交中…' : '提交给领导'}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3 D5：「更多」半屏——工具 + 例外动作。要写原因的（放行、封账关闭）点了在这里就地展开原因框，
+     原因框在按钮上面、空的时候按钮点不动（同原来页中放行那块）。填了原因再关要问一句。 -->
+<sheet show="{{moreOpen}}" title="更多" sub="{{o.code}}" has-foot="{{!!moreKey}}"
+       mask-close="{{false}}" confirm-close="{{!!moreWhy}}" bind:close="closeMore">
+  <view class="morerow {{item.key === moreKey ? 'on' : ''}}" wx:for="{{moreList}}" wx:key="key" data-i="{{index}}" bindtap="pickMore">
+    <text class="mrl {{item.red ? 'red-text' : ''}}">{{item.label}}</text>
+    <text class="mrn">{{item.note}}</text>
+  </view>
+  <block wx:if="{{moreKey}}">
+    <view class="seald" wx:if="{{moreKey === 'waive'}}">这一单卡在「必须有盖章出库单」上。放行之后不再要盖章单，就能开销售结算单；那张盖章单没进系统，流水表里这一车的凭证会记为「缺」。</view>
+    <view class="seald" wx:if="{{moreKey === 'seal'}}">结算、开票、核实、库存、成本全是原样；关错了在这张单上点「重新打开」。</view>
+    <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{moreWhy}}"
+              placeholder="{{moreKey === 'waive' ? '为什么放行（会一直显示在这张单上）' : '为什么关掉（半年后翻账要靠它）'}}" placeholder-class="sph" bindinput="onMoreWhy" />
+    <view class="fixerr" wx:if="{{moreErr}}">{{moreErr}}</view>
+  </block>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{moreBusy || !moreWhy ? 'off' : ''}}" bindtap="submitMore">{{moreBusy ? '提交中…' : (moreKey === 'waive' ? '确认放行' : '确认关闭')}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3 D4：点车牌看这辆车（只看，不含输入；上传照旧在页中那一块） -->
+<sheet show="{{carOpen}}" title="{{carSheet.truck}}" sub="{{carSheet.driver ? '司机 ' + carSheet.driver : ''}}" has-foot="{{false}}" bind:close="closeCar">
+  <view class="line" wx:for="{{carSheet.rows}}" wx:key="index"><text class="k">{{item.spec}}</text><text class="v">{{item.w}} 吨</text></view>
+  <view class="line" wx:if="{{carSheet.w}}"><text class="k">本车合计</text><text class="v">{{carSheet.w}} 吨</text></view>
+  <view class="line last" wx:if="{{!carSheet.inMode && !carSheet.planMode}}"><text class="k">库房出库单</text><text class="v {{carSheet.done ? '' : 'vwarn'}}">{{carSheet.done ? ('已传' + (carSheet.by ? ' · ' + carSheet.by : '')) : '未传'}}</text></view>
+  <view class="line last" wx:elif="{{carSheet.inMode}}"><text class="k">核实到货</text><text class="v {{carSheet.verified ? '' : 'vwarn'}}">{{carSheet.verified ? ('已核实' + (carSheet.by ? ' · ' + carSheet.by : '')) : '未核实'}}</text></view>
+  <view class="photos" wx:if="{{carSheet.files.length}}">
+    <image class="ph" wx:for="{{carSheet.files}}" wx:key="*this" src="{{item}}" mode="aspectFill"
+           aria-label="{{carSheet.truck + ' 库房出库单照片，点击查看大图'}}" data-src="{{item}}" data-ci="{{carIdx}}" bindtap="previewWb" />
+  </view>
+  <!-- 2026-09-23 待办 5.3（返修 Q5 欠账）：最后一行才进这辆车的整页记录（大多数时候看本单这辆车半屏就够） -->
+  <view class="line last carall" wx:if="{{carSheet.truck}}" bindtap="openVehicle"><text class="k">这辆车的全部记录</text><text class="v">›</text></view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3（规格 §四-5）：开销售结算单就地开——表与提货页同一张（吨数锁实发、单价可改、四种出纸），
+     开完留在本页。填了东西再关要问一句；点遮罩不关（【二十七】）。 -->
+<sheet show="{{sbOpen}}" title="开销售结算单" sub="{{o.code}}" has-foot="{{false}}"
+       mask-close="{{false}}" confirm-close="{{sbChg}}" bind:close="closeSale">
+  <view class="sb-h"><text class="sb-s">规格</text><text class="sb-w">吨数</text><text class="sb-p">单价（元/吨）</text><text class="sb-a">金额（元）</text></view>
+  <view class="sb-row" wx:for="{{sbRows}}" wx:for-item="s" wx:key="spec">
+    <text class="sb-s">{{s.disp}}</text>
+    <view class="sb-w">
+      <text class="sb-lock" wx:if="{{s.locked}}">{{s.wText}}</text>
+      <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" wx:else class="sb-inp {{s.wChg ? 'chg' : ''}}" type="digit" value="{{s.wText}}" data-i="{{index}}" bindinput="onSaleW" />
+    </view>
+    <view class="sb-p"><input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="sb-inp {{s.pChg ? 'chg' : ''}}" type="digit" value="{{s.pText}}" data-i="{{index}}" bindinput="onSaleP" /></view>
+    <text class="sb-a">{{s.amtText}}</text>
+  </view>
+  <view class="sb-tot"><text>合计 {{sbW}} 吨</text><text class="sb-tv">{{sbAmt}} 元</text></view>
+  <view class="sb-reset" wx:if="{{sbChg}}" bindtap="resetSale">已修改 · 还原</view>
+  <view class="sb-warn">开单即正式结算，吨数以库房出库单为准</view>
+  <view class="sb-fmt">
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="xlsx" bindtap="doSale"><text class="sb-fi x">XLS</text>导出 Excel</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="pdf" bindtap="doSale"><text class="sb-fi p">PDF</text>导出 PDF</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="jt" bindtap="doSale"><text class="sb-fi j">出</text>建投出库单</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="fin" bindtap="doSale"><text class="sb-fi f">财</text>财务对账单</view>
+  </view>
+</sheet>
+<!-- 出 PDF 用的离屏画布：utils/salebillpdf.js 靠 #billCv 拿 2d node -->
+<canvas type="2d" id="billCv" class="billcv"></canvas>
+
+<sheet show="{{fixOpen}}" title="改{{fixLabel}}" sub="改完要领导批准"
+       mask-close="{{false}}" confirm-close="{{!!fixVal || !!fixWhy}}" bind:close="closeFix">
+  <view class="fixwas"><text class="fk">现在</text><text class="fv">{{fixWas || '—'}}</text></view>
+  <view class="fixnew">
+    <text class="fk">改成</text>
+    <input bindblur="kbBlur" bindfocus="kbFocus" class="fv fin" cursor-spacing="160" value="{{fixVal}}" type="{{fixType}}"
+           placeholder="{{fixPh}}" placeholder-class="sph" bindinput="onFixVal" />
+  </view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="100" value="{{fixWhy}}"
+            placeholder="{{fixWhyRequired ? '为什么要改，一句话（必填）' : '为什么要改（选填）'}}"
+            placeholder-class="sph" bindinput="onFixWhy" />
+  <view class="fixerr" wx:if="{{fixErr}}">{{fixErr}}</view>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{fixBusy ? 'off' : ''}}" bindtap="submitFix">{{fixBusy ? '提交中…' : '提交给领导'}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3（规格-统一详情页模板 §六-1，审核定）：计划这一版（还没出库单、或一张计划拆成多张出库单时）。八块照模板，按现有样式，不另造 -->
+<view class="page" wx:if="{{ready && plan && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype out">提货计划</view>
+  <view class="dhero out">
+    <view class="big">{{plan.weight}}<text class="unit">吨</text></view>
+    <view class="sub">{{plan.code}}<text wx:if="{{plan.lock}}"> · 锁货锁价</text></view>
+    <view class="subplate" wx:if="{{plan.truck}}"><text class="plate">{{plan.truck}}</text></view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <docchain steps="{{chain}}" hint="" wx:if="{{chain.length}}" />
+  <!-- 返修 V3：④ 要注意排在 ③ 进度链之后（规格顺序 ②③④） -->
+  <!-- 2026-09-23 第三类（§八 锁货锁价标记）：④ 锁了几天；满 3 天变警示；库存费只给内部岗 -->
+  <view class="sealed {{plan.lockInfo.overdue ? 'warn' : ''}}" wx:if="{{plan.lockInfo}}"><view class="sealt">{{plan.lockInfo.text}}</view><view class="seald" wx:if="{{plan.lockInfo.fee}}">{{plan.lockInfo.fee}}</view></view>
+  <!-- 2026-09-23 §六之三 ④：只放他自己的待审申请（撤回申请）；实发告警、改过 N 次、封账这些内部管理信息计划版不出 -->
+  <view class="sealed warn" wx:if="{{plan.withdrawPending}}"><view class="sealt">撤回申请待审批</view><view class="seald">批之前这张计划照常走；要撤掉这条申请，在「我的计划」卡上点「撤回申请」。</view></view>
+
+  <!-- C1：审批要看的（领导，待审批）——合计 / 金额 / 付款 + 本单盈亏小票，从审批列表卡挪进来 -->
+  <view class="sealed warn" wx:if="{{plan.short}}"><view class="sealt">库存不够：{{plan.short}}</view></view>
+  <view class="card c1rv" wx:if="{{plan.review}}">
+    <view class="c1kv">
+      <view class="c1k"><view class="c1l">合计</view><view class="c1n">{{plan.weight}}<text class="c1u">吨</text></view></view>
+      <view class="c1k"><view class="c1l">金额</view><view class="c1n">{{plan.review.amt}}<text class="c1u">元</text></view></view>
+      <view class="c1k"><view class="c1l">付款</view><view class="c1n s {{plan.review.credit ? 'warn' : ''}}">{{plan.review.payText}}</view></view>
+    </view>
+    <view class="slip">
+      <view class="crease"></view>
+      <view class="sliphd">
+        <text class="sliptt">本 单 盈 亏</text>
+        <text class="slipd">{{plan.review.deliverText}}</text>
+      </view>
+      <block wx:if="{{plan.review.pl.has}}">
+        <view class="sl"><text>销售额（报价 {{plan.review.pl.quoteText}}）</text><text class="n">{{plan.review.pl.saleText}}</text></view>
+        <view class="sl"><text>采购成本（当日指导价）</text><text class="n">{{plan.review.pl.costText}}</text></view>
+        <view class="sl dim"><text>资金成本（库龄 {{plan.review.pl.daysText}} 天 × 0.45）</text><text class="n">{{plan.review.pl.capText}}</text></view>
+        <view class="slbig">
+          <text class="slk">毛利</text>
+          <text class="slv {{plan.review.pl.neg ? 'neg' : ''}}">{{plan.review.pl.grossText}}<text class="slrate"> 元 · 毛利率 {{plan.review.pl.rateText}} · 每吨 {{plan.review.pl.perTonText}}</text></text>
+        </view>
+        <view class="slpart" wx:if="{{plan.review.pl.partText}}">{{plan.review.pl.partText}}</view>
+      </block>
+      <view class="slnone" wx:else>{{plan.review.pl.miss}}</view>
+      <view class="estamp" wx:if="{{plan.review.pl.has}}">暂 估</view>
+      <view class="slzig"></view>
+    </view>
+  </view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{plan.customer}}</text></view>
+    <view class="line" wx:if="{{plan.project}}"><text class="k">项目</text><text class="v">{{plan.project}}</text></view>
+    <view class="line" wx:if="{{plan.address}}"><text class="k">地址</text><text class="v">{{plan.address}}</text></view>
+    <view class="line" wx:if="{{plan.planDate}}"><text class="k">计划日期</text><text class="v">{{plan.planDate}}</text></view>
+    <view class="line" wx:if="{{plan.sales}}"><text class="k">业务经理</text><text class="v">{{plan.sales}}</text></view>
+  </view>
+  <view class="card" wx:for="{{planTrucks}}" wx:key="index">
+    <view class="line carhd"><text class="k"><text class="plate" wx:if="{{item.truck}}" data-list="plan" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="plate" wx:else>车号待补</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}} 本车 {{item.w}} 吨</text></text></view><!-- 返修 V5：车牌和司机用 .cw 隔开，同出库版 -->
+    <view class="line" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text class="k">{{r.spec}}</text><text class="v">{{r.act !== '' ? '计划 ' + r.pieces + ' 件 · 实发 ' + r.act + ' 件' : r.pieces + ' 件 · ' + r.w + ' 吨'}}</text></view>
+  </view>
+  <view class="card" wx:if="{{plan.orders.length > 1}}">
+    <view class="line" wx:for="{{plan.orders}}" wx:key="*this" data-id="{{item}}" bindtap="openPlanOrder"><text class="k">出库单 {{index + 1}}</text><text class="v">看详情 ›</text></view>
+  </view>
+  <view class="card"><!-- 返修 V4：补标题和圆点，同出库版 -->
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+  <view class="actbar {{planSub ? 'two' : ''}}" wx:if="{{stPri || planSub}}">
+    <view class="abtn sub" wx:if="{{planSub}}" bindtap="tapPlanSub">{{planSub.label}}</view>
+    <view class="abtn pri" wx:if="{{stPri}}" bindtap="doPlanPrimary">{{stPri.label}}</view>
+  </view>
+</view>
+
+<!-- 2026-09-23 待办 3.3 第四类（规格 §八 结算）：结算单这一版——① 结算单号、② 状态、⑤ 逐单对账表（点行进各单详情）；⑥ 车辆不适用；开出即完成，没有操作区 -->
+<view class="page" wx:if="{{ready && settle && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype out">销售结算单</view>
+  <view class="dhero out">
+    <view class="big">{{settle.sale}}<text class="unit">元</text></view>
+    <view class="sub">{{settle.no}} · {{settle.n}} 张单 · {{settle.weight}} 吨</view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}</text></view>
+    <view class="st2" wx:if="{{settle.date}}">开单日期 {{settle.date}}</view>
+  </view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{settle.parties || '—'}}</text></view>
+    <view class="line"><text class="k">结算金额</text><text class="v">{{settle.sale}} 元</text></view>
+    <view class="line"><text class="k">原报价合计</text><text class="v">{{settle.quote}} 元</text></view>
+    <view class="line last"><text class="k">结算较报价</text><text class="v {{settle.diffNeg ? 'vwarn' : ''}}">{{settle.diff}} 元</text></view>
+  </view>
+  <view class="card">
+    <view class="sec-title">逐单对账</view>
+    <view class="line carhd" wx:for="{{settle.rows}}" wx:key="id" data-id="{{item.id}}" bindtap="openSettleOrder">
+      <text class="k">{{item.code}}<text class="cw"> {{item.date}}{{item.truck ? ' · ' + item.truck : ''}} · {{item.w}} 吨</text></text>
+      <text class="v">{{item.sale}}{{item.diff ? '（' + item.diff + '）' : ''}} ›</text>
+    </view>
+  </view>
+</view>
+
+<!-- 2026-09-23 待办 3.3 第五类（规格 §八 客户存货）：① 入 / 出库申请号、② 状态（驳回原因在第二行）、③ 进度、⑤ 货（计划 vs 现场）、⑥ 申请里的车、⑧ 记录、⑨ 主按钮（取自权限表）。客户也看这一版（服务端白名单） -->
+<view class="page" wx:if="{{ready && cs && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype {{cs.direction === 'in' ? 'in' : 'out'}}">客户存货{{cs.dirText}}</view>
+  <view class="dhero {{cs.direction === 'in' ? 'in' : 'out'}}">
+    <view class="big">{{cs.w}}<text class="unit">吨</text></view>
+    <view class="sub">{{cs.code}}</view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <docchain steps="{{chain}}" hint="" wx:if="{{chain.length}}" />
+  <!-- 返修 K1：④ 要注意——确认时超出可用存货，照实入账、已知会领导（事后只能记） -->
+  <view class="sealed warn" wx:if="{{cs.over}}"><view class="sealt">超出可用存货 {{cs.over}} 吨</view><view class="seald">现场已出库，照实入账；已知会领导。</view></view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{cs.company}}</text></view>
+    <view class="line" wx:if="{{cs.date}}"><text class="k">日期</text><text class="v">{{cs.date}}</text></view>
+    <view class="line" wx:if="{{cs.zone}}"><text class="k">库区</text><text class="v">{{cs.zone}}</text></view><!-- 2026-09-23 待办 5.4 -->
+    <view class="line {{index === cs.rows.length - 1 ? 'last' : ''}}" wx:for="{{cs.rows}}" wx:key="spec"><text class="k">{{item.spec}}</text><text class="v">{{item.ap ? '申请 ' + item.p + ' 件 · 现场 ' + item.ap + ' 件 ' + item.aw + ' 吨' : item.p + ' 件 · ' + item.w + ' 吨'}}</text></view>
+  </view>
+  <view class="card" wx:if="{{cs.truck}}">
+    <view class="line carhd last"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
+  </view>
+  <view class="card">
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+  <view class="actbar {{kb ? 'kbhide' : ''}} {{csPri && csPri.action === 'reviewCustStock' ? 'two' : ''}}" wx:if="{{csPri}}">
+    <view class="abtn sub" wx:if="{{csPri.action === 'reviewCustStock'}}" bindtap="csRejOpen">更多 ···</view>
+    <view class="abtn pri {{csBusy ? 'off' : ''}}" bindtap="csPrimary">{{csPri.label}}</view>
+  </view>
+</view>
+<sheet show="{{csRejOpen}}" title="更多" sub="{{cs.code}}" mask-close="{{false}}" confirm-close="{{!!csRejWhy}}" bind:close="csRejClose">
+  <view class="morerow on"><text class="mrl">驳回</text><text class="mrn">客户会看到原因，改了可以重提</text></view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{csRejWhy}}" placeholder="为什么驳回（客户看得到）" placeholder-class="sph" bindinput="onCsRejWhy" />
+  <view slot="foot" class="foot">
+    <view class="fixsub {{csBusy || !csRejWhy ? 'off' : ''}}" bindtap="csReject">{{csBusy ? '提交中…' : '确认驳回'}}</view>
+  </view>
+</sheet>
+===== detailC1 index.wxss 追加段
+/* ==== C1：审批要看的 ==== */
+.slip{ position:relative; margin:32rpx 4rpx 24rpx; padding:32rpx 40rpx 24rpx; border-radius:2rpx;
+  transform:rotate(-.35deg); overflow:hidden;
+  background:
+    radial-gradient(circle at 10rpx 50%, rgba(120,110,96,.16) 0 3rpx, transparent 3.4rpx) repeat-y 0 16rpx/20rpx 26rpx,
+    radial-gradient(circle at calc(100% - 10rpx) 50%, rgba(120,110,96,.16) 0 3rpx, transparent 3.4rpx) repeat-y 100% 16rpx/20rpx 26rpx,
+    repeating-linear-gradient(90deg, rgba(120,110,96,.022) 0 2rpx, transparent 2rpx 8rpx),
+    repeating-linear-gradient(4deg, rgba(120,110,96,.016) 0 4rpx, transparent 4rpx 18rpx),
+    radial-gradient(120% 70% at 15% 8%, rgba(255,255,255,.78) 0, transparent 60%),
+    linear-gradient(178deg,#FEFDFA 0%,#FBF8F1 40%,#F4EFE4 100%);
+  box-shadow:0 2rpx 2rpx rgba(70,60,50,.14), 0 6rpx 12rpx rgba(70,60,50,.11),
+             0 22rpx 48rpx rgba(70,60,50,.16), 8rpx 14rpx 32rpx rgba(70,60,50,.09),
+             inset 0 2rpx 0 rgba(255,255,255,.96),
+             inset 0 0 0 1rpx rgba(120,110,96,.08); }
+.slip::before{ content:''; position:absolute; left:0; right:0; top:-12rpx; height:14rpx; z-index:2;
+  background:
+    linear-gradient(-45deg, transparent 50%, #FEFDFA 50%) repeat-x 0 0/14rpx 14rpx,
+    linear-gradient(45deg, transparent 50%, #FEFDFA 50%) repeat-x 0 0/14rpx 14rpx,
+    linear-gradient(-45deg, transparent 50%, #FEFDFA 50%) repeat-x 6rpx 4rpx/22rpx 10rpx,
+    linear-gradient(45deg, transparent 50%, #FEFDFA 50%) repeat-x 6rpx 4rpx/22rpx 10rpx; }
+.slzig{ position:absolute; left:0; right:0; bottom:-10rpx; height:12rpx; z-index:2;
+  background:
+    linear-gradient(-45deg, #F4EFE4 50%, transparent 50%) repeat-x 0 0/10rpx 10rpx,
+    linear-gradient(45deg, #F4EFE4 50%, transparent 50%) repeat-x 0 0/10rpx 10rpx,
+    linear-gradient(-45deg, #F4EFE4 50%, transparent 50%) repeat-x 4rpx 0/18rpx 8rpx,
+    linear-gradient(45deg, #F4EFE4 50%, transparent 50%) repeat-x 4rpx 0/18rpx 8rpx; }
+.crease{ position:absolute; left:0; right:0; top:52%; height:6rpx; pointer-events:none;
+  background:linear-gradient(180deg, rgba(120,110,96,.13) 0 2rpx, rgba(255,255,255,.9) 2rpx 4rpx, transparent 4rpx); }
+.sliphd{ display:flex; justify-content:space-between; align-items:baseline;
+  padding-bottom:16rpx; border-bottom:1rpx dashed rgba(120,110,96,.34); }
+.sliptt{ font-size:24rpx; font-weight:600; color:var(--numink); letter-spacing:4rpx; }
+.slipd{ font-size:22rpx; color:var(--gray); }
+.sl{ display:flex; justify-content:space-between; font-size:24rpx; color:var(--ink2); padding:8rpx 0; }
+.sl .n{ color:var(--numink); text-shadow:0 0 1rpx rgba(42,37,28,.45); }
+.sl.dim, .sl.dim .n{ color:var(--gray); }
+.slbig{ display:flex; justify-content:space-between; align-items:baseline;
+  margin-top:8rpx; padding-top:16rpx; border-top:3rpx solid rgba(60,50,40,.55); }
+.slk{ font-size:24rpx; font-weight:600; color:var(--numink); }
+.slv{ font-size:34rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx;
+  text-shadow:0 0 1rpx rgba(42,37,28,.45); }
+.slv.neg{ color:var(--red); }
+.slrate{ font-size:22rpx; color:var(--gray); font-weight:400; letter-spacing:0; }
+.slfoot{ font-size:22rpx; color:var(--gray); margin-top:16rpx; padding-top:16rpx;
+  padding-right:176rpx; border-top:1rpx dashed rgba(120,110,96,.34); line-height:1.6; }
+.slfoot.g{ color:var(--in); }
+.slfoot.w{ color:var(--warnfg); }
+.slpart{
+  position:relative;
+  overflow:hidden;
+  font-size:22rpx;
+  color:var(--ink2);
+  margin-top:8rpx;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.slpart::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--warnfg); border-radius:16rpx 0 0 16rpx; }
+.slnone{
+  position:relative;
+  overflow:hidden;
+  font-size:22rpx;
+  color:var(--ink2);
+  line-height:1.7;
+  padding-top:16rpx;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.slnone::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--warnfg); border-radius:16rpx 0 0 16rpx; }
+.estamp{ position:absolute; right:32rpx; bottom:24rpx; transform:rotate(-12deg);
+  padding:6rpx 24rpx; border-radius:999rpx; font-size:22rpx; font-weight:600; letter-spacing:4rpx;
+  color:rgba(150,96,31,.62); pointer-events:none;
+  box-shadow:inset 0 0 0 3rpx rgba(150,96,31,.42), inset 0 0 0 5rpx rgba(150,96,31,.1);
+  background:repeating-linear-gradient(48deg, rgba(150,96,31,.05) 0 4rpx, transparent 4rpx 10rpx); /* GRID-OK 印章小标的光学内缩 */ }
+.c1rv{ padding-bottom:28rpx; }
+.c1kv{ display:flex; }
+.c1k{ flex:1; } .c1k:first-child{ flex:1.1; }
+.c1l{ font-size:22rpx; color:var(--gray); }
+.c1n{ font-size:40rpx; font-weight:700; color:var(--numink); margin-top:4rpx; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.c1n.s{ font-size:28rpx; font-weight:600; margin-top:14rpx; } .c1n.warn{ color:var(--warnfg); }
+.c1u{ font-size:20rpx; font-weight:400; color:var(--gray); margin-left:4rpx; }
+.c1rv .slip{ padding-bottom:72rpx !important; }
+===== planapproveC1 index.wxml（整份）
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入待审计划…" />
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 规格① 第七节：撤回申请排在待审计划前面——它是"别人在等我一句话"的事 -->
+  <view class="card" wx:for="{{withdraws}}" wx:for-item="w" wx:for-index="wi" wx:key="_id">
+    <view class="sec">{{w.code}}<text class="tagw">撤回申请</text></view>
+    <view class="pmeta top"><text class="pby">{{w.byName}}</text>{{w.byRole ? '（' + w.byRole + '）' : ''}} 提交 · {{w.t}}</view>
+    <view class="wdrow" wx:for="{{w.diffs}}" wx:for-item="d" wx:key="index">
+      <text class="wdk">{{d.label}}</text><text class="wdv">{{d.from}} → {{d.to}}</text>
+    </view>
+    <view class="wdreason">{{w.reason}}</view>
+    <view class="wdwarn" wx:if="{{w.exported}}">已出提货申请单，批准撤回后提货申请单同时作废</view>
+    <view class="btnrow">
+      <view class="pbtn ghost" data-i="{{wi}}" bindtap="denyWithdraw">驳回</view>
+      <view class="pbtn {{busyId ? 'off' : ''}}" data-i="{{wi}}" bindtap="passWithdraw">批准</view>
+    </view>
+  </view>
+
+  <view class="{{focusCode === p.schemeCode ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:for-item="p" wx:for-index="pi" wx:key="_id">
+  <view class="card">
+    <view class="stamp" wx:if="{{p.credit}}">先货后款<text class="s2">进 应 收</text></view>
+    <view class="ap-band">
+      <view class="ap-code">{{p.schemeCode}}<text class="punit" wx:if="{{p.unitTag}}">{{p.unitTag}}</text></view>
+      <view class="ap-cust">{{p.customerName}}</view>
+      <view class="ap-kv">
+        <view class="ap-k"><view class="ap-l">合计</view><view class="ap-n">{{p.w}}<text class="uu">吨</text></view></view>
+        <view class="ap-k"><view class="ap-l">金额</view><view class="ap-n">{{p.amt}}<text class="uu">元</text></view></view>
+        <view class="ap-k"><view class="ap-l">付款</view><view class="ap-v">{{p.credit ? '先货后款' : '先款后货'}}</view></view>
+      </view>
+      <view class="ap-by">{{p.byName || '—'}} 提交 · {{p.t}}<block wx:if="{{p.salesManager}}"> · 业务经理 {{p.salesManager}}</block></view>
+    </view>
+    <view class="c1sum" wx:if="{{!p.done}}">
+      <text class="c1g {{p.pl.neg ? 'neg' : ''}}" wx:if="{{p.pl.has}}">毛利 {{p.pl.grossText}} 元 · {{p.pl.rateText}}</text>
+      <text class="c1g" wx:else>{{p.pl.miss}}</text>
+      <text class="c1w" wx:if="{{p.noQuoteN || !p.canPass}}">{{p.noQuoteN ? p.noQuoteN + ' 行没有单价' : '规格或吨数不全'}}</text>
+    </view>
+    <view class="c1done" wx:if="{{p.done}}"><text class="c1dot"></text>{{p.done}}</view>
+    <view class="c1act">
+      <view class="c1go" data-id="{{p._id}}" catchtap="openFullDoc">{{p.done ? '看这一单' : '看详情'}} ›</view>
+      <view class="pbtn c1pass {{p.canPass && !busyId ? '' : 'off'}}" wx:if="{{!p.done}}" data-p="{{pi}}" bindtap="approve">批准</view>
+    </view>
+  </view>
+  </view>
+
+  <!-- 走查 V8：出错不能显示成「没有待审批的计划」 -->
+  <view class="card" wx:if="{{!loading && error}}" bindtap="retry">
+    <view class="ptip">没加载出来，点此重试</view>
+  </view>
+  <emptydraw show="{{!loading && !error && list.length === 0}}" text="{{scopeTag ? scopeTag + '暂无待审批' : '没有待审批的计划'}}" />
+
+  <view class="card" wx:if="{{done.length}}">
+    <view class="sec">已处理</view>
+    <view class="prow" wx:for="{{done}}" wx:key="_id">
+      <view class="pl">
+        <view class="pname"><text class="dot {{item.dot}}"></text>{{item.schemeCode}}</view>
+        <view class="pmeta">{{item.customerName}} · {{item.meta}}</view>
+      </view>
+      <view class="pr"><view class="pw">{{item.w}}<text class="pu">吨</text></view></view>
+    </view>
+  </view>
+
+
+  <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
+  <oksign id="ok" />
+</view>
+<custom-tab-bar id="tabbar" />
+===== planapproveC1 index.wxss 追加段
+/* ==== C1：列表卡只留摘要 + 批准 + 进详情 ==== */
+.c1sum{ display:flex; justify-content:space-between; align-items:baseline; padding:4rpx 0 20rpx; border-bottom:1rpx solid var(--line); }
+.c1g{ font-size:28rpx; font-weight:600; color:var(--in); } .c1g.neg{ color:var(--red); }
+.c1w{ font-size:24rpx; color:var(--warnfg); }
+.c1done{ display:flex; align-items:center; font-size:28rpx; font-weight:600; color:var(--ink); padding:4rpx 0 20rpx; border-bottom:1rpx solid var(--line); }
+.c1dot{ width:14rpx; height:14rpx; border-radius:50%; background:var(--in); margin-right:14rpx; }
+.c1act{ display:flex; align-items:center; justify-content:space-between; padding-top:20rpx; }
+.c1go{ font-size:28rpx; color:var(--ink2); padding:16rpx 0; }
+.c1pass{ width:240rpx !important; margin:0 !important; }
+.c1pass{ color:#F5F1EA !important; font-weight:600 !important; background:linear-gradient(180deg,#5E785E,#486048) !important; box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 8rpx 20rpx rgba(72,96,72,.28) !important; }
+===== detailC8 index.wxml（整份）
+<!-- 2026-09-23 待办 1.13 F6 详情头部：单据封面 + 暖棕玻璃（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="page" wx:if="{{ready && o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+
+  <!-- 顶部摘要不进框（§18.6 第 1 条 / §14.1）：吨数、车牌直接长在暖灰底上。
+       原来是一张通栏白卡，压住玻璃背板，下面第一张卡也就看不出是「浮着的一块玻璃」。 -->
+  <!-- Preview 6: 玻璃分段控件替代纯色标题 -->
+  <!-- 走查 G11：单据的类型是定死的，摆成三段分段控件像能切、其实点不动。
+       改成单个类型标签，只标这张单是什么。 -->
+  <view class="dh-band {{o.mode}}">
+    <view class="dh-top"><text class="dh-kind">{{o.mode === 'in' ? '入库单' : (o.mode === 'out' ? '出库单' : '直发单')}}</text><text class="dh-code">{{o.code}}</text></view>
+    <view class="void-banner" wx:if="{{o.voided}}">已作废 · 不计入库存</view>
+    <view class="settle-banner" wx:if="{{o.fromSettle && !o.voided}}">由结算单补录 · 无现场单据</view>
+    <view class="dh-mid"><view class="dh-big">{{o.weight}}<text class="uu">吨</text></view><text class="plate dh-plate" wx:if="{{o.truck}}">{{o.truck}}</text></view>
+    <view class="dh-sub">{{o.pieces}} 件<text wx:if="{{o.grade}}"> · {{o.grade}}</text><text wx:if="{{o.party}}"> · {{o.party}}</text></view>
+  </view>
+  
+
+  <!-- ⑧ 单据流转链路：这一单走到哪儿了，一条链上看。
+       「这单走到哪儿了」是他们每天问最多的一句，原来要读一串状态文字才知道。 -->
+  <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 D1/D2/D3/D5/D6/D7）：② 状态行（新增）——现在是什么 · 等谁 · 已多久 / 下一步。不进卡，直接长在页底色上（同 ① 头部）。
+       点只在状态点上着色（规矩 3）：进行中琥珀、已完成进绿、驳回/取消灰、异常红 -->
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <!-- D3：有 ② 就不再传 hint（「卡在 X 这一环」和状态行是同一件事，说两遍） -->
+  <view class="sealed c8exc" wx:if="{{o.exc}}"><view class="sealt">{{o.exc.type}}：{{o.exc.note}}</view><view class="seald">{{o.exc.by}} · {{o.exc.t}}</view></view>
+  <docchain steps="{{chain}}" hint="{{stRow ? '' : chainHint}}" wx:if="{{chain.length}}" />
+
+  <!-- ══ 这张单现在是什么状况（2026-09-18 规格③A）══════════════════════════
+       原来这四块提示排在操作记录之后、按钮区之前——**要滑到底才看得见**。
+       用户的话是「改过的单要让人一眼看到」，功能做了却放在没人看的位置等于没做，
+       所以整组挪到这儿（单据链路之后、金额卡之前）；按钮区仍留在底部：**入口在底、状态在顶**。
+       顺序按「要不要我动手」排：待审批（有人在等）→ 实发告警（领导要点知道了）→ 纯告知的状态条。
+       三块靠左边那道竖标的颜色分，正文一律不染色（规矩 3/18）。 -->
+
+  <!-- ① 有人在等 -->
+  <view class="pending-req" wx:if="{{pendingReq}}">
+    待审批：{{pendingReq.byName}} 申请{{pendingReq.typeText}} · {{pendingReq.reason}}
+    <text class="preq-cancel" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text>
+  </view>
+
+  <!-- ② 实发和计划/单车上限/库存对不上：**照实记了**，这里只提醒，不代表谁做错了。
+       未知悉时展开（最多列 3 条）；有人点过「知道了」就收成一行、竖标降成灰——
+       事已经有人管了，告警不该一直保持最高音量。 -->
+  <view class="alertbox {{alertAck ? 'acked' : ''}}" wx:if="{{actualAlerts.length && !o.voided}}">
+    <block wx:if="{{alertAck && !alertOpen}}">
+      <view class="alerth one" bindtap="toggleAlert">实发与计划不一致 · 负责人已知悉<text class="edited-arr">›</text></view>
+    </block>
+    <block wx:else>
+      <view class="alerth" bindtap="toggleAlert">实发与计划不一致，已照实记录<text class="edited-arr" wx:if="{{alertAck}}">▲</text></view>
+      <view class="alerti" wx:for="{{alertsShown}}" wx:key="*this">{{item}}</view>
+      <view class="alertmore" wx:if="{{alertsMore}}" bindtap="moreAlerts">还有 {{alertsMore}} 条 ▼</view>
+      <view class="alertf" wx:if="{{alertAck}}">负责人已知悉</view>
+      <view class="alertack" wx:elif="{{canApprove}}" bindtap="ackAlert">{{ackBusy ? '处理中…' : '知道了'}}</view>
+    </block>
+  </view>
+
+  <!-- ③ 纯告知：封账和「改过 N 次」是同一类（都不用动手），合成一条。
+       「请重新导出」那句不收进折叠——那是要人去做事的。
+       「已解封待修正」是流程中的状态，不合并、竖标用琥珀。 -->
+  <view class="edited unsealed" wx:if="{{unsealed && !o.voided}}">
+    <view class="edited-l">已批准，现在可以改吨数和价格</view>
+  </view>
+  <view class="edited" wx:if="{{stateLine && !o.voided}}" bindtap="toggleEdits">
+    <view class="edited-l">{{stateLine}}<text class="edited-arr">{{editsOpen ? '▲' : '›'}}</text></view>
+    <view class="edited-s" wx:if="{{editInfo && editInfo.last && !editsOpen}}">最近：{{editInfo.last}}</view>
+    <view class="edited-s warn" wx:if="{{editInfo && editInfo.reexport}}">导出过的文书、报表和大表已不是最新，请重新导出</view>
+
+    <block wx:if="{{editsOpen}}">
+      <view class="edited-s" wx:if="{{sealed && !unsealed}}">这张单的账已经记上：司机、车牌、单号可以直接申请改；吨数、价格要先经领导批准</view>
+      <view class="edit-one" wx:for="{{editsShown}}" wx:for-item="ed" wx:key="reqId">
+        <view class="edit-hd">第 {{ed.n}} 次 · {{ed.at}}</view>
+        <view class="edit-by">{{ed.by}} 改 · {{ed.approvedBy}} 批<text wx:if="{{ed.reason}}"> · {{ed.reason}}</text></view>
+        <view class="diffs">
+          <view class="df {{d.money ? 'money' : ''}}" wx:for="{{ed.diffs}}" wx:for-item="d" wx:key="index">
+            <text class="dl">{{d.label}}</text>
+            <view class="dv">
+              <view class="dvl"><text class="da">{{d.from}}</text><text class="dm">→</text><text class="db">{{d.to}}</text></view>
+              <view class="dnote {{d.down ? 'down' : ''}}" wx:if="{{d.note}}">{{d.note}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="alertmore" wx:if="{{editsMore}}" catchtap="moreEdits">还有 {{editsMore}} 次 ▼</view>
+    </block>
+  </view>
+
+
+  <!-- 金额和常看字段合成一张（§18.6 第 4 条的一半）。
+       首屏只露：金额、结算方式、往来单位、日期——这四个是用户最常看的。
+       提货单号/司机/电话/身份证/装车时间/备注十次有九次是「—」，收进折叠区。 -->
+  <!-- 走查 V7：带上 money，.mline/.mk/.mv 这组样式才生效 -->
+  <view class="card money">
+    <view class="mline" wx:if="{{o.cost}}">
+      <text class="mk">采购成本</text><text class="mv">{{o.cost}} 元<text wx:if="{{o.unitCost}}" class="mvu"> · {{o.unitCost}} 元/吨</text></text>
+    </view>
+    <view class="mline" wx:if="{{o.sale}}">
+      <text class="mk">销售金额</text><text class="mv">{{o.sale}} 元</text>
+    </view>
+    <view class="mline" wx:if="{{o.channelText}}">
+      <text class="mk">结算方式</text>
+      <text class="mv">{{o.channelText}}<text class="pay {{o.paid ? 'paid' : ''}}">{{o.payText}}</text></text>
+    </view>
+    <!-- 2026-09-20 改错三步：改的入口长在错的数旁边，不在页底按钮区、不在另一页。
+     **不出现「封账/解封」任何一个字**（那是系统内部状态，跟他要干的事无关）。
+     行上原来还标「要领导批」，2026-09-20 撤掉：服务端所有字段改动一律走领导会签
+     （`api:1664`「照样领导批、强留痕」），只标在客户名/日期两行＝在说"别的行不用批"，是假区分。
+     要批这件事由弹层的副标题和按钮说一次就够（§0.5 铁律三：别提前解释规则）。 -->
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="party" data-was="{{o.party}}" bindtap="openFix"><text class="k">{{o.partyLabel}}</text><text class="v">{{o.party || '—'}}</text><block wx:if="{{pendFix.party}}"><text class="fxto">→ {{pendFix.party.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 日期也要能改（B-d）：LABEL 里本来就有 date、服务端 EDITABLE 里也有，只差这一行没挂 data-f——
+         「写了但永远不触发」那一类。日期错了直接串月份、连着台账期初，是真会发生的错。
+         归属：服务端 MONEY_FIELDS = ['party','date']，动它跟动吨数一个量级 —— 那决定的是
+         **封账之后还能不能申请**（要走 unseal），不是"要不要审批"（所有字段都要审批）。 -->
+    <view class="line last {{canFix ? 'fixable' : ''}}" data-f="date" data-was="{{o.date}}" bindtap="openFix"><text class="k">{{o.dateLabel}}</text><text class="v">{{o.date}}</text><block wx:if="{{pendFix.date}}"><text class="fxto">→ {{pendFix.date.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+  </view>
+
+  <view class="dfold" bindtap="toggleMore">
+    <text class="dfk">司机 · 运输详情</text>
+    <text class="dfa">{{showMore ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+  <view class="card" wx:if="{{showMore}}">
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="ticketNo" data-was="{{o.ticketNo}}" bindtap="openFix"><text class="k">{{o.ticketLabel}}</text><text class="v">{{o.ticketNo || '—'}}</text><block wx:if="{{pendFix.ticketNo}}"><text class="fxto">→ {{pendFix.ticketNo.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 车牌（2026-09-20 ⑨闸抓出来的）：顶上那块蓝牌是用户定死「保持原样」的，不在它身上挂「改」；
+         车牌本来就在 EDITABLE 里、也是最常打错的一个，所以在「司机·运输详情」里补一行，改的入口长在这儿。 -->
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="truck" data-was="{{o.truck}}" bindtap="openFix"><text class="k">车牌</text><text class="v">{{o.truck || '—'}}</text><block wx:if="{{pendFix.truck}}"><text class="fxto">→ {{pendFix.truck.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <view class="line {{canFix ? 'fixable' : ''}}" data-f="driver" data-was="{{o.driver}}" bindtap="openFix"><text class="k">司机</text><text class="v">{{o.driver || '—'}}</text><block wx:if="{{pendFix.driver}}"><text class="fxto">→ {{pendFix.driver.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block><text class="fix" wx:elif="{{canFix}}">改</text></view>
+    <!-- 走查 P3：库管/业务经理/运维看分段号、点了拨号；领导/物采看打码号。证件号默认打码，前三个岗位可点「显示」 -->
+    <view class="line" wx:if="{{o.driverPhone}}"><text class="k">司机电话</text>
+      <text wx:if="{{fullPii}}" class="v vtel" bindtap="callDriver" aria-role="button" aria-label="{{'拨打司机电话 ' + o.phoneShow}}">{{o.phoneShow}}</text>
+      <text wx:else class="v">{{o.phoneShow}}</text>
+      <!-- 「改」单独挂，不跟上面那个拨号热区抢（点号码＝打电话，点「改」＝改号码，两件事分开） -->
+      <block wx:if="{{pendFix.driverPhone}}"><text class="fxto">→ {{pendFix.driverPhone.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block>
+      <text class="fix" wx:elif="{{canFix}}" data-f="driverPhone" data-was="{{o.phoneShow}}" catchtap="openFix">改</text>
+    </view>
+    <view class="line" wx:if="{{o.driverIdNo}}"><text class="k">司机身份证号</text>
+      <text class="v">{{fullPii && showId ? o.driverIdNo : o.idMask}}</text>
+      <text wx:if="{{fullPii}}" class="idtog" bindtap="toggleId" aria-role="button" aria-label="{{showId ? '隐藏完整证件号' : '显示完整证件号'}}">{{showId ? '隐藏' : '显示'}}</text>
+      <block wx:if="{{pendFix.driverIdNo}}"><text class="fxto">→ {{pendFix.driverIdNo.to}}</text><text class="fxw">等领导批</text><text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text></block>
+      <!-- 原值传打码值：改证件号是重填一遍，没必要把完整号铺进弹层（弹层会留在截图里） -->
+      <text class="fix" wx:elif="{{canFix}}" data-f="driverIdNo" data-was="{{o.idMask}}" catchtap="openFix">改</text>
+    </view>
+    <view class="line"><text class="k">{{o.timeLabel}}</text><text class="v">{{o.opTime || '—'}}</text></view>
+    <view class="line {{o.remark ? '' : 'last'}}"><text class="k">牌号</text><text class="v">{{o.grade || '—'}}</text></view>
+    <view class="line last" wx:if="{{o.remark}}"><text class="k">备注</text><text class="v">{{o.remark}}</text></view>
+  </view>
+
+  <view class="card">
+    <view class="sec-title">货物明细</view>
+    <view class="ih">
+      <!-- 走查 G16：库房盖章出库单传上来之后，这一列装的是**实发**吨数，表头不能还写「理论重量」——
+           两个概念挤在一格，对账的人会拿它去核对实收（磅单相关显示 2026-09-19 按用户要求撤除，数据保留） -->
+      <text class="a">规格</text><text class="b">件数</text><text class="c">{{actualW ? '实发重量' : '理论重量'}}</text>
+    </view>
+    <!-- 货物行：点「改」就地改这一行的吨数（件数同理，各点各的——本轮按规格默认"一次一个字段"，
+         设计在规格第六节问的"吨数/件数要不要一起改"等 aa审核 定，定了再合并）。
+         已结算的单**整单**不给「改」（不是只挡结算了的那一行）：服务端 api:actApplyRequest
+         「已结算的单，成本是按行位置挂上去的，动明细会把成本对错行」对 order.items 里**任意一行**
+         settled 就整单拒改明细。只挡那一行＝留下一颗点了必被拒的按钮。canFixItems 在 js 里算（规格第五节）。 -->
+    <view class="ir {{canFixItems ? 'fixable' : ''}}" wx:for="{{items}}" wx:key="index">
+      <view class="a">
+        <view class="sp">{{item.spec}}</view>
+        <view class="heat" wx:if="{{item.heat}}">炉批 {{item.heat}}</view>
+        <view class="upc" wx:if="{{item.costPrice}}">{{item.settled ? '结算单价' : '单价'}} {{item.costPrice}} 元/吨</view>
+        <view class="upc sale" wx:if="{{item.salePrice}}">销售单价 {{item.salePrice}} 元/吨</view>
+      </view>
+      <!-- 待审那一格改成上下两行（2026-09-20 设计 1 渲图发现）：这一格本来只装一个吨数，
+           现在要装「原值 + → + 新值」三样，`.fxto` 和原值一样大，必然超格 ——
+           图上拆成了「38.420 →」和「38.200」两行，**看着像两个不相干的数**，
+           正好把这一行唯一要说的那件事（原来多少、申请改成多少、还在等批）弄丢了。
+           解法是**分层不是缩字**：原值降成 --gray、新值 --ink2 另起一行。
+           缩字会撞规矩 4（小字必须 --gray、对比度 ≥4.5），而这是涉钱的数，不许为了塞进去牺牲可读性。 -->
+      <text class="b {{pendItems[index].p ? 'stack' : ''}}" data-f="pieces" data-i="{{index}}" data-was="{{item.pieces}}" catchtap="openFix">
+        <block wx:if="{{pendItems[index].p}}"><text class="wasv">{{item.pieces}} →</text><text class="fxto">{{pendItems[index].p.to}}</text></block>
+        <block wx:else>{{item.pieces}}<text class="fix" wx:if="{{canFixItems}}"> 改</text></block>
+      </text>
+      <text class="c {{pendItems[index].w ? 'stack' : ''}}" data-f="weight" data-i="{{index}}" data-was="{{item.weight}}" catchtap="openFix">
+        <block wx:if="{{pendItems[index].w}}"><text class="wasv">{{item.weight}} →</text><text class="fxto">{{pendItems[index].w.to}}</text></block>
+        <block wx:else>{{item.weight}}<text class="fix" wx:if="{{canFixItems}}"> 改</text></block>
+      </text>
+    </view>
+    <view class="ir sum">
+      <text class="a">合计</text>
+      <text class="b">{{o.pieces}}</text>
+      <text class="c">{{o.weight}}</text>
+    </view>
+
+    <!-- 明细行改了的那一笔：新值显示在那一格上（上面 .fxto），这里给「等领导批 · 撤回」。
+         撤回只给本人（`pendingReq.mine`，与服务端 cancelRequest 同口径）。 -->
+    <view class="fixpend" wx:if="{{hasPendItems}}">
+      <text class="fxw">等领导批</text>
+      <text class="fxc" wx:if="{{pendingReq.mine}}" catchtap="cancelReq">撤回</text>
+    </view>
+
+    <!-- 已结算：不给「改」，但必须当场说清他现在能干什么（§0.255 刹车、官方 2.3「有路可退」）。
+         两支的判据是 sealed（＝settleFrozen），不是 locked —— 服务端 actApplyRequest
+         `if (sealed && type === 'unsettle') return fail(FROZEN_MSG)`，认的就是 sealed。
+         按 locked（＝sealed && !unsealed）分支的话，解封过的封账单会显示成"可以撤"，点了必被拒。
+         两句都不提日期、不说「老单」：settleFrozen 取不到结算时刻(`!t`)的单一样算封账，
+         今天结算的也可能落进来，说日期就是对着一张今天的单说瞎话。（aa审核 2026-09-20 定的措辞，逐字） -->
+    <view class="fixno" wx:if="{{canApply && hasSettled && !sealed}}">
+      <text class="fnt">这一笔已经结算，数改不了。先申请撤销结算，领导批了就能改。</text>
+      <text class="fnb" bindtap="unsettle">申请撤销结算</text>
+    </view>
+    <!-- 封账那一支从"死路"改成"活路"（2026-09-20 审核裁）：原来写「要动得找运维」——
+         那是今晚全 app 剩下的唯一一条死路。追加订正的形状（不动原单、另开一条反向记录）
+         **正好是封账场景唯一能用的形状**：它不需要解封，所以封账保护一条都不用减。 -->
+    <block wx:elif="{{canApply && hasSettled && sealed}}">
+      <!-- 三种态各说各的话，**一条都不是死路**（审核 2026-09-20 裁）：
+           没订正过 → 去订正；提了还没批 → 能撤回；已经批了 → 先撤销、再重新订正。
+           账上任何时刻只有「原单 + 至多一笔订正」，所以"现在到底多少吨"永远不用把一串记录加起来；
+           而他想怎么犯怎么犯 —— 错了能自己在小程序里退回来，不用找人。这就是退款的完整形状。 -->
+      <view class="fixno" wx:if="{{corrState === 'none'}}">
+        <text class="fnt">这一笔已经封账，原始记录不能动。数不对的话，可以追加一条订正 —— 原单留着，订正另记一笔。</text>
+        <text class="fnb" bindtap="openCorr">这个数不对 · 追加订正</text>
+      </view>
+      <view class="fixno" wx:elif="{{corrState === 'pending'}}">
+        <text class="fnt">已经提了一笔订正，等领导批。批了这张单的账就按订正后的算。</text>
+        <text class="fnb" wx:if="{{pendingReq.mine}}" bindtap="cancelReq">撤回这笔订正</text>
+      </view>
+      <view class="fixno" wx:else>
+        <text class="fnt">这张单已经订正过一笔（{{corrW}} 吨，订正单 {{corrCode}}）。数还不对的话，先撤销这笔订正，再重新订正。</text>
+        <text class="fnb" bindtap="askUncorrect">撤销这笔订正</text>
+      </view>
+    </block>
+
+    <!-- §18.6 第 4 条的另一半：销售结算并进这张卡（2026-09-05）。
+         这两块讲的是同一件事的两半 —— 上面是「这批货有多少」，下面是「这批货多少钱」，
+         规格是同一批规格，报价和结算价就长在明细下面。原来分两张卡，中间隔一道缝，
+         人得记着上面那几行规格再往下看价，等于让人在两张卡之间自己对账。 -->
+    <block wx:if="{{o.isSale}}">
+      <view class="subsec">销售结算</view>
+
+      <block wx:if="{{o.saleSettled}}">
+        <view class="line"><text class="k">出库报价</text><text class="v">{{o.quoteAvg}} 元/吨</text></view>
+        <view class="line"><text class="k">结算单价</text><text class="v">{{o.saleSettlePrice}} 元/吨</text></view>
+        <view class="line"><text class="k">较报价差额</text><text class="v {{o.saleDiffUp ? 'up' : 'down'}}">{{o.saleDiffUp ? '+' : ''}}{{o.saleDiff}} 元</text></view>
+        <view class="line" wx:if="{{o.saleSettleNo}}" bindtap="openSettle"><text class="k">结算单号</text><text class="v">{{o.saleSettleNo}} ›</text></view><!-- 2026-09-23 第四类：点进这张结算单（同号的一批单） -->
+        <view class="line last"><text class="k">回填日期</text><text class="v">{{o.saleSettleDate || '—'}}</text></view>
+        <!-- 马超 2026-09-11：9-11 之前结算的锁死，之后结算的负责人可撤。
+             2026-09-20 同上改判据：服务端 actUnsettleSale 里 `if (settleFrozen(order)) throw FROZEN_MSG`,
+             认的是 sealed；原来判 `!locked || pendingReq` —— 解封过的、以及**任何挂着待审申请的封账单**
+             都会把这颗按钮亮出来，点了必被拒。`pendingReq` 跟能不能撤销销售结算没有关系，一并去掉。 -->
+        <view class="btns" wx:if="{{canApprove && !sealed}}">
+          <button class="btn ghost red-text" bindtap="unsettleSale">撤销销售结算</button>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="line"><text class="k">出库报价</text><text class="v">{{o.quoteAvg ? o.quoteAvg + ' 元/吨' : '待定价'}}</text></view>
+        <!-- 回填结算价只在服务端放行时给：库管确认过（或直发 / 老单不走盖章单）。原来按钮常驻，点了被 wbBlocked 拒 -->
+        <block wx:if="{{canSettleSale && settleReady}}">
+          <!-- 逐规格填：同一张单里 Φ12 和 Φ14 可以不同价，整单一个价会把两个规格的钱抹平 -->
+          <view class="line" wx:for="{{saleRows}}" wx:key="spec">
+            <text class="k kw">{{item.disp}}<text class="sq" wx:if="{{item.quote}}"> · 报价 {{item.quote}}</text></text>
+            <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin sinw" type="digit" value="{{item.price}}" data-i="{{index}}"
+                   bindinput="onSalePrice" placeholder="结算价" placeholder-class="sph" />
+          </view>
+          <view class="line last">
+            <text class="k">结算单号</text>
+            <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin" value="{{saleForm.settleNo}}" data-field="settleNo"
+                   bindinput="onSaleField" placeholder="选填" placeholder-class="sph" />
+          </view>
+          <view class="btns">
+            <button class="btn ghost" loading="{{saleBusy}}" bindtap="submitSaleSettle">回填结算价</button>
+          </view>
+        </block>
+        <view class="snote last" wx:else>还没结算，货款先按出库报价算</view>
+      </block>
+    </block>
+  </view>
+
+  <!-- 库房盖章出库单：实发吨数的唯一凭证，库管上传。
+       「计划单待导出」页那个入口是顺着计划走的；批量导入建的单没有计划，只能从这儿传。
+       条件只看 isSale，不看 wbRequired —— wbRequired 是卡口用的戳（老单不该被卡住不让开单），
+       入口不能跟着它走，否则 8 月那些老单库管翻遍详情页也找不到地方补传。 -->
+  <view class="card" wx:if="{{o.isSale}}">
+    <!-- 2026-09-23 待办 3.3 D4：这一块改名「车辆」——这笔业务有几辆车、每辆拉了什么、每辆的库房出库单和照片；上传行为一律不动 -->
+    <!-- D4：单车的业务不为一辆车起一个组——不出「车辆」小标题，直接这辆车的块头 -->
+    <view class="sec-title" wx:if="{{wbCars.length > 1}}">车辆</view>
+    <view class="line carhd" wx:if="{{wbCars.length === 1}}"><!-- 返修 V2：.carhd .k 放开宽度 -->
+      <text class="k"><text class="plate" data-ci="0" bindtap="openCar">{{wbCars[0].truck}}</text><text class="cw">{{wbCars[0].driver ? ' ' + wbCars[0].driver + ' ·' : ''}}{{wbCars[0].w ? ' 本车 ' + wbCars[0].w + ' 吨' : ''}}</text></text>
+    </view>
+    <!-- AI 核对（2026-09-17）：只提示，不改单 -->
+    <block wx:for="{{aiPlates}}" wx:key="truck">
+      <view class="line"><text class="k"><text class="plate">{{item.truck}}</text></text><ai-status state="{{item.state}}" text="{{item.text}}" small /></view>
+      <ai-note wx:if="{{item.note}}" text="{{item.note}}" />
+    </block>
+    <!-- 一车一个口子（2026-09-02 用户定：「几车就留几个口子，才能形成闭环」）。
+         传完一辆，剩下的口子还开着；全部齐了才收起来。 -->
+    <!-- 2026-09-02 用户截图：三车单在这页找不到另外两辆的口子。原因是下面这张上传表单
+         只写在了单车单那个 elif 分支里，多车单命中上面的分支，表单永远不渲染——
+         js 里把口子算得清清楚楚，wxml 没接上。现在列表和表单是两段，互不排斥。 -->
+    <block wx:if="{{wbCars.length > 1}}">
+      <view class="line carhd" wx:for="{{wbCars}}" wx:key="truck">
+        <text class="k"><text class="plate" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}}{{item.w ? ' 本车 ' + item.w + ' 吨' : ''}}</text></text>
+        <text class="v" wx:if="{{item.done}}">已传 · {{item.by}}</text>
+        <text class="v vwarn" wx:elif="{{canUploadWb}}" data-truck="{{item.truck}}" bindtap="pickWbCar">未传 · 上传</text>
+        <text class="v vwarn" wx:else>未传</text>
+      </view>
+      <!-- 每辆车的盖章单/车头/车尾照片就摆在这辆车下面，点开放大；样式复用本页「单据照片」的 photos/ph -->
+      <block wx:for="{{wbCars}}" wx:key="truck" wx:for-index="ci" wx:for-item="car">
+        <view class="photos" wx:if="{{car.files.length}}">
+          <block wx:for="{{car.files}}" wx:key="*this">
+            <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+            <image wx:else class="ph" src="{{item}}" mode="aspectFill" aria-label="{{car.truck + ' 库房出库单照片，点击查看大图'}}"
+                   data-src="{{item}}" data-ci="{{ci}}" bindtap="previewWb" binderror="onImgErr" />
+          </block>
+        </view>
+      </block>
+      <view class="snote" wx:if="{{wbMissText}}">{{wbMissText}}的库房出库单未上传，传齐后可开销售结算单</view>
+    </block>
+    <block wx:if="{{wbCars.length <= 1 && o.wbDone}}">
+      <view class="line"><text class="k">单号</text><text class="v">{{o.wbNo || '—'}}</text></view>
+      <view class="line last"><text class="k">核定人</text><text class="v">{{o.wbBy}}</text></view>
+      <view class="photos" wx:if="{{wbCars.length && wbCars[0].files.length}}">
+        <block wx:for="{{wbCars[0].files}}" wx:key="*this">
+          <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+          <image wx:else class="ph" src="{{item}}" mode="aspectFill" aria-label="库房出库单照片，点击查看大图"
+                 data-src="{{item}}" data-ci="0" bindtap="previewWb" binderror="onImgErr" />
+        </block>
+      </view>
+    </block>
+    <block wx:elif="{{canUploadWb && !o.wbDone}}">
+      <view class="line" wx:if="{{wbCars.length > 1 && wbOpen}}"><text class="k">这张是</text><text class="v">{{wbTruck || '—'}} 的库房出库单</text></view>
+      <!-- 已结算的只补存凭证、吨数只读：一张照片不许悄悄改掉已经开给客户的结算单 -->
+      <view class="snote" wx:if="{{o.saleSettled}}">本单已开销售结算单{{o.saleSettleNo ? '（' + o.saleSettleNo + '）' : ''}}，上传仅作凭证存档，不改吨数</view>
+      <block wx:if="{{wbOpen}}">
+        <view class="wbscan {{wbBusy ? 'off' : ''}}" bindtap="scanWb">
+          <view class="wbsi">{{wbFile ? '✓' : '＋'}}</view>
+          <view class="wbsl">
+            <view class="wbsn">{{wbFile ? '已传照片 · 重拍' : '拍照或选图 · 自动识别'}}</view>
+            <view class="wbss">请横向拍摄，确保规格、件数、重量清晰</view>
+          </view>
+        </view>
+        <view class="wbtip" wx:if="{{wbTip}}">{{wbTip}}</view>
+        <view class="line"><text class="k">单据编号</text>
+          <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" class="v sin" value="{{wbNo}}" bindinput="onWbNo" placeholder="如 SJTH-202608-002" placeholder-class="sph" /></view>
+        <view class="line" wx:for="{{wbRows}}" wx:key="spec">
+          <text class="k kw">{{item.disp}}<text class="sq"> · 计划 {{item.planW}} 吨</text></text>
+          <text class="v" wx:if="{{o.saleSettled}}">{{item.wText}} 吨</text>
+          <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="110" wx:else class="v sin sinw {{item.chg ? 'chg' : ''}}" type="digit" value="{{item.wText}}"
+                 data-i="{{index}}" bindinput="onWbW" placeholder="实发吨数" placeholder-class="sph" />
+        </view>
+        <view class="line last"><text class="k">实发合计</text><text class="v">{{wbW}} 吨</text></view>
+        <view class="btns">
+          <button class="btn ghost" loading="{{wbBusy}}" bindtap="doUploadWb">{{o.saleSettled ? '补存出库单' : '核对无误 · 确认上传'}}</button>
+          <button class="btn ghost" bindtap="toggleWb">收起</button>
+        </view>
+      </block>
+      <view class="btns" wx:else>
+        <button class="btn ghost" bindtap="toggleWb">{{o.saleSettled ? '补存库房出库单' : (wbCars.length > 1 ? '上传下一辆的库房出库单' : '上传库房出库单')}}</button>
+      </view>
+    </block>
+    <view class="snote last" wx:elif="{{!o.wbDone}}">未上传，由库管上传库房出库单</view>
+  </view>
+
+
+  <!-- 2026-09-23 待办 3.3 第二类（规格 §八）：入库 / 直发的「车辆」——没有盖章单那一块，车辆单列；单车不出组标题，点车牌本页半屏 -->
+  <view class="card" wx:if="{{!o.isSale && inCars.length}}">
+    <view class="sec-title" wx:if="{{inCars.length > 1}}">车辆</view>
+    <view class="line carhd {{index === inCars.length - 1 ? 'last' : ''}}" wx:for="{{inCars}}" wx:key="truck">
+      <text class="k"><text class="plate" data-list="in" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}}{{item.w ? ' 本车 ' + item.w + ' 吨' : ''}}</text></text>
+    </view>
+  </view>
+
+  <!-- 凭证与照片：车辆照片 + 物流轨迹 + 单据照片合一卡（C-23） -->
+  <view class="card">
+    <view class="sec-title">凭证与照片</view>
+
+    <!-- 车辆照片 -->
+    <block wx:if="{{!o.voided && carCars.length}}">
+      <view class="psub">车辆照片</view>
+      <block wx:for="{{carCars}}" wx:key="truck" wx:for-item="c">
+        <view class="cmhd">
+          <text class="plate">{{c.truck}}</text>
+          <text class="cmtag">{{o.isPickup ? '自提' : (o.ourLogi ? '我方物流' : o.modeText)}}</text>
+        </view>
+        <view class="cmtiles">
+          <view class="cmtile">
+            <view class="cmslot {{c.head ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="head" data-src="{{c.head}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.head ? '车头照，已上传，点击查看' : '上传车头照'}}">
+              <image wx:if="{{c.head}}" class="cmimg" src="{{c.head}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.head}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">车头照<text class="cmsub">含车牌</text></view>
+          </view>
+          <view class="cmtile">
+            <view class="cmslot {{c.tail ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="tail" data-src="{{c.tail}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.tail ? '车尾照，已上传，点击查看' : '上传车尾照'}}">
+              <image wx:if="{{c.tail}}" class="cmimg" src="{{c.tail}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.tail}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">车尾照<text class="cmsub">　</text></view>
+          </view>
+          <view class="cmtile" wx:if="{{o.ourLogi}}">
+            <view class="cmslot {{c.unload ? 'has' : ''}}" data-truck="{{c.truck}}" data-field="unload" data-src="{{c.unload}}" bindtap="tapCarSlot" aria-role="button" aria-label="{{c.unload ? '卸货照，已上传，点击查看' : '上传卸货照'}}">
+              <image wx:if="{{c.unload}}" class="cmimg" src="{{c.unload}}" mode="aspectFill" />
+              <view wx:else class="cmplus">＋</view>
+              <view wx:if="{{c.unload}}" class="cmok">✓</view>
+            </view>
+            <view class="cmlbl">卸货照<text class="cmsub">卸货后拍</text></view>
+          </view>
+        </view>
+      </block>
+    </block>
+
+    <!-- 物流轨迹 -->
+    <block wx:if="{{!o.voided && o.ourLogi}}">
+      <view class="psub">物流轨迹</view>
+      <block wx:for="{{carCars}}" wx:key="truck" wx:for-item="c">
+        <view class="cmhd">
+          <text class="plate">{{c.truck}}</text>
+          <text class="cmtag" wx:if="{{c.tracks.length}}">{{c.tracks.length}} 张</text>
+          <view class="cmexp" wx:if="{{c.tracks.length}}" data-truck="{{c.truck}}" bindtap="exportTracks">导出本车</view>
+        </view>
+        <view class="trkw">
+          <view class="trkb" wx:for="{{c.tracks}}" wx:key="*this" wx:for-item="t">
+            <view wx:if="{{badImg[t]}}" class="trkimg phbad" data-src="{{t}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+            <image wx:else class="trkimg" src="{{t}}" mode="aspectFill" aria-label="{{c.truck + ' 物流轨迹截图，点击查看大图'}}" data-truck="{{c.truck}}" data-src="{{t}}" bindtap="previewTrack" binderror="onImgErr" />
+            <view wx:if="{{canCarMedia}}" class="trkx" data-truck="{{c.truck}}" data-src="{{t}}" catchtap="removeTrack" aria-role="button" aria-label="删除这张轨迹截图">✕</view>
+          </view>
+          <view wx:if="{{canCarMedia}}" class="trkadd" data-truck="{{c.truck}}" bindtap="addTracks">
+            <view class="cmplus">＋</view><view class="trkt">上传截图</view>
+          </view>
+        </view>
+      </block>
+      <view class="btns" wx:if="{{hasTracks}}">
+        <button class="btn ghost" bindtap="exportTracks">导出全部物流轨迹（打包 ZIP）</button>
+      </view>
+    </block>
+
+    <!-- 单据照片 -->
+    <view class="psub">单据照片</view>
+    <view class="photos" wx:if="{{o.photos.length}}">
+      <block wx:for="{{o.photos}}" wx:key="*this">
+        <view wx:if="{{badImg[item]}}" class="ph phbad" data-src="{{item}}" bindtap="retryImg" aria-role="button" aria-label="图片加载失败，点击重试">图片加载失败</view>
+        <image wx:else class="ph" src="{{item}}" aria-label="单据照片，点击查看大图"
+               mode="aspectFill" data-src="{{item}}" bindtap="preview" binderror="onImgErr" />
+      </block>
+    </view>
+    <!-- 2026-09-20：非库管看到的那一行要说清"谁能补、影不影响我"。
+         原来只有「未上传单据照片」六个字 —— 他既动不了（核实到货只有库管能点），
+         这件事又和他要办的事（进项票核销）无关，于是卡在这儿问了 8 天。
+         撞微信 1.1「避免页面上出现与用户的决策和操作无关的干扰因素」。
+         **最后半句是关键**：把"我是不是被这个卡住了"这个疑问当场消掉。不解释为什么只有库管能补。 -->
+    <view class="miss-box" wx:elif="{{canVerify}}">未上传单据照片</view>
+    <view class="miss-box miss-note" wx:else>暂无照片 · 不影响你的操作</view>
+  </view>
+
+
+  <!-- §18.6 第 5 条：操作记录折叠（2026-09-05）。
+       一单走完能有十几条记录，全铺开就是详情页最长的一块，而人来这一页九成是看货和钱，
+       不是看谁在几点几分点了什么。默认只露最近两条 —— 「最后发生了什么」是唯一高频的问题，
+       其余按需展开。折叠用的是跟「司机 · 运输详情」同一条 .dfold，不另发明控件。 -->
+  <view class="card">
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-sign" wx:if="{{item.sign}}">{{item.sign}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：「申请恢复」收进钉底栏「更多」 -->
+  <view class="btns" wx:if="{{canApply && !o.voided}}">
+    <button class="btn ghost" bindtap="applyEdit">申请修改</button>
+    <button class="btn ghost" wx:if="{{sealed && !unsealed}}" bindtap="applyUnseal">申请改吨数/价格</button>
+    <button class="btn ghost red-text" wx:if="{{!sealed}}" bindtap="applyVoid">申请作废</button>
+  </view>
+  <view class="btns" wx:if="{{canApprove && unsealed && !o.voided}}">
+    <button class="btn ghost" bindtap="reseal">重新封账</button>
+  </view>
+
+  <view class="btns" wx:if="{{canApprove && (!locked || pendingReq)}}">
+    <button class="btn ghost" bindtap="approve">前往审批</button>
+  </view>
+
+  <!-- 马超 2026-09-11：9-11 之前结算的锁死，之后结算的可申请撤销。
+       2026-09-20 改判据：原来判 `!locked`（= sealed && !unsealed），**解封过的封账单会落进来**，
+       而服务端 actApplyRequest 是 `if (sealed && type === 'unsettle') return fail(FROZEN_MSG)` ——
+       认的是 sealed。两边不一致 ＝ 这颗按钮点了必被拒，**而撤销结算是已结算单唯一的出路**，
+       等于把唯一的门画在墙上。现在与上面 .fixno 那两支同一个判据（aa审核 2026-09-20 裁）。 -->
+  <!-- 2026-09-20：页底这颗「申请撤销结算」撤掉 —— 同一屏上它和货物明细下面那个 .fixno 里的
+       是**同名、同动作、同判据**，出现两次。按「错在哪就在哪改」留上面那个：
+       他正看着那个改不了的数，出路就该长在那儿，不该让他再滚到页底找一遍。
+       （判据 sealed 那条口径没变，只是不再重复渲一颗。） -->
+  <!-- 撤掉按钮之后不能什么都不说，否则他更不知道该干什么（官方 2.3 有路可退）。
+       这句与货物明细下面那一支逐字相同——同一件事只有一种说法。 -->
+  <view class="btns fnwall" wx:if="{{canApply && !o.voided && sealed && hasSettled}}">
+    <text class="fnt">这一笔已经封账，在小程序里改不了。要动得找运维。</text>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：放行（豁免盖章）的原因框和按钮收进钉底栏「更多」半屏，文案和必填规则原样搬过去 -->
+  <!-- 放行过的**永远显示**这一条（不是提示一下就没了）：以后谁翻这一单，
+       要一眼看出它的凭证是被放行的，不是传齐的。 -->
+  <view class="sealed warn" wx:if="{{o.wbWaived}}">
+    <view class="sealt">已豁免盖章出库单</view>
+    <view class="seald">{{o.wbWaivedWhy}}</view>
+    <view class="seald">{{o.wbWaivedBy}} · {{o.wbWaivedAt}}</view>
+    <view class="sealb" wx:if="{{canSeal}}" bindtap="unwaiveWb">撤销豁免</view>
+  </view>
+
+  <!-- 封账关闭（2026-09-20 马超定：「不要让他再出现在待办里」）：
+       这一笔永远走不完（建龙不出票了、实物早就没了…），关掉它让它从所有人的待办里消失。
+       **账上的字段一个没动** —— 结算状态、开票状态、核实状态、库存、成本全是原样。
+       关了要能开回来，而且开这个动作本身也留痕（否则关和开一来一回就没影了）。 -->
+  <view class="sealed" wx:if="{{o.todoSealed}}">
+    <view class="sealt">已封账关闭 · 不再出现在待办里</view>
+    <view class="seald">{{o.todoSealedWhy}}</view>
+    <view class="seald">{{o.todoSealedBy}} · {{o.todoSealedAt}}</view>
+    <view class="sealb" wx:if="{{canSeal}}" bindtap="unsealTodo">重新打开</view>
+  </view>
+
+  <!-- 2026-09-23 待办 3.3 D5：「核实到货 · 拍凭证」收进钉底栏「更多」 -->
+
+  <canvas type="2d" id="dnote" class="dnote-canvas"></canvas>
+
+  <!-- 主操作钉在屏幕底部（§18.6 第 3 条）。
+       原来它是一块 62% 宽、居中、上下各空一截的实色按钮，夹在两张通栏卡中间——
+       横向不对齐任何东西，眼睛找不到它属于上面还是下面，用户原话「悬浮的感觉很差」。
+       钉到底部之后三件事一起治了：它归屏幕不归某条缝、它在自己那条玻璃栏上不再是页面里的异色块、
+       滚多远都够得着。不用 <button>：微信的 button 自带一堆默认样式，
+       width:100% 都压不住（这个悬浮块变窄就是被它默认样式改的）。 -->
+  <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 D1/D2/D3/D5/D6/D7）：⑨ 钉底栏——左次按钮（生成送货单，谁都能用的工具）、右主按钮（当前节点动作，只给当前处理人，取自权限状态表）。
+       不是当前处理人就只有次按钮（他在 ② 已经看到「等谁」） -->
+  <view class="actbar {{kb ? 'kbhide' : ''}} {{stPri && moreBtn ? 'two' : ''}}" wx:if="{{moreBtn || stPri}}">
+    <view class="abtn sub" wx:if="{{moreBtn}}" bindtap="tapMoreBtn">{{moreBtn}}</view><!-- 2026-09-23 返修 V1：只有它一颗时也不是深绿主按钮（不是「该我办」） -->
+    <view class="abtn pri" wx:if="{{stPri}}" bindtap="doPrimary">{{stPri.label}}</view>
+  </view>
+
+</view>
+
+<view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+<!-- T3 提交成功：描出一个对勾。必须在最外层——原来被塞进了「出错才显示」那个 view 里，
+     正常提交成功时它根本没渲染，selectComponent 拿到 null，动效等于没做。 -->
+<oksign id="ok" />
+
+<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
+     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
+<brandload show="{{!ready && !error}}" tip="正在取这单的账…" />
+
+<!-- AI 校对确认层（2026-09-17）：有分歧才出现，采纳由人点 -->
+<ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="outBill" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
+
+<!-- 改错三步 · 第 3 步「填」：点了就地弹半屏，不跳页（2026-09-20）。
+     按钮把后果写出来——**一律写「提交给领导」**。原来不动账的字段写「保存」，是界面在替一个不存在的功能说话：
+     服务端 actApplyRequest 结尾无条件 `status:'pending'` + 会签名单，`api:1664` 注释写死了设计意图
+     「不动账的字段……照样领导批、强留痕」。他点「保存」以为存上了、转身就走，实际还在等领导批
+     （界面说谎那一类里最坏的一种）。fixNeedApprove 只留着决定要不要填原因。（aa审核 2026-09-20 裁）
+     「现在 → 改成」两行摆在一起，不用他自己记原值。失败写在弹层里，他填的数一个不丢。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<!-- 追加订正弹层（2026-09-20）：他填「实际应该是多少」，差额由系统算 ——
+     **不让他自己算要冲减几吨**（算错一次，账上就多一笔无中生有的货）。
+     提交走 applyRequest type='correct'：会签 + 留痕，**批了才落那条记录**。 -->
+<sheet show="{{corrOpen}}" title="追加订正" sub="原单 {{o.code}} · 不改原记录，另记一笔"
+       mask-close="{{false}}" confirm-close="{{!!corrVal || !!corrWhy}}" bind:close="closeCorr">
+  <view class="corrrow {{index === corrIdx ? 'on' : ''}}" wx:for="{{items}}" wx:key="index"
+        data-i="{{index}}" bindtap="pickCorrRow">
+    <text class="crs">{{item.spec}}</text>
+    <text class="crw">{{item.weight}} 吨</text>
+  </view>
+  <view class="fixwas"><text class="fk">现在</text><text class="fv">{{corrWas}} 吨</text></view>
+  <view class="fixnew">
+    <text class="fk">实际应该是</text>
+    <input bindblur="kbBlur" bindfocus="kbFocus" class="fv fin" cursor-spacing="160" value="{{corrVal}}" type="digit"
+           placeholder="填实际吨数" placeholder-class="sph" bindinput="onCorrVal" />
+  </view>
+  <view class="corrd" wx:if="{{corrDelta}}">这一笔会记 {{corrDelta}} 吨，原单一个字不动</view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="100" value="{{corrWhy}}"
+            placeholder="为什么要订正，一句话（必填）" placeholder-class="sph" bindinput="onCorrWhy" />
+  <view class="fixerr" wx:if="{{corrErr}}">{{corrErr}}</view>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{corrBusy ? 'off' : ''}}" bindtap="submitCorr">{{corrBusy ? '提交中…' : '提交给领导'}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3 D5：「更多」半屏——工具 + 例外动作。要写原因的（放行、封账关闭）点了在这里就地展开原因框，
+     原因框在按钮上面、空的时候按钮点不动（同原来页中放行那块）。填了原因再关要问一句。 -->
+<sheet show="{{moreOpen}}" title="更多" sub="{{o.code}}" has-foot="{{!!moreKey}}"
+       mask-close="{{false}}" confirm-close="{{!!moreWhy}}" bind:close="closeMore">
+  <view class="morerow {{item.key === moreKey ? 'on' : ''}}" wx:for="{{moreList}}" wx:key="key" data-i="{{index}}" bindtap="pickMore">
+    <text class="mrl {{item.red ? 'red-text' : ''}}">{{item.label}}</text>
+    <text class="mrn">{{item.note}}</text>
+  </view>
+  <block wx:if="{{moreKey}}">
+    <view class="seald" wx:if="{{moreKey === 'waive'}}">这一单卡在「必须有盖章出库单」上。放行之后不再要盖章单，就能开销售结算单；那张盖章单没进系统，流水表里这一车的凭证会记为「缺」。</view>
+    <view class="seald" wx:if="{{moreKey === 'seal'}}">结算、开票、核实、库存、成本全是原样；关错了在这张单上点「重新打开」。</view>
+    <view class="c8seg" wx:if="{{moreKey === 'back'}}">
+      <view class="c8sg {{moreTo === 'site' ? 'on' : ''}}" data-to="site" bindtap="pickMoreTo">{{o.custStock ? '闻喜库重拍' : '闻喜库重拍'}}</view>
+      <view class="c8sg {{moreTo === 'owner' ? 'on' : ''}}" data-to="owner" bindtap="pickMoreTo">{{o.custStock ? '客户补资料' : '业务经理补资料'}}</view>
+    </view>
+    <view class="c8chips" wx:if="{{moreKey === 'back' || moreKey === 'exc'}}">
+      <text class="c8chip {{item.on ? 'on' : ''}}" wx:for="{{moreTypes}}" wx:key="k" data-k="{{item.k}}" bindtap="pickMoreType">{{item.t}}</text>
+    </view>
+    <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{moreWhy}}"
+              placeholder="{{moreKey === 'waive' ? '为什么放行（会一直显示在这张单上）' : (moreKey === 'back' ? '要补什么' : (moreKey === 'exc' ? '哪里不对' : '为什么关掉（半年后翻账要靠它）'))}}" placeholder-class="sph" bindinput="onMoreWhy" />
+    <view class="fixerr" wx:if="{{moreErr}}">{{moreErr}}</view>
+  </block>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{moreBusy || !moreWhy ? 'off' : ''}}" bindtap="submitMore">{{moreBusy ? '提交中…' : (moreKey === 'waive' ? '确认放行' : (moreKey === 'back' ? '退回' : (moreKey === 'exc' ? '标为异常' : '确认关闭')))}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3 D4：点车牌看这辆车（只看，不含输入；上传照旧在页中那一块） -->
+<sheet show="{{carOpen}}" title="{{carSheet.truck}}" sub="{{carSheet.driver ? '司机 ' + carSheet.driver : ''}}" has-foot="{{false}}" bind:close="closeCar">
+  <view class="line" wx:for="{{carSheet.rows}}" wx:key="index"><text class="k">{{item.spec}}</text><text class="v">{{item.w}} 吨</text></view>
+  <view class="line" wx:if="{{carSheet.w}}"><text class="k">本车合计</text><text class="v">{{carSheet.w}} 吨</text></view>
+  <view class="line last" wx:if="{{!carSheet.inMode && !carSheet.planMode}}"><text class="k">库房出库单</text><text class="v {{carSheet.done ? '' : 'vwarn'}}">{{carSheet.done ? ('已传' + (carSheet.by ? ' · ' + carSheet.by : '')) : '未传'}}</text></view>
+  <view class="line last" wx:elif="{{carSheet.inMode}}"><text class="k">核实到货</text><text class="v {{carSheet.verified ? '' : 'vwarn'}}">{{carSheet.verified ? ('已核实' + (carSheet.by ? ' · ' + carSheet.by : '')) : '未核实'}}</text></view>
+  <view class="photos" wx:if="{{carSheet.files.length}}">
+    <image class="ph" wx:for="{{carSheet.files}}" wx:key="*this" src="{{item}}" mode="aspectFill"
+           aria-label="{{carSheet.truck + ' 库房出库单照片，点击查看大图'}}" data-src="{{item}}" data-ci="{{carIdx}}" bindtap="previewWb" />
+  </view>
+  <!-- 2026-09-23 待办 5.3（返修 Q5 欠账）：最后一行才进这辆车的整页记录（大多数时候看本单这辆车半屏就够） -->
+  <view class="line last carall" wx:if="{{carSheet.truck}}" bindtap="openVehicle"><text class="k">这辆车的全部记录</text><text class="v">›</text></view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3（规格 §四-5）：开销售结算单就地开——表与提货页同一张（吨数锁实发、单价可改、四种出纸），
+     开完留在本页。填了东西再关要问一句；点遮罩不关（【二十七】）。 -->
+<sheet show="{{sbOpen}}" title="开销售结算单" sub="{{o.code}}" has-foot="{{false}}"
+       mask-close="{{false}}" confirm-close="{{sbChg}}" bind:close="closeSale">
+  <view class="sb-h"><text class="sb-s">规格</text><text class="sb-w">吨数</text><text class="sb-p">单价（元/吨）</text><text class="sb-a">金额（元）</text></view>
+  <view class="sb-row" wx:for="{{sbRows}}" wx:for-item="s" wx:key="spec">
+    <text class="sb-s">{{s.disp}}</text>
+    <view class="sb-w">
+      <text class="sb-lock" wx:if="{{s.locked}}">{{s.wText}}</text>
+      <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" wx:else class="sb-inp {{s.wChg ? 'chg' : ''}}" type="digit" value="{{s.wText}}" data-i="{{index}}" bindinput="onSaleW" />
+    </view>
+    <view class="sb-p"><input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="sb-inp {{s.pChg ? 'chg' : ''}}" type="digit" value="{{s.pText}}" data-i="{{index}}" bindinput="onSaleP" /></view>
+    <text class="sb-a">{{s.amtText}}</text>
+  </view>
+  <view class="sb-tot"><text>合计 {{sbW}} 吨</text><text class="sb-tv">{{sbAmt}} 元</text></view>
+  <view class="sb-reset" wx:if="{{sbChg}}" bindtap="resetSale">已修改 · 还原</view>
+  <view class="sb-warn">开单即正式结算，吨数以库房出库单为准</view>
+  <view class="sb-fmt">
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="xlsx" bindtap="doSale"><text class="sb-fi x">XLS</text>导出 Excel</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="pdf" bindtap="doSale"><text class="sb-fi p">PDF</text>导出 PDF</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="jt" bindtap="doSale"><text class="sb-fi j">出</text>建投出库单</view>
+    <view class="sb-f {{sbBusy ? 'off' : ''}}" data-f="fin" bindtap="doSale"><text class="sb-fi f">财</text>财务对账单</view>
+  </view>
+</sheet>
+<!-- 出 PDF 用的离屏画布：utils/salebillpdf.js 靠 #billCv 拿 2d node -->
+<canvas type="2d" id="billCv" class="billcv"></canvas>
+
+<sheet show="{{fixOpen}}" title="改{{fixLabel}}" sub="改完要领导批准"
+       mask-close="{{false}}" confirm-close="{{!!fixVal || !!fixWhy}}" bind:close="closeFix">
+  <view class="fixwas"><text class="fk">现在</text><text class="fv">{{fixWas || '—'}}</text></view>
+  <view class="fixnew">
+    <text class="fk">改成</text>
+    <input bindblur="kbBlur" bindfocus="kbFocus" class="fv fin" cursor-spacing="160" value="{{fixVal}}" type="{{fixType}}"
+           placeholder="{{fixPh}}" placeholder-class="sph" bindinput="onFixVal" />
+  </view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="100" value="{{fixWhy}}"
+            placeholder="{{fixWhyRequired ? '为什么要改，一句话（必填）' : '为什么要改（选填）'}}"
+            placeholder-class="sph" bindinput="onFixWhy" />
+  <view class="fixerr" wx:if="{{fixErr}}">{{fixErr}}</view>
+  <view slot="foot" class="foot">
+    <view class="fixsub {{fixBusy ? 'off' : ''}}" bindtap="submitFix">{{fixBusy ? '提交中…' : '提交给领导'}}</view>
+  </view>
+</sheet>
+
+<!-- 2026-09-23 待办 3.3（规格-统一详情页模板 §六-1，审核定）：计划这一版（还没出库单、或一张计划拆成多张出库单时）。八块照模板，按现有样式，不另造 -->
+<view class="page" wx:if="{{ready && plan && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype out">提货计划</view>
+  <view class="dhero out">
+    <view class="big">{{plan.weight}}<text class="unit">吨</text></view>
+    <view class="sub">{{plan.code}}<text wx:if="{{plan.lock}}"> · 锁货锁价</text></view>
+    <view class="subplate" wx:if="{{plan.truck}}"><text class="plate">{{plan.truck}}</text></view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <docchain steps="{{chain}}" hint="" wx:if="{{chain.length}}" />
+  <!-- 返修 V3：④ 要注意排在 ③ 进度链之后（规格顺序 ②③④） -->
+  <!-- 2026-09-23 第三类（§八 锁货锁价标记）：④ 锁了几天；满 3 天变警示；库存费只给内部岗 -->
+  <view class="sealed {{plan.lockInfo.overdue ? 'warn' : ''}}" wx:if="{{plan.lockInfo}}"><view class="sealt">{{plan.lockInfo.text}}</view><view class="seald" wx:if="{{plan.lockInfo.fee}}">{{plan.lockInfo.fee}}</view></view>
+  <!-- 2026-09-23 §六之三 ④：只放他自己的待审申请（撤回申请）；实发告警、改过 N 次、封账这些内部管理信息计划版不出 -->
+  <view class="sealed warn" wx:if="{{plan.withdrawPending}}"><view class="sealt">撤回申请待审批</view><view class="seald">批之前这张计划照常走；要撤掉这条申请，在「我的计划」卡上点「撤回申请」。</view></view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{plan.customer}}</text></view>
+    <view class="line" wx:if="{{plan.project}}"><text class="k">项目</text><text class="v">{{plan.project}}</text></view>
+    <view class="line" wx:if="{{plan.address}}"><text class="k">地址</text><text class="v">{{plan.address}}</text></view>
+    <view class="line" wx:if="{{plan.planDate}}"><text class="k">计划日期</text><text class="v">{{plan.planDate}}</text></view>
+    <view class="line" wx:if="{{plan.sales}}"><text class="k">业务经理</text><text class="v">{{plan.sales}}</text></view>
+  </view>
+  <view class="card" wx:for="{{planTrucks}}" wx:key="index">
+    <view class="line carhd"><text class="k"><text class="plate" wx:if="{{item.truck}}" data-list="plan" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="plate" wx:else>车号待补</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}} 本车 {{item.w}} 吨</text></text></view><!-- 返修 V5：车牌和司机用 .cw 隔开，同出库版 -->
+    <view class="line" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text class="k">{{r.spec}}</text><text class="v">{{r.act !== '' ? '计划 ' + r.pieces + ' 件 · 实发 ' + r.act + ' 件' : r.pieces + ' 件 · ' + r.w + ' 吨'}}</text></view>
+  </view>
+  <view class="card" wx:if="{{plan.orders.length > 1}}">
+    <view class="line" wx:for="{{plan.orders}}" wx:key="*this" data-id="{{item}}" bindtap="openPlanOrder"><text class="k">出库单 {{index + 1}}</text><text class="v">看详情 ›</text></view>
+  </view>
+  <view class="card"><!-- 返修 V4：补标题和圆点，同出库版 -->
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+</view>
+
+<!-- 2026-09-23 待办 3.3 第四类（规格 §八 结算）：结算单这一版——① 结算单号、② 状态、⑤ 逐单对账表（点行进各单详情）；⑥ 车辆不适用；开出即完成，没有操作区 -->
+<view class="page" wx:if="{{ready && settle && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype out">销售结算单</view>
+  <view class="dhero out">
+    <view class="big">{{settle.sale}}<text class="unit">元</text></view>
+    <view class="sub">{{settle.no}} · {{settle.n}} 张单 · {{settle.weight}} 吨</view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}</text></view>
+    <view class="st2" wx:if="{{settle.date}}">开单日期 {{settle.date}}</view>
+  </view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{settle.parties || '—'}}</text></view>
+    <view class="line"><text class="k">结算金额</text><text class="v">{{settle.sale}} 元</text></view>
+    <view class="line"><text class="k">原报价合计</text><text class="v">{{settle.quote}} 元</text></view>
+    <view class="line last"><text class="k">结算较报价</text><text class="v {{settle.diffNeg ? 'vwarn' : ''}}">{{settle.diff}} 元</text></view>
+  </view>
+  <view class="card">
+    <view class="sec-title">逐单对账</view>
+    <view class="line carhd" wx:for="{{settle.rows}}" wx:key="id" data-id="{{item.id}}" bindtap="openSettleOrder">
+      <text class="k">{{item.code}}<text class="cw"> {{item.date}}{{item.truck ? ' · ' + item.truck : ''}} · {{item.w}} 吨</text></text>
+      <text class="v">{{item.sale}}{{item.diff ? '（' + item.diff + '）' : ''}} ›</text>
+    </view>
+  </view>
+</view>
+
+<!-- 2026-09-23 待办 3.3 第五类（规格 §八 客户存货）：① 入 / 出库申请号、② 状态（驳回原因在第二行）、③ 进度、⑤ 货（计划 vs 现场）、⑥ 申请里的车、⑧ 记录、⑨ 主按钮（取自权限表）。客户也看这一版（服务端白名单） -->
+<view class="page" wx:if="{{ready && cs && !o}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="doctype {{cs.direction === 'in' ? 'in' : 'out'}}">客户存货{{cs.dirText}}</view>
+  <view class="dhero {{cs.direction === 'in' ? 'in' : 'out'}}">
+    <view class="big">{{cs.w}}<text class="unit">吨</text></view>
+    <view class="sub">{{cs.code}}</view>
+  </view>
+  <view class="strow" wx:if="{{stRow}}">
+    <view class="st1"><view class="stdot {{stRow.dot}}"></view><text class="stn">{{stRow.label}}{{stRow.wait || stRow.age ? ' ·' : ''}}</text><text class="stw" wx:if="{{stRow.wait}}"> {{stRow.wait}}{{stRow.age ? ' ·' : ''}}</text><text class="sta {{stRow.late ? 'late' : ''}}" wx:if="{{stRow.age}}"> {{stRow.age}}</text></view>
+    <view class="st2" wx:if="{{stRow.line2}}">{{stRow.line2}}</view>
+  </view>
+  <docchain steps="{{chain}}" hint="" wx:if="{{chain.length}}" />
+  <!-- 返修 K1：④ 要注意——确认时超出可用存货，照实入账、已知会领导（事后只能记） -->
+  <view class="sealed warn" wx:if="{{cs.over}}"><view class="sealt">超出可用存货 {{cs.over}} 吨</view><view class="seald">现场已出库，照实入账；已知会领导。</view></view>
+  <view class="card">
+    <view class="line"><text class="k">客户</text><text class="v">{{cs.company}}</text></view>
+    <view class="line" wx:if="{{cs.date}}"><text class="k">日期</text><text class="v">{{cs.date}}</text></view>
+    <view class="line" wx:if="{{cs.zone}}"><text class="k">库区</text><text class="v">{{cs.zone}}</text></view><!-- 2026-09-23 待办 5.4 -->
+    <view class="line {{index === cs.rows.length - 1 ? 'last' : ''}}" wx:for="{{cs.rows}}" wx:key="spec"><text class="k">{{item.spec}}</text><text class="v">{{item.ap ? '申请 ' + item.p + ' 件 · 现场 ' + item.ap + ' 件 ' + item.aw + ' 吨' : item.p + ' 件 · ' + item.w + ' 吨'}}</text></view>
+  </view>
+  <view class="card" wx:if="{{cs.truck}}">
+    <view class="line carhd last"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
+  </view>
+  <view class="card">
+    <view class="sec-title">操作记录</view>
+    <view class="log" wx:for="{{logsShown}}" wx:key="index">
+      <view class="dot"></view>
+      <view class="log-body">
+        <view class="log-act">{{item.act}}<text class="log-by" wx:if="{{item.by}}"> · {{item.by}}</text></view>
+        <view class="log-note" wx:if="{{item.note}}">{{item.note}}</view>
+        <view class="log-t">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="miss-box" wx:if="{{logs.length === 0}}">无操作记录</view>
+  </view>
+  <view class="dfold" wx:if="{{logs.length > 2}}" bindtap="toggleLogs">
+    <text class="dfk">{{allLogs ? '收起操作记录' : '还有 ' + (logs.length - 2) + ' 条操作记录'}}</text>
+    <text class="dfa">{{allLogs ? '收起 ▲' : '展开 ▼'}}</text>
+  </view>
+  <view class="actbar {{kb ? 'kbhide' : ''}} {{csPri && csPri.action === 'reviewCustStock' ? 'two' : ''}}" wx:if="{{csPri}}">
+    <view class="abtn sub" wx:if="{{csPri.action === 'reviewCustStock'}}" bindtap="csRejOpen">更多 ···</view>
+    <view class="abtn pri {{csBusy ? 'off' : ''}}" bindtap="csPrimary">{{csPri.label}}</view>
+  </view>
+</view>
+<sheet show="{{csRejOpen}}" title="更多" sub="{{cs.code}}" mask-close="{{false}}" confirm-close="{{!!csRejWhy}}" bind:close="csRejClose">
+  <view class="morerow on"><text class="mrl">驳回</text><text class="mrn">客户会看到原因，改了可以重提</text></view>
+  <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{csRejWhy}}" placeholder="为什么驳回（客户看得到）" placeholder-class="sph" bindinput="onCsRejWhy" />
+  <view slot="foot" class="foot">
+    <view class="fixsub {{csBusy || !csRejWhy ? 'off' : ''}}" bindtap="csReject">{{csBusy ? '提交中…' : '确认驳回'}}</view>
+  </view>
+</sheet>
+===== detailC8 index.wxss 追加段
+/* ==== C8：退回补充 / 标异常 ==== */
+.c8seg{ display:flex; padding:6rpx; margin:8rpx 0 20rpx; border-radius:22rpx; background:rgba(118,112,104,.12); }
+.c8sg{ flex:1; text-align:center; padding:16rpx 0; font-size:28rpx; color:var(--ink2); border-radius:18rpx; }
+.c8sg.on{ background:#fff; color:var(--ink); font-weight:600; box-shadow:0 2rpx 8rpx rgba(60,50,40,.12); }
+.c8chips{ display:flex; flex-wrap:wrap; gap:14rpx; margin:0 0 20rpx; }
+.c8chip{ padding:14rpx 24rpx; border-radius:999rpx; font-size:26rpx; color:var(--ink2); background:rgba(118,112,104,.10); }
+.c8chip.on{ color:#fff; background:var(--ink); }
+.c8exc{ border-left:6rpx solid var(--red) !important; }
+.c8exc .sealt{ color:var(--red); }
+.mrl.red-text{ color:var(--red) !important; }

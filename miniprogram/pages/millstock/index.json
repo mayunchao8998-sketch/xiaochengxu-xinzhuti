@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "ai-confirm": "/components/ai-confirm/index"
+  },
+  "navigationBarTitleText": "建龙厂库存",
+  "navigationBarTextStyle": "black"
+}

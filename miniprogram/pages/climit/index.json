@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "预付额度",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index"
+  }
+}

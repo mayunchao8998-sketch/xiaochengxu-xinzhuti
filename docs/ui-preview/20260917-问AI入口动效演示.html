@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>问 AI 动效演示</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;gap:40px;align-items:center;justify-content:center;font-family:-apple-system,"PingFang SC",sans-serif;color:#2A251C;
+ background:linear-gradient(165deg,#F2F0EC,#E3DFD8);padding:24px}
+.ph{position:relative;width:390px;height:780px;border-radius:56px;overflow:hidden;border:10px solid #1d1c1a;background:#F2F0EC;flex:none}
+.pg{position:absolute;left:-18px;top:-14px;width:450px;height:2400px;background:url(img/home-kuguan.png) 0 0/450px auto no-repeat;animation:scroll 12s ease-in-out infinite}
+.bar{position:absolute;left:14px;right:14px;bottom:16px;height:58px;border-radius:29px;display:flex;align-items:center;justify-content:space-around;
+ background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.55));backdrop-filter:blur(10px) saturate(1.8);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 0 .5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.bar i{font-style:normal;font-size:12px;color:#5E574C;text-align:center;width:62px;padding:8px 0;border-radius:24px}
+.bar i.on{background:rgba(222,217,209,.8);color:#2A251C;font-weight:600}
+.ask{position:absolute;right:12px;bottom:90px;height:48px;padding:0 16px 0 58px;border-radius:24px;display:flex;align-items:center;gap:5px;
+ font-size:15px;font-weight:600;
+ background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.6));backdrop-filter:blur(10px) saturate(1.8);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 2.5px 1px -1px #fff,0 0 0 .5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.22);
+ animation:tuck 12s ease-in-out infinite}
+.ask .t{animation:fade 12s ease-in-out infinite}
+.dot{width:6px;height:6px;border-radius:50%;background:#3E6FD8;animation:dot 2s ease-in-out infinite}
+.kid{position:absolute;left:2px;bottom:2px;width:54px;height:72px;background:url(img/mascot.png) 50% 100%/auto 100% no-repeat;transform-origin:50% 95%;
+ filter:drop-shadow(0 3px 4px rgba(30,60,140,.25));animation:kid 12s ease-in-out infinite}
+.bub{position:absolute;right:12px;bottom:150px;width:230px;padding:11px 14px;border-radius:18px 18px 6px 18px;font-size:14px;line-height:1.5;
+ background:rgba(253,251,247,.96);box-shadow:0 0 0 .5px rgba(60,50,40,.14),0 10px 26px -6px rgba(40,30,20,.24);transform-origin:85% 100%;animation:bub 12s ease-in-out infinite}
+.bub small{display:block;color:#766F65;font-size:12px;margin-top:3px}
+.side{width:300px}
+.side h1{font-size:26px;margin-bottom:14px}
+.st{font-size:15px;line-height:1.6;padding:10px 14px;border-radius:14px;margin-bottom:8px;color:#766F65;transition:.3s}
+.st.on{background:rgba(255,255,255,.7);color:#2A251C;box-shadow:0 0 0 .5px rgba(120,108,92,.2)}
+.st b{display:block;font-size:16px}
+/* 12 秒一轮：0–4 打招呼 → 4–6 常驻浮动 → 6–8.5 下滑收边 → 8.5–9.5 回来 → 9.5–12 常驻，11 秒轻点头提醒 */
+@keyframes bub{0%{opacity:0;transform:scale(.6) translateY(10px)}4%{opacity:1;transform:scale(1.04)}6%{transform:none}30%{opacity:1;transform:none}34%,100%{opacity:0;transform:scale(.8) translateY(8px)}}
+@keyframes kid{
+ 0%{transform:translateY(20px) scale(.6);opacity:0}5%{transform:translateY(-6px) scale(1.05);opacity:1}8%{transform:none}
+ 11%{transform:rotate(-14deg) translateY(-4px)}14%{transform:rotate(12deg) translateY(-4px)}17%{transform:rotate(-12deg) translateY(-4px)}20%{transform:rotate(10deg) translateY(-3px)}24%{transform:none}
+ 29%{transform:translateY(-5px)}34%{transform:none}39%{transform:translateY(-5px)}44%{transform:none}
+ 50%{transform:translateY(0)}70%{transform:translateY(0)}76%{transform:translateY(-6px) scale(1.05)}80%{transform:none}
+ 85%{transform:translateY(-5px)}88%{transform:none}91%{transform:rotate(-10deg) translateY(-3px)}94%{transform:rotate(8deg) translateY(-3px)}97%,100%{transform:none}}
+@keyframes tuck{0%,50%{transform:none;padding-right:16px}55%,70%{transform:translateX(96px);opacity:.92}78%,100%{transform:none;opacity:1}}
+@keyframes fade{0%,50%{opacity:1}53%,72%{opacity:0}78%,100%{opacity:1}}
+@keyframes scroll{0%,50%{transform:none}70%,100%{transform:translateY(-420px)}}
+@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}
+</style></head><body>
+<div class="ph"><div class="pg"></div>
+ <div class="bub">你好，库存、进出车、单据都可以问我<small>点这里开始 ›</small></div>
+ <div class="ask"><div class="kid"></div><span class="t">问 AI</span><span class="dot t"></span></div>
+ <div class="bar"><i class="on">看板</i><i>提货</i><i>入库</i><i>我的</i></div></div>
+<div class="side"><h1>动效演示（12 秒一轮）</h1>
+ <div class="st" id="s0"><b>① 打招呼 0–4 秒</b>小人弹出、挥手，上方出现提示，随后收起</div>
+ <div class="st" id="s1"><b>② 常驻 4–6 秒</b>小人轻轻上下浮动，蓝点慢慢闪</div>
+ <div class="st" id="s2"><b>③ 往下滑 6–8.5 秒</b>胶囊收到右边，只露出小人</div>
+ <div class="st" id="s3"><b>④ 停下 8.5–9.5 秒</b>胶囊滑回原处，小人跳一下</div>
+ <div class="st" id="s4"><b>⑤ 常驻 9.5–12 秒</b>继续浮动，偶尔点头提醒</div>
+</div>
+<script>
+const b=[4,6,8.5,9.5,12];const t0=performance.now();
+setInterval(()=>{const t=((performance.now()-t0)/1000)%12;const i=b.findIndex(x=>t<x);document.querySelectorAll('.st').forEach((e,k)=>e.classList.toggle('on',k===i))},100);
+</script>
+</body></html>

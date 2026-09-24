@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案 B — 图标着色 + Apple 式柔光晕（修正稿）</title>
+<style>
+:root{
+  --ink:#1F1E1D;--numink:#2A251C;--ink2:#3D3A35;--gray:#766F65;--gray2:#8C867C;
+  --faint:#C4BDB2;--line:#EBE6DD;--in:#436E4D;--red:#B24A38;--warnfg:#96601F;
+  --ondark:#FDFBF7;--bg:#F5F3EE;
+  --entry-deco:#5E8B6E;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;color:var(--ink);overflow-x:hidden;}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;}
+.tab{flex:1;text-align:center;padding:14px 0;font-size:13px;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;transition:.2s;}
+.tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--in);}
+.scene{display:none;max-width:375px;margin:24px auto;padding:0 16px;}
+.scene.on{display:block;}
+.label{font-size:12px;color:var(--gray2);text-align:center;margin-bottom:16px;}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.54) 50%,rgba(255,255,255,.46) 100%);
+  backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);
+  border-radius:20px;padding:20px 24px;margin-bottom:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 12px rgba(90,78,60,.08);
+}
+
+/* ---- 改前：原始网格（灰色图标 #6E655A） ---- */
+.grid-old{display:flex;flex-wrap:wrap;justify-content:center;padding:4px 0 16px;position:relative;overflow:hidden;}
+.grid-old::after{
+  content:'';position:absolute;top:0;bottom:0;left:0;width:96px;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.38) 50%,rgba(255,255,255,0) 100%);
+  transform:translateX(-130px) skewX(-14deg);
+  animation:gsheen 7s ease-in-out infinite;
+}
+.gi-sm{width:25%;display:flex;flex-direction:column;align-items:center;padding:4px 0;}
+.gicon-sm{width:29px;height:29px;background-repeat:no-repeat;background-position:center;background-size:29px 29px;}
+.gt-sm{font-size:12px;color:var(--ink2);margin-top:8px;white-space:nowrap;}
+
+/* ---- 改后：方案 B 修正稿（Apple 式柔光晕） ---- */
+.grid-new{display:flex;flex-wrap:wrap;justify-content:center;padding:8px 0 16px;position:relative;overflow:hidden;}
+.grid-new::after{
+  content:'';position:absolute;top:0;bottom:0;left:0;width:96px;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.38) 50%,rgba(255,255,255,0) 100%);
+  transform:translateX(-130px) skewX(-14deg);
+  animation:gsheen 7s ease-in-out infinite;
+}
+@keyframes gsheen{0%{transform:translateX(-130px) skewX(-14deg);opacity:0}6%{opacity:1}34%{transform:translateX(420px) skewX(-14deg);opacity:0}100%{transform:translateX(420px) skewX(-14deg);opacity:0}}
+
+.gi-big{
+  width:auto;min-width:72px;display:flex;flex-direction:column;align-items:center;
+  padding:8px 16px;position:relative;
+  animation:rise .3s cubic-bezier(.05,.7,.1,1) both;
+}
+.gi-big:nth-child(2){animation-delay:.08s;}
+.gi-big:nth-child(3){animation-delay:.14s;}
+
+.gi-big .gicon-wrap{position:relative;width:40px;height:40px;display:flex;align-items:center;justify-content:center;}
+.gi-big .gicon-b{width:40px;height:40px;background-repeat:no-repeat;background-position:center;background-size:40px 40px;position:relative;z-index:1;}
+
+/* ★ Apple 式柔光晕：radial-gradient 渐隐 + 高斯模糊 + 纯 opacity 呼吸 */
+.gi-big .gpulse{
+  position:absolute;top:50%;left:50%;
+  width:60px;height:60px;
+  margin:-30px 0 0 -30px;
+  border-radius:50%;
+  background:radial-gradient(circle,
+    rgba(94,139,110,.24) 0%,
+    rgba(94,139,110,.10) 40%,
+    rgba(94,139,110,.03) 65%,
+    transparent 80%
+  );
+  filter:blur(6px);
+  animation:gpulse 2.5s ease-in-out infinite;
+  will-change:opacity;
+  pointer-events:none;
+}
+/* 纯 opacity 呼吸——不做 scale，彻底避免溢出裁剪 */
+@keyframes gpulse{
+  0%,100%{ opacity:1; }
+  50%{ opacity:.28; }
+}
+
+.gi-big .gt-b{font-size:12px;color:var(--ink2);margin-top:10px;white-space:nowrap;font-weight:500;}
+.gi-big .gsub{font-size:11px;color:var(--gray2);margin-top:4px;white-space:nowrap;}
+
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.before-label{font-size:11px;color:var(--red);text-align:center;margin:8px 0 4px;font-weight:500;}
+.after-label{font-size:11px;color:var(--in);text-align:center;margin:16px 0 4px;font-weight:500;}
+.ctx{font-size:12px;color:var(--gray2);text-align:center;padding:24px 0;border-top:1px dashed var(--line);margin-top:16px;}
+.note{font-size:11px;color:var(--gray);text-align:center;margin-top:8px;line-height:1.6;}
+
+/* 色板 */
+.swatch-row{display:flex;align-items:center;justify-content:center;margin:12px 0 4px;font-size:11px;color:var(--gray);}
+.swatch{width:24px;height:24px;border-radius:6px;margin:0 6px;border:1px solid rgba(0,0,0,.06);}
+
+/* 修正说明框 */
+.fix-note{
+  background:rgba(67,110,77,.08);border-radius:12px;padding:14px 16px;margin:16px 0;
+  font-size:11px;color:var(--ink2);line-height:1.7;
+}
+.fix-note b{color:var(--in);}
+
+/* 改前图标（灰色 #6E655A） */
+.inv-gray{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E655A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l9-4.5 9 4.5v9l-9 4.5-9-4.5z'/%3E%3Cpath d='M3 7.5l9 4.5 9-4.5'/%3E%3Cpath d='M12 12v9'/%3E%3C/svg%3E");}
+.price-gray{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E655A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16.5l5.5-5.5 4 4 8.5-8.5'/%3E%3Cpath d='M15 6.5h6v6'/%3E%3C/svg%3E");}
+.rpt-gray{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E655A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2.5'/%3E%3Cpath d='M8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E");}
+
+/* 改后图标（着色 #5E8B6E） */
+.inv-color{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l9-4.5 9 4.5v9l-9 4.5-9-4.5z'/%3E%3Cpath d='M3 7.5l9 4.5 9-4.5'/%3E%3Cpath d='M12 12v9'/%3E%3C/svg%3E");}
+.price-color{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16.5l5.5-5.5 4 4 8.5-8.5'/%3E%3Cpath d='M15 6.5h6v6'/%3E%3C/svg%3E");}
+.rpt-color{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235E8B6E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='3' width='16' height='18' rx='2.5'/%3E%3Cpath d='M8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E");}
+</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab on" onclick="show(0)">领导（1入口）</div>
+  <div class="tab" onclick="show(1)">闻喜库（1入口）</div>
+  <div class="tab" onclick="show(2)">物采（2入口）</div>
+  <div class="tab" onclick="show(3)">运维（3入口）</div>
+</div>
+
+<!-- 领导 -->
+<div class="scene on" id="s0">
+  <div class="label">领导 · 1 个入口：经营周报</div>
+
+  <div class="swatch-row">
+    改前 <div class="swatch" style="background:#6E655A"></div> #6E655A（灰棕）
+    → 改后 <div class="swatch" style="background:#5E8B6E"></div> #5E8B6E（暖绿）
+  </div>
+
+  <div class="card">
+    <div class="before-label">▾ 改前：小灰图标居中，两侧空荡</div>
+    <div class="grid-old">
+      <div class="gi-sm"><div class="gicon-sm rpt-gray"></div><div class="gt-sm">经营周报</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="after-label">▾ 改后：着色放大 + Apple 式柔光晕 + 脚注</div>
+    <div class="grid-new">
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b rpt-color"></div>
+        </div>
+        <div class="gt-b">经营周报</div>
+        <div class="gsub">上周数据可查</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">光晕：radial-gradient 渐隐 + blur(6px)，纯 opacity 呼吸 2.5s<br>扫光：7s 从左到右</div>
+  <div class="ctx">↓ 下方是「今日进出」车流动画区 ↓</div>
+</div>
+
+<!-- 闻喜库 -->
+<div class="scene" id="s1">
+  <div class="label">闻喜库 · 1 个入口：库存</div>
+
+  <div class="swatch-row">
+    改前 <div class="swatch" style="background:#6E655A"></div> #6E655A
+    → 改后 <div class="swatch" style="background:#5E8B6E"></div> #5E8B6E
+  </div>
+
+  <div class="card">
+    <div class="before-label">▾ 改前</div>
+    <div class="grid-old">
+      <div class="gi-sm"><div class="gicon-sm inv-gray"></div><div class="gt-sm">库存</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="after-label">▾ 改后</div>
+    <div class="grid-new">
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b inv-color"></div>
+        </div>
+        <div class="gt-b">库存</div>
+        <div class="gsub">12 种在库</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">效果与领导完全一致：同样的图标大小、同样的柔光晕、同样的动效</div>
+  <div class="ctx">↓ 下方是「今日进出」车流动画区 ↓</div>
+</div>
+
+<!-- 物采 -->
+<div class="scene" id="s2">
+  <div class="label">物采 · 2 个入口：库存、进货价</div>
+
+  <div class="swatch-row">
+    改前 <div class="swatch" style="background:#6E655A"></div> #6E655A
+    → 改后 <div class="swatch" style="background:#5E8B6E"></div> #5E8B6E
+  </div>
+
+  <div class="card">
+    <div class="before-label">▾ 改前</div>
+    <div class="grid-old">
+      <div class="gi-sm"><div class="gicon-sm inv-gray"></div><div class="gt-sm">库存</div></div>
+      <div class="gi-sm"><div class="gicon-sm price-gray"></div><div class="gt-sm">进货价</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="after-label">▾ 改后</div>
+    <div class="grid-new">
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b inv-color"></div>
+        </div>
+        <div class="gt-b">库存</div>
+        <div class="gsub">12 种在库</div>
+      </div>
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b price-color"></div>
+        </div>
+        <div class="gt-b">进货价</div>
+        <div class="gsub">3 种报价</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">两个光晕独立呼吸，效果与 1 入口角色完全一致</div>
+  <div class="ctx">↓ 下方是「今日进出」车流动画区 ↓</div>
+</div>
+
+<!-- 运维（3入口） -->
+<div class="scene" id="s3">
+  <div class="label">运维（有指导价）· 3 个入口：库存、进货价、经营周报</div>
+
+  <div class="swatch-row">
+    改前 <div class="swatch" style="background:#6E655A"></div> #6E655A
+    → 改后 <div class="swatch" style="background:#5E8B6E"></div> #5E8B6E
+  </div>
+
+  <div class="card">
+    <div class="before-label">▾ 改前：3 个小灰图标</div>
+    <div class="grid-old">
+      <div class="gi-sm"><div class="gicon-sm inv-gray"></div><div class="gt-sm">库存</div></div>
+      <div class="gi-sm"><div class="gicon-sm price-gray"></div><div class="gt-sm">进货价</div></div>
+      <div class="gi-sm"><div class="gicon-sm rpt-gray"></div><div class="gt-sm">经营周报</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="after-label">▾ 改后：3 入口同样放大 + 柔光晕</div>
+    <div class="grid-new">
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b inv-color"></div>
+        </div>
+        <div class="gt-b">库存</div>
+        <div class="gsub">12 种在库</div>
+      </div>
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b price-color"></div>
+        </div>
+        <div class="gt-b">进货价</div>
+        <div class="gsub">3 种报价</div>
+      </div>
+      <div class="gi-big">
+        <div class="gicon-wrap">
+          <div class="gpulse"></div>
+          <div class="gicon-b rpt-color"></div>
+        </div>
+        <div class="gt-b">经营周报</div>
+        <div class="gsub">上周数据可查</div>
+      </div>
+    </div>
+  </div>
+  <div class="note">3 入口横排一行，每个图标同样大小 + 同样柔光晕<br>之前此角色无效果，现已统一</div>
+  <div class="ctx">↓ 下方是「今日进出」车流动画区 ↓</div>
+</div>
+
+<div style="max-width:375px;margin:0 auto;padding:0 16px 40px;">
+  <div class="fix-note">
+    <b>本次修正（vs 上一版）：</b><br>
+    ① 光晕从「实心 rgba 圆 + scale 缩放」改为「<b>radial-gradient 渐隐 + filter:blur(6px) + 纯 opacity 呼吸</b>」——边缘自然羽化，无硬边<br>
+    ② 去掉 scale 动画——光晕尺寸不变，<b>彻底消除 overflow:hidden 裁剪</b>（顶部被切平的 bug 不会再出现）<br>
+    ③ 去掉 <b>gridCount ≤ 2 条件</b>——1/2/3 入口全部统一放大 + 光晕 + 脚注<br>
+    ④ 新增第 4 场景（运维 3 入口）验证 3 图标横排效果<br><br>
+    <b>依据：</b>Apple HIG Materials（<a href="https://developer.apple.com/design/human-interface-guidelines/materials" style="color:var(--in)">developer.apple.com</a>）——Apple 的发光效果本质是多层高斯模糊叠加，用 blur + 渐变渐隐实现柔边，不用硬边圆。iOS Apple Intelligence 边缘光晕采用 4 层不同 blur 半径 + 低 opacity 叠加。我们取其核心手法（radial-gradient + filter:blur），缩到单层图标尺度。
+  </div>
+</div>
+
+<script>
+function show(i){
+  document.querySelectorAll('.scene').forEach(function(s,j){s.classList.toggle('on',j===i)});
+  document.querySelectorAll('.tab').forEach(function(t,j){t.classList.toggle('on',j===i)});
+  var el=document.querySelectorAll('#s'+i+' .gi-big');
+  el.forEach(function(e){e.style.animation='none';e.offsetHeight;e.style.animation='';});
+}
+</script>
+</body>
+</html>

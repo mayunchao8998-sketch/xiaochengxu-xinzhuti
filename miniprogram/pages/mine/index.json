@@ -1,0 +1,12 @@
+{
+  "usingComponents": {
+    "saleinvoice-sheet": "/components/saleinvoice-sheet/index",
+    "invoice-sheet": "/components/invoice-sheet/index",
+    "settle-sheet": "/components/settle-sheet/index",
+    "arrival-sheet": "/components/arrival-sheet/index",
+    "verify-sheet": "/components/verify-sheet/index",
+    "sheet": "/components/sheet/index",
+    "usercard": "/components/usercard/index"
+  },
+  "navigationBarTitleText": "我的"
+}
