@@ -126,6 +126,9 @@ function flags(kind, doc, me) {
   if (doc.status === 'exception' || doc.exception === true) add('exception', '异常');
   if (doc.mismatch === true) add('mismatch', '现场不一致');
   if (doc.diffOpen === true) add('diff', '差异待处置');
+  // 2026-09-24 第 3-4 批 4-8 / 4-10（F7）：结束重拍的单永久带「证据未补齐」（领导接受了也不消失）；还没接受的另挂「待接受缺证」
+  if (doc.evidenceGap === true) add('evidenceGap', '证据未补齐');
+  if (doc.gapPending === true) add('gapPending', '待接受缺证');
   if (doc.pendingReq || doc.hasPendingReq === true) add('editReq', '修改申请待审批');
   if (doc.wdReq) add('withdrawReq', '撤回申请待审批');
   if (doc.stockShort === true && (role === 'boss' || role === 'admin')) add('short', '库存不够');
