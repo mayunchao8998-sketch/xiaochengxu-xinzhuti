@@ -50,6 +50,8 @@ Page({
     DB.saved(this);
   },
   _draftEdit() {   // 草稿那几项一变 → 停 1 秒自动存
+    // 2026-09-24 返修 8（审核 5a-8）：不存草稿的那几支（改了重提、非客户）不开原生返回提醒、不标「有改动」——提醒了却没存，是空话
+    if (getRole() !== 'guest' || this.data.redoOf) return;
     if (this._dt) clearTimeout(this._dt);
     this._dt = setTimeout(this.saveDraft.bind(this), 1000);
     DB.edit(this);
@@ -220,8 +222,9 @@ Page({
     const j = (this.data.jobs || [])[Number(e.currentTarget.dataset.i)];
     if (!j) return;
     const rows = (j.rows || []).map(x => ({ spec: x.spec || '', pieces: x.pieces ? String(x.pieces) : '', weight: x.weight ? String(x.weight) : '' }));
-    this.setData({ direction: j.direction || 'in', truck: j.truck || '', driver: j.driver || '', driverPhone: j.driverPhone || '',
-      rows: rows.length ? rows : [{ spec: '', pieces: '', weight: '' }], redoOf: j._id, redoCode: j.code || '' });
+    DB.quiet(this, { direction: j.direction || 'in', truck: j.truck || '', driver: j.driver || '', driverPhone: j.driverPhone || '',
+      rows: rows.length ? rows : [{ spec: '', pieces: '', weight: '' }], redoOf: j._id, redoCode: j.code || '' });   // 2026-09-24 返修 8：程序填回的，不算动手改
+    DB.saved(this);
     wx.pageScrollTo({ scrollTop: 0, duration: 300 });
   },
   // 2026-09-23 待办 3.3 第五类（规格 §六之二同一个样子）：卡片最底进详情页的客户存货这一版

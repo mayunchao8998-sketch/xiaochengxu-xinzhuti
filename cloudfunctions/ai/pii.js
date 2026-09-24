@@ -122,6 +122,7 @@ function piiScrub(me, doc, opts) {
   let d = Object.assign({}, doc);
   delete d.reqId; delete d.lastReqId; delete d.doneReqId;   // 2026-09-24 F11 二次返修（审核）：业务单上的提交键不下发给任何人
   if (!full) {
+    delete d.excByOpenid; delete d.cancelByOpenid;   // 2026-09-24 返修 9：谁标的异常、谁撤的单——openid 不给领导（名字照给）
     d = _scrubRow(d);
     ['items', 'trucks', 'rows', 'actualRows'].forEach(function (k) { if (Array.isArray(d[k])) d[k] = d[k].map(function (it) { const z = _scrubRow(it); if (z && Array.isArray(z.rows)) z.rows = z.rows.map(_scrubRow); return z; }); });
     if (d.carInfo && typeof d.carInfo === 'object') d.carInfo = _scrubRow(d.carInfo);   // qPlans 卡上的「单头那组车 / 司机」预填
@@ -145,7 +146,8 @@ function piiScrub(me, doc, opts) {
   }
   if (!(full && opts.rawNotes)) {
     if (Array.isArray(d.logs)) d.logs = d.logs.map(function (l) { return l && l.note ? Object.assign({}, l, { note: maskText(l.note) }) : l; });
-    ['stReason', 'reviewNote', 'rejectNote', 'reason', 'remark', 'note'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) d[k] = maskText(d[k]); });
+    // 2026-09-24 返修 2 / 9（审核 5a-2、5b-9）：客户存货撤单原因、标异常的类型和说明（cancelReason / excType / excNote，审核单里写作 exKind / exNote）同样是人写的字
+    ['stReason', 'reviewNote', 'rejectNote', 'reason', 'remark', 'note', 'cancelReason', 'excType', 'excNote'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) d[k] = maskText(d[k]); });
     if (Array.isArray(d.stHist)) d.stHist = d.stHist.map(function (h) { return h && h.reason ? Object.assign({}, h, { reason: maskText(h.reason) }) : h; });
     // 隔离返修 1：stateView 算出来的状态行（st.reason、st.hist[].reason）也是人写的原因
     if (d.st && typeof d.st === 'object') {

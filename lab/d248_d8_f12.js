@@ -94,6 +94,26 @@ const J = () => S.customer_stock_jobs[0];
   }
   delete process.env.REV_SEEN_FROM;
 
+  // 2026-09-24 5a / 5b 并进 F12（审核 5c-10 的条件）：不带 seenRev → 「请更新小程序后再试」显式覆盖六个抢先类 + 客户存货撤单、标异常、解除异常 + 按单导出
+  console.log('\nF12 · 不带 seenRev 逐动作拒（显式）');
+  const NOREV = [
+    ['fixCustZone', 'o-k', () => seed('completed', { direction: 'in', zone: 'A1', ledgered: true }), { id: 'cs1', zone: 'B9' }, () => J().zone === 'A1'],
+    ['exportCustStock', 'o-k', () => seed('keeper_export', { noticeGenerated: true, noticeFileID: 'cloud://n' }), { id: 'cs1' }, () => J().status === 'keeper_export'],
+    ['cancelCustStock', 'o-g', () => seed('keeper_export'), { id: 'cs1', reason: '不要了' }, () => J().status === 'keeper_export'],
+    ['markCustException', 'o-k', () => seed('wenxi_pending'), { id: 'cs1', kind: '件数差异', note: '待核一下' }, () => J().status === 'wenxi_pending'],
+    ['clearCustException', 'o-k', () => seed('exception', { prevState: 'wenxi_pending' }), { id: 'cs1', note: '核清了' }, () => J().status === 'exception'],
+    ['cancelMyPlan', 'o-g', () => { seed('keeper_export'); S.plans = [{ _id: 'PG', _openid: 'o-g', companyKey: A, status: 'customer_submitted', rows: [], logs: [], rev: 2 }]; }, { planId: 'PG' }, () => S.plans[0].status === 'customer_submitted'],
+    ['markPlanExported', 'o-k', () => { seed('keeper_export'); S.plans = [{ _id: 'PA', _openid: 'o-g', status: 'approved', exported: false, rows: [], logs: [], rev: 5 }]; }, { id: 'PA' }, () => S.plans[0].exported === false],
+    ['reviewPlan', 'o-bt', () => { seed('keeper_export'); S.plans = [{ _id: 'PB', _openid: 'o-g', byRole: 'sales', status: 'pending', rows: [], logs: [], rev: 5 }]; }, { id: 'PB', pass: false, note: '不行' }, () => S.plans[0].status === 'pending'],
+    ['reviewRequest', 'o-bt', () => { seed('keeper_export'); S.orders = [{ _id: 'O1', mode: 'out', code: 'SJTH-T-1', items: [], logs: [], rev: 1 }]; S.requests = [{ _id: 'R1', _openid: 'o-k', status: 'pending', kind: 'order', type: 'void', orderId: 'O1', signers: [{ openid: 'o-bt', name: '人bt' }], logs: [], rev: 1 }]; }, { id: 'R1', pass: true }, () => S.requests[0].status === 'pending'],
+    ['markPlanExported（按单）', 'o-k', () => { seed('keeper_export'); S.orders = [{ _id: 'O2', mode: 'out', code: 'SJTH-T-2', exported: false, items: [{ spec: 'Φ12×12', weight: 1, pieces: 1 }], logs: [], rev: 4 }]; }, { id: 'O2', rows: [] }, () => S.orders[0].exported === false]
+  ];
+  for (const [act, who, mk, ev, still] of NOREV) {
+    mk(); as(who);
+    const rx = await api.main(Object.assign({ action: act.replace(/（.*$/, ''), seenRev: undefined }, ev));
+    ok(!rx.ok && rx.msg === '请更新小程序后再试' && still(), 'F12 ' + act + ' 不带 seenRev：拒「请更新小程序后再试」，库不动（' + rx.msg + '）');
+  }
+
   // 2026-09-24 云会话代码（r83 d192 查出）：老单没有 rev，前端传 seenRev: p.rev 是 undefined，序列化时整个键丢掉，服务端当成没带版本拒——新前端批不了老单。
   // 原来 7 天过渡期把它盖住了。前端每一处回传所见版本都要 Number(…) || 0
   const fsx = require('fs'), px = require('path');
@@ -101,6 +121,18 @@ const J = () => S.customer_stock_jobs[0];
   const rawSeen = walk(px.join(__dirname, '..', 'miniprogram')).reduce((a, f) => a.concat(fsx.readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l])), [])
     .filter(x => /seenRev:(?!\s*Number\()/.test(x[2]) && !/^\s*\/\//.test(x[2])).map(x => px.relative(px.join(__dirname, '..'), x[0]) + ':' + x[1]);
   ok(rawSeen.length === 0, 'F12 前端回传所见版本一律 Number(…) || 0（老单没 rev 按 0）（没包的：' + (rawSeen.join('、') || '无') + '）');
+
+  // 2026-09-24 返修 11（审核 5b-11）：fixCustZone 版本核原子——两个库管同时带同一个 seenRev，只有一个成，台账只多一条 zoneFix
+  seed('completed', { direction: 'in', zone: 'A1', ledgered: true });
+  { const rz = Number(S.customer_stock_jobs[0].rev) || 0; const n0 = (S.customer_stock_ledger || []).filter(x => x.kind === 'zoneFix').length;
+    as('o-k');
+    const [z1, z2] = await Promise.all([api.main({ action: 'fixCustZone', id: 'cs1', zone: 'C1', seenRev: rz }), api.main({ action: 'fixCustZone', id: 'cs1', zone: 'C2', seenRev: rz })]);
+    const n1 = (S.customer_stock_ledger || []).filter(x => x.kind === 'zoneFix').length;
+    ok([z1, z2].filter(x => x.ok).length === 1 && n1 - n0 === 1, '并发改库区：同一个 seenRev 两次同时到，只成一次、台账只多一条 zoneFix（成 ' + [z1, z2].filter(x => x.ok).length + '，多 ' + (n1 - n0) + ' 条）'); }
+  // 老单没有 rev 字段：照样能改（按「没有这个字段」锁）
+  seed('completed', { direction: 'in', zone: 'A1', ledgered: true }); delete S.customer_stock_jobs[0].rev;
+  as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'D1', seenRev: 0 });
+  ok(r.ok && S.customer_stock_jobs[0].zone === 'D1', '老单没有 rev：带 0 照样能改库区（' + (r.msg || 'ok') + '）');
 
   console.log(bad ? '\n❌ d248 有 ' + bad + ' 处不对' : '\n✅ d248 全部通过');
   process.exit(bad ? 1 : 0);

@@ -195,7 +195,9 @@ Page({
     // 2026-09-23 待办 C1：从计划详情钉底栏进来（填报价再报 / 改了重提）——办完 navigateBack 回到那张详情（详情 onShow 就地刷新）
     this._backToDoc = !!(options && options.from === 'detail');
     // 2026-09-24 第 1-2 批 F4：入口参数按进来以后的样子就是「空白表单」（清掉回到它）；草稿那几项一变就走 _draftEdit
-    DB.attach(this, 'plan', this._draftKeys, { count: d => ((d.cars || []).length || 1) + ' 车', after: () => this.calcSum() });
+    // 2026-09-24 返修 4：清掉后把入口意图（锁货入口）和默认日期再按一遍
+    DB.attach(this, 'plan', this._draftKeys, { count: d => ((d.cars || []).length || 1) + ' 车', after: () => this.calcSum(),
+      entry: () => Object.assign({ planDate: todayYMD() }, this._lockFromEntry ? { lockMode: true } : {}) });
   },
   // 2026-09-23 待办 C1：办完回详情；不是从详情来的照旧留在本页。
   // 对勾交给详情页描（它 onShow 取走 docOk）——这里不 setTimeout 等动画（preflight【二十二】不许延时跳页）

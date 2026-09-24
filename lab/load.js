@@ -56,7 +56,8 @@ function load(rel){
       const a0 = args[0];
       const rc = a0 && typeof a0 === 'object' && !Object.prototype.hasOwnProperty.call(a0, 'seenRev') && _REV_DOC[a0.action];
       if (rc && (a0.action !== 'reviewRequest' || a0.pass)) {
-        const id = String(a0[rc[1]] || ''), d = (stub.__STORE[rc[0]] || []).find(function (x) { return x && String(x._id) === id; });
+        // 2026-09-24 5b 并进 F12：markPlanExported 的 id 也可能是出库单（按单导出）——计划里找不到再到 orders 找
+        const id = String(a0[rc[1]] || ''), d = (stub.__STORE[rc[0]] || []).find(function (x) { return x && String(x._id) === id; }) || (rc[2] ? (stub.__STORE[rc[2]] || []).find(function (x) { return x && String(x._id) === id; }) : null);
         // 同一 reqId 重交是同一次提交，真前端带回的是第一次的 seenRev——这里也沿用第一次补的，不读库里已变的新版本
         const k = a0.reqId ? String(a0.reqId) : '';
         if (k && Object.prototype.hasOwnProperty.call(_revByReq, k)) args[0] = Object.assign({}, a0, { seenRev: _revByReq[k] });
@@ -94,10 +95,12 @@ function _orgDefault() {
   });
 }
 // 2026-09-24 F12：抢先类动作 → [集合, 事件里单号的字段]（同 api revGate 调用处）
-const _REV_DOC = { markPlanExported: ['plans', 'id'], reviewPlan: ['plans', 'id'], cancelMyPlan: ['plans', 'planId'],
+const _REV_DOC = { markPlanExported: ['plans', 'id', 'orders'], reviewPlan: ['plans', 'id'], cancelMyPlan: ['plans', 'planId'],
   reviewRequest: ['requests', 'id'], exportCustStock: ['customer_stock_jobs', 'id'], fixCustZone: ['customer_stock_jobs', 'id'],
   // 2026-09-24 第 5 批 F5 / F6：库管处理改单、现场已停用、导出新版也是抢先类（演练断言第 5 批「过期」「抢先」）
-  reviewCustChange: ['customer_stock_jobs', 'id'], stopNotice: ['customer_stock_jobs', 'id'], exportNoticeV2: ['customer_stock_jobs', 'id'] };
+  reviewCustChange: ['customer_stock_jobs', 'id'], stopNotice: ['customer_stock_jobs', 'id'], exportNoticeV2: ['customer_stock_jobs', 'id'],
+  // 2026-09-24 5a 并进 F12（审核）：客户存货撤单、标异常、解除异常
+  cancelCustStock: ['customer_stock_jobs', 'id'], markCustException: ['customer_stock_jobs', 'id'], clearCustException: ['customer_stock_jobs', 'id'] };
 const _revByReq = {};
 function _fixtureDefaults() { _verifyDefault(); _orgDefault(); }
 module.exports = { load, stub, ROOT, S: stub.__STORE, as(o){ _fixtureDefaults(); stub.__setOpenid(o); } };

@@ -85,6 +85,23 @@ function parseDriverList(text) {
 
 const CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 function blankCar() { return { truck: '', driver: '', driverPhone: '', driverIdNo: '' }; }
+// 2026-09-24 返修 6（审核 5a-6）：草稿不存服务端下发的司机电话、证件号——打码值（带 *）和服务端给的原值一律不进本地；用户自己手输的照存（同提计划页）
+const PII_F = ['driverPhone', 'driverIdNo'];
+function srvPiiOf(fmtE, fmtL) {
+  const m = {};
+  const put = (k, arr) => { const set = {}; (arr || []).forEach(c => PII_F.forEach(f => { if (c && c[f]) set[f + ':' + c[f]] = 1; })); m[k] = set; };
+  fmtE.forEach(p => put('E' + p._id, p.cars)); fmtL.forEach(p => put('L' + p._id, p.trucks));
+  return m;
+}
+function stripPii(arr, set) {
+  return (arr || []).map(c => {
+    if (!c || typeof c !== 'object') return c;
+    const y = Object.assign({}, c);
+    PII_F.forEach(f => { const v = String(y[f] || ''); if (v && (v.indexOf('*') >= 0 || (set && set[f + ':' + v]))) delete y[f]; });
+    return y;
+  });
+}
+function mergePii(srv, mine) { return (mine || []).map((c, i) => { const y = Object.assign({}, c); PII_F.forEach(f => { if (!(f in y)) y[f] = ((srv || [])[i] || {})[f] || ''; }); return y; }); }
 
 // 单车上限：统一取 utils/specs.js 的 MAX_CAR_TONS（马超 2026-09-18 定：两处都按 40）。
 // 以前这里写死 36、计划页写 40，一张合法的 40 吨计划到这页就被标超载。
@@ -481,20 +498,23 @@ module.exports = function () { return {
       (this.data.list || []).forEach(p => { oldE[p._id] = p; });
       (this.data.lockedList || []).forEach(p => { oldL[p._id] = p; });
       // 2026-09-24 第 1-2 批 F4：第一次取到列表时，把上次没保存的车辆那几格接回来（走上面同一套「有改动的卡保留本地」），顶上出恢复条
+      // 2026-09-24 返修 6（审核 5a-6）：记下服务端下发的司机电话、证件号（打码值、全号），存草稿时这些不进本地；恢复时没存的格按服务端当前值补回
+      const fmtE = (list || []).map(fmtPlan), fmtL = (lockedRaw || []).map(fmtLock);
+      this._srvPii = srvPiiOf(fmtE, fmtL);
       if (!this._pkRestored) {
         this._pkRestored = true;
         const pk = draft.load('pickup');
         let n = 0;
         if (pk) {
-          Object.keys(pk.E || {}).forEach(id => { if ((list || []).some(x => x._id === id)) { dirty['E' + id] = true; oldE[id] = Object.assign({}, oldE[id] || {}, pk.E[id]); n++; } });
-          Object.keys(pk.L || {}).forEach(id => { if ((lockedRaw || []).some(x => x._id === id)) { dirty['L' + id] = true; oldL[id] = Object.assign({}, oldL[id] || {}, pk.L[id]); n++; } });
+          Object.keys(pk.E || {}).forEach(id => { const sp = fmtE.find(x => x._id === id); if (sp) { dirty['E' + id] = true; oldE[id] = Object.assign({}, oldE[id] || {}, pk.E[id], { cars: mergePii(sp.cars, pk.E[id].cars) }); n++; } });
+          Object.keys(pk.L || {}).forEach(id => { const sp = fmtL.find(x => x._id === id); if (sp) { dirty['L' + id] = true; oldL[id] = Object.assign({}, oldL[id] || {}, pk.L[id], { trucks: mergePii(sp.trucks, pk.L[id].trucks) }); n++; } });
           this._dirty = dirty;
         }
         if (n) this.setData({ draftBar: '接着填 · ' + hhmm(draft.savedAt('pickup')) + ' 存的，' + n + ' 张', undoBar: false });
       }
-      const all = (list || []).map(fmtPlan).map(p => (dirty['E' + p._id] && oldE[p._id]) ? Object.assign({}, p, { cars: oldE[p._id].cars, rows: oldE[p._id].rows }) : p);
+      const all = fmtE.map(p => (dirty['E' + p._id] && oldE[p._id]) ? Object.assign({}, p, { cars: oldE[p._id].cars, rows: oldE[p._id].rows }) : p);
       if (!Object.keys(dirty).some(k => k.charAt(0) === 'E')) this._pasted = {};
-      this.setData({ lockedList: (lockedRaw || []).map(fmtLock).map(p => (dirty['L' + p._id] && oldL[p._id]) ? Object.assign({}, p, { trucks: oldL[p._id].trucks }) : p) });
+      this.setData({ lockedList: fmtL.map(p => (dirty['L' + p._id] && oldL[p._id]) ? Object.assign({}, p, { trucks: oldL[p._id].trucks }) : p) });
       // 分组按「这张计划走到哪一步」，不按「导没导出」（2026-08-30 巡检抓到的断链）。
       // 原来 list=未导出、doneList=已导出，而上传盖章单和开结算单**都发生在导出之后**——
       // 库管一点「确认导出」，这张计划就挪进 doneList，上传出库单的整块界面跟着消失，
@@ -556,8 +576,9 @@ module.exports = function () { return {
   saveDraft() {
     const dirty = this._dirty || {}, out = { E: {}, L: {} };
     let n = 0;
-    (this.data.list || []).forEach(p => { if (dirty['E' + p._id]) { out.E[p._id] = { cars: p.cars, rows: p.rows }; n++; } });
-    (this.data.lockedList || []).forEach(p => { if (dirty['L' + p._id]) { out.L[p._id] = { trucks: p.trucks }; n++; } });
+    const sv = this._srvPii || {};   // 2026-09-24 返修 6：服务端下发的电话、证件号不进草稿（手输的照存）
+    (this.data.list || []).forEach(p => { if (dirty['E' + p._id]) { out.E[p._id] = { cars: stripPii(p.cars, sv['E' + p._id]), rows: p.rows }; n++; } });
+    (this.data.lockedList || []).forEach(p => { if (dirty['L' + p._id]) { out.L[p._id] = { trucks: stripPii(p.trucks, sv['L' + p._id]) }; n++; } });
     if (n) draft.save('pickup', out); else draft.clear('pickup');
   },
   // 「清掉」：没保存的改动全丢，按服务端重取；不二次确认，3 秒内可撤销

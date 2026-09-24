@@ -29,6 +29,8 @@ function seed() {
   S.requests.push({ _id: 'RS', _openid: 'o-sA', orgUnit: '电商分公司', status: 'pending', kind: 'order', orderId: 'OA', signers: [{ openid: 'o-bb', name: '人bb' }], logs: [] });
   S.users.push(U('pz', 'keeper', { orgUnit: '运城分公司', status: 'pending' }));
   S.orders[1].actualAlerts = [{ spec: 'Φ12', text: '少 1 件' }];
+  // 2026-09-24 返修 10（审核 5b-10）：别单位客户提交、还没确认的计划（以 planId 为键的 cancelMyPlan 用）
+  S.plans.push({ _id: 'PS', schemeCode: 'JH-T-S', _openid: 'o-gB', byRole: 'guest', orgUnit: '运城分公司', customerName: B, companyKey: B, status: 'customer_submitted', rows: [], trucks: [], logs: [] });
   S.plans.push({ _id: 'PT', schemeCode: 'JH-T-T', _openid: 'o-sA', salesOpenid: 'o-sA', byRole: 'sales', orgUnit: '电商分公司', status: 'pending', rows: [], trucks: [], logs: [] });   // 别人的、还没批（状态话会先冒出来的那种）
 }
 // [分组, 身份, 动作, 参数（id 位置用 X 占位）, 别人的 id]
@@ -51,7 +53,12 @@ const CASES = [
   ['E-12', 'o-bb', 'ackActualAlert', { id: 'X' }, 'OC'],      // 分公司领导标别单位的实发异常
   // 口径审核员第二轮：savePlanTrucks——不存在 / 别人的计划 / 别人的出库单三次同一句
   ['E-13', 'o-sB', 'savePlanTrucks', { id: 'X', trucks: [{ truck: '晋测A0002' }] }, 'PT'],
-  ['E-13', 'o-sB', 'savePlanTrucks', { id: 'X', trucks: [{ truck: '晋测A0002' }] }, 'OA']
+  ['E-13', 'o-sB', 'savePlanTrucks', { id: 'X', trucks: [{ truck: '晋测A0002' }] }, 'OA'],
+  // 2026-09-24 返修 10：以 planId 为键的 cancelMyPlan——分公司领导、库管、业务经理、物采拿别单位的计划号，和不存在的号同一句
+  ['E-14', 'o-bb', 'cancelMyPlan', { planId: 'X', reason: '演练' }, 'PS'],
+  ['E-14', 'o-k', 'cancelMyPlan', { planId: 'X', reason: '演练' }, 'PS'],
+  ['E-14', 'o-sA', 'cancelMyPlan', { planId: 'X', reason: '演练' }, 'PS'],
+  ['E-14', 'o-p', 'cancelMyPlan', { planId: 'X', reason: '演练' }, 'PS']
 ];
 (async () => {
   console.log('\n【d241】E4 越权统一句');

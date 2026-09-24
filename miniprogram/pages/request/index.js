@@ -104,8 +104,15 @@ Page({
         // 2026-09-24 第 1-2 批 F4：单子读出来的样子就是「空白表单」（清掉回到原单）；再把这张单上次没交的改动接回来
         if (!this.__db) {
           this._dkey = 'req_' + this.data.type + '_' + this.data.id;
-          DB.attach(this, this._dkey, this._draftKeys, { after: () => this.calc() });
-          draft.ready(() => { const dd = draft.load(this._dkey); if (dd) DB.show(this, dd); });
+          DB.attach(this, this._dkey, this._draftKeys, { after: () => this.calc(), stamp: () => ({ _rev: this._docRev === undefined ? null : this._docRev }) });
+          // 2026-09-24 返修 5（审核 5a-5）：草稿带存的时候那张单的 rev；单子已经被改过（版本不一样）就不恢复、恢复条也不出，旧底稿删掉
+          this._docRev = d.rev === undefined ? null : Number(d.rev);
+          draft.ready(() => {
+            const dd = draft.load(this._dkey); if (!dd) return;
+            const rv = dd._rev === undefined ? null : dd._rev; delete dd._rev;
+            if (rv !== this._docRev) { draft.clear(this._dkey); return; }
+            DB.show(this, dd);
+          });
         }
       })
       .catch(err => this.setData({ error: '加载失败：' + ((err && err.message) || err), ready: true }));
@@ -114,7 +121,7 @@ Page({
   _draftKeys: ['f', 'items', 'channel', 'payStatus', 'reason'],
   saveDraft() {   // 2026-09-24 第 1-2 批 F4：只存动过手的（刚打开没改的不存）；交上了不存
     if (!this.__db || !this.__db.dirty || this.data.okDone || !this._dkey) return;
-    draft.save(this._dkey, draft.pick(this.data, this._draftKeys));
+    draft.save(this._dkey, Object.assign(draft.pick(this.data, this._draftKeys), { _rev: this._docRev === undefined ? null : this._docRev }));   // 2026-09-24 返修 5：带上单子的 rev
     DB.saved(this);
   },
   _draftEdit() {   // 2026-09-24 第 1-2 批 F4：草稿那几项一变 → 停 1 秒自动存

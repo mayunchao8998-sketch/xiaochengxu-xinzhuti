@@ -1340,13 +1340,25 @@ else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b53))
 #   重生成记录：2026-09-24 第 8 批 D16（审核批的例外「只多认一个参数」）——任务卡 class 多一段 hl 命中时的 todofocus-wrap（不带码进入 hl 为空、渲染一样）
 print('\n【五十四】闻喜库 wxtask.wxml 只许多 D10「异常说明」一栏')
 _R54 = _re.compile(r'    <!-- 2026-09-24 第 1-2 批 D10（已批例外）[^\n]*\n    <view class="wt-grp" wx:if="\{\{cur\.isCs\}\}">\n[^\n]*\n    </view>\n')
+# 2026-09-24 返修 3（审核 5a-3）：中间那行逐字锁死；位置锁在最后一个照片组（wx:for groups 那块）收尾之后；再锁 submit() 请求体字段集合
+_L54 = '      <input class="wt-note" maxlength="60" cursor-spacing="120" placeholder="异常说明" placeholder-class="wt-actph" value="{{cur.note}}" bindinput="onNote" />\n'
+_P54 = '        <view class="wt-add" data-k="{{g.key}}" bindtap="pick" aria-role="button" aria-label="添加照片">＋</view>\n      </view>\n    </view>\n'
 def _wx54(w, snap):
     hs = []
     blk = _R54.findall(w)
     if len(blk) != 1: hs.append('D10 那一栏应正好 1 处（现在 ' + str(len(blk)) + ' 处）')
-    elif 'placeholder="异常说明"' not in blk[0] or 'maxlength="60"' not in blk[0]: hs.append('D10 那一栏只许一个「异常说明」输入框（60 字）')
+    else:
+        if blk[0].split('\n', 2)[2] != _L54 + '    </view>\n': hs.append('D10 那一栏中间那行和批的不一样（只许一个「异常说明」输入框，逐字锁定）')
+        if not w.replace(blk[0], '\0').split('\0')[0].endswith(_P54): hs.append('D10 那一栏不在最后一个照片组后面')
     if _R54.sub('', w) != snap: hs.append('去掉 D10 那一栏以后和快照不一致（闻喜库冻结，别的节点不许动）')
     return hs
+_K54 = ['bill', 'head', 'id', 'note', 'pieces', 'stamp', 'tail', 'truck', 'weights']
+def _body54(js):
+    m = _re.search(r'  submit\(\) \{[\s\S]*?const body = \{([\s\S]*?)\n    \};\n([^\n]*)', js)
+    if not m: return ['找不到 submit() 的请求体']
+    ks = set(_re.findall(r'(?:^|[\s,{])([a-zA-Z_]+):', _re.sub(r'\([^()]*\)|\{[^{}]*\}', '', _re.sub(r'//[^\n]*', '', m.group(1)))))
+    ks |= set(_re.findall(r'body\.([a-zA-Z_]+)\s*=', m.group(2)))
+    return [] if sorted(ks) == _K54 else ['submit() 请求体字段变了：' + '、'.join(sorted(ks))]
 _w54 = _rd('pages/wxtask/index.wxml'); _s54 = _rd('../lab/_快照/wxtask-20260924.wxml')
 _h54 = _wx54(_w54, _s54)
 if _h54: bad += 1; print('  ✗ ' + '；'.join(_h54))
@@ -1354,6 +1366,13 @@ else: ok('wxtask.wxml 只多 D10 一栏，其余和快照逐字一致')
 _b54 = _wx54(_w54.replace('<text class="wt-out" bindtap="logout">退出登录</text>', '<text class="wt-out" bindtap="logout">退出</text>'), _s54)
 if _b54: ok('反证：改一个别的节点，判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
+_j54 = _rd('pages/wxtask/index.js'); _hb54 = _body54(_j54)
+if _hb54: bad += 1; print('  ✗ ' + '；'.join(_hb54))
+else: ok('wxtask submit() 请求体字段只是 ' + '、'.join(_K54))
+if _wx54(_w54.replace('bindinput="onNote" />', 'bindinput="onNote" bindtap="pick" />'), _s54): ok('反证：D10 那一行塞个 bindtap，判据照红')
+else: bad += 1; print('  ✗ 反证（塞 bindtap）没红，判据失效')
+if _body54(_j54.replace('      id: cur.oid, truck: cur.truck,', '      id: cur.oid, truck: cur.truck, extra: 1,')): ok('反证：请求体多一个字段，判据照红')
+else: bad += 1; print('  ✗ 反证（多字段）没红，判据失效')
 
 # 【五十五】F12 业务单版本号（2026-09-24 第 1-2 批 5-1）：计划、出入库单、客户存货、申请四个集合的每个写点（update / add）都要带 rev——
 #   字面量 data 第一项 rev: _.inc(1)（建单 rev: 1），变量 data 过 withRev(…) / newRev(…)。状态快照走 stCol(kind)，不在扫描范围。白名单带理由（审核认过才加）

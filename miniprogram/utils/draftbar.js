@@ -16,7 +16,8 @@ function hhmm(t) {
 function clone(v) { return v === undefined ? '' : JSON.parse(JSON.stringify(v)); }
 function muted(pg, obj, cb) { pg.__draftMute = (pg.__draftMute || 0) + 1; try { pg.setData(obj, cb); } finally { pg.__draftMute--; } }
 
-// opt：{ count(d) → 条上「，N 车」那段（可不给），after() → 恢复 / 清掉 / 撤销后重算合计之类（可不给） }
+// opt：{ count(d) → 条上「，N 车」那段（可不给），after() → 恢复 / 清掉 / 撤销后重算合计之类（可不给），
+//        entry() → 清掉时在空白表单上再按一遍的入口值（进页后才定的锁货入口、默认日期；可不给），stamp() → 撤销重存时附带的字段（可不给） }
 function attach(pg, key, keys, opt) {
   // 空白表单：进页时这几项的样子（入口参数已经按进来，清掉回到的就是它）
   const blank = {};
@@ -37,7 +38,8 @@ function edit(pg) {
   const db = pg.__db; if (!db) return;
   db.dirty = true;
   if (pg.data.draftBar) pg.setData({ draftBar: '' });
-  try { if (wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({ message: '有没存的改动' }); } catch (e) {}
+  // 2026-09-24 返修 7（审核 5a-7）：字照规格原文
+  try { if (wx.enableAlertBeforeUnload) wx.enableAlertBeforeUnload({ message: '这张申请还没提交，草稿会保存' }); } catch (e) {}
 }
 // 存好了：没有没存的改动了，关提醒
 function saved(pg) {
@@ -51,7 +53,8 @@ function clear(pg) {
   if (pg._dt) { clearTimeout(pg._dt); pg._dt = null; }   // 还没落地的那次自动存也不要了
   db.snap = draft.pick(pg.data, db.keys);
   draft.clear(db.key);
-  muted(pg, clone(db.blank), function () { after(pg); });
+  // 2026-09-24 返修 4（审核 5a-4）：入口意图（锁货入口、默认日期）是进页以后才按上的，清掉回空白后按页面给的 entry() 再按一遍
+  muted(pg, Object.assign(clone(db.blank), typeof db.opt.entry === 'function' ? (db.opt.entry.call(pg) || {}) : {}), function () { after(pg); });
   saved(pg);
   pg.setData({ draftBar: '', undoBar: true });
   if (db.t) clearTimeout(db.t);
@@ -62,14 +65,16 @@ function undo(pg) {
   if (db.t) { clearTimeout(db.t); db.t = null; }
   const s = db.snap; db.snap = null;
   muted(pg, s, function () { after(pg); });
-  draft.save(db.key, s);
+  draft.save(db.key, Object.assign({}, s, typeof db.opt.stamp === 'function' ? (db.opt.stamp.call(pg) || {}) : {}));   // 2026-09-24 返修 5：撤销后重存也带页面要的戳（改单申请的 rev）
   pg.setData({ undoBar: false });
 }
 // 切页签前问：没有没存的改动直接放行（true）；有 → 弹「保存草稿 / 放弃」，取消 = 继续编辑；选了再 done() 走
 function canLeave(pg, done) {
   const db = pg.__db;
   if (!db || !db.dirty) return true;
-  wx.showActionSheet({ itemList: ['保存草稿', '放弃'], success: function (r) {
+  // 2026-09-24 返修 7（审核 5a-7）：三个选项照规格原文「保存草稿 / 继续编辑 / 放弃」；继续编辑 = 留在本页
+  wx.showActionSheet({ itemList: ['保存草稿', '继续编辑', '放弃'], success: function (r) {
+    if (r.tapIndex === 1) return;
     if (r.tapIndex === 0) { if (typeof pg.saveDraft === 'function') pg.saveDraft(); }
     else { if (pg._dt) { clearTimeout(pg._dt); pg._dt = null; } draft.clear(db.key); saved(pg); }
     if (typeof done === 'function') done();

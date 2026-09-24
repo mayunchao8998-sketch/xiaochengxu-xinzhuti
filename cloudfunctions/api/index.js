@@ -5347,7 +5347,8 @@ async function actCancelMyPlan(me, e) {
     // 2026-09-24 隔离返修单 3：没改到——别人的 / 不存在的，客户侧同一句；自己公司的、只是已确认，照旧说清楚
     const g0 = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
     const p0 = g0 && g0.data;
-    if (!p0 || (me.role === 'guest' && !coDocOk(me, p0, '_openid'))) return fail(nopeFor(me, '仅可撤回本人提交、业务经理尚未确认的计划；已确认的请联系业务经理'));
+    // 2026-09-24 返修 10（审核 5b-10，E4 漏网）：所有岗位都按 coDocOk 核归属——不归自己的（别单位、别人提的）和不存在的回同一句，不再对内部岗回「仅可撤回本人提交…」泄露单号是否真有
+    if (!p0 || !coDocOk(me, p0, '_openid')) return fail(NOPE_MSG);
     return fail('仅可撤回本人提交、业务经理尚未确认的计划；已确认的请联系业务经理');
   }
   return done({ id: id });
@@ -6439,6 +6440,7 @@ async function markOneOrderExported(me, id, e) {
   if (!ord) return fail('单据不存在，请下拉刷新');
   if (ord.voided === true) return fail('该单据已作废');
   if (ord.mode !== 'out') return fail('只有出库单要导提货申请单');
+  { const rg = await revGate(me, 'markPlanExported', e, ord); if (rg) return rg; }   // 2026-09-24 5b 并进 F12（审核）：按单导出也核所见版本（前端 planexport 回传的就是这张单的 rev）
   const pick = x => ({
     truck: String((x && x.truck) || '').trim(),
     driver: String((x && x.driver) || '').trim(),
@@ -8018,6 +8020,7 @@ async function actCancelCustStock(me, e) {
   if (!reason) return fail('撤单请写一句原因');
   let next;
   try { next = CUST.transition(j.direction, j.status, 'cancel'); } catch (err) { return fail(j.status === 'wenxi_pending' || j.status === 'keeper_confirm' ? '已转闻喜库，不能直接撤单' : '当前状态不能撤单'); }
+  { const rg = await revGate(me, 'cancelCustStock', e, j); if (rg) return rg; }   // 2026-09-24 5a 并进 F12（审核，Codex 第七八轮「撤单正是要识别过期页面的动作」）：状态不对先说状态，再核版本
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
     status: next, cancelBy: String(me.name || ''), cancelByOpenid: String(me._openid || ''), cancelReason: reason, cancelTime: db.serverDate(),
     logs: _.push([logOf(me, '撤单', reason)]) } });
@@ -8220,6 +8223,7 @@ async function actMarkCustException(me, e) {
   if (!type) return fail('选一类问题');
   if (!note) return fail('写一句说明');
   if (['keeper_export', 'wenxi_pending', 'keeper_confirm'].indexOf(j.status) < 0) return fail('当前状态不能标异常');   // 库管的节点才能标（同权限表）
+  { const rg = await revGate(me, 'markCustException', e, j); if (rg) return rg; }   // 2026-09-24 5a 并进 F12（审核）
   let next;
   try { next = CUST.transition(j.direction, j.status, 'markException'); } catch (err) { return fail('当前状态不能标异常'); }
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
@@ -8317,7 +8321,9 @@ async function actClearCustException(me, e) {
   let next;
   try { next = CUST.transition(j.direction, j.status, 'resolve', j.prevState); } catch (err) { return fail('这张单不在异常状态'); }
   if (!note) return fail('写一句怎么处理的');   // 2026-09-24 4-2：解除也要写一句（规格-C8 §四）
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'exception' }).update({ data: { rev: _.inc(1),
+  { const rg = await revGate(me, 'clearCustException', e, j); if (rg) return rg; }   // 2026-09-24 5a 并进 F12（审核）
+  // 返修 1：异常期间闻喜库会把 prevState 往前推一步——where 连 prevState 一起锁，读完到写之间被推过就不按旧的回
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'exception', prevState: j.prevState }).update({ data: { rev: _.inc(1),
     status: next, prevState: '', excClearBy: String(me.name || ''), excClearAt: db.serverDate(),
     logs: _.push([logOf(me, '解除异常', note)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
@@ -8354,10 +8360,12 @@ function coilOnly(m, rows) { const o = {}; (rows || []).forEach(function (r) { i
 function coilOver(m) { const ks = Object.keys(m || {}); return ks.some(function (k) { return m[k] > COIL_MAX_T; }) || ks.reduce(function (s, k) { return s + m[k]; }, 0) > COIL_MAX_T; }
 function csStopped(j) { return j.status === 'wenxi_pending' && ['voiding', 'void'].indexOf(PT.csNoticeSt(j)) >= 0; }
 function custWxTaskOf(j) {
-  const b = curWxBill(j.wenxiBills);   // 设计预审（C9 同一问题）：闻喜库任务也取当前有效版
+  const b = curWxBill(j.wenxiBills);
+  // 2026-09-24 返修 1：异常期间按标异常前那一步给闻喜库分段（待现场核实 → 待传；异常期间已传的 → 已传待库管）
+  const st = j.status === 'exception' ? String(j.prevState || '') : j.status;   // 设计预审（C9 同一问题）：闻喜库任务也取当前有效版
   return { _id: 'cs_' + j._id, sourceType: 'customer_stock', code: j.code, party: CN.whoLabel('', 'guest', j.company),   // 2026-09-23 待办 1.8：闻喜库只看到公司名，不带客户姓名
     taskLabel: j.direction === 'in' ? '客户存货入库' : '客户存货出库', date: j.date, exportTime: j.exportTime,
-    wxStatus: j.status === 'completed' ? 'done' : (j.status === 'keeper_confirm' ? 'kconfirm' : 'pending'),
+    wxStatus: st === 'completed' ? 'done' : (st === 'keeper_confirm' ? 'kconfirm' : 'pending'),
     // 2026-09-24 4-7：已完成的有库管同意的补拍 → 不锁（闻喜库能补拍，账不变）
     locked: j.status === 'completed' && !(Array.isArray(j.retakes) ? j.retakes : []).some(function (x) { return x && x.status === 'agreed'; }),
     // 2026-09-24 第 5 批 F6 2-12：当前版通知单作废中 / 已停用、新版还没转来——停用（stopped）+ 锁定行文字服务端给；不借 locked（那是「已完成」段）。
@@ -8383,7 +8391,10 @@ async function actUploadCustStockWenxi(me, e) {
   // 已完成的单补拍：追加一版、账不变（件数和入账不同另开差异事项）
   const rtA = (Array.isArray(j && j.retakes) ? j.retakes : []).filter(function (x) { return x && x.status === 'agreed'; }).pop() || null;
   const lateFix = !!(j && j.status === 'completed' && rtA);
-  if (!j || (j.status !== 'wenxi_pending' && !lateFix)) return fail('任务已处理或尚未发到闻喜库');
+  // 2026-09-24 返修 1（审核 5a-1 定甲，开工必读 8.3「现场事实先照实留存」）：异常、且标异常前是待现场核实的单，闻喜库照样能传；
+  // 这一版照实存进 wenxiBills，主状态保持「异常」不动，只把 prevState 推到「上传以后该到的那一步」，解除异常后接着走
+  const exWx = !!(j && j.status === 'exception' && j.prevState === 'wenxi_pending');
+  if (!j || (j.status !== 'wenxi_pending' && !lateFix && !exWx)) return fail('任务已处理或尚未发到闻喜库');
   // 2026-09-24 第 5 批 F6 2-10：按旧版通知单作业的上传（作废中 / 已停用、或带的版本号比当前旧）——权限已核（权限表：闻喜库 / 运维）；
   // 照实留存（原单号、车、公司、操作者、所见版本），开差异事项「旧版通知单提交」，不改账、不改主状态、不落到新版，推库管
   const curVer = Number((csCurNotice(csNoticesOf(j)) || {}).ver || 1);
@@ -8472,10 +8483,13 @@ async function actUploadCustStockWenxi(me, e) {
   }
   const rtk = (Array.isArray(j.retakes) ? j.retakes : []).some(function (x) { return x && x.status === 'agreed'; })
     ? j.retakes.map(function (x) { return (x && x.status === 'agreed') ? Object.assign({}, x, { status: 'retaken', retakenAt: new Date() }) : x; }) : undefined;   // 2026-09-24 4-1：退回重拍的这次重交算翻篇
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: withRev(Object.assign(rtk ? { retakes: rtk } : {}, {
-    status: CUST.transition(j.direction, j.status, 'upload'), actualRows: actual, wenxiBills: bills, wxUploadBy: me.name, wxUploadTime: db.serverDate(),
+  // 返修 1：异常期间传的——status 不动，prevState 推一步；where 同样锁住「异常 + 待现场核实」，两次同时到只有一次成
+  const upWhere = exWx ? { _id: id, status: 'exception', prevState: 'wenxi_pending' } : { _id: id, status: 'wenxi_pending' };
+  const upState = exWx ? { prevState: CUST.transition(j.direction, 'wenxi_pending', 'upload') } : { status: CUST.transition(j.direction, j.status, 'upload') };
+  const r = await db.collection(CUST_STOCK_JOBS).where(upWhere).update({ data: withRev(Object.assign(rtk ? { retakes: rtk } : {}, upState, {
+    actualRows: actual, wenxiBills: bills, wxUploadBy: me.name, wxUploadTime: db.serverDate(),
     mismatch: mismatch, mismatchText: diffs.map(function (d) { return d.text; }).join('；'),   // F1
-    logs: _.push([logOf(me, mismatch ? '现场核实并上传资料（与申请不一致）' : '现场核实并上传资料', actual.map(function (x) { return isCoilRow(x) ? x.spec + ' 过磅 ' + Number(x.weight || 0).toFixed(3) + ' 吨' : x.spec + ' ' + x.pieces + ' 件'; }).join('、') + (oldCoil ? '　旧版未报过磅，按计划吨记' : '') + (mismatch ? '　不一致：' + diffs.map(function (d) { return d.text; }).join('；') : ''))])   // 2026-09-23 待办 4.5；F1
+    logs: _.push([logOf(me, (mismatch ? '现场核实并上传资料（与申请不一致）' : '现场核实并上传资料') + (exWx ? '（异常期间，照实留存）' : ''), actual.map(function (x) { return isCoilRow(x) ? x.spec + ' 过磅 ' + Number(x.weight || 0).toFixed(3) + ' 吨' : x.spec + ' ' + x.pieces + ' 件'; }).join('、') + (oldCoil ? '　旧版未报过磅，按计划吨记' : '') + (mismatch ? '　不一致：' + diffs.map(function (d) { return d.text; }).join('；') : ''))])   // 2026-09-23 待办 4.5；F1
   })) });
   if (!r.stats.updated) return fail('任务已处理');
   try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '待确认', title: (CN.whoLabel(j.customerName, 'guest', j.company) + ' 现场资料已传').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
@@ -8497,7 +8511,8 @@ async function actFixCustZone(me, e) {
   { const rg = await revGate(me, 'fixCustZone', e, j); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4（审核定：算抢先类，照 d248）
   const from = String(j.zone || '');
   if (from === zone) return fail('库区没变');
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'completed' }).update({ data: { rev: _.inc(1), zone: zone,
+  // 2026-09-24 返修 11（审核 5b-11）：版本核要原子——where 带读到的 rev（老单没有 rev 字段的按「没有这个字段」锁），两个库管同时带同一个 seenRev 只有一个写得进去，台账不多出一条 zoneFix
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'completed', rev: j.rev === undefined || j.rev === null ? _.exists(false) : j.rev }).update({ data: { rev: _.inc(1), zone: zone,
     logs: _.push([logOf(me, '库区更正', (from || '未填') + ' → ' + zone)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   await db.collection(CUST_STOCK_LEDGER).add({ data: {
@@ -9037,9 +9052,11 @@ async function actQWenxiTasks(me) {
     return me.role === 'admin' || !doneSeg(wxTaskOf(o)) || mineBill(o.wenxiBills);
   });
   const cs = await db.collection(CUST_STOCK_JOBS)
-    .where({ exported: true, status: _.in(['wenxi_pending', 'keeper_confirm', 'completed']) })
+    .where({ exported: true, status: _.in(['wenxi_pending', 'keeper_confirm', 'completed', 'exception']) })
     .orderBy('exportTime', 'desc').limit(100).get().catch(function () { return { data: [] }; });
-  const csMine = (cs.data || []).filter(function (j) { return me.role === 'admin' || !doneSeg(custWxTaskOf(j)) || mineBill(j.wenxiBills); });
+  // 2026-09-24 返修 1：异常的单只列「标异常前是待现场核实 / 异常期间已传」的（闻喜库要能照实传；别的异常不关闻喜库的事）
+  const csMine = (cs.data || []).filter(function (j) { return j.status !== 'exception' || ['wenxi_pending', 'keeper_confirm'].indexOf(String(j.prevState || '')) >= 0; })
+    .filter(function (j) { return me.role === 'admin' || !doneSeg(custWxTaskOf(j)) || mineBill(j.wenxiBills); });
   return done(mine.map(wxTaskOf).concat(csMine.map(custWxTaskOf)));
 }
 

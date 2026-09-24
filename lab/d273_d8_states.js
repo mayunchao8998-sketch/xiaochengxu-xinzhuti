@@ -96,6 +96,37 @@ const logs = () => JSON.stringify(J().logs || []);
   for (const who of ['o-g', 'o-w', 'o-bt']) { as(who); r = await api.main({ action: 'markCustException', id: 'cs1', kind: '件数差异', note: 'x' }); if (r.ok) break; }
   ok(!r.ok && J().status === 'keeper_confirm', '3-11 客户、闻喜库、领导都标不了异常（只有库管、运维）');
 
+  // 2026-09-24 返修 1（审核 5a-1 定甲）：异常、且原状态待现场核实——闻喜库照样能传，照实存进 wenxiBills，主状态保持异常；解除后按原状态接着走
+  console.log('\n三之二 · 异常期间闻喜库的现场事实照实留存（返修 1）');
+  seed('wenxi_pending', 'out', { exported: true, exportTime: new Date() });
+  as('o-k'); await api.main({ action: 'markCustException', id: 'cs1', kind: '件数差异', note: '待核' });
+  as('o-w'); r = await api.main({ action: 'qWenxiTasks' });
+  ok(r.ok && (r.data || []).some(t => t._id === 'cs_cs1' && t.wxStatus === 'pending'), '3-12 闻喜库任务列表照样列出这张（待传）');
+  r = await api.main({ action: 'uploadWenxiBill', id: 'cs_cs1', bill: ['b1'], stamp: ['s1'], head: ['h1'], tail: ['t1'], pieces: [{ spec: 'Φ20×12', pieces: 62 }] });
+  ok(r.ok && J().status === 'exception' && (J().wenxiBills || []).length === 1 && J().prevState === 'keeper_confirm', '3-13 异常期间闻喜库能传：照实存进 wenxiBills，主状态仍是异常（' + (r.ok ? J().status + ' / ' + J().prevState : r.msg) + '）');
+  ok((J().actualRows || [])[0] && J().actualRows[0].pieces === 62 && /异常期间，照实留存/.test(logs()), '3-14 现场件数 62 照实记下、日志写明异常期间');
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', zone: 'A1' });
+  ok(!r.ok && J().status === 'exception', '3-15 异常没解除照样不能确认');
+  r = await api.main({ action: 'clearCustException', id: 'cs1', note: '核清了' });
+  ok(r.ok && J().status === 'keeper_confirm', '3-16 解除后按原状态接着走：已传 → 待库管确认');
+  seed('keeper_export', 'out', { exported: false });
+  as('o-k'); await api.main({ action: 'markCustException', id: 'cs1', kind: '件数差异', note: '待核' });
+  as('o-w'); r = await api.main({ action: 'uploadWenxiBill', id: 'cs_cs1', bill: ['b1'], stamp: ['s1'], head: ['h1'], tail: ['t1'], pieces: [{ spec: 'Φ20×12', pieces: 62 }] });
+  ok(!r.ok && (J().wenxiBills || []).length === 0, '3-17 反证：标异常前还没发到闻喜库的，闻喜库传不进来');
+
+  // 2026-09-24 返修 2 / 9（审核 5a-2、5b-9）：撤单原因、异常类型和说明给领导打码；标的人、撤的人 openid 不给领导
+  console.log('\n三之三 · 领导看撤单原因 / 异常说明是打码的（返修 2、9）');
+  seed('wenxi_pending', 'out', { reviewByOpenid: 'o-bt', reviewBy: '人bt' });
+  as('o-k'); await api.main({ action: 'markCustException', id: 'cs1', kind: '件数差异', note: '司机说打13912345678' });
+  as('o-bt'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' }); let bx = JSON.stringify(r.data || {});
+  ok(r.ok && !/13912345678/.test(bx) && /139\*+5678|139\*{4}5678/.test(bx) && !/excByOpenid|o-k/.test(bx), '3-18 领导看异常说明：手机号打码，看不到标异常的人的 openid');
+  as('o-k'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
+  ok(/13912345678/.test(JSON.stringify(r.data || {})) || /139/.test(JSON.stringify(r.data || {})), '3-19 反证：库管那边照样看得到这条说明');
+  seed('keeper_export', 'out', { reviewByOpenid: 'o-bt', reviewBy: '人bt' });
+  as('o-g'); await api.main({ action: 'cancelCustStock', id: 'cs1', reason: '换车了联系13812345678' });
+  as('o-bt'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' }); bx = JSON.stringify(r.data || {});
+  ok(r.ok && !/13812345678/.test(bx) && !/cancelByOpenid/.test(bx), '3-20 领导看撤单原因：手机号打码，看不到撤单人 openid（' + (r.ok ? 'ok' : r.msg) + '）');
+
   console.log('\n四 · d260 那 3 条（lab/wip_d260_e1_states.js）同口径');
   ok(TT('in', 'pending_approval', 'cancel') === 'canceled' && TT('out', 'keeper_export', 'cancel') === 'canceled', '4-1 = d260「D8 撤单」');
   ok(['keeper_export', 'wenxi_pending', 'keeper_confirm'].every(s => TT('in', s, 'markException') === 'exception'), '4-2 = d260「D8 标异常」（d260 原写动作名 exception，按施工单 1-1 统一成 markException）');

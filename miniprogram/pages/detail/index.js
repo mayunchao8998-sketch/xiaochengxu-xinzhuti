@@ -1237,12 +1237,13 @@ Page({
   onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
   onC8N(e) { this.setData({ c8N: e.detail.value }); },
   onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
+  // 2026-09-24 5a / 5b 并进 F12（审核）：客户存货撤单、标异常、解除异常回传所见版本（老单没 rev 按 0）
   c8Submit() {
     const d = this.data, cs = d.cs, k = d.c8Key, why = String(d.c8Why || '').trim();
     if (!cs || !k || d.csBusy) return;
     let act = '', ev = null, ok = '';
     if (k === 'back') { if (!d.c8Type || why.length < 2) return; act = 'returnForMore'; ev = { id: cs.id, to: cs.status === 'keeper_export' ? 'customer' : 'wenxi', type: d.c8Type, note: why }; ok = '已退回'; }
-    if (k === 'exc') { if (!d.c8Type || why.length < 2) return; act = 'markCustException'; ev = { id: cs.id, type: d.c8Type, note: why }; ok = '已标异常'; }
+    if (k === 'exc') { if (!d.c8Type || why.length < 2) return; act = 'markCustException'; ev = { id: cs.id, type: d.c8Type, note: why, seenRev: Number(cs.rev) || 0 }; ok = '已标异常'; }
     if (k === 'endrt') { if (why.length < 2) return; act = 'endRetake'; ev = { id: cs.id, reason: why }; ok = '已结束重拍'; }
     if (k === 'gap') { if (why.length < 2) return; act = 'acceptGap'; ev = { id: cs.id, reason: why }; ok = '已接受'; }
     if (k === 'diff') { const n = Math.round(Number(d.c8N) || 0); if (!d.c8Type || !d.c8Spec || !(n > 0)) return; act = 'reportDiff'; ev = { id: cs.id, spec: d.c8Spec, kind: d.c8Type, pieces: n, note: why }; ok = '已报差异'; }
@@ -1254,7 +1255,7 @@ Page({
     }
     if (k === 'ccl') { if (!why) return; act = 'requestCustCancel'; ev = { id: cs.id, reason: why }; ok = '已申请取消'; }
     if (k === 'pause') { if (!why) return; act = 'requestCustPause'; ev = { id: cs.id, reason: why }; ok = '已申请暂停'; }
-    if (k === 'cancel') { if (!why) return; act = 'cancelCustStock'; ev = { id: cs.id, reason: why }; ok = '已撤单'; }
+    if (k === 'cancel') { if (!why) return; act = 'cancelCustStock'; ev = { id: cs.id, reason: why, seenRev: Number(cs.rev) || 0 }; ok = '已撤单'; }
     if (!act) return;
     this.setData({ csBusy: true });
     submitFlow(act, ev).then(() => { this.setData({ csBusy: false, c8Open: false }); this.okSign(ok); this.load(); })
@@ -1335,7 +1336,7 @@ Page({
         const note = String(m.content || '').trim();
         if (note.length < 2) { wx.showToast({ title: '写一句怎么处理的', icon: 'none' }); return; }
         this.setData({ csBusy: true });
-        submitFlow('clearCustException', { id: cs.id, note: note }).then(() => done('已解除')).catch(err => fail('没解除', err)); } });
+        submitFlow('clearCustException', { id: cs.id, note: note, seenRev: Number(cs.rev) || 0 }).then(() => done('已解除')).catch(err => fail('没解除', err)); } });
       return;
     }
     if (p.action === 'reviewCustStock') {
