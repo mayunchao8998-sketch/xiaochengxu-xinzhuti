@@ -117,7 +117,8 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
   eq('本期入库 30+20', lr[3], 50); eq('本期出库 10+2（直发、作废、区间外不算）', lr[4], 12); eq('期末结存 38', lr[5], 38);
   const rem = P.stockRemain(S.orders.filter(o => o.date <= R.end), P.expandPrices(S.prices));
   const k = Object.keys(rem)[0];
-  eq('在库均价与小程序 stockRemain 同一个数', lr[6], Math.round(rem[k].cost / rem[k].pricedW));
+  // 2026-09-24 定价技术修正 20（Y27）：台账均价到分（原到元）
+  eq('在库均价与小程序 stockRemain 同一个数（到分）', lr[6], P.r2(rem[k].cost / rem[k].pricedW));
   eq('本期采购金额 = 90500 + 61940（与流水表入库两行一致）', lr[7], 152440);
 
   console.log('\n══ ③ 入库单 / 到货通知单 ══');

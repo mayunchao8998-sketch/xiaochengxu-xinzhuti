@@ -4,7 +4,8 @@ const { normSpec, priceOf, millOf, lineCost, fundUsed, HOLD_RATE } = require('./
 
 const HOLD = typeof HOLD_RATE === 'number' ? HOLD_RATE : 0.45;   // 资金成本 元/吨/天，与 profit 页一致
 
-function r2(n) { return Math.round(Number(n || 0) * 100) / 100; }
+// 2026-09-24 定价技术修正 31（Y03）：r2 改用镜像 price.js 正本（先消浮点尾巴再进位）
+const r2 = require('./price.js').r2;
 function r10(n) { return Math.round(Number(n || 0) / 10) * 10; }
 function ymdAdd(ymd, n) {
   const t = new Date(String(ymd) + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n);
@@ -106,10 +107,12 @@ function stockBySpec(orders, prices, today) {
   (orders || []).filter(o => o && o.voided !== true).forEach(o => {
     if (o.mode !== 'in' && o.mode !== 'out') return;
     (o.items || []).forEach(it => {
-      const w = Number(it.weight || 0); if (!(w > 0)) return;
+      // 2026-09-24 定价技术修正 26（Y20）：负吨订正笔算入——出库侧负数把出库吨冲回；入库侧负数当成从在库里扣掉（同 FIFO 先扣早的）
+      const w = Number(it.weight || 0); if (!w) return;
       const k = normSpec(it.spec);
       if (!map[k]) map[k] = { spec: k, ins: [], outW: 0 };
-      if (o.mode === 'in') map[k].ins.push({ date: String(o.date || ''), weight: w, unitP: Number(lineCost(it, o.date, prices).price || 0) });
+      if (o.mode === 'in' && w < 0) map[k].outW += -w;
+      else if (o.mode === 'in') map[k].ins.push({ date: String(o.date || ''), weight: w, unitP: Number(lineCost(it, o.date, prices).price || 0) });
       else map[k].outW += w;
     });
   });
@@ -117,7 +120,7 @@ function stockBySpec(orders, prices, today) {
   Object.keys(map).forEach(k => {
     const g = map[k];
     g.ins.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    let left = g.outW, bal = 0, ageW = 0, priced = 0, pricedW = 0;
+    let left = Math.max(0, g.outW), bal = 0, ageW = 0, priced = 0, pricedW = 0;   // 2026-09-24 定价技术修正 26：订正冲回多于出库时不许扣成负
     g.ins.forEach(b => {
       const take = Math.min(left, b.weight); left -= take;
       const remain = b.weight - take;
@@ -221,21 +224,8 @@ function customerExposure(orders, party) {
 
 // ---------- 进销存与毛利（与 pages/report/index.js 的 win() 同一算法，lab/d74 逐数比对）----------
 // 出库成本 = 吨 × 截至区间末日的加权均价（只算取到价的入库吨）；直发成本 = 当日指导价/结算价；售价取 saleAmount。
-function avgAsOf(live, prices, upto) {
-  const accW = {}, accC = {};
-  live.forEach(o => {
-    if (o.mode !== 'in') return;
-    const dt = String(o.date || ''); if (!dt || dt > upto) return;
-    (o.items || []).forEach(it => {
-      const lc = lineCost(it, o.date, prices); if (!lc.priced) return;
-      const k = normSpec(it.spec);
-      accW[k] = (accW[k] || 0) + Number(it.weight || 0);
-      accC[k] = (accC[k] || 0) + lc.amount;
-    });
-  });
-  const a = {}; Object.keys(accW).forEach(k => { if (accW[k] > 0) a[k] = accC[k] / accW[k]; });
-  return a;
-}
+// 2026-09-24 定价技术修正 25（Y32）：改引 kpi.js 镜像那一份（看板、经营报告、日报同一个函数）
+function avgAsOf(live, prices, upto) { return require('./kpi.js').avgAsOf(live, prices, upto); }
 // 2026-09-24 隔离复核 Q9（审核定）：avgFrom 给了就用它算加权均价——分公司领导 / 业务经理的单是按范围裁过的，里面没有入库单，
 // 拿它算均价成本就是 0、毛利率 100%。进价内部共享：出库成本一律用全公司的加权均价
 function bizWindow(orders, prices, a, b, filter, avgFrom) {

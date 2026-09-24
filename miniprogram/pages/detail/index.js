@@ -1051,7 +1051,7 @@ Page({
     const w = Number(p.totalWeight || 0);
     return { days: days, overdue: days >= 3,
       text: days >= 3 ? '已满 3 天，货即将自动退回现货' : ('已锁 ' + days + ' 天 · 满 3 天未提货自动退回'),
-      fee: this._guest ? '' : ('库存费已累计 ' + Math.round(0.45 * w * days) + ' 元（按每吨每天 0.45 元计）') };
+      fee: this._guest ? '' : ('库存费已累计 ' + Math.round(require('../../utils/price.js').HOLD_RATE * w * days) + ' 元（按每吨每天 ' + require('../../utils/price.js').HOLD_RATE + ' 元计）') };   // 2026-09-24 定价技术修正 7（Y11）：引正本常量
   },
   // ── 2026-09-23 待办 3.3 第四类（规格 §八 结算：① 结算单号、⑤ 逐单对账表、⑥ 不适用）──
   // 一张销售结算单 = 同一结算单号的那批出库 / 直发单；只读，逐单点进各自详情。已开出即「已完成」，没有操作区。

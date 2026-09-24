@@ -7,6 +7,8 @@ const XLSX = require('xlsx');
 const AdmZip = require('adm-zip');
 // 封账线：与 miniprogram/utils/settlelock.js、api.settleFrozen 同口径（本文件是小程序那份的逐字镜像，preflight 第十二项盯着）
 const { settleFrozen, SETTLE_LOCK_BEFORE } = require('./settlelock.js');
+// 2026-09-24 定价技术修正 16：金额到分，与 utils/price.js 的 r2 逐字同一公式（先消浮点尾巴再进位；本函数不带 price.js 镜像，只抄这一行）
+function money2(n) { const v = Number(n) || 0; return Math.round(Number((Math.abs(v) * 100).toPrecision(12))) / 100 * (v < 0 ? -1 : 1); }
 const db = cloud.database();
 const _ = db.command;
 
@@ -631,7 +633,8 @@ async function applyRows(list, operator, reds) {
           if (it.settled === true && frozen) { rnote('9 月 18 日之前结算的行已封账，不能红冲覆盖'); return; }
           // 结算单缺单价/金额列时这三个全是 0：不能把一行标成「已结算、成本 0」——
           // 导出那边会按指导价暂估却盖章「已结算」（2026-09-02 通篇查抓到）
-          if (!(Number(x.row.priceTax) > 0 || Number(x.row.priceNoTax) > 0 || Number(x.row.amountTax) > 0)) {
+          // 2026-09-24 定价技术修正 16（Y09）：只有不含税金额的行不再整行拒（按「有含税用含税、没有用不含税」取；含税 / 不含税口径本身是 Y08，等领导）
+          if (!(Number(x.row.priceTax) > 0 || Number(x.row.priceNoTax) > 0 || Number(x.row.amountTax) !== 0 || Number(x.row.amountNoTax) !== 0)) {
             rnote('结算单这一行没有单价也没有金额，不回填'); return;
           }
           if (it.settled === true && x._restate) rst++;
@@ -641,6 +644,13 @@ async function applyRows(list, operator, reds) {
           it.costPrice = x.row.priceTax || x.row.priceNoTax || 0;
           it.costPriceTax = x.row.priceTax || 0;
           it.costAmount = x.row.amountTax || 0;
+          // 2026-09-24 定价技术修正 16（Y09）：只回填这一次新贴上的行（历史行不走这里）。有单价、缺含税金额 → r2(吨 × 单价) 补、记 amountFilled；
+          // 只有不含税金额 → 金额取不含税那份、单价 = |金额| ÷ 吨，同样记 amountFilled。红冲行（qty 为负）金额跟着负
+          if (!Number(it.costAmount)) {
+            const fw = Math.abs(Number(it.weight || 0)), sg = rq < 0 ? -1 : 1;
+            if (Number(it.costPrice) > 0 && fw > 0) { it.costAmount = sg * money2(fw * Number(it.costPrice)); it.amountFilled = true; }
+            else if (Number(x.row.amountNoTax) && fw > 0) { it.costAmount = Number(x.row.amountNoTax); it.costPrice = money2(Math.abs(Number(x.row.amountNoTax)) / fw); it.amountFilled = true; }
+          }
           it.costAmountNoTax = x.row.amountNoTax || 0;
           it.tax = x.row.tax || 0;
           it.taxRate = x.row.taxRate || 0;
@@ -664,7 +674,7 @@ async function applyRows(list, operator, reds) {
         const logs = (order.logs || []).concat([{ t: new Date(), by: operator || '结算', byRole: 'purchase',
           act: '结算回填', note: rst ? ('其中 ' + rst + ' 行为红冲后的修正，已覆盖原结算价') : '' }]);
         await tx.collection('orders').doc(id).update({
-          data: { items: items, totalCost: Number(total.toFixed(2)), settleStatus: allSettled ? 'settled' : 'part',
+          data: { items: items, totalCost: money2(total), settleStatus: allSettled ? 'settled' : 'part',
             invoiceStatus: allInv ? 'invoiced' : (someInv ? 'part' : 'none'), logs: logs }
         });
       });
@@ -726,7 +736,7 @@ async function createFromSettle(group, operator) {
     // 直发补录的售价：结算单上没有，只能由业务经理随这一组一起给（group.salePrice）。
     // 没给就下面 missingSalePrice 拒——「没单价不能出单」这条硬规则这条路以前没堵
     salePrice: mode === 'direct' ? Math.max(0, Number(group.salePrice) || 0) : 0,
-    saleAmount: mode === 'direct' ? Number((Number(r.qty) * Math.max(0, Number(group.salePrice) || 0)).toFixed(2)) : 0,
+    saleAmount: mode === 'direct' ? money2(Number(r.qty) * Math.max(0, Number(group.salePrice) || 0)) : 0,
     settleQty: r.qty,
     settled: true
   }));
@@ -762,8 +772,8 @@ async function createFromSettle(group, operator) {
       items: items,
       totalWeight: Number(totalW.toFixed(3)),
       totalPieces: 0,
-      totalCost: Number(totalA.toFixed(2)),
-      totalSale: Number(totalSaleA.toFixed(2)),
+      totalCost: money2(totalA),
+      totalSale: money2(totalSaleA),
       // 一律挂应收：补录时没有渠道入参，判不出是对内保供还是对外销售，
       // 宁可先挂着让人去改，也别默认「已回款」把钱从应收里抹掉。
       payStatus: 'unpaid',
@@ -1459,7 +1469,7 @@ function parsePriceSheet(raw, spread) {
         diameter: d,
         mill: mill,
         spread: spread,
-        price: Math.max(0, Number((mill - spread).toFixed(2)))
+        price: Math.max(0, money2(mill - spread))
       });
     });
   }
@@ -2526,7 +2536,7 @@ function reconcileInvoice(pkg, settleAgg) {
     const iv = invAgg[k] || { spec: '', qty: 0, inc: 0, tax: 0 };
     const st = settleAgg[k] || { spec: '', qty: 0, inc: 0, tax: 0 };
     const dQty = Number((iv.qty - st.qty).toFixed(3));
-    const dInc = Number((iv.inc - st.inc).toFixed(2));
+    const dInc = money2(iv.inc - st.inc);
     // 硬判据是逐规格「数量」精确；含税放宽到 0.10 元容分位舍入
     //（同规格跨多张发货单、发票并行数不同，两边舍入聚合会差几分，非真差异）。
     // 批次含税总额另有 0.02 的硬门槛把关，真错(元级)一定露头。
@@ -2537,7 +2547,7 @@ function reconcileInvoice(pkg, settleAgg) {
     return {
       spec: iv.spec || st.spec,
       invQty: Number(iv.qty.toFixed(3)), stQty: Number(st.qty.toFixed(3)), dQty: dQty,
-      invInc: Number(iv.inc.toFixed(2)), stInc: Number(st.inc.toFixed(2)), dInc: dInc,
+      invInc: money2(iv.inc), stInc: money2(st.inc), dInc: dInc,
       status: status
     };
   });
@@ -2546,14 +2556,14 @@ function reconcileInvoice(pkg, settleAgg) {
   return {
     invoices: handover.invoices,
     checks: {
-      lineVsMeta: Number((lAmt - mAmt).toFixed(2)),
-      lineTaxVsMeta: Number((lTax - mTax).toFixed(2)),
-      metaVsHandover: Number((mInc - ho.inc).toFixed(2)),
+      lineVsMeta: money2(lAmt - mAmt),
+      lineTaxVsMeta: money2(lTax - mTax),
+      metaVsHandover: money2(mInc - ho.inc),
       invoiceNoMatch: invoiceNoMatch
     },
     totals: {
-      invInc: Number(invTotalInc.toFixed(2)), stInc: Number(stTotalInc.toFixed(2)),
-      dInc: Number((invTotalInc - stTotalInc).toFixed(2)), handoverInc: Number((ho.inc || 0).toFixed(2))
+      invInc: money2(invTotalInc), stInc: money2(stTotalInc),
+      dInc: money2(invTotalInc - stTotalInc), handoverInc: money2(ho.inc || 0)
     },
     rows: rows,
     diffCount: rows.filter(r => r.status !== 'ok').length
@@ -2641,7 +2651,7 @@ async function unapplyInvoice(pkg, period, operator) {
       else { console.error('撤销核销失败', o._id, e); }
     }
   }
-  return { cars: cars, items: items, amount: Number(amt.toFixed(2)) };
+  return { cars: cars, items: items, amount: money2(amt) };
 }
 
 async function applyInvoice(pkg, period, operator) {
@@ -2687,7 +2697,7 @@ async function applyInvoice(pkg, period, operator) {
     }
   }
   // 歧义规格数取批次级去重（某规格跨多张票、不自动盖），不在每单里累加
-  return { cars: cars, items: items, amount: Number(amt.toFixed(2)), skipped: skipped, ambiguous: Object.keys(ambiguous).length };
+  return { cars: cars, items: items, amount: money2(amt), skipped: skipped, ambiguous: Object.keys(ambiguous).length };
 }
 
 // 出库单解析单独导出，供 lab 演练直接喂假 OCR 结果验证版式，不用真去调腾讯云。
@@ -3093,7 +3103,7 @@ exports.main = async (event) => {
           heat: String(r.heat || ''), grade: gradeOfSpec(r.spec), spec: r.spec,
           pieces: Math.max(0, Math.round(Number(r.pieces || 0))), weight: w,
           costPrice: 0, costAmount: 0,
-          salePrice: sp, saleAmount: Number((w * sp).toFixed(2)), settled: false,
+          salePrice: sp, saleAmount: money2(w * sp), settled: false,
           // 行级车牌要落（2026-09-02 通篇查抓到）：parseOutSheet 解析出来了，这里以前丢掉，
           // 多车清单导入后整单只剩单头一辆，盖章单按车留口子和提货申请单逐行印车号全退化
           truck: String(r.truck || '')
@@ -3101,7 +3111,7 @@ exports.main = async (event) => {
       });
       const noPrice = missingSalePrice(items, mode);
       if (noPrice) return { ok: false, msg: noPrice };
-      const totalSale = Number(items.reduce((s, i) => s + i.saleAmount, 0).toFixed(2));
+      const totalSale = money2(items.reduce((s, i) => s + i.saleAmount, 0));
       const totalW = Number(items.reduce((s, i) => s + i.weight, 0).toFixed(3));
       const totalP = items.reduce((s, i) => s + i.pieces, 0);
       // 没单号时按 车号+日期+总重 兜底查重，但只拦「几分钟前刚导过」的（误点重复导入），

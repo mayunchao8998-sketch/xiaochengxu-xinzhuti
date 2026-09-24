@@ -46,7 +46,9 @@ function seed() {
   const c = (r.ok && r.data && r.data.counts) || {};
   ok(c.inExport === 1 && c.inWenxi === 1 && c.inConfirm === 1 && c.outExport === 1 && c.outWenxi === 1 && c.outConfirm === 1, '七格计数（' + JSON.stringify(c) + '）');
   as('o-k'); r = await api.main({ action: 'qTodo' });
-  ok(r.ok && JSON.stringify(r.data).indexOf('custstock') >= 0, '我的页待办带客户存货数（= 待导出×2 + 待确认×2 + 异常）');
+  // 2026-09-24 r88「(关)」：新跳转只给新前端（同 recon），开关关着时待办里本来就不出这条——关着那面断言不出
+  if (process.env.GATE === 'off') ok(r.ok && JSON.stringify(r.data).indexOf('客户存货待办') < 0, '开关关着：待办里不出客户存货（旧前端认不得）');
+  else ok(r.ok && JSON.stringify(r.data).indexOf('custstock') >= 0, '我的页待办带客户存货数（= 待导出×2 + 待确认×2 + 异常）');
 
   console.log('\nD16 扫码定位');
   seed();

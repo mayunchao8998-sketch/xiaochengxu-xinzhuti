@@ -65,7 +65,9 @@ const fl = () => ST12.flags('custstock', J()).map(x => x.label).join('、');
 
   as('o-k'); let td = (await api.main({ action: 'qTodo' })).data;
   const tItem = ((td && td.mine) || []).find(x => x.label === '批次不明待补认');
-  ok(tItem && tItem.n === 1, '库管待办：批次不明待补认 1');
+  // 2026-09-24 r88「(关)」：开关关着时新待办不下发，关着那面断言不出
+  if (process.env.GATE === 'off') ok(!tItem, '开关关着：待办里不出批次不明（旧前端认不得）');
+  else ok(tItem && tItem.n === 1, '库管待办：批次不明待补认 1');
   r = await call('o-k', { action: 'fixBatchUnknown', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0918-1', weight: 11 }] });
   ok(!r.ok && /对不上/.test(r.msg), '补认吨数（11）和批次不明（12）对不上：拒');
   r = await call('o-k', { action: 'fixBatchUnknown', id: 'j1', batches: [{ spec: SP, batch: 'KH-RK-0918-1', slot: 'A-01', weight: 11.4, pieces: 30 }, { spec: SP, batch: 'KH-RK-0922-2', slot: 'A-02', weight: 0.6, pieces: 2 }] });

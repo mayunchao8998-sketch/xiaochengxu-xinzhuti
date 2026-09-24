@@ -14,12 +14,15 @@ function normFmt(f0) {
 }
 
 // 合计与「改过没有」：rows 每行 { wText, pText, wChg, pChg }，就地写 amtText
+// 2026-09-24 定价技术修正 3（Y04 / Y03）：合计「每行先到分（正本 r2）、再相加」——和服务端落库 totalsOf 同一算法（原来先加后舍，差 1 分）
 function calc(rows) {
+  const r2 = require('./price.js').r2;
   let w = 0, amt = 0;
   rows.forEach(function (r) {
     const rw = Number(r.wText) || 0, rp = Number(r.pText) || 0;
-    r.amtText = money((rw * rp).toFixed(2));
-    w += rw; amt += rw * rp;
+    const a = r2(rw * rp);
+    r.amtText = money(a.toFixed(2));
+    w += rw; amt = r2(amt + a);
   });
   return { rows: rows, saleW: w.toFixed(3), saleAmt: money(amt.toFixed(2)),
            saleChg: rows.some(function (r) { return r.wChg || r.pChg; }) };

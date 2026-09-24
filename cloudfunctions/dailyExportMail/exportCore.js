@@ -2,6 +2,7 @@
 const cloud = require('wx-server-sdk');
 // 2026-09-24 隔离审查（审核定）：日报邮件出了公司就收不回——这里所有出表的备注 / note 一律 maskText，司机电话、证件号一律打码（邮件没有「库管全号」这一支）
 const PIIX = require('./pii.js');
+const money2 = require('./price.js').r2;   // 2026-09-24 定价技术修正 29（Y03）：金额到分用镜像正本 r2，原先 toFixed 两位遇浮点尾巴会少一分
 const PII = PIIX;
 function expTxt(s) { return PII.maskText(String(s || '')); }   // 和 export/index.js 同名同义——sheetSaleBill 等几段要和 export 一字不差（d36）
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
@@ -72,7 +73,7 @@ function n3(v) { return Number(Number(v || 0).toFixed(3)); }
 function sumCell(ws, addr, from, to, col, val) {
   ws[addr] = { t: 'n', v: Number(Number(val || 0).toFixed(3)), f: 'SUM(' + col + from + ':' + col + to + ')' };
 }
-function n2(v) { return Number(Number(v || 0).toFixed(2)); }
+function n2(v) { return money2(Number(v || 0)); }
 
 // 取价：与小程序前端完全一致——就近沿用（生效日≤发货日的最近一期）+ 周六周日归当周周五
 function diaOf(s) { const m = String(s || '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; }
@@ -205,7 +206,7 @@ function purchasePrice(it, date, prices) {
     // 只落了金额没落单价的已结算行：按 金额÷吨 兜底，与 price.js 的 lineCost 同口径。
     // 以前这里退回指导价，财务对账表拿到的是暂估价不是结算价（2026-09-02 通篇查抓到）
     const w = Number(it.weight || 0), a = Number(it.costAmount || 0);
-    if (w > 0 && a > 0) return Number((a / w).toFixed(2));
+    if (w > 0 && a > 0) return money2(a / w);
   }
   return priceOf(prices, normSpecX(it.spec), date);
 }
@@ -322,12 +323,12 @@ async function sheetFlow(start, end, operator) {
       // 未结算才按 重量×暂估单价 计
       const cAmt = !isBuy ? 0
         : (settledOk ? Number(it.costAmount || 0)
-                     : Number((Number(it.weight || 0) * cPrice).toFixed(2)));
+                     : money2(Number(it.weight || 0) * cPrice));
       const est = isBuy && !settledOk && cPrice > 0;
       // 采购单价列：已结算行显示含税单价(=含税金额÷重量)，保证「单价×吨=金额」逐行对得上；
       // 否则会出现 costPrice(不含税)×吨 ≠ costAmount(含税) 的对不上
       const cPriceShow = (settledOk && Number(it.weight) > 0)
-        ? Number((Number(it.costAmount) / Number(it.weight)).toFixed(2)) : cPrice;
+        ? money2(Number(it.costAmount) / Number(it.weight)) : cPrice;
       wSum += Number(it.weight || 0);
       pSum += Number(it.pieces || 0);
       cSum += cAmt;
@@ -478,7 +479,7 @@ async function sheetLedger(start, end, operator) {
     // 已结算判定与流水表/小程序 lineCost 统一：只看 settled + 有含税金额，不再卡 costPrice>0
     // （结算单缺不含税单价列时 costPrice 可能为0但 costAmount>0，不能因此回退暂估）
     const settledOk = it.settled === true && Number(it.costAmount) > 0;
-    const a = settledOk ? Number(it.costAmount || 0) : Number((Number(it.weight || 0) * cp).toFixed(2));
+    const a = settledOk ? Number(it.costAmount || 0) : money2(Number(it.weight || 0) * cp);
     estAmt[it.spec] = (estAmt[it.spec] || 0) + a;
   }));
 

@@ -47,9 +47,9 @@ function buildPriceSheet(docs) {
         net: Number(it.net || 0) || '',
         mill: mill,
         spread: spread,
-        own: Number((mill - spread).toFixed(2)),
+        own: Math.round(Number(((mill - spread) * 100).toPrecision(12))) / 100,   // 2026-09-24 定价技术修正 21：到分同 r2 公式
         mirror: d.mirrorOf ? '周末镜像' : '',
-        by: String(d.operator || d.by || ''),
+        by: String(d.byName || d.operator || d.by || ''),   // 2026-09-24 定价技术修正 24（Y23）：服务端存价写的是 byName（api saveTodayPrice），老记录才有 operator / by
         ct: d.createTime ? String(d.createTime).slice(0, 19).replace('T', ' ') : ''
       });
     });

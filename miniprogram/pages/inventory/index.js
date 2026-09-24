@@ -8,7 +8,7 @@ const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   /
 const live = require('../../utils/live.js');
 const { getRole, isPurchase, isKeeper } = require('../../utils/role.js');
 const { fetchMe } = require('../../utils/user.js');
-const { expandPrices, priceOf: sharedPriceOf, stockRemain, lineCost, fundUsed } = require('../../utils/price.js');
+const { expandPrices, priceOf: sharedPriceOf, stockRemain, lineCost, fundUsed, r2 } = require('../../utils/price.js');   // 2026-09-24 定价技术修正 29（Y03）：金额到分用正本 r2
 const { FUND_LIMIT, FUND_WARN } = require('../../utils/config.js');
 
 // 规格归一只认 specs.js 正本（含剥 mm 尾巴），与 price.js/stockRemain 同一实现——
@@ -206,7 +206,7 @@ Page({
       const wh = whName(String(o.warehouse || '').trim()) || '未指定库房';
       (o.items || []).forEach((it, idx) => {
         const w = Number(it.weight || 0);
-        if (!(w > 0)) return;
+        if (!w) return;   // 2026-09-24 定价技术修正（Y20）：负吨订正笔要算进来（同取价正本 fifoRemain），只跳过 0
         lines.push({
           orderId: o._id,
           code: o.code || '',
@@ -287,7 +287,7 @@ Page({
       // 会让「采购 − 出库成本 = 在库货值」对不平、涨价期虚高占用，已于 2026-08-28 改回。
       const rr = rem[k] || { cost: 0, pricedW: 0, weight: 0 };
       const avg = rr.pricedW > 0 ? rr.cost / rr.pricedW : 0;
-      const amt = Number(rr.cost.toFixed(2));
+      const amt = r2(rr.cost);
       // 只数「在库那部分有没有缺价」。g.ins 是这个规格建库至今的全部入库行，
       // 早就卖光的批次也算进来的话，这句红字警告永远归不了零，久了就被当噪音，
       // 真出现在库缺价时反而没人看。首页那句话说的是「占用金额存在低估」，
@@ -608,7 +608,7 @@ Page({
   // 一批都不赚钱时退而求其次：挑亏得最少的，并在界面上标明是亏损。未含运费/出库加价。
   onSalePrice(e) {
     const sp = Number(e.detail.value) || 0;
-    const HOLD = 0.45;
+    const HOLD = require('../../utils/price.js').HOLD_RATE;   // 2026-09-24 定价技术修正 7（Y11）：引正本常量
     const scored = [];
     const bs = this.data.batches.map(b => {
       if (sp > 0 && b.unitP > 0) {
@@ -686,10 +686,10 @@ Page({
         if (!m.confirm) return;
         const price = Number(String(m.content || '').trim());
         if (!(price > 0)) { wx.showToast({ title: '单价须大于 0', icon: 'none' }); return; }
-        // 必须和服务端 actSettleItem 用同一个算法（那边是 Number((w*price).toFixed(2))），
+        // 必须和服务端 actSettleItem 用同一个算法（那边是 r2(w*price)），
         // 原来这边 Math.round(x*100)/100，四十万次随机里有一万两千次差 0.01 元 ——
         // 弹框上写「确认后本行按实际价入账」，结果确认的数和入的数不是一个数。
-        const amount = Number((Number(d.orig) * price).toFixed(2));
+        const amount = r2(Number(d.orig) * price);
         modal({
           title: '确认结算价',
           content: d.spec + '\n' + d.orig + ' 吨 × ' + price + ' = ' + amount + ' 元\n\n'

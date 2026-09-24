@@ -135,9 +135,21 @@ function lineCost(item, orderDate, prices) {
     //   · 只有单价没有金额 → priced=false，看板把这行列进「缺价」诊断、采购金额少记，
     //     可在库占用又按单价全额算了，同一张页面自相矛盾。
     // 两个字段互相兜底，谁有值用谁；只要有一个有值就算取到价了。
-    const w2 = w > 0 ? w : 0;
     const amt0 = Number(item.costAmount || 0);
     const unit0 = Number(item.costPrice || 0);
+    // 2026-09-24 定价技术修正 1b（Y20 / Y29，审核定、Codex 第八轮改公式）：已结算的**负数订正行**不再夹成 0——
+    // 单价恒取正（|costPrice|，没有就 |costAmount| ÷ |吨|）；金额：已有负的 costAmount 原样留，缺了按「负吨 × 正单价」算成负数；
+    // 两列都在、而金额符号和吨不一致或 |金额| 和 |吨|×|单价| 差 1 分以上 → 冲突进待核（priceConflict，priced:false，不进 fundUsed、在库货值），不静默取其中一列
+    if (w < 0) {
+      const aw = -w;
+      const unitN = Math.abs(unit0) > 0 ? Math.abs(unit0) : (Math.abs(amt0) > 0 ? r2(Math.abs(amt0) / aw) : 0);
+      if (unit0 !== 0 && amt0 !== 0 && (amt0 > 0 || Math.abs(Math.abs(amt0) - r2(aw * Math.abs(unit0))) > 0.01)) {
+        return { price: unitN, amount: 0, settled: true, priced: false, priceConflict: true };
+      }
+      const amtN = amt0 < 0 ? amt0 : r2(w * unitN);
+      return { price: unitN, amount: amtN, settled: true, priced: unitN > 0 };
+    }
+    const w2 = w > 0 ? w : 0;
     const unit = unit0 > 0 ? unit0 : (w2 > 0 && amt0 > 0 ? r2(amt0 / w2) : 0);
     const amt = amt0 > 0 ? amt0 : r2(w2 * unit);
     return { price: unit, amount: amt, settled: true, priced: unit > 0 || amt > 0 };

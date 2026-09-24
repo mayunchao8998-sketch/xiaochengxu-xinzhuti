@@ -12,33 +12,16 @@
 //   · 车数 = 车次，走 cars.js，单内按车牌去重、绝不跨单去重
 //   · 预付额度：已用 = 从建龙提的全部货的采购额（入库 + 直发），提货就扣、卖掉不还；
 //     销售额和应收一律不进额度
-const { lineCost, normSpec, stockRemain, fundUsed } = require('./price.js');
+const { lineCost, normSpec, stockRemain, fundUsed, r2 } = require('./price.js');
+const KPI = require('./kpi.js');   // 2026-09-24 定价技术修正 23：均价同源
 const { carTrips } = require('./cars.js');
 
 // 截至 endDate（含）的各规格全历史加权均价。分母只算取到价的吨。
-// 必须按末日截断：算今天的出库成本时把明天的进货算进均价，历史成本会被后来的进货倒改。
-function avgAsOf(orders, prices, endDate) {
-  const m = {};
-  (orders || []).forEach(function (o) {
-    if (o.voided === true || o.mode !== 'in') return;
-    if (endDate && String(o.date || '') > endDate) return;
-    (o.items || []).forEach(function (it) {
-      const w = Number(it.weight || 0);
-      if (!(w > 0)) return;
-      const lc = lineCost(it, o.date, prices);
-      if (!lc.priced) return;
-      const k = normSpec(it.spec);
-      if (!m[k]) m[k] = { w: 0, amt: 0 };
-      m[k].w += w;
-      m[k].amt += Number(lc.amount || 0);
-    });
-  });
-  const r = {};
-  Object.keys(m).forEach(function (k) { r[k] = m[k].w > 0 ? m[k].amt / m[k].w : 0; });
-  return r;
-}
+// 2026-09-24 定价技术修正 22、23（Y20 / Y32）：改引 kpi.js 镜像那一份（看板、经营报告、AI 同一个函数）；负吨订正笔不再滤掉
+function avgAsOf(orders, prices, endDate) { return KPI.avgAsOf(orders, prices, endDate || '9999-12-31'); }
 
-function round(n, d) { const p = Math.pow(10, d); return Math.round(Number(n || 0) * p) / p; }
+// 2026-09-24 定价技术修正 21（Y03）：金额（两位）走镜像 r2；吨（三位）照旧
+function round(n, d) { if (d === 2) return r2(n); const p = Math.pow(10, d); return Math.round(Number(n || 0) * p) / p; }
 
 // orders：全量单据（含出库，stockRemain 要靠出库扣结存）；prices：expandPrices 之后的扁平价表
 // cfg：{ fundLimit }；day：'YYYY-MM-DD'，只统计这一天的进出

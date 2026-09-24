@@ -9,7 +9,8 @@ const { exportDocx } = require('../../utils/xls.js');
 const { carsOfOrder } = require('../../utils/cars.js');
 const { call } = require('../../utils/api.js');
 const { FUND_LIMIT, FUND_WARN } = require('../../utils/config.js');
-const AI = require('../../utils/ai.js');   // AI 研判 / 资金预警 / 异常巡检（每天 06:00 预生成，只读）
+const AI = require('../../utils/ai.js');
+const KPI = require('../../utils/kpi.js');   // 2026-09-24 定价技术修正 10：加权均价同源   // AI 研判 / 资金预警 / 异常巡检（每天 06:00 预生成，只读）
 
 const DAY = 86400000;
 const ymd = d => new Date(d).toISOString().slice(0, 10);
@@ -277,29 +278,8 @@ Page({
     // 必须按「区间末日」截断：算上个月的出库成本时，绝不能把这个月的进货算进均价，
     // 否则后来的进货会倒改历史月的出库成本、把上月毛利改写掉（同一张报表隔月再看数就变了）。
     // 当前区间的末日≈现在，等于全历史，跟看板/库存口径不变；只有历史区间被截断。
-    const avgAsOf = (upto) => {
-      const accW = {}, accC = {};
-      live.forEach(o => {
-        if (o.mode !== 'in') return;
-        const dt = String(o.date || '');
-        if (!dt || dt > upto) return;   // 期末截断：只认 ≤ upto 的入库
-        (o.items || []).forEach(it => {
-          // 分母只算「真取到价的吨」。取不到价时 lineCost 的 amount 是 0，
-          // 若把这些吨也算进分母，均价会被生生稀释：60 吨无价 + 40 吨 @3000
-          // 算出来是 1200 而不是 3000，出库成本压低一半多、毛利率虚高好几倍，
-          // 而且整档规格只要有一行有价就绕过了下面 avg[k]===0 的缺价告警，一声不吭。
-          // 口径与看板/库存/台账的 stockRemain 一致（那边就是 cost ÷ pricedW）。
-          const lc = lineCost(it, o.date, prices);
-          if (!lc.priced) return;
-          const k = normSpec(it.spec);
-          accW[k] = (accW[k] || 0) + Number(it.weight || 0);
-          accC[k] = (accC[k] || 0) + lc.amount;
-        });
-      });
-      const a = {};
-      Object.keys(accW).forEach(k => { if (accW[k] > 0) a[k] = accC[k] / accW[k]; });
-      return a;
-    };
+    // 2026-09-24 定价技术修正 10（Y32）：均价改引 kpi.js 那一份（看板、日报、AI 同一个函数），期末截断照传
+    const avgAsOf = (upto) => KPI.avgAsOf(live, prices, upto);
 
     // ---- 区间统计 ----
     const win = (a, b) => {

@@ -52,7 +52,9 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   ok(c.inExport === 0 && c.inWenxi === 1 && c.outExport === 1 && c.outWenxi === 1 && c.outConfirm === 1 && c.exception === 1, '七格：异常单独一格（' + JSON.stringify(c) + '）');
   r = await call('o-k', { action: 'qTodo' });
   const it = (r.data.mine || []).find(x => x.label === '客户存货待办');
-  ok(it && it.n === 3 && it.go === 'custstock', '我的页：客户存货待办 3（待导出 1 + 待确认 1 + 异常 1；闻喜库那两格不算）');
+  // 2026-09-24 r88「(关)」：开关关着时新待办不下发，关着那面断言不出
+  if (process.env.GATE === 'off') ok(!it, '开关关着：待办里不出客户存货（旧前端认不得）');
+  else ok(it && it.n === 3 && it.go === 'custstock', '我的页：客户存货待办 3（待导出 1 + 待确认 1 + 异常 1；闻喜库那两格不算）');
 
   console.log('\n三 · D16 扫码定位');
   seed();

@@ -9,7 +9,7 @@
 //   · 结存不含直发（直发不进承岳库）
 //   · 周转次数 = 期间出货吨 ÷ 平均库存；周转天数 = 期间天数 ÷ 周转次数
 //     （两个数同一个基准：平均库存 =（期初结存＋期末结存）÷2。基准不同就会「同一个词两个数」）
-const { lineCost, normSpec } = require('./price.js');
+const { lineCost, normSpec, r2 } = require('./price.js');   // 2026-09-24 定价技术修正 2（Y03）：金额舍入用正本 r2（先消浮点尾巴再进位）
 
 function n3(x) { return Math.round(Number(x || 0) * 1000) / 1000; }
 
@@ -99,7 +99,7 @@ function periodKpi(orders, prices, a, b) {
   // 平均库存 ≤0（期初期末都空/卖超）时，次数与天数都不成立，给 null 让页面显「—」，绝不硬写 0
   const turns = avgStock > 0.0005 ? (outW / avgStock) : null;
   const turnDays = (turns !== null && turns > 0.0000001) ? (days / turns) : null;
-  const c2 = function (x) { return Math.round(Number(x || 0) * 100) / 100; };
+  const c2 = r2;   // 2026-09-24 定价技术修正 2（Y03）：原来直接乘百取整，正好半分会差 1 分
   return {
     sale: c2(sale),
     cost: c2(cost),

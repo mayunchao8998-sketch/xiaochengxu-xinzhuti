@@ -9,9 +9,9 @@
 //   · 一批被扣光那天＝这批的「用完日」，周转天数 = 用完日 − 打款日；
 //   · 全部批次扣光还不够 = 超额，单独给一个数，页面红字提示。
 // 已用金额口径走 price.js 的 lineCost（跟看板、库存、经营报告同一份），这里只管怎么分摊。
-const { lineCost } = require('./price.js');
+const { lineCost, r2 } = require('./price.js');
 
-function n2(x) { return Math.round(Number(x || 0) * 100) / 100; }
+const n2 = r2;   // 2026-09-24 定价技术修正（Y03）：金额舍入用正本 r2
 
 // 两个日期差几天（按北京口径的日历天，不看时分秒）
 function daysBetween(a, b) {
@@ -39,7 +39,7 @@ function allocFundBatches(batches, orders, prices) {
     let amt = 0;
     (o.items || []).forEach(function (it) { amt += Number(lineCost(it, o.date, prices).amount || 0); });
     return { date: String(o.date || '').slice(0, 10), amount: n2(amt) };
-  }).filter(function (x) { return x.amount > 0; })
+  }).filter(function (x) { return x.amount !== 0; })   // 2026-09-24 定价技术修正 9b（Y29）：负数订正单照进（原来只留正的，和 fundUsed 对不上）
     .sort(function (x, y) { return x.date < y.date ? -1 : (x.date > y.date ? 1 : 0); });
 
   // 冲销（负数批次）先从总盘子里扣掉，不占某一批的队列位置
@@ -69,8 +69,21 @@ function allocFundBatches(batches, orders, prices) {
       }
     }
   }
+  // Y29：负数订正单按日期顺序抵减——先冲掉超额，再从最近在扣的那批往前退回已占用的
+  function spit(amount) {
+    let left = amount;
+    if (over > 0.004) { const t = Math.min(over, left); over = n2(over - t); left = n2(left - t); }
+    let k = Math.min(bi, pos.length - 1);
+    while (left > 0.004 && k >= 0) {
+      const b = pos[k];
+      const t = Math.min(b.used, left);
+      b.used = n2(b.used - t); left = n2(left - t);
+      if (b.used < b.amount - 0.004) { b.doneDate = ''; if (k < bi) bi = k; }
+      if (left > 0.004) k--;
+    }
+  }
   if (carry > 0) eat(carry, '');
-  buys.forEach(function (x) { eat(x.amount, x.date); });
+  buys.forEach(function (x) { if (x.amount > 0) eat(x.amount, x.date); else spit(-x.amount); });
 
   pos.forEach(function (b) {
     b.remain = n2(b.amount - b.used);
@@ -127,12 +140,12 @@ function fundLedger(batches, orders, prices) {
     let amt = 0;
     (o.items || []).forEach(function (it) { amt += Number(lineCost(it, o.date, prices).amount || 0); });
     amt = n2(amt);
-    if (amt <= 0) return;
+    if (amt === 0) return;   // 2026-09-24 定价技术修正 9b（Y29）：负数订正单照记（额度回来一笔），和 fundUsed 同口径
     events.push({
       date: String(o.date || '').slice(0, 10),
       type: 'use',
       amount: -amt,
-      label: o.mode === 'direct' ? '直发提货' : '入库提货',
+      label: amt < 0 ? '提货订正' : (o.mode === 'direct' ? '直发提货' : '入库提货'),
       note: String(o.party || '').trim(),
       code: String(o.code || ''),
       sort: 2

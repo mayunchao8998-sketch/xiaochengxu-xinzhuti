@@ -27,7 +27,7 @@ const { expandPrices, lineCost, normSpec } = require('../../utils/price.js');
 const { SPEC_NAMES, specShort } = require('../../utils/specs.js');
 const { FREIGHT } = require('../../utils/freight.js');
 
-const HOLD = 0.45;   // 资金成本 元/吨/天，与库存页、出入库页荐批一致
+const HOLD = require('../../utils/price.js').HOLD_RATE;   // 资金成本 元/吨/天，与库存页、出入库页荐批一致；2026-09-24 定价技术修正 7（Y11）：引正本常量
 const AI = require('../../utils/ai.js');   // AI 参考报价区间（每天 06:00 预生成，只读，由人拍板）
 
 function fx(n, d) { return Number(n || 0).toFixed(d === undefined ? 3 : d); }
@@ -123,7 +123,7 @@ Page({
       if (mode !== 'in' && mode !== 'out') return;   // 直发不进库
       (o.items || []).forEach(function (it) {
         const w = Number(it.weight || 0);
-        if (!(w > 0)) return;
+        if (!w) return;   // 2026-09-24 定价技术修正（Y20）：负吨订正笔要算进来（同取价正本 fifoRemain），只跳过 0
         const k = normSpec(it.spec);
         if (!map[k]) map[k] = { spec: k, ins: [], outW: 0 };
         if (mode === 'in') {

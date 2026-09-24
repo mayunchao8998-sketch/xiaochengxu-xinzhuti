@@ -235,7 +235,7 @@ function fmtLock(p) {
     customerName: CUSTN.custOf(p),
     w: w.toFixed(3),
     specs: (p.rows || []).map(function (r) { return specShort(String(r.spec || '')); }).join('、'),
-    days: days, fee: Math.round(0.45 * w * days), overdue: days >= 3,
+    days: days, fee: Math.round(require('../../utils/price.js').HOLD_RATE * w * days), overdue: days >= 3,   // 2026-09-24 定价技术修正 7（Y11）：引正本常量
     // 补司机面板（2026-09-11 审计）：客户提的锁价单常常没填司机，业务经理原来在这里点「出提货单」
     // 必被拒、又没处补。这里带出每辆车四项，缺了就给业务经理补（服务端 fillLockTrucks 放行对应业务经理）
     trucks: lockTrucksOf(p),

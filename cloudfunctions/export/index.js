@@ -91,43 +91,18 @@ function n3(v) { return Number(Number(v || 0).toFixed(3)); }
 function sumCell(ws, addr, from, to, col, val) {
   ws[addr] = { t: 'n', v: Number(Number(val || 0).toFixed(3)), f: 'SUM(' + col + from + ':' + col + to + ')' };
 }
-function n2(v) { return Number(Number(v || 0).toFixed(2)); }
+// 2026-09-24 定价技术修正 18（Y03）：舍入改用镜像 price.js 的 r2（原 toFixed(2) 遇浮点尾巴少一分）
+function n2(v) { return require('./price.js').r2(v); }
 
-// 取价：与小程序前端完全一致——就近沿用（生效日≤发货日的最近一期）+ 周六周日归当周周五
+// 取价：就近沿用（生效日≤发货日的最近一期），非工作日归前一个工作日——算法在取价正本（见下）
 function diaOf(s) { const m = String(s || '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; }
 // 「线材」是高线在发票/报价单上的常见写法，settle 那边已经认了；这里不认的话
 // 同一批货在两侧被归成两个品类、取两个价（差约 100 元/吨）。三份 catOf 必须一致。
 function catOf(s) { s = String(s || ''); if (s.indexOf('盘螺') >= 0) return '盘螺'; if (s.indexOf('高线') >= 0 || s.indexOf('线材') >= 0) return '高线'; return '螺纹钢'; }
-function toCeil(d) { const t = new Date(d + 'T00:00:00Z'); if (isNaN(t.getTime())) return d; const w = t.getUTCDay(); if (w === 6) t.setUTCDate(t.getUTCDate() - 1); else if (w === 0) t.setUTCDate(t.getUTCDate() - 2); return t.toISOString().slice(0, 10); }
-function isWeekend(ymd) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
-  if (!m) return false;
-  const w = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
-  return w === 0 || w === 6;
-}
-function priceOf(prices, spec, date) {
-  const dia = diaOf(spec), cat = catOf(spec), d0 = String(date || '');
-  if (!d0) return 0;
-  const d = toCeil(d0);
-  const ctOf = x => { const t = x ? new Date(x).getTime() : 0; return isNaN(t) ? 0 : t; };
-  let best = null;
-  for (const p of (prices || [])) {
-    if (Number(p.diameter) !== dia) continue;
-    if (String(p.category || '') !== cat) continue;
-    const pd = String(p.date || '');
-    if (!pd || pd > d) continue;
-    // 和 miniprogram/utils/price.js 同一道硬规则：生效日期落在周六周日的报价一律不认。
-    // 把发货日归到周五只挡住了周末当天；到了周一，那条周六的价就成了「日期最晚的一期」，
-    // 从此一直沿用。这份副本原来漏了，导出的采购金额会和小程序长期差一截。
-    if (isWeekend(pd)) continue;
-    // 同一生效日多条时取写入时间更晚的那条（防同日残留旧记录被误用）
-    const ct = ctOf(p.createTime);
-    if (!best || pd > best.pd || (pd === best.pd && ct > best.ct)) {
-      best = { pd: pd, ct: ct, v: Number(p.mill || 0) - Number(p.spread || 0) };
-    }
-  }
-  return best && best.v > 0 ? best.v : 0;
-}
+// 2026-09-24 定价技术修正 17（Y17，审核定稿）：原来这里自带一份 toCeil / isWeekend / priceOf，只认周末不认法定节假日、补班日，
+// 注释却写「与小程序前端完全一致」。改成转调取价正本（镜像 price.js，它自带节假日日历，preflight【十二】逐字核）——这回是真一致
+const PRICE = require('./price.js');
+function priceOf(prices, spec, date) { return PRICE.priceOf(prices, spec, date); }
 // 全部报价期取回来（服务端一次可取 100 条），展开成扁平价目
 async function loadPrices() {
   const docs = [];
@@ -224,7 +199,7 @@ function purchasePrice(it, date, prices) {
     // 只落了金额没落单价的已结算行：按 金额÷吨 兜底，与 price.js 的 lineCost 同口径。
     // 以前这里退回指导价，财务对账表拿到的是暂估价不是结算价（2026-09-02 通篇查抓到）
     const w = Number(it.weight || 0), a = Number(it.costAmount || 0);
-    if (w > 0 && a > 0) return Number((a / w).toFixed(2));
+    if (w > 0 && a > 0) return n2(a / w);
   }
   return priceOf(prices, normSpecX(it.spec), date);
 }
@@ -351,6 +326,21 @@ function sfcRows(orders, prices, start, end) {
   lots.sort(byKey); outs.sort(byKey);
   const over = {};
   outs.forEach(x => {
+    // 2026-09-24 定价技术修正 19（Y20）：出库侧负数订正笔照扣——先冲掉同规格已记的「超出」，剩下的按后进先还退回最近被扣过的车（本期的记成负数出库、期前的回到期初）
+    if (x.w < 0) {
+      let back = n3(-x.w);
+      if (over[x.key] > 0.0005) { const t0 = n3(Math.min(over[x.key], back)); over[x.key] = n3(over[x.key] - t0); back = n3(back - t0); }
+      for (let li = lots.length - 1; li >= 0 && back > 0.0005; li--) {
+        const l = lots[li];
+        if (l.key !== x.key || l.date > x.date) continue;
+        const used = n3(l.w - l.left); if (used <= 0.0005) continue;
+        const take = n3(Math.min(used, back));
+        l.left = n3(l.left + take); back = n3(back - take);
+        if (x.date < start && l.date < start) l.pre = n3(l.pre - take);
+        else l.moves.push({ date: x.date, w: -take, code: x.code });
+      }
+      return;
+    }
     let need = x.w;
     for (const l of lots) {
       if (need <= 0.0005) break;
@@ -647,12 +637,12 @@ async function sheetFlow(start, end, operator, modes, salesOwner, unitScope) {
       // 未结算才按 重量×暂估单价 计
       const cAmt = !isBuy ? 0
         : (settledOk ? Number(it.costAmount || 0)
-                     : Number((Number(it.weight || 0) * cPrice).toFixed(2)));
+                     : n2(Number(it.weight || 0) * cPrice));
       const est = isBuy && !settledOk && cPrice > 0;
       // 采购单价列：已结算行显示含税单价(=含税金额÷重量)，保证「单价×吨=金额」逐行对得上；
       // 否则会出现 costPrice(不含税)×吨 ≠ costAmount(含税) 的对不上
       const cPriceShow = (settledOk && Number(it.weight) > 0)
-        ? Number((Number(it.costAmount) / Number(it.weight)).toFixed(2)) : cPrice;
+        ? n2(Number(it.costAmount) / Number(it.weight)) : cPrice;
       wSum += Number(it.weight || 0);
       pSum += Number(it.pieces || 0);
       cSum += cAmt;
@@ -767,9 +757,24 @@ async function sheetLedger(start, end, operator) {
     // 已结算判定与流水表/小程序 lineCost 统一：只看 settled + 有含税金额，不再卡 costPrice>0
     // （结算单缺不含税单价列时 costPrice 可能为0但 costAmount>0，不能因此回退暂估）
     const settledOk = it.settled === true && Number(it.costAmount) > 0;
-    const a = settledOk ? Number(it.costAmount || 0) : Number((Number(it.weight || 0) * cp).toFixed(2));
-    estAmt[it.spec] = (estAmt[it.spec] || 0) + a;
+    const a = settledOk ? Number(it.costAmount || 0) : n2(Number(it.weight || 0) * cp);
+    const ek = normSpecX(it.spec);   // 2026-09-24 定价技术修正 20（Y27）：按 normSpec 归一分组（Φ12×9000 / φ12x9000 合成一行）
+    estAmt[ek] = n2((estAmt[ek] || 0) + a);
   }));
+
+  // 2026-09-24 定价技术修正 20（Y27）：聚合按原文规格出来的，这里再按 normSpec 合并；显示用头一个见到的写法
+  const shown = {};
+  const mergeN = function (list) {
+    const m = {};
+    (list || []).forEach(function (r) {
+      const k = normSpecX(r._id);
+      if (!shown[k]) shown[k] = r._id;
+      const x = m[k] || (m[k] = { _id: k, inW: 0, outW: 0 });
+      x.inW += Number(r.inW || 0); x.outW += Number(r.outW || 0);
+    });
+    return Object.keys(m).map(function (k) { return m[k]; });
+  };
+  pre.list = mergeN(pre.list); cur.list = mergeN(cur.list);
 
   const begin = {};
   pre.list.forEach(r => { begin[r._id] = (r.inW || 0) - (r.outW || 0); });
@@ -794,11 +799,11 @@ async function sheetLedger(start, end, operator) {
 
   const map = {};
   cur.list.forEach(r => {
-    map[r._id] = { spec: r._id, begin: begin[r._id] || 0, inW: r.inW || 0, outW: r.outW || 0, inAmt: estAmt[r._id] || 0 };
+    map[r._id] = { spec: shown[r._id] || r._id, begin: begin[r._id] || 0, inW: r.inW || 0, outW: r.outW || 0, inAmt: estAmt[r._id] || 0 };
     delete begin[r._id];
   });
   Object.keys(begin).forEach(k => {
-    if (Math.abs(begin[k]) > 0.0001) map[k] = { spec: k, begin: begin[k], inW: 0, outW: 0, inAmt: 0 };
+    if (Math.abs(begin[k]) > 0.0001) map[k] = { spec: shown[k] || k, begin: begin[k], inW: 0, outW: 0, inAmt: 0 };
   });
 
   const rows = [];
@@ -810,7 +815,7 @@ async function sheetLedger(start, end, operator) {
     i++; b += r.begin; iw += r.inW; ow += r.outW; e += end2; amt += r.inAmt;
     // 在库均价列：结存 > 0 且取到价才印，超卖/零结存/缺价留空
     rows.push([i, r.spec, n3(r.begin), n3(r.inW), n3(r.outW), n3(end2),
-      (end2 > 0.0005 && avg > 0) ? Math.round(avg) : '', n2(r.inAmt)]);
+      (end2 > 0.0005 && avg > 0) ? n2(avg) : '', n2(r.inAmt)]);   // 2026-09-24 定价技术修正 20：均价到分（原到元）
   });
   rows.push([]);
   rows.push(['合计', '', n3(b), n3(iw), n3(ow), n3(e), '', n2(amt)]);

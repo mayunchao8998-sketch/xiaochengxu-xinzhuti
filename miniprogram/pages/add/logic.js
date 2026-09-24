@@ -8,7 +8,7 @@ const { call, modal, alert } = require('../../utils/api.js');
 const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { today, nowTime, monthRange } = require('../../utils/fmt.js');
 const { FREIGHT } = require('../../utils/freight.js');
-const { priceOf, millOf, normSpec, fetchPricesFor, loadPriced, lineCost } = require('../../utils/price.js');
+const { priceOf, millOf, normSpec, fetchPricesFor, loadPriced, lineCost, r2 } = require('../../utils/price.js');
 const { goTodo: goTodoNav } = require('../../utils/todonav.js');
 const live = require('../../utils/live.js');
 const { isKeeper, isSales, isPurchase, todoArg } = require('../../utils/role.js');
@@ -322,7 +322,7 @@ module.exports = function () { return {
       (orders || []).forEach(o => {
         if (o.voided === true) return;
         (o.items || []).forEach(it => {
-          const w = Number(it.weight || 0); if (!(w > 0)) return;
+          const w = Number(it.weight || 0); if (!w) return;   // 2026-09-24 定价技术修正（Y20）：负吨订正笔要算进来（同取价正本 fifoRemain），只跳过 0
           const spec = normSpec(it.spec);
           if (!bySpec[spec]) bySpec[spec] = { ins: [], out: 0 };
           if (o.mode === 'in') {
@@ -386,7 +386,7 @@ module.exports = function () { return {
         n.rec = null;
         if (sp > 0) {
           const batches = inv[normSpec(it.spec)] || [];
-          const HOLD = 0.45;
+          const HOLD = require('../../utils/price.js').HOLD_RATE;   // 2026-09-24 定价技术修正 6（Y11）：引正本常量
           // 库龄基准必须和库存页一样用本地零点。原来用 UTC 零点，北京时间早上 8 点前
           // 同一批货两页差一天，两批打平时会翻转推荐。
           const ageOf = ds => {
@@ -751,7 +751,7 @@ module.exports = function () { return {
       const iw = Number(it.weight || 0);
       w += iw;
       p += Number(it.pieces || 0);
-      sale += iw * Number(it.salePrice || 0);
+      sale = r2(sale + r2(Number(iw.toFixed(3)) * Number(it.salePrice || 0)));   // 2026-09-24 定价技术修正 4（Y04 / Y03）：每行先到分再相加（同服务端 totalsOf）
     });
     this.setData({
       totalWeight: w.toFixed(3),
@@ -821,7 +821,7 @@ module.exports = function () { return {
         costPrice: 0,        // 采购成本单价，等钢厂结算单回填
         costAmount: 0,
         salePrice: sp,       // 销售单价，出库时录
-        saleAmount: Number((Number(w.toFixed(3)) * sp).toFixed(2)),
+        saleAmount: r2(Number(w.toFixed(3)) * sp),   // 2026-09-24 定价技术修正 4（Y03）：正本 r2，不用 toFixed 当舍入
         settled: false
       });
     }
@@ -840,7 +840,7 @@ module.exports = function () { return {
 
     const totalW = items.reduce((s, i) => s + i.weight, 0);
     const totalP = items.reduce((s, i) => s + i.pieces, 0);
-    const totalSale = items.reduce((s, i) => s + i.saleAmount, 0);
+    const totalSale = items.reduce((s, i) => r2(s + i.saleAmount), 0);   // 2026-09-24 定价技术修正 4（Y04）：逐行到分再相加
 
     // 出库超卖预警（软提示，不拦）：现实中货可能先出、入库单后补，系统本就容忍超卖；
     // 但「35 吨打成 350 吨」这类手误必须在确认前摆到眼前。直发不进库存，不参与。

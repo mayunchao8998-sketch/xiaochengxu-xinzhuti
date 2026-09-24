@@ -294,9 +294,10 @@ _mirrors = [('../cloudfunctions/ai', ['price.js', 'specs.js', 'freight.js', 'hol
                                       'orgunits.js',   # 2026-09-23 待办 1.5⑤：所属单位 27 项三处同一份
                                       'custname.js',   # 2026-09-23 待办 1.8：客户显示一份
                                       'pii.js',   # 2026-09-24 个人信息出口：送模型前、留痕前打码同一份
-                                      'planpl.js', 'state12.js']),   # 2026-09-24 AI 开放：保本价的审批页规则价（planpl）、按单号查到哪一步（state12），同一份
-            ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js', 'state12.js']),   # pii：邮件备注打码；state12：2026-09-24 S6 流水表隐藏列 docStatus 同一份统一状态
-            ('../cloudfunctions/export', ['custname.js', 'pii.js']),   # pii：提货申请单按导出岗位打码、备注打码
+                                      'planpl.js', 'state12.js',
+                                      'kpi.js']),   # 2026-09-24 定价技术修正 Y32：AI 经营问答均价引看板那份   # 2026-09-24 AI 开放：保本价的审批页规则价（planpl）、按单号查到哪一步（state12），同一份
+            ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js', 'state12.js', 'kpi.js']),   # kpi：2026-09-24 定价技术修正 Y32 均价同源   # pii：邮件备注打码；state12：2026-09-24 S6 流水表隐藏列 docStatus 同一份统一状态
+            ('../cloudfunctions/export', ['custname.js', 'pii.js', 'price.js', 'holiday.js', 'specs.js']),   # pii：提货申请单按导出岗位打码、备注打码；price / holiday / specs：2026-09-24 定价技术修正 Y17 导出取价引正本
             ('../cloudfunctions/settle', ['settlelock.js']),
             # 工作日历（2026-09-20 马超定：法定节假日用前一天工作日的价、补班日正常录入）。
             # 两头分叉 = 同一天在小程序里能存价、服务端拒收（或反过来），而且是静默的。
@@ -707,6 +708,8 @@ _HOL_OK = {
     'miniprogram/utils/dailyquote.js': '每日指导价报价：今天该看哪一期、周末节假日归前一个工作日',
     'cloudfunctions/api/dailyquote.js': '镜像副本（客户今日报价）',
     'cloudfunctions/api/price.js': 'price.js 的副本（C1 计划详情盈亏小票）',
+    # 2026-09-24 定价技术修正 1 / 17（Y17，审核 09-24 定稿的施工单点名）：导出表的暂估价改引取价正本——就是算哪天的价，不拦任何动作
+    'cloudfunctions/export/price.js': 'price.js 的副本（导出表暂估价，Y17）', 'cloudfunctions/export/holiday.js': '镜像副本（Y17）',
 }
 _holbad = []
 for _root in ['.', '../cloudfunctions']:
@@ -1515,5 +1518,56 @@ else: ok('dailyExportMail 里没有一处写「已回款」（注释不算）')
 if _paid_hits("rows.push(['已回款']);"): ok('反证：写了「已回款」的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十三项全过。'))
+# 【六十四】0.45 只许在正本（定价技术修正 28，Y11）：miniprogram/ 里除 utils/price.js 外不许出现 0.45 字面量（注释不算）——
+#   资金成本 0.45 元/吨/天改一次要改全，散在各页就会漏；一律引 price.js 的 HOLD_RATE
+print('\n【六十四】0.45 只在 utils/price.js')
+def _strip_js_comments(t):
+    t = _re.sub(r'/\*.*?\*/', lambda m: '\n' * m.group(0).count('\n'), t, flags=_re.S)
+    return _re.sub(r'//[^\n]*', '', t)
+def _h45(t):
+    t2 = _strip_js_comments(t)
+    return [str(t2.count('\n', 0, m.start()) + 1) for m in _re.finditer(r'(?<![\d.])0\.45(?!\d)', t2)]
+_b64 = []
+for _dp, _dn, _fn in os.walk('.'):
+    if 'node_modules' in _dp or 'miniprogram_npm' in _dp: continue
+    for _f in _fn:
+        if not _f.endswith('.js'): continue
+        _p = os.path.join(_dp, _f).replace('\\', '/')
+        if _p.endswith('utils/price.js'): continue
+        _b64 += [_p + ':' + h for h in _h45(_rd(_p))]
+if _b64: bad += 1; print('  ✗ 正本外写死 0.45（改引 price.js 的 HOLD_RATE）：' + '、'.join(_b64[:10]))
+else: ok('miniprogram 里 0.45 只在 utils/price.js（注释不算）')
+if _h45('const HOLD = 0.45;') and not _h45('// 0.45×库龄'): ok('反证：写死 0.45 的样本照红、注释里的不红')
+else: bad += 1; print('  ✗ 反证没按预期，判据失效')
+
+# 【六十五】金额舍入不许再用 toFixed(2)（定价技术修正 29，Y03）：Number(x.toFixed(2)) 遇 1.005 这类浮点尾巴少一分；
+#   一律用 price.js 的 r2（云函数用镜像的 r2；settle 没镜像用同公式的 money2）。只做显示的 x.toFixed(2)（拼进字符串）不管
+print('\n【六十五】金额舍入不用 Number(x.toFixed(2))')
+def _h29(t):
+    t2 = _strip_js_comments(t); out = []
+    for m in _re.finditer(r'(?<![\w.$])Number\(', t2):
+        d = 0; j = m.end() - 1; k = -1
+        for q in range(j, len(t2)):
+            c = t2[q]
+            if c == '(': d += 1
+            elif c == ')':
+                d -= 1
+                if d == 0: k = q; break
+            elif c == '\n': break
+        if k > 0 and t2[j + 1:k].endswith('.toFixed(2)'): out.append(str(t2.count('\n', 0, m.start()) + 1))
+    return out
+_b65 = []
+for _root in ['.', '../cloudfunctions']:
+    for _dp, _dn, _fn in os.walk(_root):
+        if 'node_modules' in _dp or 'miniprogram_npm' in _dp: continue
+        for _f in _fn:
+            if not _f.endswith('.js'): continue
+            _p = os.path.join(_dp, _f).replace('\\', '/')
+            _b65 += [_p + ':' + h for h in _h29(_rd(_p))]
+if _b65: bad += 1; print('  ✗ 拿 toFixed(2) 当舍入（改用 r2）：' + '、'.join(_b65[:10]))
+else: ok('小程序和云函数里没有 Number(x.toFixed(2)) 当舍入（显示用的不算）')
+if _h29('const a = Number((w * p).toFixed(2));') and not _h29("t = a.toFixed(2) + ' 元';"): ok('反证：拿 toFixed(2) 舍入的样本照红、只做显示的不红')
+else: bad += 1; print('  ✗ 反证没按预期，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十五项全过。'))
 sys.exit(1 if bad else 0)

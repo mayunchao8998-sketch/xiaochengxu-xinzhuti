@@ -172,9 +172,9 @@ module.exports = function () { return {
       call('qPlans', { status: 'pending' }),
       call('qPlans', { status: 'approved' }).catch(() => []),
       call('qPlans', { status: 'rejected' }).catch(() => []),
-      fetchPricesFor().catch(() => null),
-      // 库龄要看在库批次，得把单据拉来算（库存页也是这么取的）。取不到就当 0，别让整页白板。
-      call('qOrders', {}).catch(() => []),
+      // 2026-09-24 定价技术修正 9（Y33）：取价、取单据失败不再吞成空——空价表会出「取不到指导价」、库龄算成 0，都是假象；失败走页面现成的「没加载出来，点此重试」
+      fetchPricesFor(),
+      call('qOrders', {}),
       // 锁货批准后是 locked：原来历史里看不到领导批过的锁货单（2026-09-11 审计）
       call('qPlans', { status: 'locked' }).catch(() => []),
       // 规格① 第七节：计划撤回申请也在这一页批（客户或业务经理提的）

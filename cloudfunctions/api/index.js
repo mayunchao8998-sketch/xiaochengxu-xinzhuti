@@ -119,6 +119,7 @@ const PII = require('./pii.js');   // 2026-09-24 设计第六批 ②：隐私打
 // 2026-09-23 待办 C1：计划详情「审批要看的」盈亏小票——和审批列表卡同一份算法（planpl / price 逐字镜像，preflight【十二】查）
 const PLPL = require('./planpl.js');
 const PRICE = require('./price.js');
+// 2026-09-24 定价技术修正 11（Y03）：本文件金额舍入一律 PRICE.r2（原 Number(x.toFixed(2)) 共 48 处换掉；toFixed 遇 1.005 这类浮点尾巴会少一分，r2 先消尾巴再进位）
 const { SPEC_NAMES: SPEC_NAMES_B, normSpec: normSpecB } = require('./specs.js');   // 2026-09-24 D25：批次涨跌出表用规格全名（和小程序报告页同一份）
 const DQ = require('./dailyquote.js');   // 2026-09-23 待办 1.14（D15）：每日指导价报价（与小程序 utils 逐字镜像）
 const FREIGHT = require('./freight.js').FREIGHT;
@@ -1932,7 +1933,7 @@ function normItems(list, grade, bad, allowNeg) {
       costPrice: 0,
       costAmount: 0,
       salePrice: sp,
-      saleAmount: Number((Number(w.toFixed(3)) * sp).toFixed(2)),
+      saleAmount: PRICE.r2(Number(w.toFixed(3)) * sp),
       settled: false
     });
   });
@@ -1967,11 +1968,12 @@ function missingSalePrice(items, mode) {
     + '请先让业务出定价单、把单价填进来再提交——系统不会替你估价。';
 }
 
+// 2026-09-24 定价技术修正 12（Y04）：合计 = 逐行先到分（saleAmount 落库时已 r2）再相加——小程序确认框（utils/salebill.js calc）、录出库页（pages/add calc）同一口径
 function totalsOf(items) {
   return {
     totalWeight: Number(items.reduce((s, i) => s + Number(i.weight || 0), 0).toFixed(3)),
     totalPieces: items.reduce((s, i) => s + Number(i.pieces || 0), 0),
-    totalSale: Number(items.reduce((s, i) => s + Number(i.saleAmount || 0), 0).toFixed(2))
+    totalSale: PRICE.r2(items.reduce((s, i) => s + Number(i.saleAmount || 0), 0))
   };
 }
 
@@ -3151,7 +3153,7 @@ async function actAddOrder(me, e) {
     saleSettleNo: mode === 'direct' ? saleCodeOf(code) : '',
     saleSettleDate: mode === 'direct' ? date : '',
     saleSettleBy: mode === 'direct' ? 'direct' : '',
-    saleSettlePrice: (mode === 'direct' && t.totalWeight > 0) ? Number((t.totalSale / t.totalWeight).toFixed(2)) : 0,
+    saleSettlePrice: (mode === 'direct' && t.totalWeight > 0) ? PRICE.r2(t.totalSale / t.totalWeight) : 0,
     logs: [logOf(me, mode === 'in' ? '登记入库单' : (mode === 'direct' ? '登记直发单' : '登记出库单'),
       (truck ? '车号 ' + truck + '　' : '') + items.length + ' 行　合计 ' + t.totalWeight + ' 吨')],
     createTime: db.serverDate()
@@ -4012,7 +4014,7 @@ async function actReviewRequest(me, e) {
             upd.saleInvoiceNo = ''; upd.saleInvoiceDate = '';
           }
         }
-        upd.totalCost = Number(items.reduce((s, i) => s + Number(i.costAmount || 0), 0).toFixed(2));
+        upd.totalCost = PRICE.r2(items.reduce((s, i) => s + Number(i.costAmount || 0), 0));
       }
       // 对外款到发货：改成对外销售又没另外指定回款状态时，跟着置为已回款。
       // 例外：这单的回款方式本来就是「先货后款」(payMode==='credit')，那它对外也是赊的，
@@ -4559,7 +4561,8 @@ async function actSavePrices(me, e) {
       label: String(it.label || ''),
       mill: mill,
       net: Number(it.net || 0),
-      price: Math.max(0, Number((mill - spread).toFixed(2)))   // 价差>建龙价时别存成负单价
+      // 2026-09-24 定价技术修正 13（Y23）：这份「建龙价 − 价差」只为老数据留着，任何地方不再读它当指导价；取价一律 priceOf 现算
+      price: Math.max(0, PRICE.r2(mill - spread))   // 价差>建龙价时别存成负单价
     });
   }
   if (!items.length) return fail('无有效价格数据，请检查直径与建龙价');
@@ -4655,14 +4658,14 @@ async function actSettleItem(me, e) {
       if (wSnap > 0 && Math.abs(wSnap - w) >= 0.005) {
         throw { _fail: '这一行的重量已经变了（页面上是 ' + wSnap + '，现在是 ' + w + '），请退出重进再试。' };
       }
-      const amt = Number((w * price).toFixed(2));
+      const amt = PRICE.r2(w * price);
       items[idx] = Object.assign({}, it, {
         costPrice: price, costAmount: amt, settled: true, settleQty: w, settleBy: 'manual',
         // 人工价是含税口径（弹框里写明了）。结算单回填会写这几个字段，人工这条路不写，
         // 留着上一次的残值会让「含税金额 ≠ 不含税+税额」，发票核销永远对不平。
         costPriceTax: price, costAmountNoTax: 0, tax: 0, taxRate: 0
       });
-      const totalCost = Number(items.reduce((s, x) => s + Number(x.costAmount || 0), 0).toFixed(2));
+      const totalCost = PRICE.r2(items.reduce((s, x) => s + Number(x.costAmount || 0), 0));
       const allSettled = items.every(x => x.settled === true);
       const logs = (order.logs || []).concat([logOf(me, '采购人工结算',
         (it.spec || '') + ' ' + w + '吨 × ' + price + ' = ' + amt)]);
@@ -5597,8 +5600,8 @@ async function actQSettleDoc(me, e) {
   const rows = list.map(function (o) {
     const w = (o.items || []).reduce(function (s2, x) { return s2 + Number(x.weight || 0); }, 0);
     return { _id: String(o._id), code: String(o.code || ''), date: String(o.date || ''), truck: String(o.truck || ''),
-      party: CN.custOf(o), weight: Number(w.toFixed(3)), sale: Number(Number(o.totalSale || 0).toFixed(2)),
-      quote: Number(Number(o.saleQuoteTotal || 0).toFixed(2)), diff: Number(Number(o.saleDiffAmount || 0).toFixed(2)),
+      party: CN.custOf(o), weight: Number(w.toFixed(3)), sale: PRICE.r2(Number(o.totalSale || 0)),
+      quote: PRICE.r2(Number(o.saleQuoteTotal || 0)), diff: PRICE.r2(Number(o.saleDiffAmount || 0)),
       settleDate: String(o.saleSettleDate || '') };
   });
   const sum = function (k) { return Number(rows.reduce(function (s2, x) { return s2 + x[k]; }, 0).toFixed(k === 'weight' ? 3 : 2)); };
@@ -5835,7 +5838,7 @@ function planRowsToItems(rows) {
       // 闻喜库填的实发件数就没了参照，实发吨数被当成计划吨数，库存虚减）
       spec: r.spec, pieces: Math.max(0, Math.round(Number(r.pieces) || 0)) || piecesOfTons(r.spec, w), weight: w,
       costPrice: 0, costAmount: 0,
-      salePrice: sp, saleAmount: Number((w * sp).toFixed(2)),
+      salePrice: sp, saleAmount: PRICE.r2(w * sp),
       settled: false,
       // 跟着行走，单头那两项只当默认值。老单据没有这两个字段，导出时自动退回单头，行为不变。
       projectName: String(r.projectName || ''),
@@ -6663,7 +6666,7 @@ async function actQSaleUninvoiced(me) {
       date: o.date || '',
       party: o.party || '',
       weight: Number(wsum.toFixed(3)),
-      amount: Number(asum.toFixed(2))
+      amount: PRICE.r2(asum)
     };
   }));
 }
@@ -6686,7 +6689,7 @@ async function actQSaleInvoiceDone(me) {
     if (!by[no]) { by[no] = { no: no, date: String(o.saleInvoiceDate || ''), inc: Number(o.saleInvoiceTotal || 0), buyer: CN.custOf(o), n: 0 }; list.push(by[no]); }
     by[no].n++;
   });
-  list.forEach(function (x) { x.inc = Number(x.inc.toFixed(2)); x.incText = x.inc.toFixed(2); });
+  list.forEach(function (x) { x.inc = PRICE.r2(x.inc); x.incText = x.inc.toFixed(2); });
   return done(list.slice(0, 50));
 }
 async function actMarkSaleInvoiceBatch(me, e) {
@@ -6796,22 +6799,22 @@ async function actSettleSale(me, e) {
         return Object.assign({}, it, {
           quotePrice: quoted,                                   // 出库当时的报价，原样留档
           salePrice: pv,                                        // 结算价，覆盖报价
-          saleAmount: Number((w * pv).toFixed(2)),
-          priceDiff: Number((pv - quoted).toFixed(2))            // 结算价 − 报价
+          saleAmount: PRICE.r2(w * pv),
+          priceDiff: PRICE.r2(pv - quoted)            // 结算价 − 报价
         });
       });
-      const totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+      const totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
       // 逐行先算到分再相加，跟 totalSale 同一套口径：原来这里整体算一次，
       // 两边差出 1 分，结算价没变也会报出 0.01 的价差，甚至提示「还有钱没收到」（2026-09-18 审查）
       const quotedSale = Number(items.reduce(function (a, x) {
-        return a + Number((Number(x.weight || 0) * Number(x.quotePrice || 0)).toFixed(2));
+        return a + PRICE.r2(Number(x.weight || 0) * Number(x.quotePrice || 0));
       }, 0).toFixed(2));
-      const diffAmount = Number((totalSale - quotedSale).toFixed(2));
+      const diffAmount = PRICE.r2(totalSale - quotedSale);
       // 单头这个价只作展示：多规格时存加权均价（与 settleSaleBatch 同口径），
       // 真实价在每一行的 salePrice 上，别拿单头这个数去算钱。
       const totW = items.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0);
       const headPrice = nPrice
-        ? Number((totW > 0 ? totalSale / totW : 0).toFixed(2))
+        ? PRICE.r2(totW > 0 ? totalSale / totW : 0)
         : price;
       const priceNote = nPrice
         ? items.map(function (x) { return String(x.spec || '') + ' ' + x.salePrice; }).join('、')
@@ -6837,7 +6840,7 @@ async function actSettleSale(me, e) {
       // 系统不替人改回款状态（钱到没到只有人知道），但必须提示，否则这笔钱静默消失、
       // 既不进应收也没人追（2026-08-30 补的漏账口）。
       const recvHint = (order.payStatus === 'paid' && diffAmount > 0.005)
-        ? Number(diffAmount.toFixed(2)) : 0;
+        ? PRICE.r2(diffAmount) : 0;
       return { id: id, price: headPrice, totalSale: totalSale, quotedSale: quotedSale,
                diffAmount: diffAmount, recvHint: recvHint };
     });
@@ -6873,7 +6876,7 @@ async function actQSaleUnsettled(me) {
       date: o.date || '',
       party: o.party || '',
       weight: Number(wsum.toFixed(3)),
-      quote: wsum > 0 ? Number((asum / wsum).toFixed(2)) : 0,
+      quote: wsum > 0 ? PRICE.r2(asum / wsum) : 0,
       fromPlan: !!o.planId,
       // 逐规格明细：定价单按规格给价，导入页要靠它逐行配价，配不齐的单不许勾
       items: items.map(function (i) {
@@ -6934,19 +6937,19 @@ async function actSettleSaleBatch(me, e) {
           return Object.assign({}, it, {
             quotePrice: quoted,
             salePrice: price,
-            saleAmount: Number((w * price).toFixed(2)),
-            priceDiff: Number((price - quoted).toFixed(2))
+            saleAmount: PRICE.r2(w * price),
+            priceDiff: PRICE.r2(price - quoted)
           });
         });
-        const totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+        const totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
         // 同上：逐行算到分再加（2026-09-18 审查）
         const quotedSale = Number(items.reduce(function (a, x) {
-          return a + Number((Number(x.weight || 0) * Number(x.quotePrice || 0)).toFixed(2));
+          return a + PRICE.r2(Number(x.weight || 0) * Number(x.quotePrice || 0));
         }, 0).toFixed(2));
-        const diffAmount = Number((totalSale - quotedSale).toFixed(2));
+        const diffAmount = PRICE.r2(totalSale - quotedSale);
         // 一单多价时 saleSettlePrice 存加权均价，只作展示；逐行真价在 items 里
         const wsum = items.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0);
-        const avg = wsum > 0 ? Number((totalSale / wsum).toFixed(2)) : 0;
+        const avg = wsum > 0 ? PRICE.r2(totalSale / wsum) : 0;
         const logs = (order.logs || []).concat([logOf(me, '导入回填销售结算价',
           '结算价按定价单逐规格取，均价 ' + avg + ' 元/吨，较报价合计 '
           + (diffAmount >= 0 ? '+' : '') + diffAmount + ' 元'
@@ -6961,7 +6964,7 @@ async function actSettleSaleBatch(me, e) {
         });
         // 结算价比报价高、单子却挂着「已回款」——多出来的是还没收到的钱，得提示（同 settleSale）
         return { id: id, code: order.code || '', totalSale: totalSale, diffAmount: diffAmount,
-                 recvHint: (order.payStatus === 'paid' && diffAmount > 0.005) ? Number(diffAmount.toFixed(2)) : 0 };
+                 recvHint: (order.payStatus === 'paid' && diffAmount > 0.005) ? PRICE.r2(diffAmount) : 0 };
       });
       okList.push(one);
     } catch (err) {
@@ -6971,10 +6974,10 @@ async function actSettleSaleBatch(me, e) {
   const recvRows = okList.filter(function (x) { return x.recvHint > 0; });
   return done({
     n: okList.length,
-    totalSale: Number(okList.reduce(function (a, x) { return a + x.totalSale; }, 0).toFixed(2)),
-    diffAmount: Number(okList.reduce(function (a, x) { return a + x.diffAmount; }, 0).toFixed(2)),
+    totalSale: PRICE.r2(okList.reduce(function (a, x) { return a + x.totalSale; }, 0)),
+    diffAmount: PRICE.r2(okList.reduce(function (a, x) { return a + x.diffAmount; }, 0)),
     // 这几张单结算价比报价高、却记着已回款：多出来的钱还没收，让人去核一遍回款状态
-    recvHint: Number(recvRows.reduce(function (a, x) { return a + x.recvHint; }, 0).toFixed(2)),
+    recvHint: PRICE.r2(recvRows.reduce(function (a, x) { return a + x.recvHint; }, 0)),
     recvCodes: recvRows.map(function (x) { return x.code; }).filter(Boolean),
     skipped: skip
   });
@@ -7092,12 +7095,12 @@ function foldActualIntoItems(order, bills) {
       if (isCoilRow(it)) it.pieces = 0;   // 2026-09-24 待办 D23（口径审查 1）：盘螺按过磅吨，明细件数清 0（合计为 0 也要改），不再出「64 件 · 24.860 吨」
       else if (tot.p[String(it.spec || '')] > 0) it.pieces = Math.round(pEach[j]);
       const pr = Number(it.salePrice || 0);
-      if (pr > 0) it.saleAmount = Number((nw * pr).toFixed(2));
+      if (pr > 0) it.saleAmount = PRICE.r2(nw * pr);
     });
   });
   const totalWeight = Number(nextItems.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0).toFixed(3));
   const totalPieces = nextItems.reduce(function (a, x) { return a + (Number(x.pieces) || 0); }, 0);
-  const totalSale = Number(nextItems.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+  const totalSale = PRICE.r2(nextItems.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
   return { items: nextItems, totalWeight: totalWeight, totalPieces: totalPieces, totalSale: totalSale, wFix: wFix };
 }
 
@@ -9469,7 +9472,8 @@ async function actKeeperConfirmBill(me, e) {
       alerts.push('实发 ' + newW.toFixed(3) + ' 吨，超过单车上限 ' + MAX_CAR_TONS + ' 吨');
     }
     // ② 超计划：跟这张单原来的吨数（来自计划）比，差 0.5 吨以上才提——磅差几十公斤不算事
-    const planW = Number(order.totalWeight || 0);
+    // 2026-09-24 定价技术修正 15（Y25）：计划吨取明细上留底的 planWeight（第一次折实发时记下），没有才用行吨；不拿单据当前总吨比（传齐时已被改成实发，比了等于不比）
+    const planW = PRICE.r3((order.items || []).reduce(function (a, it) { return a + Number(it.planWeight !== undefined ? it.planWeight : (it.weight || 0)); }, 0));
     if (planW > 0 && Math.abs(newW - planW) > 0.5) {
       alerts.push(newW > planW
         ? ('比计划多拉 ' + (newW - planW).toFixed(3) + ' 吨（计划 ' + planW.toFixed(3) + '，实发 ' + newW.toFixed(3) + '）')
@@ -9627,11 +9631,11 @@ async function actUploadWarehouseBill(me, e) {
           if (pTot[String(it.spec || '')] > 0) nit.pieces = Math.round(pEach[i]);
           // 单价还没定案就先不算金额；已有报价的按新吨数把金额跟上，免得列表里显示的还是旧数
           const pr = Number(it.salePrice || 0);
-          if (pr > 0) nit.saleAmount = Number((nw * pr).toFixed(2));
+          if (pr > 0) nit.saleAmount = PRICE.r2(nw * pr);
           return nit;
         });
         totalWeight = Number(items.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0).toFixed(3));
-        totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+        totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
       }
 
       // 识别原值 vs 库管确认值，不一样就写清楚，日后追账看得见是谁改的
@@ -9726,12 +9730,12 @@ async function actUploadWarehouseBill(me, e) {
             it.weight = nw;
             if (tot.p[String(it.spec || '')] > 0) it.pieces = Math.round(pEach[j]);
             const pr = Number(it.salePrice || 0);
-            if (pr > 0) it.saleAmount = Number((nw * pr).toFixed(2));
+            if (pr > 0) it.saleAmount = PRICE.r2(nw * pr);
           });
         });
         items = nextItems;
         totalWeight = Number(items.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0).toFixed(3));
-        totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+        totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
         upd.items = items;
         upd.totalWeight = totalWeight;
         upd.totalPieces = items.reduce(function (a, x) { return a + (Number(x.pieces) || 0); }, 0);
@@ -9781,7 +9785,7 @@ async function actIssueSaleBill(me, e) {
     const sp = String((r && r.spec) || '').trim();
     const w = Number(r && r.weight), p = Number(r && r.price);
     if (!sp || !(w > 0) || !(p > 0) || p > 100000) return;
-    map[sp] = { w: Number(w.toFixed(3)), p: Number(p.toFixed(2)) };
+    map[sp] = { w: Number(w.toFixed(3)), p: PRICE.r2(p) };
     nRow++;
   });
   if (!nRow) return fail('没有可开单的明细，吨数和单价都要大于 0');
@@ -9851,19 +9855,19 @@ async function actIssueSaleBill(me, e) {
           weight: w,
           quotePrice: quoted,
           salePrice: m.p,
-          saleAmount: Number((w * m.p).toFixed(2)),
-          priceDiff: Number((m.p - quoted).toFixed(2))
+          saleAmount: PRICE.r2(w * m.p),
+          priceDiff: PRICE.r2(m.p - quoted)
         });
       });
       const totalWeight = Number(items.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0).toFixed(3));
-      const totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+      const totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
       // 逐行先算到分再相加，跟 totalSale 同一套口径：原来这里整体算一次，
       // 两边差出 1 分，结算价没变也会报出 0.01 的价差，甚至提示「还有钱没收到」（2026-09-18 审查）
       const quotedSale = Number(items.reduce(function (a, x) {
-        return a + Number((Number(x.weight || 0) * Number(x.quotePrice || 0)).toFixed(2));
+        return a + PRICE.r2(Number(x.weight || 0) * Number(x.quotePrice || 0));
       }, 0).toFixed(2));
-      const diffAmount = Number((totalSale - quotedSale).toFixed(2));
-      const avg = totalWeight > 0 ? Number((totalSale / totalWeight).toFixed(2)) : 0;
+      const diffAmount = PRICE.r2(totalSale - quotedSale);
+      const avg = totalWeight > 0 ? PRICE.r2(totalSale / totalWeight) : 0;
       // 销售结算单号沿用已有规则：跟提货单号同期同序（XS-202608-001），不另起一套号
       const saleNo = String(order.saleCode || '').trim() || saleCodeOf(String(order.code || ''));
       const settleDate = String(e.settleDate || '').trim() || beijingToday();
@@ -9891,7 +9895,7 @@ async function actIssueSaleBill(me, e) {
       });
       // 结算价比报价高、单子却记着已回款 —— 多出来的是还没收到的钱（同 settleSale）
       const recvHint = (order.payStatus === 'paid' && diffAmount > 0.005)
-        ? Number(diffAmount.toFixed(2)) : 0;
+        ? PRICE.r2(diffAmount) : 0;
       return {
         id: id, saleNo: saleNo, settleDate: settleDate,
         totalWeight: totalWeight, totalSale: totalSale, diffAmount: diffAmount,
@@ -9933,11 +9937,11 @@ async function actUnsettleSale(me, e) {
         const q = Number(it.quotePrice || 0) || Number(it.salePrice || 0);
         return Object.assign({}, it, {
           salePrice: q,                                  // 退回报价
-          saleAmount: Number((w * q).toFixed(2)),
+          saleAmount: PRICE.r2(w * q),
           priceDiff: 0
         });
       });
-      const totalSale = Number(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0).toFixed(2));
+      const totalSale = PRICE.r2(items.reduce(function (a, x) { return a + Number(x.saleAmount || 0); }, 0));
       const logs = (order.logs || []).concat([logOf(me, '撤销销售结算',
         '结算价退回出库报价，金额回到 ' + totalSale + ' 元')]);
       await tx.collection(ORDERS).doc(id).update({
@@ -11852,7 +11856,7 @@ async function actFixOrderRows(me, e) {
       });
       // 吨数一改，这一行的销售额必须跟着重算——单价不动，金额不能停在旧吨数上
       const sp = Number(items[i].salePrice || 0);
-      const amt = Number((Number(items[i].weight || 0) * sp).toFixed(2));
+      const amt = PRICE.r2(Number(items[i].weight || 0) * sp);
       if (Math.abs(Number(items[i].saleAmount || 0) - amt) >= 0.005) {
         changes.push({ row: i + 1, spec: items[i].spec, field: 'saleAmount', from: items[i].saleAmount, to: amt });
         items[i].saleAmount = amt;
