@@ -170,16 +170,16 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
   const cp = mkPage('pages/custstock/index.js', H);
   cp.load = () => {};
   cp.setData({ direction: 'in', truck: '晋A1', driver: '老王', driverPhone: '13811112222', rows: [{ spec: 'Φ16', pieces: '1', weight: '2' }] });
-  cp.submit(); await flush(); await flush();
+  cp.submit(); await flush(); cp.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const s1 = calls.filter(x => x.action === 'submitCustStock');
   ok(s1.length === 1 && calls.some(x => x.alert === '还没确认是否提交上') && cp.data.truck === '晋A1', '断网：「还没确认是否提交上」，填的还在');
-  cp.submit(); await flush(); await flush();
+  cp.submit(); await flush(); cp.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const s2 = calls.filter(x => x.action === 'submitCustStock');
   ok(s2.length === 2 && s2[1].reqId === s2[0].reqId, '★ 同一轮再点：同一个键（' + s2[1].reqId + '）');
-  cp.setData({ truck: '晋A2' }); cp.submit(); await flush(); await flush();
+  cp.setData({ truck: '晋A2' }); cp.submit(); await flush(); cp.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const s3 = calls.filter(x => x.action === 'submitCustStock');
   ok(s3[2].reqId !== s3[1].reqId, '内容改了：换新键');
-  net = false; cp.submit(); await flush(); await flush();
+  net = false; cp.submit(); await flush(); cp.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const s4 = calls.filter(x => x.action === 'submitCustStock');
   ok(s4[3].reqId === s3[2].reqId && !cp._reqId, '成功以后清掉键（下一次是新一轮）');
 

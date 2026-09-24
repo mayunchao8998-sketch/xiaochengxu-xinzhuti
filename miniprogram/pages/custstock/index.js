@@ -23,7 +23,11 @@ Page({
     direction: 'in', truck: '', driver: '', driverPhone: '', rows: [{ spec: '', pieces: '', weight: '' }], saving: false,
     redoOf: '', redoCode: '',   // 2026-09-23 返修 Q1：改了重提的是哪一张
     truckHint: null,   // 2026-09-23 待办 5.3：输车号带出
-    draftBar: '', undoBar: false   // 2026-09-24 第 1-2 批 F4
+    draftBar: '', undoBar: false,   // 2026-09-24 第 1-2 批 F4
+    cars: [],   // 2026-09-24 第 6 批 D2：「再加一辆车」——第 2 辆起（第 1 辆就是上面那组车号、司机、电话、规格）
+    summary: null, summaryShow: false,   // 2026-09-24 第 7 批 F3：点「提交」先出核对摘要，「确认提交」才生成操作 ID、才调接口
+    sum: null, ledOpen: false, ledger: [],   // 2026-09-24 第 7 批 D7：三格汇总、台账流水
+    counts: null, cell: ''   // 2026-09-24 第 7 批 D4：库管七格、点哪格只看哪格
   },
   onLoad(q) {
     this.setData({ role: getRole() });
@@ -35,7 +39,7 @@ Page({
     DB.attach(this, 'custstock', this._draftKeys, {});
     if (getRole() === 'guest' && !this._redoId) draft.ready(() => { const d = draft.load('custstock'); if (d) DB.show(this, d); });
   },
-  _draftKeys: ['direction', 'truck', 'driver', 'driverPhone', 'rows'],
+  _draftKeys: ['direction', 'truck', 'driver', 'driverPhone', 'rows', 'cars'],
   saveDraft() {
     if (getRole() !== 'guest' || this.data.redoOf) return;   // 改了重提那张是从被驳回的单填回来的，不是手填草稿
     const d = draft.pick(this.data, this._draftKeys);
@@ -78,11 +82,17 @@ Page({
         jobs.length = 0; Array.prototype.push.apply(jobs, todo.concat(rest));
         doneFrom = rest.length ? todo.length : -1;
       }
-      const bal = Object.keys((d && d.balance) || {}).map(k => ({ spec: k, weight: Number(d.balance[k].weight || 0).toFixed(3), pieces: d.balance[k].pieces || 0 })).filter(x => Number(x.weight) > 0);
+      // 2026-09-24 第 7 批 D7：每规格账面 / 可用（可用 < 账面琥珀）、N 个批次；老服务端没给账面的按可用显示
+      const bal = Object.keys((d && d.balance) || {}).map(k => { const x = d.balance[k] || {}; const book = x.book !== undefined ? Number(x.book) : Number(x.weight || 0);
+        return { spec: k, weight: Number(x.weight || 0).toFixed(3), pieces: x.pieces || 0, book: book.toFixed(3), lock: x.lock === true, batches: Number(x.batches || 0) }; })
+        .filter(x => Number(x.weight) > 0 || Number(x.book) > 0);
+      const cellTxt = c => c && c.cars ? Number(c.weight || 0).toFixed(3) + ' 吨 · ' + c.cars + ' 车' : '没有';
+      const sum = d && d.sum ? { inbound: cellTxt(d.sum.inbound), toExport: cellTxt(d.sum.toExport), inTransit: cellTxt(d.sum.inTransit) } : null;
       const last = jobs[0] || {};
       this._focus(jobs);
       if (this._redoId) { const i = jobs.findIndex(j => j._id === this._redoId); this._redoId = ''; if (i >= 0 && jobs[i].status === 'rejected') setTimeout(() => this.redo({ currentTarget: { dataset: { i: i } } }), 0); }
-      this.setData({ loading: false, jobs: jobs, doneFrom: doneFrom, balance: bal,
+      this._allJobs = jobs.slice();
+      this.setData({ loading: false, jobs: this._cellJobs(jobs, this.data.cell), doneFrom: this.data.cell ? -1 : doneFrom, balance: bal, sum: sum, counts: (d && d.counts) || null,
         truck: this.data.truck || last.truck || '', driver: this.data.driver || last.driver || '', driverPhone: this.data.driverPhone || last.driverPhone || '' });
       done && done();
     }).catch(err => { this.setData({ loading: false }); alert('客户存货没加载出来', err); done && done(); });
@@ -94,6 +104,32 @@ Page({
     this.setData({ focusCode: loc.codes[0] });
     wx.nextTick(() => wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }));
   },
+  // 2026-09-24 第 7 批 D4：库管七格——点哪格只看哪格（再点一次回全部）；办完当场挪格（_moved 后静默重取，计数跟着变）
+  _cellJobs(jobs, cell) {
+    if (!cell) return jobs;
+    const C7 = { inExport: ['in', 'keeper_export'], inWenxi: ['in', 'wenxi_pending'], inConfirm: ['in', 'keeper_confirm'], outExport: ['out', 'keeper_export'], outWenxi: ['out', 'wenxi_pending'], outConfirm: ['out', 'keeper_confirm'] };
+    return jobs.filter(j => cell === 'exception' ? j.status === 'exception' : (C7[cell] && j.direction === C7[cell][0] && j.status === C7[cell][1]));
+  },
+  pickCell(e) {
+    const c = e.currentTarget.dataset.c === this.data.cell ? '' : e.currentTarget.dataset.c;
+    this.setData({ cell: c, jobs: this._cellJobs(this._allJobs || [], c), doneFrom: -1 });
+  },
+  // 2026-09-24 第 7 批 D7：台账流水（本公司，按规格筛；不出批次号）
+  openLedger(e) {
+    const spec = (e && e.currentTarget && e.currentTarget.dataset.spec) || '';
+    if (this.data.ledOpen && this._ledSpec === spec) { this.setData({ ledOpen: false }); return; }
+    this._ledSpec = spec;
+    call('custStockLedger', spec ? { spec: spec } : {}).then(list => this.setData({ ledOpen: true, ledSpec: spec,
+      ledger: (list || []).slice(0, 100).map(x => ({ date: x.date, dir: x.dir, spec: x.spec, slot: x.slot, w: (x.weight > 0 ? '+' : '') + Number(x.weight || 0).toFixed(3), truck: x.truck, code: x.code, neg: !!x.neg })) }))
+      .catch(err => alert('台账流水没加载出来', err));
+  },
+  // 2026-09-24 第 6 批 D2：再加一辆车（每辆车自己的车号、司机、电话、规格件数吨数）
+  addCar() { this.setData({ cars: (this.data.cars || []).concat([{ truck: '', driver: '', driverPhone: '', rows: [{ spec: '', pieces: '', weight: '' }] }]) }); this._draftEdit(); },
+  delCar(e) { const cs = (this.data.cars || []).slice(); cs.splice(Number(e.currentTarget.dataset.c), 1); this.setData({ cars: cs }); this._draftEdit(); },
+  carInput(e) { const d = e.currentTarget.dataset; if (!(this.data.cars || [])[d.c]) return; this.setData({ ['cars[' + d.c + '].' + d.f]: e.detail.value }); this._draftEdit(); },
+  carRowInput(e) { const d = e.currentTarget.dataset; if (!((this.data.cars || [])[d.c] || { rows: [] }).rows[d.i]) return; this.setData({ ['cars[' + d.c + '].rows[' + d.i + '].' + d.f]: e.detail.value }); this._draftEdit(); },
+  carAddRow(e) { const c = Number(e.currentTarget.dataset.c); const car = (this.data.cars || [])[c]; if (!car) return; this.setData({ ['cars[' + c + '].rows']: car.rows.concat([{ spec: '', pieces: '', weight: '' }]) }); },
+  carDelRow(e) { const d = e.currentTarget.dataset; const car = (this.data.cars || [])[d.c]; if (!car || car.rows.length <= 1) return; const rs = car.rows.slice(); rs.splice(Number(d.i), 1); this.setData({ ['cars[' + d.c + '].rows']: rs }); },
   pickDir(e) { this.setData({ direction: e.currentTarget.dataset.d }); },
   input(e) {
     this.setData({ [e.currentTarget.dataset.f]: e.detail.value });
@@ -116,26 +152,59 @@ Page({
     const rows = this.data.rows.slice(); if (rows.length <= 1) return;
     rows.splice(Number(e.currentTarget.dataset.i), 1); this.setData({ rows: rows });
   },
+  // 2026-09-24 第 7 批 F3（规格-F3F4、预览 F3 客户核对）：点「提交」先出核对摘要——方向、货主全称、每车小卡（车牌、司机、电话打码、规格件数吨数、合计；
+  // 同规格合一行「N 行合并」；本公司没用过的车「新车」、这辆车上次不是这个司机「换了司机」）；「返回修改」内容都在；「确认提交」才生成操作 ID、只调一次
+  _carsOf() {
+    const clean = rs => (rs || []).map(x => ({ spec: String(x.spec || '').trim(), pieces: Number(x.pieces || 0), weight: Number(x.weight || 0) }));
+    return [{ truck: this.data.truck, driver: this.data.driver, driverPhone: this.data.driverPhone, rows: clean(this.data.rows) }]
+      .concat((this.data.cars || []).map(c => ({ truck: c.truck, driver: c.driver, driverPhone: c.driverPhone, rows: clean(c.rows) })));
+  },
   submit() {
+    if (this.data.saving || this.data.summaryShow) return;
+    const cars = this._carsOf();
+    if (cars.some(c => !c.truck || c.rows.some(x => !x.spec || !(x.weight > 0)))) { wx.showToast({ title: '请填车号、每行规格和吨数', icon: 'none' }); return; }
+    const me = require('../../utils/user.js').peekMe() || {};
+    const PII = require('../../utils/pii.js');
+    Promise.all(cars.map(c => call('qTruckHint', { truck: String(c.truck || '').replace(/[\s·.．\-]/g, '').toUpperCase() }).catch(() => undefined))).then(hs => {
+      let tw = 0;
+      const trucks = cars.map((c, i) => {
+        const h = hs[i], by = {};
+        c.rows.forEach(x => { const b = by[x.spec] || (by[x.spec] = { spec: x.spec, pieces: 0, weight: 0, n: 0 }); b.pieces += x.pieces; b.weight += x.weight; b.n++; });
+        const rows = Object.keys(by).map(k => ({ spec: k, pieces: by[k].pieces, weight: by[k].weight.toFixed(3), merged: by[k].n > 1 ? by[k].n + ' 行合并' : '' }));
+        const w = c.rows.reduce((a, x) => a + x.weight, 0); tw += w;
+        const tags = [];
+        if (h !== undefined && (!h || h.used === false)) tags.push('新车');
+        else if (h && h.driver && c.driver && h.driver !== c.driver) tags.push('换了司机');
+        return { truck: c.truck, driver: c.driver, phone: PII.maskPhone(c.driverPhone || ''), tags: tags, rows: rows, total: w.toFixed(3) };
+      });
+      this.setData({ summaryShow: true, summary: { direction: this.data.direction === 'in' ? '入库' : '出库', owner: String(me.company || ''), trucks: trucks, total: tw.toFixed(3), cars: trucks.length } });
+    });
+  },
+  backToEdit() { if (!this.data.saving) this.setData({ summaryShow: false }); },
+  confirmSummary() {
+    if (this.data.saving || !this.data.summaryShow) return;
+    this._doSubmit();
+  },
+  _doSubmit() {
     if (this.data.saving) return;
-    const rows = this.data.rows.map(x => ({ spec: String(x.spec || '').trim(), pieces: Number(x.pieces || 0), weight: Number(x.weight || 0) }));
-    if (!this.data.truck || rows.some(x => !x.spec || !(x.weight > 0))) { wx.showToast({ title: '请填车号、每行规格和吨数', icon: 'none' }); return; }
+    const cars = this._carsOf();
+    const rows = cars[0].rows;
     this.setData({ saving: true });
     // 2026-09-23 F2 → 2026-09-24 F11 新口径：reqId 是用户点「提交」时生成的不可猜随机 ID（api.newReqId，wx.getRandomValues）；
     // 结果未明的同一轮再点复用同一个；内容改了、或服务端已明确回了结果（成功 / 拒绝）就换新 ID
-    const body = { direction: this.data.direction, truck: this.data.truck, driver: this.data.driver,
-      driverPhone: this.data.driverPhone, rows: rows, redoOf: this.data.redoOf || undefined };
+    const body = cars.length > 1 ? { direction: this.data.direction, trucks: cars }   // D2：多车一张申请
+      : { direction: this.data.direction, truck: this.data.truck, driver: this.data.driver, driverPhone: this.data.driverPhone, rows: rows, redoOf: this.data.redoOf || undefined };
     const bodyKey = JSON.stringify(body);
     if (this._reqKey !== bodyKey) { this._reqId = ''; this._reqKey = bodyKey; }
     (this._reqId ? Promise.resolve(this._reqId) : newReqId()).then(id => {
       this._reqId = id;
       return submit('submitCustStock', Object.assign({ reqId: id }, body));
     }).then(res => {
-      if (res.unknown) { this.setData({ saving: false }); alert('', { unknown: true }, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）③
+      if (res.unknown) { this.setData({ saving: false, summaryShow: false }); alert('', { unknown: true }, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）③
       this._reqId = ''; this._reqKey = '';
-      if (!res.ok) { this.setData({ saving: false }); alert('没能提交', res.msg); return; }
+      if (!res.ok) { this.setData({ saving: false, summaryShow: false }); alert('没能提交', res.msg); return; }
       const r = res.data || {};
-      DB.quiet(this, { saving: false, rows: [{ spec: '', pieces: '', weight: '' }], redoOf: '', redoCode: '' });
+      DB.quiet(this, { saving: false, summaryShow: false, rows: [{ spec: '', pieces: '', weight: '' }], cars: [], redoOf: '', redoCode: '' });
       draft.clear('custstock'); if (this._dt) { clearTimeout(this._dt); this._dt = null; } DB.saved(this);   // 2026-09-24 第 1-2 批 F4：交上了，草稿没用了
       // 2026-09-24 F11 F-9：查到其实交上了——写「提交时：…」（服务端 orig，首次提交时拍下的），不拿单子现在的状态顶
       if (r.orig) modal({ title: '已提交上', content: require('../../utils/submitFlow.js').origLine(r.orig), showCancel: false });
@@ -143,7 +212,7 @@ Page({
       this.load();
       // 2026-09-23 待办 C4（Codex §3.1）：新建成功进新单详情，返回回到「我的存货」（栈 = [我的存货, 详情]）
       if (r && r.id) require('../../utils/go.js').go('navigateTo', '/pages/detail/index?cs=' + r.id + '&from=custstock', { what: '这笔存货业务' });
-    }).catch(err => { this.setData({ saving: false }); alert('没能提交', err); });
+    }).catch(err => { this.setData({ saving: false, summaryShow: false }); alert('没能提交', err); });
   },
   // 2026-09-23 返修 Q1：改了重提——把被驳回那张的方向、车、货填回表单，滚到顶上；提交时带 redoOf，服务端把旧的那张收掉
   redo(e) {

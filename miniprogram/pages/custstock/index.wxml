@@ -3,9 +3,20 @@
   <view class="hero"><view class="ht">{{role === 'guest' ? '我的存货' : '客户存货'}}</view><!-- 返修 W4：客户看叫「我的存货」 --><!-- 2026-09-23 待办 5.2：「不占公司资金」是内部话，客户看不懂；客户看大白话 --></view>
 
   <block wx:if="{{role === 'guest'}}">
+    <!-- 2026-09-24 第 7 批 D7（预览 D7 v2）：三格（入库中 / 待导出 / 在途）、每规格账面 / 可用（可用 < 账面琥珀）、N 个批次、台账流水 -->
+    <view class="card cells" wx:if="{{sum}}">
+      <view class="cell"><text class="cn">入库中</text><text class="cv">{{sum.inbound}}</text></view>
+      <view class="cell"><text class="cn">待导出</text><text class="cv">{{sum.toExport}}</text></view>
+      <view class="cell"><text class="cn">在途</text><text class="cv">{{sum.inTransit}}</text></view>
+    </view>
     <view class="card" wx:if="{{balance.length}}">
-      <view class="title">我的可用存货</view>
-      <view class="row" wx:for="{{balance}}" wx:key="spec"><text>{{item.spec}}</text><text>{{item.pieces ? item.pieces + ' 件 · ' : ''}}{{item.weight}} 吨</text></view>
+      <view class="title">我的存货<text class="ledlink" bindtap="openLedger">台账流水 ›</text></view>
+      <view class="row" wx:for="{{balance}}" wx:key="spec" data-spec="{{item.spec}}" bindtap="openLedger"><text>{{item.spec}}<text class="cn" wx:if="{{item.batches > 1}}"> · {{item.batches}} 个批次</text></text><text class="{{item.lock ? 'amber' : ''}}">账面 {{item.book}} · 可用 {{item.weight}} 吨</text></view>
+    </view>
+    <view class="card" wx:if="{{ledOpen}}">
+      <view class="title">台账流水{{ledSpec ? ' · ' + ledSpec : ''}}</view>
+      <view class="row led" wx:for="{{ledger}}" wx:key="index"><text class="cn">{{item.date}} {{item.dir}} {{item.spec}}{{item.slot ? ' · ' + item.slot : ''}} · {{item.truck}}</text><text class="{{item.neg ? 'amber' : ''}}">{{item.w}}</text></view>
+      <view class="empty" wx:if="{{!ledger.length}}">没有</view>
     </view>
     <view class="card form">
       <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条 -->
@@ -27,10 +38,31 @@
         <view class="del" wx:if="{{rows.length > 1}}" data-i="{{index}}" bindtap="delRow">删除本行</view>
       </view>
       <view class="add" bindtap="addRow">＋ 增加规格</view>
+      <!-- 2026-09-24 第 6 批 D2：一张申请多车，每辆车自己的车号、司机、电话、规格 -->
+      <view class="car" wx:for="{{cars}}" wx:for-item="c" wx:for-index="ci" wx:key="ci">
+        <view class="cartop"><text class="title">第 {{ci + 2}} 辆车</text><text class="del" data-c="{{ci}}" bindtap="delCar">删除这辆车</text></view>
+        <view class="field"><text>车号</text><input cursor-spacing="100" value="{{c.truck}}" data-c="{{ci}}" data-f="truck" bindinput="carInput" placeholder="车号" /></view>
+        <view class="field"><text>司机</text><input cursor-spacing="100" value="{{c.driver}}" data-c="{{ci}}" data-f="driver" bindinput="carInput" placeholder="司机" /></view>
+        <view class="field"><text>电话</text><input cursor-spacing="100" value="{{c.driverPhone}}" data-c="{{ci}}" data-f="driverPhone" bindinput="carInput" type="number" placeholder="电话" /></view>
+        <view class="goods" wx:for="{{c.rows}}" wx:key="index">
+          <view class="field"><text>规格 {{index + 1}}</text><input cursor-spacing="100" value="{{item.spec}}" data-c="{{ci}}" data-i="{{index}}" data-f="spec" bindinput="carRowInput" placeholder="规格" /></view>
+          <view class="field"><text>件数</text><input cursor-spacing="100" value="{{item.pieces}}" data-c="{{ci}}" data-i="{{index}}" data-f="pieces" bindinput="carRowInput" type="number" placeholder="件数" /></view>
+          <view class="field last"><text>重量</text><input cursor-spacing="100" value="{{item.weight}}" data-c="{{ci}}" data-i="{{index}}" data-f="weight" bindinput="carRowInput" type="digit" placeholder="吨" /></view>
+          <view class="del" wx:if="{{c.rows.length > 1}}" data-c="{{ci}}" data-i="{{index}}" bindtap="carDelRow">删除本行</view>
+        </view>
+        <view class="add" data-c="{{ci}}" bindtap="carAddRow">＋ 增加规格</view>
+      </view>
+      <view class="add" wx:if="{{!redoOf}}" bindtap="addCar">＋ 再加一辆车</view>
       <button class="submit" loading="{{saving}}" bindtap="submit">{{redoOf ? '改好了，重新提交' : ('提交' + (direction === 'in' ? '入库' : '出库') + '申请')}}</button>
     </view>
   </block>
 
+  <!-- 2026-09-24 第 7 批 D4（预览 D4）：库管七格——点哪格只看哪格；等库管动手的四格和异常数字琥珀，闻喜库那两格灰 -->
+  <view class="card grid7" wx:if="{{counts}}">
+    <view class="g7 {{cell === item.k ? 'on' : ''}}" wx:for="{{[{k:'inExport',t:'待导出入库',m:1},{k:'inWenxi',t:'闻喜库核实中',m:0},{k:'inConfirm',t:'待确认入库',m:1},{k:'outExport',t:'待导出提货',m:1},{k:'outWenxi',t:'闻喜库执行中',m:0},{k:'outConfirm',t:'待确认出库',m:1},{k:'exception',t:'异常',m:1}]}}" wx:key="k" data-c="{{item.k}}" bindtap="pickCell">
+      <text class="gn {{item.m && counts[item.k] ? 'amber' : ''}}">{{counts[item.k] || '没有'}}</text><text class="cn">{{item.t}}</text>
+    </view>
+  </view>
   <view class="title listtitle">业务进度</view>
   <view class="empty" wx:if="{{!loading && !jobs.length}}">暂无客户存货业务</view>
   <!-- 2026-09-23 待办 2.3：服务通知点进来定位的那一张，外包一层 todofocus-wrap 柔光（设计线资产，同待办卡定位） -->
@@ -60,3 +92,16 @@
 <!-- 2026-09-23 待办 0.7 S5：撤掉页签条组件——客户页签恢复原样后没有任何角色把这页当页签，
      navigateTo 进来的二级页有返回箭头、没有页签条 -->
 <oksign id="ok" /><!-- 2026-09-24 C5：办完的对勾（同审批页 T3） -->
+<!-- 2026-09-24 第 7 批 F3（预览 F3 客户核对）：核对摘要——方向、货主全称、每车小卡（车牌、司机、电话打码、规格件数吨数、同规格合并）、合计 -->
+<sheet show="{{summaryShow}}" title="{{summary.direction}}申请" sub="{{summary.owner}}" has-foot="{{true}}" mask-close="{{false}}" bind:close="backToEdit">
+  <view class="sumcar" wx:for="{{summary.trucks}}" wx:key="truck">
+    <view class="cartop"><text class="code">{{item.truck}}</text><text class="tag" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text></view>
+    <view class="meta">{{item.driver}}{{item.phone ? ' · ' + item.phone : ''}}</view>
+    <view class="row" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text>{{r.spec}}<text class="cn" wx:if="{{r.merged}}"> · {{r.merged}}</text></text><text>{{r.pieces ? r.pieces + ' 件 · ' : ''}}{{r.weight}} 吨</text></view>
+  </view>
+  <view class="row"><text>合计{{summary.cars > 1 ? ' · ' + summary.cars + ' 车' : ''}}</text><text>{{summary.total}} 吨</text></view>
+  <view slot="foot" class="sumfoot">
+    <view class="sbtn ghost" bindtap="backToEdit">返回修改</view>
+    <view class="sbtn {{saving ? 'off' : ''}}" bindtap="confirmSummary">{{saving ? '提交中…' : '确认提交'}}</view>
+  </view>
+</sheet>

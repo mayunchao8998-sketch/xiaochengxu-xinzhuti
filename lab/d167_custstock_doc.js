@@ -66,7 +66,7 @@ async function open(who, role, q, stubs) {
   global.wx.setStorageSync('user_role', 'guest'); global.wx.pageScrollTo = () => {};
   cp.onLoad({ redo: J()._id }); cp.onShow(); await flush(); await flush(); await flush();
   ok(cp.data.redoOf === J()._id && cp.data.truck === '晋LA0446', '存货页：自动填回表单（改了重提）');
-  cp.setData({ truck: '晋LA0447' }); cp.submit(); await flush(); await flush();
+  cp.setData({ truck: '晋LA0447' }); cp.submit(); await flush(); cp.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const J2 = S.customer_stock_jobs[1];
   ok(J2 && J().redoneCode === J2.code && require('../miniprogram/utils/state12.js').of('custstock', J()).role === '' && J2.redoOf === J()._id,   /* 2026-09-24 C7 4-3 对齐：不再写 currentRole，旧单等谁按 state12（redoneCode → 没人等） */ '重提：新单 ' + (J2 && J2.code) + '，旧单不再等客户');
 

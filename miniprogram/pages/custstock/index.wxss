@@ -26,3 +26,11 @@
 .dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
 .dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
 .dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }
+
+/* 2026-09-24 第 7 批 D7 / D4 / F3、第 6 批 D2：三格、琥珀、台账流水、七格、第 2 辆车、核对摘要 */
+.cells{display:flex;gap:12rpx;padding:22rpx}.cell{flex:1;display:flex;flex-direction:column;align-items:center;gap:6rpx}.cn{color:var(--gray);font-size:24rpx}.cv{font-size:26rpx;font-weight:600}
+.amber{color:var(--warnfg);font-weight:600}.ledlink{float:right;font-size:25rpx;font-weight:500;color:var(--gray)}.row.led{min-height:64rpx;font-size:25rpx}
+.grid7{display:flex;flex-wrap:wrap;gap:12rpx;padding:20rpx}.g7{width:calc((100% - 36rpx) / 4);display:flex;flex-direction:column;align-items:center;padding:14rpx 0;border-radius:18rpx;background:rgba(118,112,104,.06)}.g7.on{background:var(--warnbg)}.gn{font-size:32rpx;font-weight:700}
+.car{margin-top:24rpx;padding-top:12rpx;border-top:1rpx solid var(--line)}.cartop{display:flex;align-items:center;justify-content:space-between;gap:12rpx}
+.sumcar{margin-bottom:20rpx;padding:18rpx 20rpx;border-radius:18rpx;background:rgba(118,112,104,.06)}.tag{margin-left:12rpx;padding:2rpx 12rpx;border-radius:999rpx;background:var(--warnbg);color:var(--warnfg);font-size:22rpx}
+.sumfoot{display:flex;gap:16rpx;width:100%}.sbtn{flex:1;text-align:center;padding:22rpx 0;border-radius:999rpx;background:var(--ink);color:var(--ondark);font-size:28rpx}.sbtn.ghost{background:rgba(118,112,104,.10);color:var(--ink)}.sbtn.off{opacity:.5}

@@ -33,7 +33,7 @@ const flush = () => new Promise(r => setTimeout(r, 40));
   const cs = mkPage('pages/custstock/index.js', H);
   cs.setData({ direction: 'in', truck: '晋A77777', driver: '司机', driverPhone: '13800000001', rows: [{ spec: 'Φ16×9000', pieces: '10', weight: '20' }] });
   nav.length = 0;
-  cs.submit(); await flush(); await flush();
+  cs.submit(); await flush(); cs.confirmSummary(); await flush(); await flush();   // 2026-09-24 第 7 批 F3：提交先出核对摘要，「确认提交」才发
   const J = S.customer_stock_jobs[0];
   ok(!!J && nav[nav.length - 1] === '/pages/detail/index?cs=' + J._id + '&from=custstock', '提交成功直接进新单详情，返回落「我的存货」：' + nav[nav.length - 1]);
 

@@ -127,7 +127,8 @@ function sitesOf(action) {   // 全树找这个动作的所有调用：call(' / 
   const REPS = [
     { name: 'custstock 提交（表单）', rel: 'pages/custstock/index.js', action: 'submitCustStock',
       reset: p => { p.load = () => {}; p.setData({ saving: false, direction: 'in', truck: '晋A1', driver: '老王', driverPhone: '13811112222', rows: [{ spec: 'Φ16', pieces: '1', weight: '2' }] }); },
-      fire: p => p.submit(), form: p => p.data.truck === '晋A1' || p.data.truck === '晋A2', change: p => p.setData({ truck: '晋A2' }), busy: p => !!p.data.saving },
+      // 2026-09-24 第 7 批 F3：真正发出去的那一下是核对摘要里的「确认提交」（摘要开着连点三下）
+      fire: p => { p.setData({ summaryShow: true }); p.confirmSummary(); }, form: p => p.data.truck === '晋A1' || p.data.truck === '晋A2', change: p => p.setData({ truck: '晋A2' }), busy: p => !!p.data.saving },
     { name: 'custstock 库管确认（列表按钮）', rel: 'pages/custstock/index.js', action: 'confirmCustStock',
       reset: p => { p.load = () => {}; p.setData({ busyId: '', jobs: [{ _id: 'J1', code: 'KC-0924-07', direction: 'out', mismatch: false }] }); },
       fire: p => p.confirm({ currentTarget: { dataset: { id: 'J1' } } }), form: p => (p.data.jobs || []).some(j => j._id === 'J1'), change: null, busy: p => !!p.data.busyId },
