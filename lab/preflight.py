@@ -295,7 +295,7 @@ _mirrors = [('../cloudfunctions/ai', ['price.js', 'specs.js', 'freight.js', 'hol
                                       'custname.js',   # 2026-09-23 待办 1.8：客户显示一份
                                       'pii.js',   # 2026-09-24 个人信息出口：送模型前、留痕前打码同一份
                                       'planpl.js', 'state12.js']),   # 2026-09-24 AI 开放：保本价的审批页规则价（planpl）、按单号查到哪一步（state12），同一份
-            ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js']),   # pii：邮件备注打码
+            ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js', 'state12.js']),   # pii：邮件备注打码；state12：2026-09-24 S6 流水表隐藏列 docStatus 同一份统一状态
             ('../cloudfunctions/export', ['custname.js', 'pii.js']),   # pii：提货申请单按导出岗位打码、备注打码
             ('../cloudfunctions/settle', ['settlelock.js']),
             # 工作日历（2026-09-20 马超定：法定节假日用前一天工作日的价、补班日正常录入）。
@@ -1501,5 +1501,19 @@ else: ok('lineId / vehicleId 只在 withKeys、keepLineIds（和订正建单那�
 if _key_hits("function withKeys(d) { d.vehicleId = 1; }\nfunction keepLineIds() {}\nasync function actX() { await x.update({ data: { lineId: 'l9' } }); }"): ok('反证：别处写 lineId 的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十二项全过。'))
+# 【六十三】S6 回款三层（同步线云端 6-2，规格-S3S4S6 §九）：每日导出的代码里（dailyExportMail 的 exportCore / index）不许写「已回款」——
+#   有凭证只是必要条件；总表 R 列只由核实过的到账记录写，导出只给 payEvidence（已有付款凭证 / 待财务核对）
+print('\n【六十三】每日导出不写「已回款」')
+def _paid_hits(t):
+    t2 = _re.sub(r'//[^\n]*', '', t)
+    return [str(t2.count('\n', 0, m.start()) + 1) + ' 行' for m in _re.finditer('已回款', t2)]
+_h63 = []
+for _f in ['../cloudfunctions/dailyExportMail/exportCore.js', '../cloudfunctions/dailyExportMail/index.js']:
+    _h63 += [_f.split('/')[-1] + ':' + h for h in _paid_hits(_rd(_f))]
+if _h63: bad += 1; print('  ✗ 写了「已回款」：' + '、'.join(_h63))
+else: ok('dailyExportMail 里没有一处写「已回款」（注释不算）')
+if _paid_hits("rows.push(['已回款']);"): ok('反证：写了「已回款」的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十三项全过。'))
 sys.exit(1 if bad else 0)

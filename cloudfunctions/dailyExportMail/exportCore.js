@@ -304,6 +304,8 @@ async function sheetFlow(start, end, operator) {
   const prices = await loadPrices();
   const rows = [];
   let i = 0, wSum = 0, pSum = 0, cSum = 0, sSum = 0;
+  // 2026-09-24 同步线 S6 3-1 / 3-2（规格-S3S4S6 §九）：末尾隐藏列要的回款依据——方案上真实存在的付款凭证（只认云存储里还在的文件）
+  const hid = await flowHiddenCtx(orders);
 
   orders.forEach(o => {
     (o.items || []).forEach((it, k) => {
@@ -353,24 +355,91 @@ async function sheetFlow(start, end, operator) {
         (it.settled === true) ? '已结算' : (est ? '未结算(暂估)' : '未结算'),
         pn(o.operator, o.party), full(o.createTime),   // 2026-09-23 待办 1.8（D11）：经办客户只印公司名
         k === 0 ? require('./pii.js').maskText(o.remark || '') : ''   // 2026-09-24 个人信息出口 #36：邮件出了公司就收不回，备注里的号码打码
-      ]);
+      ].concat(flowHiddenCols(o, it, hid, false)));
     });
   });
 
   rows.push([]);
   rows.push(['合计', '', '', '', '', '', '', '', '', '', '', '', '',
-    pSum, n3(wSum), '', n2(cSum), '', n2(sSum), '', '', '', '', '']);
+    pSum, n3(wSum), '', n2(cSum), '', n2(sSum), '', '', '', '', ''].concat(FLOW_HIDDEN.map(() => '')));   // S6：合计行补空格，保持列位
+  // S3 墓碑：小程序里删掉的行附在合计之后（不进合计），隐藏列 deleted=true；Mac 端按它把总表那一行标「已删 · 待核」，不自动删
+  orders.forEach(o => (o.lineTombs || []).forEach(t => {
+    rows.push(['', showCode(o), MODE_TEXT[o.mode] || '', '', o.date || '', '', t.truck || o.truck || '', '', o.party || '', o.ticketNo || '',
+      t.spec || '', '', '', '', '', '', '', '', '', '', '', '', '', '（已删）'].concat(flowHiddenCols(o, t, hid, true)));
+  }));
 
-  return build(
+  const ws = build(
     ORG + '　' + WH + '　出入库流水表',
     '统计期间：' + start + ' 至 ' + end + '　制表人：' + (operator || '') + '　制表日期：' + stamp(),
     ['序号', '单据编号', '类型', '结算方式', '业务日期', '装卸时间', '车牌号', '司机',
      '供货/收货单位', '提货通知单号', '规格', '牌号', '炉批号',
      '件数', '理论重量(吨)', '采购单价(元/吨)', '采购金额(元)', '销售单价(元/吨)', '销售金额(元)',
-     '凭证', '结算状态', '登记人', '登记时间', '备注'],
+     '凭证', '结算状态', '登记人', '登记时间', '备注'].concat(FLOW_HIDDEN),
     rows,
-    [6, 16, 8, 10, 12, 10, 12, 10, 18, 16, 16, 10, 14, 8, 13, 15, 14, 15, 14, 7, 10, 10, 17, 18]
+    [6, 16, 8, 10, 12, 10, 12, 10, 18, 16, 16, 10, 14, 8, 13, 15, 14, 15, 14, 7, 10, 10, 17, 18].concat(FLOW_HIDDEN.map(() => 0))
   );
+  // 隐藏列：列宽 0 + hidden，不改前面任何一列的顺序和名字（Mac 端 recon_tables 按列位读）；标题合并只到可见列
+  ws['!cols'] = ws['!cols'].map((c, ci) => ci >= 24 ? { wch: 0, hidden: true } : c);
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 23 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 23 } }];
+  return ws;
+}
+// 2026-09-24 同步线 S6 3-5（规格-S5S7 §八、演练断言 5-1 / 5-5 / 5-8）：客户存货表——按货主公司（单据固定的 companyKey）× 规格，
+// 五列 balance（账面）/ available（可用）/ reserved（待执行占用）/ inTransit（已导出在途）/ frozen（冻结差异），同一截至时刻 cutoffAt；
+// 算法调 custstock.availOf（和 api 页面、提交校验同一份，preflight【十二】逐字核）。只有客户货权，不出我方经营库存、成本、资金
+async function buildCustStockBook(cutoffAt) {
+  const CUST = require('./custstock.js');
+  const pull = async (col, where) => { let out = [], skip = 0; for (;;) { const r = await db.collection(col).where(where).skip(skip).limit(1000).get().catch(() => ({ data: [] })); out = out.concat(r.data || []); if (!r.data || r.data.length < 1000) break; skip += 1000; } return out; };
+  const led = await pull('customer_stock_ledger', { spec: _.exists(true) });
+  const jobs = await pull('customer_stock_jobs', { direction: 'out', status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) });
+  const diffs = await pull('diff_cases', { status: _.in(['open', 'review']) });
+  const keyOf = x => String((x && (x.companyKey || x.company || x.customerOpenid)) || '');
+  const groups = {};
+  const g = k => groups[k] || (groups[k] = { name: '', led: [], jobs: [], diffs: [] });
+  led.forEach(x => { const G = g(keyOf(x)); G.led.push(x); if (!G.name && x.company) G.name = String(x.company); });
+  jobs.forEach(x => g(keyOf(x)).jobs.push(x));
+  diffs.forEach(x => { if (x.companyKey && groups[x.companyKey]) groups[x.companyKey].diffs.push(x); });
+  const aoa = [['客户存货（货主 × 规格）'], ['截至 ' + cutoffAt], ['公司', 'companyKey', '规格', 'balance', 'available', 'reserved', 'inTransit', 'frozen', 'cutoffAt']];
+  let n = 0;
+  Object.keys(groups).sort().forEach(k => {
+    const G = groups[k], av = CUST.availOf(G.led, G.jobs, G.diffs);
+    Object.keys(av).sort().forEach(sp => {
+      const x = av[sp];
+      if (!x.book && !x.reserved && !x.inTransit && !x.frozen) return;
+      aoa.push([G.name || k, k, sp, x.book, x.avail, x.reserved, x.inTransit, x.frozen, cutoffAt]); n++;
+    });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [24, 24, 16, 12, 12, 12, 12, 12, 26].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '客户存货');
+  return { buf: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), count: n };
+}
+// 2026-09-24 同步线 S6 3-1（规格-S3S4S6 §九）：流水表末尾的隐藏列，表头原文就是字段名
+const FLOW_HIDDEN = ['orderId', 'lineId', 'vehicleId', 'deleted', 'rev', 'payEvidence', 'payProofIds', 'receiptId', 'docStatus', 'docStatusText', 'voided', 'companyKey', 'sfn', 'lineHash'];
+// 回款依据只说凭证在不在（**不等于已回款**，Codex 第五轮）：方案上有、且云存储里真实存在的付款凭证 → 「已有付款凭证」，否则「待财务核对」。
+// 云端 payStatus / payMode 一律不读不改；receiptId（核实过的到账记录）现在系统里还没有，这一列全空
+async function flowHiddenCtx(orders) {
+  const pids = Array.from(new Set(orders.map(o => String(o.planId || '')).filter(Boolean)));
+  const proofOf = {};
+  for (let k = 0; k < pids.length; k += 50) {
+    const r = await db.collection('plans').where({ _id: _.in(pids.slice(k, k + 50)) }).field({ payProof: true }).get().catch(() => ({ data: [] }));
+    (r.data || []).forEach(p => { proofOf[String(p._id)] = (Array.isArray(p.payProof) ? p.payProof : []).map(String).filter(Boolean).slice(0, 9); });
+  }
+  const all = Array.from(new Set([].concat.apply([], Object.keys(proofOf).map(k => proofOf[k]))));
+  const alive = {};
+  for (let k = 0; k < all.length; k += 50) {
+    const r = await cloud.getTempFileURL({ fileList: all.slice(k, k + 50) }).catch(() => null);
+    ((r && r.fileList) || []).forEach(f => { if (f && Number(f.status) === 0) alive[String(f.fileID)] = true; });
+  }
+  return { proofOf: proofOf, alive: alive };
+}
+function flowHiddenCols(o, it, hid, tomb) {
+  const ST = require('./state12.js');
+  const st = ST.of('order', o) || {};
+  const pf = ((hid.proofOf || {})[String(o.planId || '')] || []).filter(f => (hid.alive || {})[f]);
+  const lh = require('crypto').createHash('sha1').update([it.truck || o.truck || '', it.spec || '', String(Math.round(Number(it.pieces) || 0)), Number(it.weight || 0).toFixed(3), Number(it.salePrice || 0)].join('|')).digest('hex').slice(0, 8);
+  return [String(o._id || ''), String(it.lineId || ''), String(o.vehicleId || ''), tomb ? 'true' : '', Number(o.rev || 0),
+    pf.length ? '已有付款凭证' : '待财务核对', pf.join(','), '', String(st.code || ''), String(st.label || ''), o.voided === true ? 'true' : 'false',
+    typeof o.companyKey === 'string' ? o.companyKey : '', o.mode === 'in' ? String(o.ticketNo || '') : '', tomb ? '' : lh];
 }
 
 // ---------- 库存台账 ----------
@@ -1313,6 +1382,7 @@ function buildReportDocx(r) {
 // 定时任务专用：只导出流水表工作表对象，给 dailyExportMail 用，
 // 不走这里的 openid 鉴权 / cloud.uploadFile 那套（timer 触发没有用户上下文）。
 exports.buildFlowSheet = async function () { await loadPeople(); return sheetFlow.apply(null, arguments); };   // 2026-09-23 待办 1.10（D13）：邮件那条路也先读名录
+exports.buildCustStockBook = buildCustStockBook;   // 2026-09-24 同步线 S6 3-5
 
 exports.main = async (event) => {
   try {

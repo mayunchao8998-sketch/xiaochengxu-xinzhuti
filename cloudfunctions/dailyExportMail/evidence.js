@@ -204,7 +204,7 @@ async function buildEvidenceZip(startDate) {
 
   const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
   // 水位推到「真发出去的最后一张」，但不越过第一张没发成的（宁可明天重复发几张，不漏）。
-  // 由调用方在邮件真发出去之后再 commit：发信失败时水位不动，明天整包重来。
+  // 由调用方在批次文件和 manifest 都上传成功之后再 commit（2026-09-24 S6 4-5：原来跟着邮件发出，改成跟上传走）：上传失败时水位不动，明天整包重来。
   const mark = Math.min(high, firstMiss === Infinity ? high : firstMiss - 1);
   return { buf: buf, count: count, names: names, skipped: skipped, bytes: bytes,
     commit: function () { return mark > since ? writeMark(db, mark) : Promise.resolve(); } };
