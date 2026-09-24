@@ -1366,5 +1366,64 @@ _b55 = _rev_hits("x\n  await db.collection(ORDERS).doc(id).update({ data: { zone
 if len(_b55) == 1: ok('反证：漏一个写点的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b55))
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十五项全过。'))
+# 【五十六】F10-4b / 3-9（第 3-4 批 5-1，审核定只认 salesOpenid）：「是我的」判定一份——api ownsSales 与 ai ownsSales 逐字一致，
+#   ai 不许再有认 p._openid 的 ownsPlan 私货；api 里业务经理的归属判定不许手写「salesOpenid === 我」（只许在 ownsSales 函数体里）
+print('\n【五十六】业务经理「是我的」只一份判定（api ownsSales = ai ownsSales）')
+def _fn_body(t, name):
+    i = t.find('function ' + name + '(')
+    if i < 0: return ''
+    j = t.find('{', i); d = 0
+    for k in range(j, len(t)):
+        if t[k] == '{': d += 1
+        elif t[k] == '}':
+            d -= 1
+            if d == 0: return t[i:k + 1]
+    return ''
+_api56 = _rd('../cloudfunctions/api/index.js'); _ai56 = _rd('../cloudfunctions/ai/index.js')
+_o1, _o2 = _fn_body(_api56, 'ownsSales'), _fn_body(_ai56, 'ownsSales')
+def _hand56(t):
+    body = _fn_body(t, 'ownsSales')
+    t2 = t.replace(body, '') if body else t
+    t2 = _re.sub(r'//[^\n]*', '', t2)
+    return [str(t2.count('\n', 0, m.start()) + 1) for m in _re.finditer(r'salesOpenid[^\n;]{0,20}===\s*(String\()?me\._openid|salesOpenid[^\n;]{0,20}===\s*(String\()?me\.oldOpenid', t2)]
+_h56 = _hand56(_api56)
+if not _o1 or _o1 != _o2: bad += 1; print('  ✗ ai 的 ownsSales 和 api 的不一致（或缺）')
+elif _re.search(r'function ownsPlan\s*\(', _ai56): bad += 1; print('  ✗ ai 里还有自己写的 ownsPlan')
+elif _h56: bad += 1; print('  ✗ api 里手写了业务经理归属判定（改调 ownsSales）：' + '、'.join(_h56[:8]))
+else: ok('api / ai 同一份 ownsSales，没有手写的归属判定')
+if _hand56("function ownsSales(me, o) { return o.salesOpenid === me._openid; }\nif (p.salesOpenid === me._openid) x();\n") == ['2']: ok('反证：手写一处的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+# 【五十七】C8 / D10 分开（第 3-4 批 5-2）：退回、标异常的说明校验（c8Note）不许用在闻喜库上传里——闻喜库的说明是选填（D10），合成一个函数就交不上了
+print('\n【五十七】C8 必填说明和闻喜库 D10 选填说明不是同一个校验')
+def _c8_hits(t):
+    out = []
+    for fn in ('actUploadWenxiBill', 'actUploadCustStockWenxi'):
+        b = _fn_body(t, fn)
+        if 'c8Note(' in b or 'c8Type(' in b: out.append(fn)
+    return out
+_h57 = _c8_hits(_api56)
+if 'function c8Note(' not in _api56: bad += 1; print('  ✗ 找不到 c8Note')
+elif _h57: bad += 1; print('  ✗ 闻喜库上传用了 C8 的必填校验：' + '、'.join(_h57))
+else: ok('闻喜库上传不用 c8Note / c8Type')
+if _c8_hits("function actUploadWenxiBill(me, e) { const n = c8Note(e.note); }\n") == ['actUploadWenxiBill']: ok('反证：上传里调 c8Note 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+# 【五十八】diff_cases 稳定 ID（第 3-4 批 5-3）：差异事项只许经 openDiff 写入，_id 由 diffIdOf 按「原单 + 车 + 规格 + 类型」算，不许随机数
+print('\n【五十八】差异事项 _id 稳定（不许随机）')
+def _diff_hits(t):
+    out = []
+    for m in _re.finditer(r'collection\(DIFF_CASES\)\.add\(', t):
+        fnm = _re.findall(r'async function (\w+)\(', t[:m.start()])
+        if not fnm or fnm[-1] != 'openDiff': out.append(str(t.count('\n', 0, m.start()) + 1) + ' 行（' + (fnm[-1] if fnm else '?') + '）')
+    b = _fn_body(t, 'diffIdOf')
+    if not b or _re.search(r'random|Date\.now|nid\(|Math\.', b) or 'createHash' not in b: out.append('diffIdOf 不是按内容算的摘要')
+    return out
+_h58 = _diff_hits(_api56)
+if _h58: bad += 1; print('  ✗ ' + '；'.join(_h58))
+else: ok('diff_cases 只在 openDiff 里 add，_id 是内容摘要')
+if _diff_hits("function diffIdOf(a) { return 'cy_' + crypto.randomBytes(12).toString('hex'); }\nasync function openDiff() { await db.collection(DIFF_CASES).add({}); }\n"): ok('反证：随机 _id 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十八项全过。'))
 sys.exit(1 if bad else 0)

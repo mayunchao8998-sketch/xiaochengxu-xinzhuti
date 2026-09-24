@@ -116,7 +116,7 @@ function seed() {
       wenxiBills: [{ truck: '晋LC1544', head: ['cloud://h2'], tail: [] }, { truck: '晋LC1545', head: ['cloud://h3'] }] }
   ];
   S.plans = [
-    { _id: 'pl1', status: 'pending', customerName: '山西超跃贸易有限公司', totalWeight: 80, _openid: 'o-s2', salesManager: '姚旭升',
+    { _id: 'pl1', status: 'pending', customerName: '山西超跃贸易有限公司', totalWeight: 80, _openid: 'o-s2', salesOpenid: 'o-s2', salesManager: '姚旭升',   // 2026-09-24 3-9：业务经理自己提的计划建单就挂 salesOpenid（api submitPlan），AI 只认它
       rows: [{ spec: 'Φ16×9000', weight: 80, pieces: 32, quotePrice: 3100 }], schemeCode: 'P-1', planDate: today() },
     { _id: 'pl2', status: 'customer_submitted', customerName: '山西立昂钢铁有限公司', totalWeight: 5, _openid: 'o-g', salesManager: '李杰',
       rows: [{ spec: 'Φ16×9000', weight: 5, pieces: 2, quotePrice: 3400 }], schemeCode: 'P-2', planDate: today() }

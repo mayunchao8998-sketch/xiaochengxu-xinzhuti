@@ -49,8 +49,7 @@ async function scopedOrders(me) {
 async function scopedPlans(me) {
   const rows = await plans();
   if (!isSales(me)) return unitScope(me) ? rows.filter(p => inUnit(me, p)) : rows;   // 2026-09-23 待办 1.7
-  const ids = [me._openid, me.uid, me.oldOpenid].filter(Boolean).map(String);
-  return rows.filter(p => ids.indexOf(String(p._openid || '')) >= 0 || ownSales(me, p));
+  return rows.filter(p => ownSales(me, p));   // 2026-09-24 第 3-4 批 3-9（审核定）：业务经理只认 salesOpenid，不认本人提交——交接转走的原人问 AI 取不到
 }
 async function config() {
   const r = await db().collection('millstock').doc('CONFIG').get().catch(() => null);

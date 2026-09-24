@@ -1694,7 +1694,7 @@ function coDocWhere(me, field) {
   return coKeyWhere(key, coIds(me), field);
 }
 function coDocOk(me, d, field) {
-  if (!(me && me.role === 'guest')) return coIds(me).indexOf(String((d && d[field]) || '')) >= 0;
+  if (!(me && me.role === 'guest')) return !handedAway(me, d) && coIds(me).indexOf(String((d && d[field]) || '')) >= 0;   // 2026-09-24 F10-4b：交接转走的不认
   if (isInternalDoc(d)) return false;   // 显式排除哨兵：内部单客户一律认不上
   const k = docCoKey(d);
   if (k) return k === coKeyOf(me);
@@ -1726,16 +1726,26 @@ function inFlightName(u) { return CN.whoLabel(u.name || '', u.role, u.company, u
 async function openWorkCount(u, exceptReqId) {   // exceptReqId：正在批的这条申请本身不算在途
   const oids = idsOf(u);
   if (!oids.length) return 0;
-  const n0 = function (c) { return (c && c.total) || 0; };
+  // 2026-09-24 第 3-4 批 F10：交接转走的不算他的在途（单上 handover 记过从他转走、现在不归他）——取出来按 handedAway 滤，不再只数条数
+  const keep = function (r) { return ((r && r.data) || []).filter(function (d) { return !handedAway(u, d); }).length; };
   const mine = _.or([{ _openid: _.in(oids) }, { salesOpenid: _.in(oids) }]);
-  return n0(await db.collection(PLANS).where(_.and([mine, _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).count())
+  return keep(await db.collection(PLANS).where(_.and([mine, _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).limit(1000).get())
     // 2026-09-24 隔离复核 §119-1（审核定）：撤掉「无字段 + wbConfirmed 不算」的豁免——计划批准建的出库单正好没有这个字段（等开销售结算那段），
     // 没有 saleSettleStatus 一律按未结算算在途（除非已作废）。线上 mode:'out' 的出库单都有这个字段，不会卡人。按业务经理名下（salesOpenid）认
-    + n0(await db.collection(ORDERS).where({ salesOpenid: _.in(oids), mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).count())
+    + keep(await db.collection(ORDERS).where({ salesOpenid: _.in(oids), mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).limit(1000).get())
     // 本人登记（物采 / 库管）还没核实的**入库单**算在途；直发单按 salesOpenid 认（§119-4：领导批出来的直发单 _openid 是领导，不算领导本人在途）
-    + n0(await db.collection(ORDERS).where({ _openid: _.in(oids), mode: 'in', voided: _.neq(true), verified: _.neq(true) }).count())
-    + n0(await db.collection(CUST_STOCK_JOBS).where({ customerOpenid: _.in(oids), status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) }).count())
-    + n0(await db.collection(REQUESTS).where(exceptReqId ? { _openid: _.in(oids), status: 'pending', _id: _.neq(String(exceptReqId)) } : { _openid: _.in(oids), status: 'pending' }).count());
+    + keep(await db.collection(ORDERS).where({ _openid: _.in(oids), mode: 'in', voided: _.neq(true), verified: _.neq(true) }).limit(1000).get())
+    + keep(await db.collection(CUST_STOCK_JOBS).where({ customerOpenid: _.in(oids), status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) }).limit(1000).get())
+    // F10：业务申请交接后「转交接手人决定」（decider 是别人）不算他的
+    + ((await db.collection(REQUESTS).where(exceptReqId ? { _openid: _.in(oids), status: 'pending', _id: _.neq(String(exceptReqId)) } : { _openid: _.in(oids), status: 'pending' }).limit(1000).get()).data || [])
+      .filter(function (q) { return !(q.decider && oids.indexOf(String(q.decider)) < 0); }).length;
+}
+// 2026-09-24 第 3-4 批 F10-4b：交接转走的单——单上 handover 记过「从我这转走」、现在又不归我（salesOpenid 不是我）。
+// 凡按本人提交（_openid）、老微信（oldOpenid）认「是我的」的地方都先过它：原人旧账号只留痕，不能再读、改、导出
+function handedAway(me, d) {
+  if (!me || !d || !Array.isArray(d.handover) || !d.handover.length) return false;
+  const ids = idsOf(me);
+  return d.handover.some(function (h) { return h && (h.fromIds || []).some(function (x) { return ids.indexOf(String(x)) >= 0; }); }) && !ownsSales(me, d);
 }
 // 通知客户：单上的提交人现在还在这家公司（在职）才发他；已移除 / 换了公司的，改发这家公司在职的主账号
 async function custNoticeTo(d, openid) {
@@ -2591,6 +2601,249 @@ async function actQSalesNames(me) {
 
 // 改角色：把某个已启用人员改成 库管/物采/业务经理/领导/客户。
 // 运维(admin)是自举账号、权限特殊，不在这里改；也不能改自己（防误改锁死或自我提权）。
+// ═══ 2026-09-24 第 3-4 批 F10（规格-F10 人员交接，施工单 3-2 / 3-8）═══════════════════════════════
+// handoverUser：离职（leave）/ 换岗（role）/ 换单位（unit）前把名下在途的一次交给接手人。
+// 谁能办：运维、公司领导（可跨单位选接手人）；分公司领导只对本单位的人、只能选本单位的接手人。接手人：同岗位、在职、不是本人。原因必填。
+// 转什么：计划（非终态）、出库 / 直发单（未销售结算、没作废）的 salesOpenid（原来记在 oldOpenid 名下的一并）→ 接手人；本人登记没核实的入库单只记交接；
+// 他接手的差异事项 handler → 接手人；他提交还在审的业务申请不撤、加 decider = 接手人（转交接手人决定），资料类申请撤回。
+// 每张单 handover 追加 { from, fromName, fromIds:[原人 _openid、oldOpenid…], to, toName, at, by, reason, kind }、logs 一笔；旧单 companyKey / orgUnit 不动（I8）。
+// 离职：交完原人 retired（不是删）；换岗、换单位：原人照旧在职，交完再去改岗 / 改单位（在途闸这时就放行了）。E5 审计一条。
+const HANDOVER_KINDS = { leave: '离职', role: '换岗', unit: '换单位' };
+function handoverRec(me, A, B, kind, reason) {
+  return { from: String(A._openid || ''), fromName: String(A.name || ''), fromIds: idsOf(A), to: String(B._openid || ''), toName: String(B.name || ''),
+    at: new Date(), by: String(me.name || ''), byRole: me.role, reason: reason, kind: kind };
+}
+async function actHandoverUser(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const kind = String(e.kind || '');
+  if (!HANDOVER_KINDS[kind]) return fail('选交接的情形');
+  const reason = c8Note(e.reason);
+  if (!reason) return fail('写一句原因');
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const gb = await db.collection(USERS).doc(String(e.to || '')).get().catch(function () { return null; });
+  const A = ga && ga.data, B = gb && gb.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!A || A.role === 'guest' || A.role === 'admin' || A.status !== 'active' || (myUnit && String(A.orgUnit || '') !== myUnit)) return fail(NOPE_MSG);
+  if (A._id === me._id) return fail('不能交接自己');
+  if (!B || B._id === A._id || B.status !== 'active' || B.role !== A.role) return fail('接手人要选同岗位、在职的人');
+  if (myUnit && String(B.orgUnit || '') !== myUnit) return fail('接手人要选本单位的人');
+  const rec = handoverRec(me, A, B, HANDOVER_KINDS[kind], reason);
+  const ids = idsOf(A), inIds = _.in(ids);
+  const whoA = CN.whoLabel(A.name, A.role, A.company, A.orgUnit), whoB = CN.whoLabel(B.name, B.role, B.company, B.orgUnit);
+  const lg = logOf(me, '交接', whoA + ' → ' + whoB + '，' + rec.kind + '，' + reason);
+  const n = { plans: 0, orders: 0, inOrders: 0, diffs: 0, reqs: 0, reqsCanceled: 0 };
+  const pr = await db.collection(PLANS).where(_.and([_.or([{ _openid: inIds }, { salesOpenid: inIds }]), _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).limit(1000).get();
+  for (const p of (pr.data || [])) {
+    if (handedAway(A, p)) continue;
+    const salesMine = ids.indexOf(String(p.salesOpenid || '')) >= 0;
+    const data = { handover: _.push([rec]), logs: _.push([lg]) };
+    if (salesMine || (A.role === 'sales' && !p.salesOpenid && p.status !== 'customer_submitted')) Object.assign(data, { salesOpenid: String(B._openid), salesManager: String(B.name || '') });
+    await db.collection(PLANS).doc(String(p._id)).update({ data: withRev(data) });
+    n.plans++;
+  }
+  const or = await db.collection(ORDERS).where({ salesOpenid: inIds, mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).limit(1000).get();
+  for (const o of (or.data || [])) {
+    await db.collection(ORDERS).doc(String(o._id)).update({ data: { rev: _.inc(1), salesOpenid: String(B._openid), salesManager: String(B.name || ''), handover: _.push([rec]), logs: _.push([lg]) } });
+    n.orders++;
+  }
+  const ir = await db.collection(ORDERS).where({ _openid: inIds, mode: 'in', voided: _.neq(true), verified: _.neq(true) }).limit(1000).get();
+  for (const o of (ir.data || [])) {
+    if (handedAway(A, o)) continue;
+    await db.collection(ORDERS).doc(String(o._id)).update({ data: { rev: _.inc(1), handover: _.push([rec]), logs: _.push([lg]) } });
+    n.inOrders++;
+  }
+  const dr = await db.collection(DIFF_CASES).where({ handlerOpenid: inIds, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; });
+  for (const d of (dr.data || [])) {
+    await db.collection(DIFF_CASES).doc(String(d._id)).update({ data: { rev: _.inc(1), handler: String(B.name || ''), handlerOpenid: String(B._openid), handlerRole: B.role,
+      events: _.push([{ t: '转派', by: String(me.name || ''), role: me.role, at: new Date(), note: rec.kind + '：' + reason }]) } });
+    n.diffs++;
+  }
+  const qr = await db.collection(REQUESTS).where({ _openid: inIds, status: 'pending' }).limit(500).get();
+  for (const q of (qr.data || [])) {
+    if (q.kind === 'profile' || q.kind === 'org') {
+      await db.collection(REQUESTS).doc(String(q._id)).update({ data: { rev: _.inc(1), status: 'canceled', cancelBy: String(me.name || ''), cancelTime: db.serverDate(), logs: _.push([logOf(me, '撤回', '申请人已交接（' + rec.kind + '），资料申请撤回')]) } });
+      n.reqsCanceled++;
+    } else {
+      await db.collection(REQUESTS).doc(String(q._id)).update({ data: { rev: _.inc(1), decider: String(B._openid), deciderName: String(B.name || ''), handover: _.push([rec]), logs: _.push([logOf(me, '转交', '转交 ' + CN.whoLabel(B.name, B.role, B.company, B.orgUnit) + ' 决定')]) } });
+      n.reqs++;
+    }
+  }
+  if (kind === 'leave') await db.collection(USERS).doc(String(A._id)).update({ data: { status: 'retired', retiredAt: db.serverDate(), retiredBy: String(me.name || ''), retireReason: '离职交接：' + reason } });
+  await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '人员交接', rec.kind + '　' + inFlightName(A) + ' → ' + inFlightName(B) + '　' + reason + '　计划 ' + n.plans + '、出库单 ' + n.orders + '、入库单 ' + n.inOrders + '、差异 ' + n.diffs + '、申请转交 ' + n.reqs + '、资料申请撤回 ' + n.reqsCanceled), {
+    openid: String(me._openid || ''), ymd: beijingToday(), kind: 'handover', result: 'ok', from: String(A._id), to: String(B._id) }) });
+  try { await sendApproveNotice([{ openid: String(B._openid) }], { orderCode: '交接', result: '已接手', title: ('你接手了 ' + (n.plans + n.orders + n.inOrders + n.diffs + n.reqs) + ' 项（来自 ' + CN.whoLabel(A.name, A.role, A.company, A.orgUnit) + '）').slice(0, 20), page: 'pages/mine/index' }); } catch (err) {}
+  return done(Object.assign({ id: String(A._id), to: String(B._id), kind: kind, retired: kind === 'leave' }, n));
+}
+// F10 3-3 休假代办：只有领导、运维能设（本人设拒）；原人照旧在职、单子归属不变（salesOpenid 不动），away{ from, to, cover, coverName, by, at }；
+// 到期自动失效（读的时候按日期判，不用定时写）；提前回来 endAway。接手人范围同交接（同岗位、在职；分公司领导只本单位）
+function awayOn(u, ymd) { const a = u && u.away; const d = ymd || beijingToday(); return !!(a && a.cover && a.from && a.to && d >= a.from && d <= a.to); }
+async function actSetAway(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const gb = await db.collection(USERS).doc(String(e.cover || '')).get().catch(function () { return null; });
+  const A = ga && ga.data, B = gb && gb.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!A || A.role === 'guest' || A.role === 'admin' || A.status !== 'active' || (myUnit && String(A.orgUnit || '') !== myUnit)) return fail(NOPE_MSG);
+  if (A._id === me._id) return fail('不能给自己设代办');
+  if (!B || B._id === A._id || B.status !== 'active' || B.role !== A.role) return fail('代办人要选同岗位、在职的人');
+  if (myUnit && String(B.orgUnit || '') !== myUnit) return fail('代办人要选本单位的人');
+  const from = String(e.from || ''), to = String(e.to || '');
+  if (!isRealYMD(from) || !isRealYMD(to) || to < from) return fail('填休假起止日期');
+  const away = { from: from, to: to, cover: String(B._openid), coverName: String(B.name || ''), by: String(me.name || ''), at: new Date() };
+  await db.collection(USERS).doc(String(A._id)).update({ data: { away: away } });
+  await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '设休假代办', inFlightName(A) + ' ' + from + '～' + to + ' 由 ' + inFlightName(B) + ' 代办'), {
+    openid: String(me._openid || ''), ymd: beijingToday(), kind: 'away', result: 'ok', from: String(A._id), to: String(B._id) }) });
+  return done({ id: String(A._id), away: away });
+}
+async function actEndAway(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const A = ga && ga.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!A || !A.away || (myUnit && String(A.orgUnit || '') !== myUnit)) return fail(NOPE_MSG);
+  await db.collection(USERS).doc(String(A._id)).update({ data: { away: null } });
+  await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '结束休假', inFlightName(A)), { openid: String(me._openid || ''), ymd: beijingToday(), kind: 'away', result: 'ok', from: String(A._id) }) });
+  return done({ id: String(A._id) });
+}
+// 我在给谁代办：away.cover 是我、今天在期间内的在职同事（一次请求取一次）
+async function awayOwnersOf(me) {
+  if (!me || !me._openid) return [];
+  if (me._awayOwners) return me._awayOwners;
+  const r = await db.collection(USERS).where({ 'away.cover': String(me._openid), status: 'active' }).limit(50).get().catch(function () { return { data: [] }; });
+  me._awayOwners = (r.data || []).filter(function (u) { return awayOn(u); });
+  return me._awayOwners;
+}
+function inFlightDoc(kind, d) {
+  if (!d) return false;
+  if (kind === 'plan') return ['customer_submitted', 'pending', 'locked'].indexOf(d.status) >= 0 || (d.status === 'approved' && d.exported !== true);
+  return d.voided !== true && d.saleSettleStatus !== 'settled';
+}
+// 这张在途单是不是我代办的：归属人（salesOpenid）正休假、代办人是我——回归属人，不是回 null
+async function coverOwner(me, kind, d) {
+  if (!me || me.role !== 'sales' || !d || !inFlightDoc(kind, d)) return null;
+  const oid = String(d.salesOpenid || '');
+  if (!oid) return null;
+  return (await awayOwnersOf(me)).filter(function (u) { return idsOf(u).indexOf(oid) >= 0; })[0] || null;
+}
+// 代办人看的单：价格、金额、成本、利润、结算价服务端不下发（字段级脱敏，列表 / 详情 / 导出同一套）
+const COVER_HIDE = /(price|Price|amount|Amount|amt|cost|Cost|profit|Profit|margin|Margin|gross|payable|receivable|^pl$|^review$|^short$)/;
+function coverScrub(v) {
+  if (Array.isArray(v)) return v.map(coverScrub);
+  if (!v || typeof v !== 'object' || v instanceof Date) return v;
+  const o = {};
+  Object.keys(v).forEach(function (k) { if (!COVER_HIDE.test(k)) o[k] = coverScrub(v[k]); });
+  return o;
+}
+// F10 3-5 / 3-6 强制停用（紧急）：只给运维、公司领导（分公司领导不行）；原因必填；人立刻 retired（登录被拒），不等交接。
+// 名下在途单逐单写 tempGrant{ to: 本单位领导（没有就公司领导）, scope, from, at, by, reason }——salesOpenid 不改；领导按单「转派给…」（reassignOne）后撤掉。
+// 写临时接管失败（查不到领导、写库失败）也不沉没：人照样停用，这些单进 pendingReassign 队列，提醒运维、公司领导；overdueSweep 每 24 工作小时再提醒；运维「重试」（retryReassign）补上
+const PENDING_REASSIGN = 'pendingReassign';
+function isTopBoss(u) { return !!u && u.role === 'boss' && !unitScope(u); }
+async function grantLeaderOf(A) {
+  const unit = String(A.orgUnit || '');
+  const r = await db.collection(USERS).where({ role: 'boss', status: 'active' }).limit(200).get();
+  const bosses = r.data || [];
+  return bosses.filter(function (b) { return unit && unit !== '公司领导' && String(b.orgUnit || '') === unit; })[0]
+    || bosses.filter(function (b) { return isTopBoss(b); })[0] || null;
+}
+async function grantInFlight(me, A, reason) {
+  const leader = await grantLeaderOf(A);
+  if (!leader) throw new Error('找不到可临时接管的领导');
+  const g = { to: String(leader._openid), toName: String(leader.name || ''), scope: ['view', 'act', 'reassign'], from: String(A._openid || ''), fromIds: idsOf(A),
+    at: new Date(), by: String(me.name || ''), reason: reason };
+  const lg = logOf(me, '临时接管', inFlightName(A) + ' 强制停用，' + CN.whoLabel(leader.name, leader.role, leader.company, leader.orgUnit) + ' 临时接管');
+  const inIds = _.in(idsOf(A));
+  let n = 0;
+  const pr = await db.collection(PLANS).where(_.and([{ salesOpenid: inIds }, _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).limit(1000).get();
+  for (const p of (pr.data || [])) { await db.collection(PLANS).doc(String(p._id)).update({ data: { rev: _.inc(1), tempGrant: g, logs: _.push([lg]) } }); n++; }
+  const or = await db.collection(ORDERS).where({ salesOpenid: inIds, mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).limit(1000).get();
+  for (const o of (or.data || [])) { await db.collection(ORDERS).doc(String(o._id)).update({ data: { rev: _.inc(1), tempGrant: g, logs: _.push([lg]) } }); n++; }
+  return { n: n, leader: leader };
+}
+async function actForceRetire(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || isTopBoss(me))) return fail(NOPE_MSG);
+  const reason = c8Note(e.reason);
+  if (!reason) return fail('写一句原因');
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const A = ga && ga.data;
+  if (!A || A.role === 'admin' || A.status !== 'active') return fail(NOPE_MSG);
+  if (A._id === me._id) return fail('不能停用自己');
+  await db.collection(USERS).doc(String(A._id)).update({ data: { status: 'retired', forceRetired: true, retiredAt: db.serverDate(), retiredBy: String(me.name || ''), retireReason: '强制停用：' + reason } });
+  let got = null, err0 = null;
+  try { got = await grantInFlight(me, A, '强制停用：' + reason); } catch (err) { err0 = err; }
+  if (err0) {
+    await db.collection(PENDING_REASSIGN).add({ data: { from: String(A._id), fromName: String(A.name || ''), fromOpenid: String(A._openid || ''), reason: reason, why: String((err0 && err0.message) || '').slice(0, 60),
+      status: 'open', by: String(me.name || ''), at: db.serverDate(), atMs: Date.now(), told: 1 } }).catch(function (e2) { console.error('[F10] 待转派队列没写上', e2 && e2.message); });
+    try { await sendApproveNotice((await informSigners()).concat(await activeUsersOfRole('admin')), { orderCode: '待转派', result: '转派失败', title: ('停用 ' + (A.name || '') + ' 后在途单待转派').slice(0, 20), page: 'pages/approve/index' }); } catch (e3) {}
+  }
+  await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '强制停用', inFlightName(A) + '　' + reason + (got ? '　临时接管 ' + got.n + ' 张' : '　临时接管没写上，进待转派队列')), {
+    openid: String(me._openid || ''), ymd: beijingToday(), kind: 'forceRetire', result: 'ok', from: String(A._id) }) });
+  return done({ id: String(A._id), granted: got ? got.n : 0, queued: !!err0 });
+}
+// 运维 / 公司领导把待转派队列里的补上（重跑临时接管）
+async function actRetryReassign(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || isTopBoss(me))) return fail(NOPE_MSG);
+  const q = await db.collection(PENDING_REASSIGN).where({ status: 'open' }).limit(50).get().catch(function () { return { data: [] }; });
+  let ok2 = 0, left = 0;
+  for (const x of (q.data || [])) {
+    const ga = await db.collection(USERS).doc(String(x.from || '')).get().catch(function () { return null; });
+    const A = ga && ga.data;
+    if (!A) { left++; continue; }
+    try {
+      await grantInFlight(me, A, '强制停用：' + String(x.reason || ''));
+      await db.collection(PENDING_REASSIGN).doc(String(x._id)).update({ data: { status: 'done', doneBy: String(me.name || ''), doneAt: db.serverDate() } });
+      ok2++;
+    } catch (err) { left++; }
+  }
+  await oplog(me, '待转派重试', '补上 ' + ok2 + ' 人，还剩 ' + left + ' 人');
+  return done({ done: ok2, left: left });
+}
+// 按单转派：临时接管的领导（或运维、公司领导）把一张单转给同岗业务经理——改 salesOpenid、撤 tempGrant、记交接
+async function actReassignOne(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const col = e.kind === 'order' ? ORDERS : PLANS;
+  const g = await db.collection(col).doc(String(e.id || '')).get().catch(function () { return null; });
+  const d = g && g.data;
+  const tg = d && d.tempGrant;
+  if (!d || !tg || !(me.role === 'admin' || isTopBoss(me) || String(tg.to) === String(me._openid))) return fail(NOPE_MSG);
+  const gb = await db.collection(USERS).doc(String(e.to || '')).get().catch(function () { return null; });
+  const B = gb && gb.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!B || B.role !== 'sales' || B.status !== 'active' || (myUnit && String(B.orgUnit || '') !== myUnit)) return fail('接手人要选同岗位、在职的人');
+  const reason = c8Note(e.reason) || '强制停用后转派';
+  const rec = { from: String(tg.from || ''), fromName: '', fromIds: tg.fromIds || [tg.from], to: String(B._openid), toName: String(B.name || ''), at: new Date(), by: String(me.name || ''), byRole: me.role, reason: reason, kind: '转派' };
+  const u = await db.collection(col).where({ _id: String(d._id), 'tempGrant.to': String(tg.to) }).update({ data: { rev: _.inc(1), salesOpenid: String(B._openid), salesManager: String(B.name || ''), tempGrant: null,
+    handover: _.push([rec]), logs: _.push([logOf(me, '转派', '转给 ' + CN.whoLabel(B.name, B.role, B.company, B.orgUnit) + '，' + reason)]) } });
+  if (!u.stats.updated) return fail('这张单刚被处理过，请刷新');
+  await oplog(me, '按单转派', String(d.code || d.schemeCode || d._id) + ' → ' + inFlightName(B));
+  return done({ id: String(d._id), to: String(B._id) });
+}
+// F10-3 单个停用（离职交接完）：名下没有按人归属的在途单才停，有就拒并记审计（同 3.0 在途闸）
+async function actRetireUser(me, e) {
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const ga = await db.collection(USERS).doc(String(e.id || '')).get().catch(function () { return null; });
+  const A = ga && ga.data;
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  if (!A || A.role === 'admin' || A.role === 'guest' || A.status !== 'active' || (myUnit && String(A.orgUnit || '') !== myUnit)) return fail(NOPE_MSG);
+  if (A._id === me._id) return fail('不能停用自己');
+  if (await openWorkCount(A) > 0) { await inFlightAudit(me, '停用', [inFlightName(A)]); return fail(IN_FLIGHT_MSG); }
+  await db.collection(USERS).doc(String(A._id)).update({ data: { status: 'retired', retiredAt: db.serverDate(), retiredBy: String(me.name || ''), retireReason: c8Note(e.reason) || '离职' } });
+  await oplog(me, '停用', inFlightName(A));
+  return done({ id: String(A._id) });
+}
+// 待转派队列：每 24 工作小时再提醒一次，直到清空（挂每小时定时器）
+async function reassignSweep(nowMs) {
+  const q = await db.collection(PENDING_REASSIGN).where({ status: 'open' }).limit(50).get().catch(function () { return { data: [] }; });
+  let n = 0;
+  for (const x of (q.data || [])) {
+    const due = Math.floor(workMsBetween(Number(x.atMs) || 0, Number(nowMs) || Date.now()) / OD_DAY) + 1;
+    if (due <= Number(x.told || 1)) continue;
+    await db.collection(PENDING_REASSIGN).doc(String(x._id)).update({ data: { told: due } }).catch(function () {});
+    try { await sendApproveNotice((await informSigners()).concat(await activeUsersOfRole('admin')), { orderCode: '待转派', result: '仍待转派', title: ('停用 ' + (x.fromName || '') + ' 后在途单待转派').slice(0, 20), page: 'pages/approve/index' }); } catch (err) {}
+    n++;
+  }
+  return n;
+}
 async function actSetUserRole(me, e) {
   // 小程序已上线：岗位只有运维能改（马超 2026-09-17），领导仍可审批注册、删人
   if (me.role !== 'admin' || !isActive(me)) return fail('岗位只能由运维修改');
@@ -4974,7 +5227,7 @@ async function actResubmitPlan(me, e) {
   // 2026-09-24 隔离返修单 2 / 3：查单 → 判归属 → 判状态 → 代填；客户侧别人的 / 不存在的同一句
   if (!plan) return fail(nopeFor(me, '计划不存在'));
   const mine = me.role === 'guest' ? coDocOk(me, plan, '_openid')   // I8
-    : (me.role === 'admin' || idsOf(me).indexOf(String(plan._openid)) >= 0 || (me.role === 'sales' && ownsSales(me, plan)));
+    : (me.role === 'admin' || (me.role === 'sales' ? ownsSales(me, plan) : (idsOf(me).indexOf(String(plan._openid)) >= 0 && !handedAway(me, plan))));   // 2026-09-24 F10-4b：业务经理只认 salesOpenid；别的岗本人提交、没被交接转走
   if (!mine) return fail(nopeFor(me, '只有提这张计划的一方能改了重提'));
   if (plan.status !== 'rejected') return fail('只有被退回的计划才能改了重提');
   { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7
@@ -5021,6 +5274,7 @@ async function actCancelMyPlan(me, e) {
   { // 2026-09-24 第 1-2 批 F12 2-4：先核权限（本公司、还没确认），再核所见版本；别人的 / 不存在的照下面原来的路回同一句
     const g1 = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
     const p1 = g1 && g1.data;
+    if (p1 && me.role !== 'guest' && handedAway(me, p1)) return fail(NOPE_MSG);   // 2026-09-24 F10-4b：交接转走的，原人按本人提交也撤不了（下面按查询条件直接改，拦在这里）
     if (p1 && p1.status === 'customer_submitted' && coDocOk(me, p1, '_openid')) { const rg = await revGate(me, 'cancelMyPlan', e, p1); if (rg) return rg; }
   }
   const r = await db.collection(PLANS)
@@ -5046,7 +5300,10 @@ async function actConfirmPlan(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (plan && salesScope(me) && plan.salesOpenid && !ownsSales(me, plan)) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
+  // 2026-09-24 F10 3-4：休假代办——被代办人名下待确认的计划，代办人能报领导；归属不变（salesOpenid 还是原人），经办记「代办人（代原人）」
+  const covC = plan && salesScope(me) && plan.salesOpenid && !ownsSales(me, plan) ? await coverOwner(me, 'plan', plan) : null;
+  if (plan && salesScope(me) && plan.salesOpenid && !ownsSales(me, plan) && !covC) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
+  if (covC) me = Object.assign({}, me, { name: String(me.name || '') + '（代' + String(covC.name || '') + '）', _openid: String(plan.salesOpenid), orgUnit: String(plan.orgUnit || covC.orgUnit || '') });
   if (plan) { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
   if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (plan.status !== 'customer_submitted') return fail('该计划不在待确认状态');
@@ -5081,7 +5338,7 @@ async function actConfirmPlan(me, e) {
     customerName: plan.customerName,
     projectName: projectName, address: address,
     contactor: String(e.contactor || '').trim(), contactorPhone: String(e.contactorPhone || '').trim(),
-    salesManager: String(e.salesManager || '').trim().slice(0, 20) || me.name,
+    salesManager: String(e.salesManager || '').trim().slice(0, 20) || (covC ? String(covC.name || '') : me.name),   // 2026-09-24 F10 3-4：代办时业务经理仍是原人
     salesOpenid: me._openid,
     orgUnit: String(me.orgUnit || ''),   // 2026-09-23 待办 1.7：认领时归确认人的单位
     channel: channel, payMode: payMode,
@@ -5116,7 +5373,9 @@ async function actRejectCustomerPlan(me, e) {
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
   if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
-  if (salesScope(me) && plan.salesOpenid && !ownsSales(me, plan)) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
+  const covR = salesScope(me) && plan.salesOpenid && !ownsSales(me, plan) ? await coverOwner(me, 'plan', plan) : null;   // 2026-09-24 F10 3-4：休假代办能退回客户
+  if (salesScope(me) && plan.salesOpenid && !ownsSales(me, plan) && !covR) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
+  if (covR) me = Object.assign({}, me, { name: String(me.name || '') + '（代' + String(covR.name || '') + '）' });   // 经办记「代办人（代原人）」
   const r = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({
     data: { rev: _.inc(1), status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
             logs: _.push([logOf(me, '退回客户计划', note)]) }
@@ -5191,9 +5450,10 @@ async function actQPlanDoc(me, e) {
   if (!p) return fail(NOPE || '计划不存在');
   const ok = me.role === 'admin' || me.role === 'keeper'
     || (me.role === 'guest' && coDocOk(me, p, '_openid'))   // I8
-    || (me.role === 'sales' && (ownsSales(me, p) || (p.status === 'customer_submitted' && !p.salesOpenid) || String(p._openid || '') === String(me._openid)))   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
+    || (me.role === 'sales' && (ownsSales(me, p) || (p.status === 'customer_submitted' && !p.salesOpenid && !handedAway(me, p))))   /* 2026-09-24 F10-4b（审核定）：业务经理只认 salesOpenid，不认本人提交 */   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
     || (me.role === 'boss' && inUnit(me, p));
-  if (!ok) return fail(NOPE || '无权查看这张计划');
+  const cov = !ok ? await coverOwner(me, 'plan', p) : null;   // 2026-09-24 F10 3-4：休假代办看得到被代办人的在途单（价格类不下发，见下）
+  if (!ok && !cov) return fail(NOPE || '无权查看这张计划');
   await claimSt('plan', p, me);   // 2026-09-24 C7 1.1
   const st = stateView('plan', p, me);
   const orderIds = planOrderIds(p);
@@ -5253,6 +5513,8 @@ async function actQPlanDoc(me, e) {
   out.acts = px.acts; out.wdReq = px.wdReq; out.withdrawPending = px.withdrawPending;
   if (px.review) out.review = px.review;
   if (px.short) out.short = px.short;
+  if (cov) out.acts = p.status === 'customer_submitted' ? ['confirmPlan', 'rejectCustomerPlan'] : [];   // 代办能做的动作白名单：报领导、退回客户；要看价格的不给
+  if (cov) return done({ plan: coverScrub(Object.assign(PII.piiScrub(me, out), { coverFor: CN.whoLabel(cov.name, cov.role, cov.company, cov.orgUnit) })) });   // 2026-09-24 F10 3-4：代办人字段级脱敏（服务端不下发价格、金额、成本、利润）
   return done({ plan: PII.piiScrub(me, out) });   // 个人信息出口 #10：内部那支——计划的业务经理 / 库管 / 运维全号，领导、物采打码
 }
 
@@ -5292,7 +5554,7 @@ async function actMyPlans(me) {
   try {
     const r = await db.collection(PLANS).where(coDocWhere(me, '_openid'))   // 2026-09-23 待办 1.4：客户按公司看计划；I8：按单据 companyKey
       .orderBy('createTime', 'desc').limit(50).get();
-    const list = r.data || [];
+    const list = (r.data || []).filter(function (p) { return me.role === 'guest' || !handedAway(me, p); });   // 2026-09-24 F10-4b：交接转走的本人提交的计划不再列给原人
     // 撤回申请走到哪一步了 + 这批货开没开结算单：前端据此决定给「撤回」「申请撤回」还是
     // 「已开结算，如需撤回请联系业务经理」（2026-09-18 规格① 第七节）
     const ids = list.map(function (p) { return String(p._id); });
@@ -6087,7 +6349,7 @@ async function actSavePlanTrucks(me, e) {
   const cur = await db.collection(PLANS).doc(id).get().catch(() => null);
   const plan = cur && cur.data;
   // 2026-09-24 C7 批 E4（口径审核员第二轮）：业务经理先按计划判归属（不是他的回同一句），再说状态话；出库单不存在也同一句
-  if (me.role === 'sales' && plan && !(ownsSales(me, plan) || String(plan._openid || '') === String(me._openid))) return fail(NOPE_MSG);
+  if (me.role === 'sales' && plan && !ownsSales(me, plan)) return fail(NOPE_MSG);   // 2026-09-24 F10-4b（审核定）：只认 salesOpenid
   const orderId = plan ? String(plan.orderId || '') : id;
   if (plan && !orderId) return fail(plan.status === 'approved' ? '该计划尚未生成出库单' : '计划批准后才能补司机');
   const c = await db.collection(ORDERS).doc(orderId).get().catch(() => null);
@@ -7920,7 +8182,7 @@ async function diffLoad(me, id) {
   const g = id ? await db.collection(DIFF_CASES).doc(String(id)).get().catch(function () { return null; }) : null;
   const d = g && g.data;
   if (!d) return null;
-  if (me.role === 'guest') { await loadCoIds(me); return (d.companyKey && coKeyOf(me) === d.companyKey) || (!d.companyKey && coIn(me).indexOf(d.customerOpenid) >= 0) ? d : null; }
+  if (me.role === 'guest') { await loadCoIds(me); return (d.companyKey && coKeyOf(me) === d.companyKey) || (!d.companyKey && coIds(me).indexOf(String(d.customerOpenid || '')) >= 0) ? d : null; }   // coIds 是数组（coIn 是查询条件，不能 indexOf）
   return diffMayInternal(me) ? d : null;
 }
 // 客户报差异（已完成的客户存货）；库管 / 运维也能开（开差错单）
@@ -11607,9 +11869,11 @@ exports.main = async (event) => {
       try { od = await overdueSweep(event.now); } catch (err) { console.error('超时提醒没跑成', err); }
       let dv = null;   // 2026-09-24 第 3-4 批 4-4：差异事项超时记「已知会领导」，失败不影响别的
       try { dv = await diffOverdueSweep(event.now); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('差异超时没跑成', err); }
+      let ra = null;   // 2026-09-24 F10 3-6：待转派队列 24 工作小时再提醒
+      try { ra = await reassignSweep(event.now); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('待转派提醒没跑成', err); }
       let rs = null;   // F11：reqResults 30 天清理，失败不影响别的
       try { rs = await reqResultsSweep(event.nowMs); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('reqResults 清理没跑成', err); }
-      return done({ expired: n, overdue: od, reqSwept: rs, diffTold: dv });
+      return done({ expired: n, overdue: od, reqSwept: rs, diffTold: dv, reassignTold: ra });
     }
     const openid = cloud.getWXContext().OPENID;
     action = event.action || '';
@@ -11749,6 +12013,13 @@ exports.main = async (event) => {
       case 'resolveDiff':   return await actResolveDiff(me, event);
       case 'reviewDiff':    return await actReviewDiff(me, event);
       case 'repairCustLedger': return await actRepairCustLedger(me, event);   // 2026-09-24 第 3-4 批 4-12
+      case 'handoverUser':  return await actHandoverUser(me, event);   // 2026-09-24 第 3-4 批 F10 3-2
+      case 'setAway':       return await actSetAway(me, event);   // 2026-09-24 F10 3-3
+      case 'endAway':       return await actEndAway(me, event);
+      case 'forceRetire':   return await actForceRetire(me, event);   // 2026-09-24 F10 3-5 / 3-6
+      case 'retryReassign': return await actRetryReassign(me, event);
+      case 'reassignOne':   return await actReassignOne(me, event);
+      case 'retireUser':    return await actRetireUser(me, event);   // 2026-09-24 F10-3
       case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修
       case 'noteCustMismatch': return await actNoteCustMismatch(me, event);   // 2026-09-23 F1 返修：事后补写说明

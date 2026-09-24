@@ -31,7 +31,8 @@ const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++
   ok(!ids.includes('other') && !ids.includes('unowned'), '其他业务经理和无归属数据均不进入 AI 上下文');
   const ps = await data.scopedPlans(me);
   const pids = ps.map(x => x._id).sort();
-  ok(pids.join(',') === 'my-sale,my-submit', 'AI 计划数据也只取本人名下：' + pids.join(','));
+  // 2026-09-24 第 3-4 批 3-9（审核定）：只认 salesOpenid，不认本人提交——my-submit 没挂 salesOpenid，不算（交接转走的原人也凭它问不到）
+  ok(pids.join(',') === 'my-sale', 'AI 计划数据也只取本人名下（只认 salesOpenid）：' + pids.join(','));
   const boss = await data.scopedOrders({ role: 'boss', _openid: 'o-b', name: '领导' });
   ok(boss.length === 5, '领导保留现有全量权限');
   console.log(bad ? ('\n❌ d128 有 ' + bad + ' 处不对') : '\n✅ d128 全部通过');

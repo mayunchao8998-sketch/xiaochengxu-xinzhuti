@@ -96,15 +96,16 @@ function fileOk(fileID, dirs) {
   if (!m || m[1].indexOf('..') >= 0) return false;
   return (dirs || []).some(d => m[1].indexOf(d) === 0);
 }
-// 业务经理的单：归属判断与 api.ownsSales 同口径；自己提的计划也算。
-// 2026-09-23 待办 0.9 补（用户定 D3）：不再按 salesManager 名字兜底，只认账号（salesOpenid / 本人提交）
-function ownsPlan(me, p) {
-  if (!p) return false;
-  const mine = [me._openid, me.oldOpenid].filter(Boolean);
-  if (mine.indexOf(p._openid) >= 0) return true;
-  const oid = String(p.salesOpenid || '');
-  return !!oid && mine.indexOf(oid) >= 0;
+// 业务经理的单：归属判断与 api.ownsSales **逐字同一份**（preflight 查）。
+// 2026-09-24 第 3-4 批 3-9 / F10-4b（审核定）：只认 salesOpenid（交接后认接手人），不再认本人提交 p._openid——交接转走的原人问不到
+function ownsSales(me, o) {
+  if (!o) return false;
+  const oid = String(o.salesOpenid || '');
+  // 换过微信（搬家账号）的业务经理：老单上记的是 oldOpenid，同样算自己的（同 meIds）
+  if (oid) return oid === me._openid || (!!me.oldOpenid && oid === me.oldOpenid);
+  return false;   // 2026-09-23 待办 0.9：无账号归属不按名字认
 }
+const ownsPlan = ownsSales;
 // 闻喜库只碰发给它的出库单（与 api.qWenxiTasks 同口径：已发库房的出库单）
 function wenxiMay(o) { return !!o && o.mode === 'out' && o.exported === true && o.voided !== true; }
 
