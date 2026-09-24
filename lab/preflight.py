@@ -1452,5 +1452,23 @@ else: ok('noticeFileID 的写点都带 notices（' + str(sum(len(_re.findall(r'(
 if _ntc_hits([('样本', "await db.collection('customer_stock_jobs').doc(id).update({ data: { noticeGenerated: true, noticeFileID: up.fileID } });")]): ok('反证：只覆盖单字段的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十九项全过。'))
+# 【六十】D1 客户不认批次（第 5-8 批 5-2）：客户的返回体——客户存货白名单 custGuestJob、差异事项客户视图 diffGuestView——不许出现批次、预分配字段；
+#   批次类差异（换批次、批次超账面）要在 DIFF_INTERNAL 里（客户不看，件里带批次号）
+print('\n【六十】客户返回体里没有批次')
+def _batch_hits(t):
+    out = []
+    for fn in ['custGuestJob', 'diffGuestView']:
+        b = _fn_body(t, fn)
+        if not b: out.append(fn + ' 找不到'); continue
+        if _re.search(r'\bbatch|\balloc', b): out.append(fn + ' 里出现批次 / 预分配')
+    m = _re.search(r"const DIFF_INTERNAL = \[([^\]]*)\]", t)
+    if not m or '换批次' not in m.group(1) or '批次超账面' not in m.group(1): out.append('DIFF_INTERNAL 没列全批次类差异')
+    return out
+_h60 = _batch_hits(_api56)
+if _h60: bad += 1; print('  ✗ ' + '；'.join(_h60))
+else: ok('custGuestJob、diffGuestView 不带批次；批次类差异客户不看')
+if _batch_hits("function custGuestJob(j) { return { batch: j.batchAlloc }; }\nfunction diffGuestView(d) { return {}; }\nconst DIFF_INTERNAL = ['换批次', '批次超账面'];"): ok('反证：白名单带了批次的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十项全过。'))
 sys.exit(1 if bad else 0)

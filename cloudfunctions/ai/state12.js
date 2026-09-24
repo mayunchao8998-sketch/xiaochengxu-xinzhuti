@@ -135,6 +135,9 @@ function flags(kind, doc, me) {
     add('csChange', ck === 'apply' ? (doc.changePending.needBoss ? '改单待领导审批' : '改单待核对') : ({ request: '变更待核对', cancel: '申请取消待处理', pause: '申请暂停待处理' }[ck] || '改单待核对'));
   }
   if (kind === 'custstock' && Array.isArray(doc.notices) && doc.notices.some(n => n && n.status === 'voiding')) add('noticeVoiding', '通知单作废中');
+  // 2026-09-24 第 6 批 D1：出库实取批次和建议不同、库管没写原因（可补写）；标了批次不明（等补认）——只内部（客户白名单不带这几个字段）
+  if (kind === 'custstock' && doc.batchNoReason === true) add('batchNoReason', '库管未写原因');
+  if (kind === 'custstock' && doc.batchUnknown === true) add('batchUnknown', '批次不明');
   if (doc.pendingReq || doc.hasPendingReq === true) add('editReq', '修改申请待审批');
   if (doc.wdReq) add('withdrawReq', '撤回申请待审批');
   if (doc.stockShort === true && (role === 'boss' || role === 'admin')) add('short', '库存不够');

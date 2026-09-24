@@ -1860,17 +1860,29 @@ exports.main = async (event) => {
       const nextVer = j.status === 'keeper_export' ? 1 : (ns0.length ? Math.max.apply(null, ns0.map(function (n) { return Number(n.ver || 1); })) + 1 : 2);
       if (!(j.status === 'keeper_export' || (j.status === 'wenxi_pending' && curSt === 'void' && j.cancelAgreed !== true))) return { ok: false, msg: '当前状态不能导出通知单' };
       const title = (j.direction === 'in' ? '客户存货入库通知单' : '客户存货提货通知单') + (nextVer > 1 ? '（第 ' + nextVer + ' 版）' : '');
+      // 2026-09-24 第 6 批 D2：一张申请多车——还在待库管导出、没有改单在等的各车出在同一份通知单上（每车一段），生成后同一份文件记到各车
+      let cars = [j];
+      if (j.applyCode && j.status === 'keeper_export') {
+        const sb = await db.collection('customer_stock_jobs').where({ applyCode: String(j.applyCode), status: 'keeper_export' }).limit(20).get().catch(function () { return { data: [] }; });
+        cars = (sb.data || []).filter(function (x) { return x && !x.changePending && String(x.companyKey || '') === String(j.companyKey || ''); })
+          .sort(function (a, b) { return Number(a.carSeq || 0) - Number(b.carSeq || 0); });
+        if (!cars.some(function (x) { return String(x._id) === String(j._id); })) cars = [j].concat(cars);
+      }
+      event.__csCars = cars.map(function (x) { return String(x._id); });
       const aoa = [
         [title],
-        ['业务编号', j.code || '', '日期', j.date || ''],
+        ['业务编号', j.applyCode && cars.length > 1 ? j.applyCode + '（' + cars.length + ' 车）' : (j.code || ''), '日期', j.date || ''],
         // 2026-09-23 待办 1.10（D13，用户定，覆盖 D11）：客户这一格恢复「公司 · 姓名」
-        ['客户', CN.whoLabel(j.customerName, 'guest', j.company)],
-        ['车号', j.truck || '', '司机', j.driver || ''],
-        ['规格', '件数', '重量（吨）']
+        ['客户', CN.whoLabel(j.customerName, 'guest', j.company)]
       ];
-      // D23：盘螺只写吨（件数格留空）
-      // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
-      (j.rows || []).forEach(function (x) { aoa.push([x.spec || '', String(x.spec || '').indexOf('盘螺') >= 0 ? '' : Number(x.pieces || 0), Number(x.weight || 0)]); });
+      cars.forEach(function (x) {
+        aoa.push(['车号', x.truck || '', '司机', x.driver || '']);
+        if (cars.length > 1) aoa.push(['按车单号', x.code || '']);
+        aoa.push(['规格', '件数', '重量（吨）']);
+        // D23：盘螺只写吨（件数格留空）
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (x.rows || []).forEach(function (y) { aoa.push([y.spec || '', String(y.spec || '').indexOf('盘螺') >= 0 ? '' : Number(y.pieces || 0), Number(y.weight || 0)]); });
+      });
       aoa.push(['说明', '客户货权，独立存放，不进入公司经营库存']);
       ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
@@ -2077,6 +2089,11 @@ exports.main = async (event) => {
       fileContent: buf
     });
     if (type === 'custstocknotice') {
+      // 2026-09-24 第 6 批 D2：多车申请同一份文件写到各车（各车版本表都是第 1 版）
+      for (const sid of (event.__csCars || []).filter(function (x) { return x !== String(event.jobId || ''); })) {
+        await db.collection('customer_stock_jobs').where({ _id: sid, status: 'keeper_export' }).update({ data: {
+          noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date() }] } }).catch(function () {});
+      }
       // 2026-09-24 第 5 批 F6 3-1：写版本表。第 1 版（待库管导出）照旧写 noticeFileID；第 2 版起记 draft，不动当前版的 noticeFileID（导出新版时才换）
       const rj = await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).get().catch(function () { return null; });
       const jj = (rj && rj.data) || {};

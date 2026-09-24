@@ -7583,7 +7583,7 @@ async function actQCustStockDoc(me, e) {
   out.notices = csNoticesOf(j);   // F6 版本表（老单没有版本表：导出过就当第 1 版有效）
   if (me.role === 'guest') {
     // 2026-09-24 第 3-4 批 F8：客户看自己报的差异——只岗位名、处理中 / 已处理（diffGuestView 同一份）
-    const gd = ((await db.collection(DIFF_CASES).where({ bizId: String(j._id) }).limit(50).get().catch(function () { return { data: [] }; })).data || []).map(diffGuestView);
+    const gd = ((await db.collection(DIFF_CASES).where({ bizId: String(j._id) }).limit(50).get().catch(function () { return { data: [] }; })).data || []).filter(function (d) { return DIFF_INTERNAL.indexOf(String(d.kind || '')) < 0; }).map(diffGuestView);
     return done({ job: Object.assign(custGuestJob(out), { diffs: gd }) });
   }
   // 内部岗：操作记录经办过 custname（客户显示公司名）
@@ -7681,7 +7681,10 @@ async function actSubmitCustStock(me, e) {
     return (x.data || [])[0] || null;
   };
   let hit = await findReq();
-  if (hit) return done({ id: String(hit._id), code: hit.code, again: true });
+  if (hit) return done({ id: String(hit._id), code: hit.applyCode || hit.code, again: true });
+  // 2026-09-24 第 6 批 D2：一张申请多车（trucks[]）→ 一个申请号 + 每车一张按车单；只有一辆车的照旧走单车
+  if (Array.isArray(e.trucks) && e.trucks.length > 1) return custSubmitMulti(me, e, reqId, findReq, ids0);
+  if (Array.isArray(e.trucks) && e.trucks.length === 1) { const t1 = e.trucks[0] || {}; e = Object.assign({}, e, { truck: t1.truck, driver: t1.driver, driverPhone: t1.driverPhone, rows: t1.rows }); delete e.trucks; }
   const truck0 = String(e.truck || '').replace(/\s/g, '').toUpperCase();
   if (!truck0) return actSubmitCustStockInner(me, e, reqId);   // 没车号：里面照原话拦
   // 2026-09-23 F2 返修：不查库的校验（方向 / 行 / 一车吨数 / 件数吨数对不上）先做完再拿锁——填错的不占锁、不挡别人
@@ -7702,6 +7705,54 @@ async function actSubmitCustStock(me, e) {
     return await actSubmitCustStockInner(me, e, reqId);
   } finally { await csUnlock(lk, owner); }
 }
+// 2026-09-24 第 6 批 D2（规格-客户存货 §二）：一张申请多车——车牌**先排序**再按序拿锁（两张申请车重叠时不会互等），公司那把照旧；
+// 拿不齐把已拿的全放、整单拒；每车各核一遍（同单车那几道）；出库按整张申请的合计核可用；一个申请号 applyCode + 每车一张按车单（applyCode-1、-2），
+// 同一 reqId 断网重交回原结果（每张按车单都带同一个 reqId）
+async function custSubmitMulti(me, e, reqId, findReq, ids0) {
+  const direction = String(e.direction || '');
+  if (direction !== 'in' && direction !== 'out') return fail('请选择入库或出库');
+  if (e.trucks.length > 10) return fail('一张申请最多 10 辆车');
+  const tks = e.trucks.map(function (t) { t = t || {}; return { truck: String(t.truck || '').replace(/\s/g, '').toUpperCase(), driver: String(t.driver || '').trim(), driverPhone: String(t.driverPhone || '').trim(), rows: CUST.cleanRows(t.rows) }; });
+  if (tks.some(function (t) { return !t.truck; })) return fail('请填写车号');
+  if (tks.some(function (t, i) { return tks.findIndex(function (x) { return x.truck === t.truck; }) !== i; })) return fail('同一辆车在这张申请里填了两次');
+  for (const t of tks) { const pre = custStockPrecheck({ direction: direction, rows: t.rows }); if (pre) return fail(t.truck + '：' + pre); }
+  { const m = await fillMaskedDrivers(me, tks, e); if (m) return fail(m); }
+  const keys = tks.map(function (t) { return 'truck_' + csKey(t.truck); }).sort();
+  if (direction === 'out') keys.push('co_' + csKey(ids0.slice().sort().join(',')));
+  const owner = reqId || (String(me._openid || '') + ':' + Date.now() + ':' + Math.random().toString(36).slice(2, 8));
+  const lk = await csLock(keys, owner);
+  if (lk === null) {
+    const h = await findReq();
+    if (h) return done({ id: String(h._id), code: h.applyCode || h.code, again: true });
+    return fail('这几辆车有的正在办别的业务，请稍后再提或核对车号');
+  }
+  try {
+    const h = await findReq();
+    if (h) return done({ id: String(h._id), code: h.applyCode || h.code, again: true });
+    for (const t of tks) { const m = await custTruckCheck(me, direction, t.truck, t.rows); if (m) return fail(t.truck + '：' + m); }
+    if (direction === 'out' && !CUST.hasEnough(await custAvailable(me), CUST.cleanRows([].concat.apply([], tks.map(function (t) { return t.rows; }))))) return fail('可用存货不足（已扣除正在办理的出库），请调整数量');
+    const applyCode = await custStockCode(direction), ids = [];
+    for (let i = 0; i < tks.length; i++) {
+      const t = tks[i];
+      const data = {
+        _openid: me._openid, customerOpenid: me._openid, customerName: String(me.name || ''), company: String(me.company || ''), companyKey: coKeyOf(me),
+        ownerType: 'customer', ownerKey: me._openid, warehouse: '闻喜库',
+        code: applyCode + '-' + (i + 1), applyCode: applyCode, carSeq: i + 1, carTotal: tks.length, direction: direction, date: beijingToday(), status: CUST.initialStatus(direction),
+        truck: t.truck, driver: t.driver, driverPhone: t.driverPhone, rows: t.rows, actualRows: [], wenxiBills: [], exported: false, ledgered: false,
+        logs: [logOf(me, (direction === 'in' ? '提交客户存货入库' : '提交客户存货出库') + '（第 ' + (i + 1) + ' / ' + tks.length + ' 车）', t.truck)], createTime: db.serverDate()
+      };
+      if (reqId) data.reqId = reqId;
+      if (direction === 'out') data.alloc = await custAllocOf(me, t.rows);   // D1 预分配（参考）
+      const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(data) });
+      ids.push(String(r._id));
+    }
+    try {
+      const who = direction === 'in' ? await informSigners() : await keeperAudience();
+      await sendApproveNotice(who, { orderCode: applyCode, result: '待处理', title: (CN.whoLabel(me.name, 'guest', me.company) + ' 客户存货' + (direction === 'in' ? '入库' : '出库') + ' ' + tks.length + ' 车').slice(0, 20), page: 'pages/custstock/index' });
+    } catch (err) {}
+    return done({ id: ids[0], ids: ids, code: applyCode, applyCode: applyCode });
+  } finally { await csUnlock(lk, owner); }
+}
 // F2 返修：不查库的那几条（与 actSubmitCustStockInner 里同一套话，里面照旧再核一遍）
 function custStockPrecheck(e) {
   const direction = String(e.direction || '');
@@ -7719,33 +7770,33 @@ function custStockPrecheck(e) {
   }
   return '';
 }
-async function actSubmitCustStockInner(me, e, reqId) {
-  { const m = await fillMaskedDrivers(me, [e], e); if (m) return fail(m); }   // §四 B：存货申请预填的打码电话，服务端代填
-  const direction = String(e.direction || '');
-  if (direction !== 'in' && direction !== 'out') return fail('请选择入库或出库');
-  const truck = String(e.truck || '').replace(/\s/g, '').toUpperCase();
-  if (!truck) return fail('请填写车号');
-  const rows = CUST.cleanRows(e.rows);
-  if (!rows.length) return fail('请填写有效的规格、件数和吨数');
+// 2026-09-24 第 6 批 D2：单车那几道查库校验抽出来（一张申请多车时每车各核一遍，话不变）
+// 2026-09-24 第 6 批 D1：出库提交时按先进先出预分配到批次 × 货位（只作参考：给客户看可用、给库管备货；扣哪批以库管确认出库时为准，审核 #249）。
+// 只在本公司台账里分；客户带来的批次不认（cleanRows 本来就不留 batch）
+async function custAllocOf(me, rows) {
+  const lg = await db.collection(CUST_STOCK_LEDGER).where(coDocWhere(me, 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });
+  return [].concat.apply([], (rows || []).map(function (r) { return CUST.fifoAlloc(lg.data || [], r.spec, r.weight, r.pieces); }));
+}
+async function custTruckCheck(me, direction, truck, rows) {
   const open = await db.collection(CUST_STOCK_JOBS).where(_.and([coDocWhere(me, 'customerOpenid'), { truck: truck,
     status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) }])).count();   // I8
-  if (open.total > 0) return fail('这辆车已有一笔未完成的存货业务，请勿重复提交');
+  if (open.total > 0) return '这辆车已有一笔未完成的存货业务，请勿重复提交';
   // 2026-09-23 待办 5.1（C 方案五.3 / 十一）提交前校验补齐——事前可以拦：
   // ① 车辆归属：车号是自由文本、没有车辆档案，能核的是「这辆车此刻正给别的客户办着存货业务」——那就不是你的车，拦
   const myIds = await loadCoIds(me);
   const busy = await db.collection(CUST_STOCK_JOBS).where({ truck: truck, status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) })
     .field({ customerOpenid: true, companyKey: true }).limit(20).get().catch(function () { return { data: [] }; });
   // I8：按单据 companyKey 认是不是本公司的
-  if ((busy.data || []).some(function (j) { return !coDocOk(me, j, 'customerOpenid'); })) return fail('这辆车正在给别的客户办存货业务，请核对车号');
+  if ((busy.data || []).some(function (j) { return !coDocOk(me, j, 'customerOpenid'); })) return '这辆车正在给别的客户办存货业务，请核对车号';
   // ② 件数和吨数对得上：按规格理重算，差一半以上多半是填错了（规格认不出的不校）；一车超过 60 吨不收
   const tot = rows.reduce(function (a, x) { return a + Number(x.weight || 0); }, 0);
-  if (tot > 60) return fail('一车合计 ' + tot.toFixed(3) + ' 吨，超过 60 吨，请核对吨数');
+  if (tot > 60) return '一车合计 ' + tot.toFixed(3) + ' 吨，超过 60 吨，请核对吨数';
   for (let i = 0; i < rows.length; i++) {
     const x = rows[i], t = PIECE_T[normSpecStr(x.spec)];
     if (t > 0 && x.pieces > 0) {
       const expect = x.weight / t;
       // 话说成「N 件按理约重 x 吨，填的是 y 吨」（审核：「按理重约 0 件」读不通）
-      if (x.pieces < expect * 0.5 || x.pieces > expect * 1.5) return fail(x.spec + ' ' + x.pieces + ' 件按理约重 ' + (x.pieces * t).toFixed(3) + ' 吨，填的是 ' + x.weight + ' 吨，对不上，请核对');
+      if (x.pieces < expect * 0.5 || x.pieces > expect * 1.5) return x.spec + ' ' + x.pieces + ' 件按理约重 ' + (x.pieces * t).toFixed(3) + ' 吨，填的是 ' + x.weight + ' 吨，对不上，请核对';
     }
   }
   // ③ 未完成出库（按公司，不只按同车）：同公司已有一张一模一样规格吨数的出库在办，多半是换了车号重复提交
@@ -7754,8 +7805,19 @@ async function actSubmitCustStockInner(me, e, reqId) {
       .field({ rows: true, code: true }).limit(100).get().catch(function () { return { data: [] }; });
     const key = function (rs) { return (rs || []).map(function (x) { return x.spec + ':' + Number(x.weight || 0).toFixed(3); }).sort().join('|'); };
     const dup = (same.data || []).filter(function (j) { return key(CUST.cleanRows(j.rows)) === key(rows); })[0];
-    if (dup) return fail('已有一张一样规格吨数的出库申请（' + (dup.code || '') + '）还在办，别重复提交；确实要再出一车请改吨数或等上一张办完');
+    if (dup) return '已有一张一样规格吨数的出库申请（' + (dup.code || '') + '）还在办，别重复提交；确实要再出一车请改吨数或等上一张办完';
   }
+  return '';
+}
+async function actSubmitCustStockInner(me, e, reqId) {
+  { const m = await fillMaskedDrivers(me, [e], e); if (m) return fail(m); }   // §四 B：存货申请预填的打码电话，服务端代填
+  const direction = String(e.direction || '');
+  if (direction !== 'in' && direction !== 'out') return fail('请选择入库或出库');
+  const truck = String(e.truck || '').replace(/\s/g, '').toUpperCase();
+  if (!truck) return fail('请填写车号');
+  const rows = CUST.cleanRows(e.rows);
+  if (!rows.length) return fail('请填写有效的规格、件数和吨数');
+  { const m = await custTruckCheck(me, direction, truck, rows); if (m) return fail(m); }
   if (direction === 'out' && !CUST.hasEnough(await custAvailable(me), rows)) return fail('可用存货不足（已扣除正在办理的出库），请调整数量');
   // 2026-09-23 返修 Q1（客户存货规格 §五-1）：改了重提——先核那张被驳回的：本公司的、还在等客户动手，否则不收
   let redo = null;
@@ -7778,6 +7840,7 @@ async function actSubmitCustStockInner(me, e, reqId) {
   };
   if (redo) data.redoOf = String(redo._id);
   if (reqId) data.reqId = reqId;   // F2：幂等键
+  if (direction === 'out') data.alloc = await custAllocOf(me, rows);   // 2026-09-24 第 6 批 D1：预分配（参考）
   const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(data) });
   // 被驳回那张：不再等客户动手（现货页「要改了重提」的琥珀点随之消，返修 F2），留痕指向新单；状态仍是「已驳回」，不改历史
   if (redo) await db.collection(CUST_STOCK_JOBS).doc(String(redo._id)).update({ data: { rev: _.inc(1),
@@ -7805,11 +7868,21 @@ async function actReviewCustStock(me, e) {
     : { status: CUST.transition(j.direction, j.status, 'reject'), reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(), logs: _.push([logOf(me, '驳回', note)]) };   // 2026-09-23 待办 4.5：客户存货每一步都记一笔（C 方案十二节：原来只有提交记了）   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'pending_approval' }).update({ data: withRev(upd) });
   if (!r.stats.updated) return fail('该申请已处理');
+  // 2026-09-24 第 6 批 D2：领导按申请审——通过一次，同一张申请（applyCode、同公司）还在待审批的各车一起过；驳回只驳这一车（退回按车）
+  let carsPassed = 1;
+  if (pass && j.applyCode) {
+    const sib = await db.collection(CUST_STOCK_JOBS).where({ applyCode: String(j.applyCode), companyKey: docCoKey(j), direction: 'in', status: 'pending_approval' }).limit(20).get().catch(function () { return { data: [] }; });
+    for (const x of (sib.data || [])) {
+      if (String(x._id) === id) continue;
+      const u2 = await db.collection(CUST_STOCK_JOBS).where({ _id: String(x._id), status: 'pending_approval' }).update({ data: withRev(Object.assign({}, upd, { logs: _.push([logOf(me, '批准入库（整张申请 ' + j.applyCode + '）', note)]) })) });
+      if (u2.stats.updated) carsPassed++;
+    }
+  }
   try {
     const who = pass ? await keeperAudience() : await custNoticeTo(j, j.customerOpenid);   // I8：人已换公司的不发他
     await sendApproveNotice(who, { orderCode: j.code, result: pass ? '已通过' : '已驳回', title: (CN.whoLabel(j.customerName, 'guest', j.company) + ' 客户存货入库').slice(0, 20), page: 'pages/custstock/index' });
   } catch (err) {}
-  return done({ id: id, pass: pass });
+  return done({ id: id, pass: pass, cars: carsPassed });
 }
 async function actExportCustStock(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('通知单由库管导出');
@@ -7828,8 +7901,20 @@ async function actExportCustStock(me, e) {
     logs: _.push([logOf(me, '导出' + (j.direction === 'in' ? '入库' : '提货') + '通知单转闻喜库', '')])   // 2026-09-23 待办 4.5：客户存货每一步都记一笔（C 方案十二节：原来只有提交记了）
   } });
   if (!r.stats.updated) return fail('该业务已处理');
-  try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '待核实', title: (CN.whoLabel('', 'guest', j.company) + ' 客户存货' + (j.direction === 'in' ? '入库' : '出库')).slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
-  return done({ id: id, code: j.code, noticeType: j.direction === 'in' ? '入库通知单' : '提货通知单' });
+  // 2026-09-24 第 6 批 D2：库管一次导出整张申请——同一张申请里通知单已一起生成（同一份文件）、还在待库管导出、没有改单在等的各车一起转闻喜库，每车各成一条闻喜库任务
+  let cars = 1;
+  if (j.applyCode) {
+    const sib = await db.collection(CUST_STOCK_JOBS).where({ applyCode: String(j.applyCode), companyKey: docCoKey(j), status: 'keeper_export' }).limit(20).get().catch(function () { return { data: [] }; });
+    for (const x of (sib.data || [])) {
+      if (String(x._id) === id || x.changePending || x.noticeFileID !== j.noticeFileID) continue;
+      const u2 = await db.collection(CUST_STOCK_JOBS).where({ _id: String(x._id), status: 'keeper_export' }).update({ data: { rev: _.inc(1),
+        status: CUST.transition(x.direction, x.status, 'export'), exported: true, exportBy: me.name, exportTime: db.serverDate(), noticeType: x.direction === 'in' ? '入库通知单' : '提货通知单',
+        logs: _.push([logOf(me, '导出' + (x.direction === 'in' ? '入库' : '提货') + '通知单转闻喜库（整张申请 ' + j.applyCode + '）', '')]) } });
+      if (u2.stats.updated) cars++;
+    }
+  }
+  try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.applyCode || j.code, result: '待核实', title: (CN.whoLabel('', 'guest', j.company) + ' 客户存货' + (j.direction === 'in' ? '入库' : '出库') + (cars > 1 ? ' ' + cars + ' 车' : '')).slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
+  return done({ id: id, code: j.code, cars: cars, noticeType: j.direction === 'in' ? '入库通知单' : '提货通知单' });
 }
 // 2026-09-24 第 1-2 批 D8 2-7：客户（本公司）撤还没导出给闻喜库的单（待审批、待库管导出）；原因必填；别家、不存在同一句
 async function actCancelCustStock(me, e) {
@@ -8415,6 +8500,8 @@ async function openDiff(me, o) {
 // 2026-09-24 同步线 S5：冻结差异改由 custstock.availOf 按单挪桶（原 diffFrozenOf 汇总扣可用那一份删掉，不两边都扣）
 function diffMayInternal(me) { return !!me && (me.role === 'keeper' || me.role === 'admin' || (me.role === 'boss' && !unitScope(me))); }
 // 客户看的：只岗位名，没有内部说明、没有「已知会领导」、没有处置原因
+// 2026-09-24 第 6 批 D1：批次是库内的事（客户不认批次，规格 §1.3），这两类差异事项客户不看（件里带批次号）
+const DIFF_INTERNAL = ['换批次', '批次超账面'];
 function diffGuestView(d) {
   const RL = { keeper: '库管', admin: '运维', boss: '领导', guest: '客户', wenxi: '闻喜库', system: '系统' };
   return { _id: d._id, code: d.code, bizCode: d.bizCode, spec: d.spec, kind: d.kind, status: d.status,
@@ -8463,7 +8550,7 @@ async function actQDiffCase(me, e) {
   if (!isActive(me)) return fail('账号未启用');
   const d = await diffLoad(me, e.id);
   if (!d) return fail(NOPE_MSG);
-  if (me.role === 'guest') return done(diffGuestView(d));
+  if (me.role === 'guest') return DIFF_INTERNAL.indexOf(String(d.kind || '')) >= 0 ? fail(NOPE_MSG) : done(diffGuestView(d));
   if ((me.role === 'keeper' || me.role === 'admin') && d.status === 'open' && !d.handlerOpenid) {
     const t = { t: '接手', by: String(me.name || ''), role: me.role, at: new Date() };
     const u = await db.collection(DIFF_CASES).where({ _id: d._id, handlerOpenid: '' }).update({ data: { rev: _.inc(1), handler: String(me.name || ''), handlerOpenid: String(me._openid || ''), handlerRole: me.role, takeAt: db.serverDate(), events: _.push([t]) } }).catch(function () { return null; });
@@ -8640,7 +8727,7 @@ async function actConfirmCustStock(me, e) {
       // 2026-09-23 返修 K1（口径审核员抓：违反 §12.y 事后只能记）：闻喜库已传齐、货已出库，确认时余额不够**照实入账**，
       // 不拦——拦住＝逼人造假、账实不符再也查不出来。把超出多少记在单上（界面琥珀提示），给领导发事后知会。
       // 事前那道（actSubmitCustStock 提交时按可用存货校验）照旧拦。
-      let over = 0, overBal = null;
+      let over = 0, overBal = null, bSugg = [], bAlloc = [], bBal = {}, bChanged = false, bUnknown = false;
       if (j.direction === 'out') {
         // 2026-09-24 I8 返修 4：余额按这张单的 companyKey 查台账（和人现在在哪家无关）；老单才退回按人认
         const lr = await tx.collection(CUST_STOCK_LEDGER).where(coKeyWhere(docCoKey(j), cids.length ? cids : [j.customerOpenid], 'customerOpenid')).limit(1000).get();
@@ -8648,11 +8735,26 @@ async function actConfirmCustStock(me, e) {
         rows.forEach(function (r) { over += Math.max(0, Number(r.weight || 0) - Number((bal[r.spec] || {}).weight || 0)); });
         overBal = bal;   // 2026-09-24 4-5：超账面出库开差异事项时并排放当时账面
         over = Number(over.toFixed(3));
+        // 2026-09-24 第 6 批 D1（审核 #249）：扣哪批以此刻为准——系统按「此前已确认入库、账上还有余额的最早一批」建议（默认带出，照建议确认一个字不用填）；
+        // 库管只在和现场不同时传 batches 改成实取的（原因选填，没写挂「库管未写原因」），认不出传 batchUnknown（批次写「批次不明」，不开差异，进待补认）
+        bSugg = [].concat.apply([], rows.map(function (r) { return CUST.fifoAlloc(lr.data || [], r.spec, r.weight, r.pieces); }));
+        bBal = CUST.batchBalance(lr.data || []);
+        if (e.batchUnknown === true) { bUnknown = true; bAlloc = rows.map(function (r) { return { spec: r.spec, batch: CUST.UNKNOWN_BATCH, slot: '', weight: r.weight, pieces: r.pieces }; }); }
+        else if (Array.isArray(e.batches) && e.batches.length) {
+          bAlloc = e.batches.map(function (x) { x = x || {}; return { spec: String(x.spec || ''), batch: String(x.batch || '').trim().slice(0, 40), slot: String(x.slot || '').trim().slice(0, 20), weight: Number(Number(x.weight || 0).toFixed(3)), pieces: Math.max(0, Math.round(Number(x.pieces) || 0)) }; })
+            .filter(function (x) { return x.spec && x.batch && x.weight > 0; });
+          const sumBy = function (list, sp) { return Number(list.filter(function (x) { return x.spec === sp; }).reduce(function (a, x) { return a + x.weight; }, 0).toFixed(3)); };
+          if (rows.some(function (r) { return Math.abs(sumBy(bAlloc, r.spec) - Number(r.weight || 0)) > 0.0005; }) || bAlloc.some(function (x) { return !rows.some(function (r) { return r.spec === x.spec; }); })) throw { _fail: '按批次分的吨数和实出对不上' };
+        } else bAlloc = bSugg;
+        const bSig = function (list) { return (list || []).map(function (x) { return x.spec + '|' + x.batch + '|' + Number(x.weight).toFixed(3); }).sort().join(';'); };
+        bChanged = !bUnknown && bSig(bAlloc) !== bSig(bSugg);
       }
-      for (const row of rows) await tx.collection(CUST_STOCK_LEDGER).add({ data: {
+      const ledRows = j.direction === 'out' ? bAlloc : rows.map(function (r) { return Object.assign({}, r, { batch: String(j.code || ''), slot: zone }); });   // D1：入库批次 = 这一车的按车单号，货位 = 确认时的库区
+      for (const row of ledRows) await tx.collection(CUST_STOCK_LEDGER).add({ data: {
         customerOpenid: j.customerOpenid, customerName: j.customerName, company: j.company, companyKey: docCoKey(j), jobId: id, code: j.code,   // I8：跟业务单
         ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库',
-        direction: j.direction, truck: j.truck, spec: row.spec, pieces: row.pieces, weight: row.weight, zone: zone,
+        direction: j.direction, truck: j.truck, spec: row.spec, pieces: row.pieces, weight: row.weight, zone: j.direction === 'out' ? String(row.slot || '') : zone,
+        batch: row.batch, batchSrc: 'actual',   // 2026-09-24 D1：D1 上线后确认记下的是「台账实际批次」（老单没有这个标，按先进先出测算，两种不混）
         confirmBy: me.name, confirmTime: db.serverDate()
       } });
       // 2026-09-23 待办 4.5：确认入账每次都记一笔（超出可用的那次写明超出多少，K1）
@@ -8663,8 +8765,10 @@ async function actConfirmCustStock(me, e) {
       await tx.collection(CUST_STOCK_JOBS).doc(id).update({ data: withRev(Object.assign({ status: 'completed', ledgered: true, confirmBy: me.name, confirmTime: db.serverDate(), actualRows: rows, logs: _.push([cLog]), zone: zone,
         confirmedOnVer: curWxVer(j.wenxiBills),   // 2026-09-24 §九 9-6：确认时依据的是第几版现场资料（F7 confirmedOn 前置）
         confirmNote: j.mismatch === true ? note.slice(0, 120) : '', rowsOverridden: overridden, overrideReason: overridden ? why.slice(0, 120) : '' },   // F1
+        j.direction === 'out' ? { batchAlloc: bAlloc, batchSuggest: bSugg, batchChanged: bChanged, batchUnknown: bUnknown,   // D1
+          batchReason: bChanged ? String(e.batchReason || '').trim().slice(0, 60) : '', batchNoReason: bChanged && !String(e.batchReason || '').trim() } : {},
         over > 0.0005 ? { overdrawW: over } : {})) });
-      return { already: false, job: j, over: over, mismatch: j.mismatch === true, rows: rows, bal: j.direction === 'out' ? overBal : null };
+      return { already: false, job: j, over: over, mismatch: j.mismatch === true, rows: rows, bal: j.direction === 'out' ? overBal : null, bAlloc: bAlloc, bSugg: bSugg, bBal: bBal, bChanged: bChanged };
     });
     // 2026-09-23 F1 返修（审核）：现场与申请不一致照实入账后，事后知会领导（同 K1 超出可用的受众）
     if (!out.already && out.mismatch) {
@@ -8697,6 +8801,25 @@ async function actConfirmCustStock(me, e) {
           if (Number(r.weight || 0) - have <= 0.0005) continue;
           await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: r.spec, kind: '超账面出库', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
             sources: { ledgerW: Number(have.toFixed(3)), outW: Number(Number(r.weight || 0).toFixed(3)) } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+        }
+      }
+      // 2026-09-24 第 6 批 D1（规格 §1.3）：实取批次和系统建议不一样——照实入账，按规格开一件「换批次」交人核（原因选填，没写的单上挂「库管未写原因」）；
+      // 某批次按实取扣成负数（规格总账没超）——照实记、开「批次超账面」（事后只能记，不走 F9 暂停）。批次不明不开（审核 #249：进待补认）
+      const bw = function (list, sp) { return (list || []).filter(function (x) { return x.spec === sp; }).map(function (x) { return x.batch + ' ' + Number(x.weight).toFixed(3); }).join('、'); };
+      if (out.bChanged) {
+        for (const r of (out.rows || [])) {
+          if (bw(out.bAlloc, r.spec) === bw(out.bSugg, r.spec)) continue;
+          await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: r.spec, kind: '换批次', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
+            sources: { suggest: bw(out.bSugg, r.spec), actual: bw(out.bAlloc, r.spec) }, note: String(e.batchReason || '').trim().slice(0, 60) }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+        }
+      }
+      if (out.over <= 0.0005 && (out.bAlloc || []).length) {
+        for (const x of out.bAlloc) {
+          if (x.batch === CUST.UNKNOWN_BATCH) continue;
+          const have = ((out.bBal || {})[x.spec] || []).filter(function (b) { return b.batch === x.batch && b.slot === x.slot; }).reduce(function (a, b) { return a + b.weight; }, 0);
+          if (x.weight - have <= 0.0005) continue;
+          await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: x.spec + ' ' + x.batch, kind: '批次超账面', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
+            sources: { ledgerW: Number(have.toFixed(3)), outW: x.weight } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
         }
       }
     }

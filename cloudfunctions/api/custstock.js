@@ -124,6 +124,53 @@ function availOf(ledgerRows, jobs, diffCases) {
   return out;
 }
 
+// 2026-09-24 第 6 批 D1（规格-客户存货 §一，审核 #249）：按「规格 × 批次 × 货位」算余额，批次按入库先后排。
+// 批次 = 入库那一车的按车单号（确认入库时写进台账）；D1 上线前的老台账没有批次，一律归「期初」（排最前，不拿老出库倒推实物批次）；
+// 「批次不明」出库单独一格（不冲任何批次，等补认）。回 { spec: [{ batch, slot, weight, pieces, first }] }，只列余额 > 0 的
+const OPENING = '期初', UNKNOWN_BATCH = '批次不明';
+function batchBalance(list) {
+  const by = {};
+  (Array.isArray(list) ? list : []).forEach(function (x) {
+    const spec = String((x && x.spec) || '').trim();
+    if (!spec || x.direction === 'diffNote') return;
+    const batch = String(x.batch || '') || OPENING;
+    if (batch === UNKNOWN_BATCH) return;
+    const slot = String(x.slot || x.zone || '');
+    const k = spec + '|' + batch + '|' + slot;
+    if (!by[k]) by[k] = { spec: spec, batch: batch, slot: slot, weight: 0, pieces: 0, first: batch === OPENING ? '' : '9999' };
+    const sign = x.direction === 'out' ? -1 : 1;
+    by[k].weight = Number((by[k].weight + sign * Number(x.weight || 0)).toFixed(3));
+    by[k].pieces += sign * Math.max(0, Math.round(Number(x.pieces) || 0));
+    if (sign > 0 && batch !== OPENING) { const at = String(x.date || (x.confirmTime && new Date(x.confirmTime).toISOString && new Date(x.confirmTime).toISOString()) || ''); if (at && at < by[k].first) by[k].first = at; }
+  });
+  const out = {};
+  Object.keys(by).forEach(function (k) {
+    const b = by[k];
+    if (b.weight <= 0.0005) return;
+    (out[b.spec] = out[b.spec] || []).push(b);
+  });
+  Object.keys(out).forEach(function (sp) { out[sp].sort(function (a, b) { return a.first < b.first ? -1 : (a.first > b.first ? 1 : (a.batch < b.batch ? -1 : 1)); }); });
+  return out;
+}
+// 先进先出：只在传进来的这份台账（本货主）里分；按吨分，件数按该批次件重折算；分不完的记在最后一个批次上（超账面照实记，另开差异）
+function fifoAlloc(list, spec, weight, pieces) {
+  const bs = (batchBalance(list)[String(spec || '')] || []);
+  let rw = Number(Number(weight || 0).toFixed(3)), rp = Math.max(0, Math.round(Number(pieces) || 0));
+  const out = [];
+  for (const b of bs) {
+    if (rw <= 0.0005) break;
+    const w = Number(Math.min(rw, b.weight).toFixed(3));
+    const p = b === bs[bs.length - 1] || w >= rw - 0.0005 ? rp : Math.min(rp, b.pieces > 0 ? Math.round(w * b.pieces / b.weight) : 0);
+    out.push({ spec: String(spec), batch: b.batch, slot: b.slot, weight: w, pieces: p });
+    rw = Number((rw - w).toFixed(3)); rp -= p;
+  }
+  if (rw > 0.0005) {
+    if (out.length) { const l = out[out.length - 1]; l.weight = Number((l.weight + rw).toFixed(3)); l.pieces += rp; }
+    else out.push({ spec: String(spec), batch: bs.length ? bs[0].batch : OPENING, slot: bs.length ? bs[0].slot : '', weight: rw, pieces: rp });
+  }
+  return out;
+}
+
 function hasEnough(balance, rows) {
   return cleanRows(rows).every(function (r) {
     const b = balance[r.spec] || { weight: 0, pieces: 0 };
@@ -132,4 +179,5 @@ function hasEnough(balance, rows) {
 }
 
 module.exports = { cleanRows: cleanRows, initialStatus: initialStatus, transition: transition,
-  balanceFromLedger: balanceFromLedger, availOf: availOf, hasEnough: hasEnough };
+  balanceFromLedger: balanceFromLedger, availOf: availOf, hasEnough: hasEnough,
+  batchBalance: batchBalance, fifoAlloc: fifoAlloc, OPENING: OPENING, UNKNOWN_BATCH: UNKNOWN_BATCH };
