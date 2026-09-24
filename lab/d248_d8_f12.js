@@ -56,10 +56,11 @@ const J = () => S.customer_stock_jobs[0];
   ok(J().rev === rev0 + 1 && !r.ok && J().zone !== 'B3', 'F12 带旧 seenRev 的抢先类写入被拒（' + r.msg + '）');
   as('o-g'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
   ok(r.ok && r.data && r.data.job && typeof r.data.job.rev === 'number', 'F12 详情下发 rev（前端提交时带回 seenRev）');
-  // 7 天过渡期（审核 09-24 定，E8 §十三）：老前端不带 seenRev → 放行 + 记日志
+  // （原 7 天过渡期 09-24 取消，见下一行）
   seed('completed', { direction: 'in', zone: 'A1', ledgered: true });
-  as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'B4' });
-  ok(r.ok && (S.oplogs || []).some(l => /seenRev|所见版本/.test(JSON.stringify(l))), 'F12 过渡期：不带 seenRev 放行并记日志');
+  // 2026-09-24 F12 取消过渡期（Codex 第七八轮 + 审核派）：旧前端不带 seenRev 一律拒，库不动，不再记 seenRevMissing
+  as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'B4', seenRev: undefined });
+  ok(!r.ok && r.msg === '请更新小程序后再试' && J().zone === 'A1' && !(S.oplogs || []).some(l => l.kind === 'seenRevMissing'), 'F12 不带 seenRev：拒「请更新小程序后再试」，库不动，不记过渡期日志（' + r.msg + '）');
 
   // 2026-09-24 代码补（施工单 2-4 / 2-5 其余几条）
   console.log('\nF12 补 · 越权、reqResults、过渡期满、其余抢先类');
@@ -84,14 +85,13 @@ const J = () => S.customer_stock_jobs[0];
   as('o-k'); const m1 = await api.main({ action: 'markPlanExported', id: 'PA', seenRev: 4 });
   as('o-bt'); const m2 = await api.main({ action: 'reviewPlan', id: 'PB', pass: false, note: '不行', seenRev: 4 });
   ok(!m1.ok && /第 5 版/.test(m1.msg) && !m2.ok && /第 5 版/.test(m2.msg) && S.plans[0].status === 'approved' && S.plans[1].status === 'pending', 'F12 markPlanExported、reviewPlan 旧版本拒（' + m1.msg + ' / ' + m2.msg + '）');
-  const d10 = new Date(Date.now() + 8 * 3600000 - 10 * 86400000).toISOString().slice(0, 10);
-  process.env.REV_SEEN_FROM = d10;
-  seed('completed', { direction: 'in', zone: 'A1', ledgered: true });
-  as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'B5' });
-  ok(!r.ok && r.msg === '请更新小程序后再试' && J().zone === 'A1', 'F12 过渡期满（上线满 7 天）：不带 seenRev 拒「请更新小程序后再试」，库不动');
-  process.env.REV_SEEN_FROM = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-  as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'B5' });
-  ok(r.ok && J().zone === 'B5', 'F12 上线当天（过渡期内）：不带 seenRev 照放');
+  // 2026-09-24 F12 取消过渡期：原「过渡期满拒 / 上线当天照放」两条翻成——设不设上线日都拒（REV_SEEN_FROM 已删，设了也不认）
+  for (const from of [undefined, new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)]) {
+    if (from) process.env.REV_SEEN_FROM = from; else delete process.env.REV_SEEN_FROM;
+    seed('completed', { direction: 'in', zone: 'A1', ledgered: true });
+    as('o-k'); r = await api.main({ action: 'fixCustZone', id: 'cs1', zone: 'B5', seenRev: undefined });
+    ok(!r.ok && r.msg === '请更新小程序后再试' && J().zone === 'A1', 'F12 ' + (from ? '设了上线日（上线当天）' : '没设上线日') + '：不带 seenRev 照样拒，库不动（' + r.msg + '）');
+  }
   delete process.env.REV_SEEN_FROM;
 
   console.log(bad ? '\n❌ d248 有 ' + bad + ' 处不对' : '\n✅ d248 全部通过');

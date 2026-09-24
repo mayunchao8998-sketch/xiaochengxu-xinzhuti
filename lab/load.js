@@ -51,6 +51,17 @@ function load(rel){
       _fixtureDefaults();
       const args = Array.prototype.slice.call(arguments);
       if (ev && typeof ev === 'object' && !Object.prototype.hasOwnProperty.call(ev, '_fv') && !ev.Type) args[0] = Object.assign({}, ev, { _fv: 2 });
+      // 2026-09-24 F12 取消过渡期：新前端抢先类一律带所见版本 seenRev（页面读单时拿到的 rev）。演练默认按新前端调——事件里没写 seenRev 就补上库里当时的 rev；
+      // 要模拟旧前端 / 过期页面就在事件里显式写 seenRev（哪怕 undefined），这里不动。拒绝那一面由 d248、d276 逐动作核
+      const a0 = args[0];
+      const rc = a0 && typeof a0 === 'object' && !Object.prototype.hasOwnProperty.call(a0, 'seenRev') && _REV_DOC[a0.action];
+      if (rc && (a0.action !== 'reviewRequest' || a0.pass)) {
+        const id = String(a0[rc[1]] || ''), d = (stub.__STORE[rc[0]] || []).find(function (x) { return x && String(x._id) === id; });
+        // 同一 reqId 重交是同一次提交，真前端带回的是第一次的 seenRev——这里也沿用第一次补的，不读库里已变的新版本
+        const k = a0.reqId ? String(a0.reqId) : '';
+        if (k && Object.prototype.hasOwnProperty.call(_revByReq, k)) args[0] = Object.assign({}, a0, { seenRev: _revByReq[k] });
+        else if (d) { args[0] = Object.assign({}, a0, { seenRev: Number(d.rev || 0) }); if (k) _revByReq[k] = Number(d.rev || 0); }
+      }
       return orig.apply(this, args);
     };
     m.exports.main.__wrapped = true;
@@ -82,5 +93,9 @@ function _orgDefault() {
     }
   });
 }
+// 2026-09-24 F12：抢先类动作 → [集合, 事件里单号的字段]（同 api revGate 调用处）
+const _REV_DOC = { markPlanExported: ['plans', 'id'], reviewPlan: ['plans', 'id'], cancelMyPlan: ['plans', 'planId'],
+  reviewRequest: ['requests', 'id'], exportCustStock: ['customer_stock_jobs', 'id'], fixCustZone: ['customer_stock_jobs', 'id'] };
+const _revByReq = {};
 function _fixtureDefaults() { _verifyDefault(); _orgDefault(); }
 module.exports = { load, stub, ROOT, S: stub.__STORE, as(o){ _fixtureDefaults(); stub.__setOpenid(o); } };

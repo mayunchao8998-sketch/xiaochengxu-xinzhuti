@@ -107,15 +107,16 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   as('o-boss'); r = await api.main({ action: 'reviewPlan', id: 'P3', planId: 'P3', pass: true, reqId: K31 });
   ok(r.ok && r.again && rec(K31).code === 'ok' && !S.orders.some(o => o.planId === 'P3'), '3-2 超 60 秒、业务单有 doneReqId=K：回原结果、补落 ok（不重跑）');
   S.plans = [PLAN('P3', 'pending')];
-  Object.assign(rec(K31), { code: 'pending' }); age(K31, 61000);
+  Object.assign(rec(K31), { code: 'pending', done: false }); age(K31, 61000);   // 2026-09-24 F11 ⑦：当作那次没跑完，完成点 done 没落
   as('o-boss'); r = await api.main({ action: 'reviewPlan', id: 'P3', planId: 'P3', pass: true, reqId: K31 });
-  ok(!r.ok && r.notAccepted && r.msg === '没有受理，请重新提交' && S.plans[0].status === 'pending' && !S.orders.some(o => o.planId === 'P3'), '★ 3-4 超 60 秒、没痕迹、不在白名单（reviewPlan）：「没有受理，请重新提交」，业务不动');
+  // 2026-09-24 F11 ⑧（Codex 第七八轮 + d276 ②）：没痕迹不等于没受理——reviewPlan 没有逐动作证明，回结果未明、不记 void、不重跑
+  ok(!r.ok && r.unknown && !r.notAccepted && rec(K31).code !== 'void' && S.plans[0].status === 'pending' && !S.orders.some(o => o.planId === 'P3'), '★ 3-4 超 60 秒、没痕迹、没逐动作证明（reviewPlan）：结果未明，不回「没有受理」、不记 void，业务不动（' + r.msg + '）');
   as('o-boss'); r = await api.main({ action: 'reviewPlan', id: 'P3', planId: 'P3', pass: true, reqId: K31 });
-  ok(!r.ok && r.msg === '没有受理，请重新提交', '　再来同键：同一句（void 记住了）');
+  ok(!r.ok && r.unknown && !r.notAccepted, '　再来同键：还是结果未明（' + r.msg + '）');
   const K33 = RID('pend-cs');
   as('o-guest'); await api.main(Object.assign({ action: 'submitCustStock', reqId: K33 }, CS));
   S.customer_stock_jobs = [];
-  Object.assign(rec(K33), { code: 'pending' }); age(K33, 61000);
+  Object.assign(rec(K33), { code: 'pending', done: false }); age(K33, 61000);   // 2026-09-24 F11 ⑦：完成点没落
   as('o-guest'); r = await api.main(Object.assign({ action: 'submitCustStock', reqId: K33 }, CS));
   ok(r.ok && rec(K33).code === 'ok' && S.customer_stock_jobs.length === 1, '[' + (r.msg || '') + rec(K33).code + '] 3-3 超 60 秒、没完成标记、白名单（submitCustStock）：重跑一次，落 ok');
   // 3-5 前端
@@ -161,7 +162,7 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   const K51 = RID('keep-1');
   as('o-guest'); r = await api.main(Object.assign({ action: 'submitCustStock', reqId: K51 }, CS));
   const keys = Object.keys(rec(K51)).sort();
-  const allowed = ['_id', 'openid', 'action', 'obj', 'digest', 'seenRev', 'code', 'at', 'atMs', 'bizId', 'data', 'orig', 'msg'];
+  const allowed = ['_id', 'openid', 'action', 'obj', 'digest', 'seenRev', 'code', 'at', 'atMs', 'bizId', 'data', 'orig', 'msg', 'done', 'doneCols', 'tomb'];   // 2026-09-24 F11 ⑦⑨：完成点、碰过的集合名、墓碑标记（都不是内容）
   const dataKeys = Object.keys(rec(K51).data || {});
   ok(keys.every(k => allowed.indexOf(k) >= 0) && dataKeys.every(k => ['_id', 'id', 'code', 'planId', 'orderId', 'jobId', 'schemeCode', 'again'].indexOf(k) >= 0)
     && JSON.stringify(rec(K51)).indexOf('13899990000') < 0, '★ 5-1 reqResults 只存白名单（' + keys.join(',') + ' ｜ data：' + dataKeys.join(',') + '），没有司机号码、没有整份返回');
@@ -191,10 +192,11 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   const K61 = RID('err-none');
   as('o-boss'); await api.main({ action: 'reviewPlan', id: 'P6', planId: 'P6', pass: true, reqId: K61 });
   S.plans = [PLAN('P6', 'pending')]; S.orders = S.orders.filter(o => o.mode === 'in');
-  Object.assign(rec(K61), { code: 'error' });
+  Object.assign(rec(K61), { code: 'error', done: false });   // 2026-09-24 F11 ⑦：error 就不会有完成点
   as('o-boss'); r = await api.main({ action: 'reviewPlan', id: 'P6', planId: 'P6', pass: true, reqId: K61 });
-  ok(!r.ok && r.notAccepted && rec(K61).code === 'void' && S.plans[0].status === 'pending', '★ error 且业务单上明确没痕迹：回「没有受理，请重新提交」（记 void），不重跑');
-  S.__throwOn = { plans: 'database request timeout' }; Object.assign(rec(K61), { code: 'error' });
+  // 2026-09-24 F11 ⑧：error 且没痕迹，但 reviewPlan 没逐动作证明 → 结果未明，不记 void、不重跑
+  ok(!r.ok && r.unknown && !r.notAccepted && rec(K61).code !== 'void' && S.plans[0].status === 'pending', '★ error 且业务单上明确没痕迹、没逐动作证明：结果未明（不记 void），不重跑（' + r.msg + '）');
+  S.__throwOn = { plans: 'database request timeout' }; Object.assign(rec(K61), { code: 'error', done: false });
   as('o-boss'); r = await api.main({ action: 'reviewPlan', id: 'P6', planId: 'P6', pass: true, reqId: K61 });
   S.__throwOn = null;
   ok(!r.ok && r.unknown === true, '　查询本身超时：照旧「结果未明」');
@@ -212,12 +214,12 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
     await flush();
     off = 61000;   // 卡了 61 秒
     as('o-keeper'); r = await api.main({ action: 'addOrder', order: BODY7, reqId: K71 });
-    ok(!r.ok && r.notAccepted, '　同键 61 秒后再来：没有痕迹 → 没有受理（' + r.msg + '）');
+    ok(!r.ok && r.unknown && !r.notAccepted, '　同键 61 秒后再来：没有痕迹也不回「没有受理」，结果未明（2026-09-24 F11 ⑧）（' + r.msg + '）');
     as('o-keeper'); r = await api.main({ action: 'addOrder', order: BODY7, reqId: RID('late-2') });
     ok(r.ok, '　换新 ID 交上：建了 1 张');
     release(); as('o-keeper'); const rA = await pA;
     const ins = S.orders.filter(o => o.truck === '晋A70001');
-    ok(ins.length === 1 && !rA.ok && rec(K71).code === 'void', '★ 卡住的那次醒来：写库被拦（跑了 45 秒以上），最后只有 1 张；reqResults 仍是 void（没被盖掉）（' + ins.length + ' 张，' + (rA.msg || '').slice(0, 20) + '）');
+    ok(ins.length === 1 && !rA.ok && rec(K71).code !== 'ok' && rec(K71).done !== true, '★ 卡住的那次醒来：写库被拦（跑了 45 秒以上），最后只有 1 张；reqResults 不是 ok、没有完成点（' + ins.length + ' 张，' + rec(K71).code + '，' + (rA.msg || '').slice(0, 20) + '）');
   } finally { Date.now = realNow; }
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
   const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/config.json'), 'utf8'));
@@ -230,7 +232,10 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   const D = 86400000, now8 = Date.now();
   S.reqResults = [{ _id: 'rOLD', atMs: now8 - 31 * D, code: 'ok' }, { _id: 'rOLD2', atMs: now8 - 40 * D, code: 'void' }, { _id: 'rNEW', atMs: now8 - 29 * D, code: 'ok' }];
   as(''); r = await api.main({ Type: 'Timer', nowMs: now8 });
-  ok(r.ok && r.data.reqSwept === 2 && S.reqResults.map(x => x._id).join(',') === 'rNEW', '★ 定时器（同 overdueSweep 入口）清掉 30 天前的 2 条，留下 29 天的（清了 ' + (r.data && r.data.reqSwept) + ' 条）');
+  // 2026-09-24 F11 ⑨（Codex 第七八轮）：30 天前的不删、转墓碑（清掉回话内容，留结果码）——第 31 天的迟到重试不会重办
+  ok(r.ok && r.data.reqSwept === 2 && S.reqResults.length === 3 && S.reqResults.filter(x => x.tomb === true).map(x => x._id).sort().join(',') === 'rOLD,rOLD2' && S.reqResults.find(x => x._id === 'rOLD').code === 'ok', '★ 定时器（同 overdueSweep 入口）把 30 天前的 2 条转墓碑（不删、结果码还在），29 天的不动（转了 ' + (r.data && r.data.reqSwept) + ' 条）');
+  as(''); r = await api.main({ Type: 'Timer', nowMs: now8 });
+  ok(r.ok && r.data.reqSwept === 0, '　再跑一次：已是墓碑的不重复处理（' + (r.data && r.data.reqSwept) + '）');
   delete S.reqResults; S.__missing = ['reqResults'];
   as(''); r = await api.main({ Type: 'Timer', nowMs: now8 });
   ok(r.ok, '　集合还没建：定时器照常跑完'); S.__missing = [];

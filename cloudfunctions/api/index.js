@@ -673,26 +673,14 @@ function withRev(d) { return Object.assign({ rev: _.inc(1) }, d || {}); }
 function newRev(d) { return Object.assign({}, d || {}, { rev: 1 }); }
 // F12 2-4 / 2-5：抢先类动作核「所见版本」seenRev——先核权限（调用处已过），再核版本；和库里 rev 不一样就拒，库不动（带 reqId 的，reqResults 记 rejected，同键再交回同一个拒绝）。
 // 抢先类（审核 09-24 定）：markPlanExported、exportCustStock、reviewRequest（同意）、cancelMyPlan、reviewPlan、fixCustZone。keeperConfirmBill、confirmCustStock 不是（两次确认都留事实）。
-// 过渡期（审核 09-24 定，E8 收尾项）：不带 seenRev 的老前端，上线 7 天内放行 + 记一条日志（动作、openid、单号）；满 7 天必带。
-// 上线日写在云函数环境变量 REV_SEEN_FROM（YYYY-MM-DD，马超上传时设）；没设 = 还没上线，一直按过渡期放行并记日志
-const REV_GRACE_DAYS = 7;
-function revGraceOver(now) {
-  const from = String(process.env.REV_SEEN_FROM || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return false;
-  return (now || Date.now()) >= new Date(from + 'T00:00:00+08:00').getTime() + REV_GRACE_DAYS * 86400000;
-}
+// 2026-09-24 F12 取消过渡期（Codex 第七八轮正式回复 + 审核派）：审批、导出、撤单、改单要能认出过期页面，没带所见版本证明不了用户看的是当前单，
+// 一律回「请更新小程序后再试」、库不动；原来的上线 7 天放行（REV_SEEN_FROM）和 seenRevMissing 日志删掉。事实记录类（keeperConfirmBill、confirmCustStock）本来不核版本，不受影响
 async function revGate(me, action, e, doc) {
   const cur = Number((doc && doc.rev) || 0);
   if (e && e.seenRev !== undefined && e.seenRev !== null && e.seenRev !== '') {
     return Number(e.seenRev) === cur ? null : fail('这张单刚被改过（第 ' + cur + ' 版）');
   }
-  if (revGraceOver()) return fail('请更新小程序后再试');
-  try {
-    await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '未带所见版本（过渡期放行）', action), {
-      openid: String((me && me._openid) || ''), ymd: beijingToday(), kind: 'seenRevMissing', action: action,
-      code: String((doc && (doc.code || doc.schemeCode)) || ''), docId: String((doc && doc._id) || '') }) });
-  } catch (err) { console.error('[F12] 过渡期日志没记上', err && err.message); }
-  return null;
+  return fail(UPDATE_MSG);
 }
 function logOf(me, act, note) {
   return {
@@ -1464,7 +1452,10 @@ function reqReplay(x) {
 //  ② 只认完成标记 doneReqId（动作整个跑完、reqEnd 统一写在这次碰过的单上）；只有 lastReqId / reqId（写了一半）不算完成
 //  ③ pending 不到 60 秒（云函数超时）回「正在处理」；超过：有完成标记回原结果，没有——白名单重跑，其他回「没有受理，请重新提交」（前端据此换新 ID）
 //  ④ 停用 / 被移除的账号不走这套（查不到、不重放；动作本身照各自的闸拒）
-const REPLAY_OK = ['submitCustStock'];   // F2：同 reqId 查重 + 车号锁，重跑回原单；涉及钱的（addFundBatch、各类结算）一律不许进
+const REPLAY_OK = ['submitCustStock'];
+// 2026-09-24 F11 ⑧：逐动作证明过「没痕迹 = 没受理」的动作。证明要写清：这个动作的每一处写入都走 stampReq（45 秒后拦住）、没有写库以外的副作用（通知、存储）早于第一处写库。
+// 现在一个都没有证明完，先空着——60 秒后查不到痕迹一律「结果未明」。要加哪个由审核定
+const REQ_VOID_OK = [];   // F2：同 reqId 查重 + 车号锁，重跑回原单；涉及钱的（addFundBatch、各类结算）一律不许进
 // F11 三次返修 B①：云函数实际超时是 20 秒（cloudfunctions/api/config.json "timeout": 20）。pending 取 60 秒——≥ 超时的 2 倍，
 // 且大于写库截止 REQ_LATE_MS（45 秒）：过了 60 秒，那次执行要么已结束，要么再写也会被 stampReq 拦住
 const REQ_PENDING_MS = 60000;
@@ -1528,7 +1519,9 @@ async function reqBegin(me, action, e) {
   const age = Date.now() - (Number(x.atMs) || new Date(x.at || 0).getTime() || 0);
   if (x.code === 'pending' && age < REQ_PENDING_MS) return { reply: { ok: false, pending: true, msg: '正在处理，请稍候' } };
   // pending 超时 / error：先查业务单
-  const look = await reqBizLookup(id);
+  // 2026-09-24 F11 ⑦（Codex 第七八轮正式回复）：唯一权威完成点——reqResults 这一条上的 done，只在动作返回成功、这次碰过的业务单全写上完成标记之后才落（reqEnd）。
+  // 业务单上有 doneReqId 不再算完成（几处里写上一处、另一处失败，或后来别的请求把它盖掉，都会把半截流程报成成功）
+  const look = await reqBizLookup(id, x);
   if (look.state === 'done') {
     // F11 ⑥：当时的状态从状态历史里找这个键那一条；找不到只回单号 +「已完成」+「当时状态未记下」，不拿现在的状态冒充
     const d = look.doc || {}, kind = REQ_KIND_OF[look.col];
@@ -1545,17 +1538,28 @@ async function reqBegin(me, action, e) {
     if (u && u.stats && u.stats.updated) return { id: id, atMs: nowMs, action: action, e: e };
     return { reply: { ok: false, pending: true, msg: '正在处理，请稍候' } };
   }
-  // 没有任何痕迹：pending 已超时，或 error（error 是那次执行自己的 catch 写的，写的时候执行已结束、不会有晚到的写——F11 三次返修 A）
-  // → 没有受理（明确回话，前端换新 ID；闻喜库照片不变也能交上）。查询本身出错是 unsure，上面已回结果未明
-  if (look.state === 'none') {
+  // 没有任何痕迹：pending 已超时，或 error
+  // 2026-09-24 F11 ⑧（Codex 第七八轮正式回复）：「业务单查不到」不等于锁、额度、库存、通知、台账都没发生——只有逐动作证明过「原执行不可能再写、关键副作用都查得到」的
+  // （REQ_VOID_OK）才回「没有受理」、记 void；其余一律结果未明、待人工核。查询本身出错是 unsure，上面已回结果未明
+  if (look.state === 'none' && REQ_VOID_OK.indexOf(action) >= 0) {
     await db.collection(REQ_RESULTS).doc(id).update({ data: { code: 'void', msg: '没有受理，请重新提交', at: new Date(), atMs: Date.now() } }).catch(function () {});
     return { reply: reqNotAccepted() };
   }
   return { reply: reqUnknown() };   // error，或写了一半（有痕迹没完成标记）：结果未明，不重跑
 }
-// 按 reqId 找这次提交在业务单上留的痕迹：doneReqId → 做完了（done）；只有 reqId / lastReqId → 写了一半（partial）；
+// 按 reqId 找这次提交留的痕迹。2026-09-24 F11 ⑦：完成只认 reqResults 上的 done（唯一权威完成点，x 是占位那一条）；
+// done 了再按 doneReqId 找主单（只为回当时的单号和状态，找不到也照回完成）。没有 done：业务单上有 doneReqId / reqId / lastReqId 任一 → 写了一半（partial）；
 // 都没有 → none；任何一次查询出错 → unsure（不当查不到）
-async function reqBizLookup(id) {
+async function reqBizLookup(id, x) {
+  if (x && x.done === true) {
+    const cols = (Array.isArray(x.doneCols) ? x.doneCols : []).filter(function (c) { return REQ_STAMP_COLS.indexOf(c) >= 0; });
+    for (let i = 0; i < cols.length; i++) {
+      const r = await db.collection(cols[i]).where({ doneReqId: id }).limit(1).get().catch(function () { return null; });
+      const d = ((r && r.data) || [])[0];
+      if (d) return { state: 'done', col: cols[i], bizId: String(d._id || ''), doc: d };
+    }
+    return { state: 'done', col: '', bizId: String(x.bizId || ''), doc: null };
+  }
   let partial = false;
   for (let i = 0; i < REQ_STAMP_COLS.length; i++) {
     for (const f of ['doneReqId', 'reqId', 'lastReqId']) {
@@ -1567,9 +1571,7 @@ async function reqBizLookup(id) {
         console.error('[F11] 查业务单出错，按不确定', REQ_STAMP_COLS[i], err && (err.errMsg || err.message));
         return { state: 'unsure' };
       }
-      const d = ((r && r.data) || [])[0];
-      if (d && f === 'doneReqId') return { state: 'done', col: REQ_STAMP_COLS[i], bizId: String(d._id || ''), doc: d };
-      if (d) partial = true;
+      if (((r && r.data) || [])[0]) partial = true;
     }
   }
   return { state: partial ? 'partial' : 'none' };
@@ -1588,11 +1590,14 @@ async function reqEnd(rq, res, err, rc) {
   // 隔离审查收尾建议：请求已跑过 45 秒（晚到）就不写完成标记（别的请求可能已判「没有受理」）
   const late = !!(rc && rc.t0 && Date.now() - rc.t0 > REQ_LATE_MS);
   if (!err && res && res.ok && rc && rc.cols && !late) {
-    const cols = Object.keys(rc.cols);
+    const cols = Object.keys(rc.cols).sort();
     for (let i = 0; i < cols.length; i++) {
       await db.collection(cols[i]).where({ lastReqId: rq.id }).update({ data: { doneReqId: rq.id } });
       await db.collection(cols[i]).where({ reqId: rq.id }).update({ data: { doneReqId: rq.id } });
     }
+    // 2026-09-24 F11 ⑦：完成标记全写上了才落唯一权威完成点 done（写不上就抛，走总 catch 记 error——结果未明，不当成功）
+    const dn = await db.collection(REQ_RESULTS).where({ _id: rq.id, code: 'pending', atMs: rq.atMs }).update({ data: { done: true, doneCols: cols } });
+    if (!(dn && dn.stats && dn.stats.updated)) console.error('[F11] 占位已被改过，完成点不落', rq.id);
   }
   const up = err ? { code: 'error', msg: '', at: new Date(), atMs: Date.now() }
     : res && res.ok ? { code: 'ok', bizId: reqBizId(res.data), data: reqKeep(res.data), orig: rq.orig || null, at: new Date(), atMs: Date.now() }
@@ -1604,12 +1609,15 @@ async function reqEnd(rq, res, err, rc) {
   } catch (e2) { console.error('[F11] 结果没记上', rq.id, e2 && e2.message); }
 }
 // F11：reqResults 保留 30 天（审核定）。挂在每小时的定时器上（同 overdueSweep 入口），清了多少条写日志
+// 2026-09-24 F11 ⑨（Codex 第七八轮正式回复）：清理不再删整条——删了第 31 天的迟到重试会占位成功、重办一遍（钱、库存重复）。
+// 改成留墓碑：只清掉回话内容（data、orig、msg），留提交人、动作、对象、摘要、版本、结果码和完成点，同键再来照旧回原结果或拒，不重跑。
+// 不分动作一律留（哪些算钱和库存不好穷举，全留最稳；一条墓碑只有几个短字段）
 const REQ_KEEP_MS = 30 * 86400000;
 async function reqResultsSweep(nowMs) {
   const cut = (Number(nowMs) || Date.now()) - REQ_KEEP_MS;
-  const r = await db.collection(REQ_RESULTS).where({ atMs: _.lt(cut) }).remove();
-  const n = (r && r.stats && r.stats.removed) || 0;
-  console.log('[F11] reqResults 清理过期记录', n, '条');
+  const r = await db.collection(REQ_RESULTS).where({ atMs: _.lt(cut), tomb: _.neq(true) }).update({ data: { tomb: true, data: null, orig: null, msg: '' } });
+  const n = (r && r.stats && r.stats.updated) || 0;
+  console.log('[F11] reqResults 过期记录转墓碑', n, '条');
   return n;
 }
 // qReqResult(reqId)：只回给提交人本人（openid 对不上当查不到）；found:false 不当失败（前端仍是「结果未明」）
@@ -5710,7 +5718,8 @@ async function actReviewPlan(me, e, internal) {
   if (!plan) return fail(nopeFor(me, '计划不存在'));   // 2026-09-24 隔离返修单 3
   if (!internal && !inUnit(me, plan)) return fail(NOPE_MSG);   // 2026-09-23 待办 1.7：只批本单位的；返修单 3：别单位的不说「不归你单位」，同一句
   if (plan.status !== 'pending') return fail('该计划已处理');
-  { const rg = await revGate(me, 'reviewPlan', e, plan); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
+  // 2026-09-24 F12 取消过渡期：internal（issuePickup 锁货转提货）是服务端自己调的，上一步已用 CAS locked→pending 核过状态，不是用户看着旧页面点的，不核所见版本
+  if (!internal) { const rg = await revGate(me, 'reviewPlan', e, plan); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
   // 兜底：这张计划已经生成过提货单了，绝不能再建第二张。
   // 「单已建成、但回写计划那一步失败」会留下 status 还是 pending 的半截状态，
   // 只靠上面那句拦不住；再批一次就是同一张计划两张提货单、库存扣两遍。
@@ -7708,6 +7717,27 @@ async function actNoteCustMismatch(me, e) {
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   return done({ id: id });
 }
+// 2026-09-24 客户存货「已完成但台账没入账」再点确认（Codex 第七八轮第 2 部分第 6 问，审核定）：回这一句，同时开一件差异事项给运维核。
+// 差异事项先落在现有的 recon_exceptions（库管 / 领导 / 运维的对账异常待办），稳定 _id = csledger_ + 单号 id——同一单再点不多开，只记最后一次看到。
+// 第 3-4 批 diff_cases 建好后按施工单 4-11 挪过去，补账动作（4-12）也在那边做；这里只记，不改单、不补账、不发通知
+const CUST_LEDGER_GAP_MSG = '状态与台账不一致，已转运维核实';
+async function custLedgerGap(me, j) {
+  const id = 'csledger_' + String(j._id || '');
+  try {
+    const old = await db.collection('recon_exceptions').doc(id).get().catch(function () { return null; });
+    if (old && old.data) {
+      await db.collection('recon_exceptions').doc(id).update({ data: { lastSeenAt: db.serverDate(), seen: _.inc(1) } }).catch(function () {});
+    } else {
+      const w = Math.round((Array.isArray(j.rows) ? j.rows : []).reduce(function (a, r) { return a + (Number(r && r.weight) || 0); }, 0) * 1000) / 1000;
+      await db.collection('recon_exceptions').doc(id).set({ data: {
+        status: 'open', kind: 'custLedgerGap', kindText: '状态与台账不一致', dir: j.direction === 'in' ? 'inn' : 'out', date: String(j.date || beijingToday()), truck: String(j.truck || ''),
+        ledgerW: 0, systemW: w, ledger: [], system: [], orderIds: [String(j._id || '')], custJobId: String(j._id || ''), custJobCode: String(j.code || ''),
+        custStatus: String(j.status || ''), ledgered: j.ledgered === true, wenxiVer: Array.isArray(j.wenxiBills) ? j.wenxiBills.length : 0,
+        createdAt: db.serverDate(), lastSeenAt: db.serverDate(), seen: 1 } });
+    }
+    await oplog(me, '客户存货状态与台账不一致', String(j.code || j._id || ''));
+  } catch (err) { console.error('[客户存货] 差异事项没记上', err && err.message); }
+}
 async function actConfirmCustStock(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('客户存货由库管确认');
   const id = String(e.id || '');
@@ -7728,6 +7758,8 @@ async function actConfirmCustStock(me, e) {
       if (j.status === 'rejected') throw { _fail: '这张单已驳回' };
       if (j.status === 'canceled') throw { _fail: '这张单已取消' };   // 2026-09-24 第 1-2 批 D8（C7 2-12 留的那句）
       if (j.status === 'exception') throw { _fail: '这张单有异常，核清后再确认' };
+      // 2026-09-24 Codex 第七八轮正式回复第 2 部分第 6 问（审核定）：已完成但台账没这一笔——不许再普通确认、不自动补账，转运维核实（事务外记一条差异事项）
+      if (j.status === 'completed') throw { _fail: CUST_LEDGER_GAP_MSG, _ledgerGap: j };
       if (j.status !== 'keeper_confirm') throw { _fail: '现场资料尚未传齐' };
       // 2026-09-23 F1（Codex 容错方案）：确认入账以闻喜库现场数（actualRows）为准。传了 rows 且和现场数不一样——必须写改的原因，
       // 改前改后记进记录，原来的现场数留在 wenxiBills 里不动（防误传、防越权改数）；和现场一样的 rows 视同没传
@@ -7792,7 +7824,10 @@ async function actConfirmCustStock(me, e) {
       try { await sendApproveNotice(await custNoticeTo(out.job, out.job.customerOpenid), { orderCode: out.job.code, result: '已完成', title: ('客户存货' + (out.job.direction === 'in' ? '入库' : '出库') + '已确认').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
     }
     return done({ id: id, already: out.already });
-  } catch (err) { if (err && err._fail) return fail(err._fail); throw err; }
+  } catch (err) {
+    if (err && err._ledgerGap) { await custLedgerGap(me, err._ledgerGap); return fail(err._fail); }
+    if (err && err._fail) return fail(err._fail); throw err;
+  }
 }
 
 async function actQWenxiTasks(me) {
@@ -9319,7 +9354,7 @@ async function actQTrace(me, e) {
   try {
     const ol = await db.collection(OPLOGS)
       .where({ ymd: _.gte(start).and(_.lte(end)) }).limit(1000).get();
-    (ol.data || []).filter(function (l) { return l.kind !== 'seenRevMissing'; }).forEach(function (l) { bump(l.by, l.byRole, l.act); });   // 2026-09-24 第 1-2 批 F12：过渡期「没带所见版本」日志是系统审计，不算人经手
+    (ol.data || []).forEach(function (l) { bump(l.by, l.byRole, l.act); });   // 2026-09-24 F12 取消过渡期：不再记 seenRevMissing 日志，这里不用再滤
   } catch (err) { /* 集合还没建，当没有 */ }
 
   const people = Object.keys(bag).map(function (k) {

@@ -72,6 +72,7 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
   ok(!r2.ok && r2.pending && S.customer_stock_jobs.length === nj - 1, '★ pending 且按 reqId 查不到业务单：回「结果未明」，不许直接重跑');
   S.reqResults.find(x => x._id === K3).code = 'error';
+  delete S.reqResults.find(x => x._id === K3).done;   // 2026-09-24 F11 ⑦：半路出错就不会有完成点 done（它只在完成标记全写上后才落）
   S.customer_stock_jobs = S.customer_stock_jobs.filter(j => j.truck !== '晋D1');   // 当作上次半路出错、没建成
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
   ok(r2.ok && !r2.again && S.reqResults.find(x => x._id === K3).code === 'ok' && S.customer_stock_jobs.filter(j => j.truck === '晋D1').length === 1, '上一次执行出错（error）且按 reqId 查不到业务单：同键再来重跑，落 ok（' + (r2.msg || '建成') + '）');
