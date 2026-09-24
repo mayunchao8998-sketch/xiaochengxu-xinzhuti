@@ -93,6 +93,29 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   as('o-bt'); r = await api.main({ action: 'reviewDiff', id: D()._id, pass: true });
   ok(r.ok && D().status === 'closed', '公司领导能复核');
 
+  // 2026-09-24 返修 15（审核 5d-15 方案 b）/ 24 / 26
+  console.log('\n四之二 · 退回重办余额只动一次、同时处置只成一个（返修 15）；退库件数必填（24）；没入账不许调整（26）');
+  seed(); as('o-g'); await api.main(REP);
+  let bk = book();
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '退库', reason: '退回库里两件', pieces: 2 });
+  ok(r.ok && book() - bk === 2 && S.customer_stock_ledger.some(x => x._id === 'dfx_' + D()._id + '_1'), '15-1 处置退库 2：写固定编号的流水（差异号 + 第 1 次），账面 +2');
+  as('o-k2'); r = await api.main({ action: 'reviewDiff', id: D()._id, pass: false, note: '件数不对再核' });
+  ok(r.ok && book() - bk === 0 && S.customer_stock_ledger.some(x => x._id === 'dfx_' + D()._id + '_1_rev' && x.kind === 'diffCaseRev' && x.direction === 'out'), '15-2 复核退回重办：写一笔冲回（_rev），账面回到处置前');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '退库', reason: '重核后退回两件', pieces: 2 });
+  ok(r.ok && book() - bk === 2 && S.customer_stock_ledger.filter(x => x.kind === 'diffCase').length === 2 && S.customer_stock_ledger.some(x => x._id === 'dfx_' + D()._id + '_2'), '★ 15-3 退库 → 退回 → 再处置：余额只动一次（净 +2），第 2 次流水编号带 _2');
+  seed(); as('o-g'); await api.main(REP);
+  bk = book();
+  as('o-k');
+  const [c1, c2] = await Promise.all([api.main({ action: 'resolveDiff', id: D()._id, result: '退库', reason: '甲处置两件', pieces: 2 }), api.main({ action: 'resolveDiff', id: D()._id, result: '退库', reason: '乙处置两件', pieces: 2 })]);
+  ok([c1, c2].filter(x => x.ok).length === 1 && book() - bk === 2 && S.customer_stock_ledger.filter(x => x.kind === 'diffCase').length === 1, '★ 15-4 两人同时处置：只成一个，账面只 +2（成 ' + [c1, c2].filter(x => x.ok).length + '）');
+  seed(); as('o-g'); await api.main(REP);
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '退库', reason: '退回库里' });
+  ok(!r.ok && D().status === 'open' && !S.customer_stock_ledger.some(x => x.kind === 'diffCase'), '24-1 退库不写件数：拒（不再拿冻结数当默认）');
+  seed(); as('o-g'); await api.main(REP);
+  Object.assign(J(), { status: 'keeper_confirm', ledgered: false });
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '调整', reason: '盘点多出', pieces: 50 });
+  ok(!r.ok && !S.customer_stock_ledger.some(x => x.kind === 'diffCase'), '26-2 单子还没入账：不许「调整」写台账（' + r.msg + '）');
+
   console.log('\n五 · 越权、客户视图');
   seed(); as('o-g'); await api.main(REP);
   as('o-k'); await api.main({ action: 'qDiffCase', id: D()._id });
@@ -140,6 +163,15 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   ok(!r.ok && J().status === 'keeper_confirm' && book() === bk6, '差异事项没关：再点确认拒（' + r.msg + '）');
   as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: '换车了，按实际车辆继续' });
   as('o-k2'); await api.main({ action: 'reviewDiff', id: D()._id, pass: true });
+  // 2026-09-24 返修 26（审核 5e-26）：关了以后再标一次「车牌对不上」——开新一件（编号带第 2 次），不拿回那件已关闭的放行
+  const d1id = D()._id;
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: '晋测·Y8888' });
+  const d2c = S.diff_cases.find(x => x._id === d1id + '_2') || {};
+  ok(r.ok && S.diff_cases.length === 2 && d2c.status === 'open' && /-2$/.test(d2c.code || '') && J().plateDiffId === d1id + '_2', '26-1 关了再标车牌不符：开新一件（' + (d2c.code || '无') + '），不拿回已关闭那件');
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  ok(!r.ok && J().status === 'keeper_confirm', '26-1b 新那件没关：确认照样拒（' + r.msg + '）');
+  as('o-k'); await api.main({ action: 'resolveDiff', id: d2c._id, result: '维持', reason: '又换了车，按实际车辆继续' });
+  as('o-k2'); await api.main({ action: 'reviewDiff', id: d2c._id, pass: true });
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
   ok(r.ok && J().status === 'completed' && book() > bk6, '差异事项关了：确认入账照常');
   seed(); as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: 'x' });

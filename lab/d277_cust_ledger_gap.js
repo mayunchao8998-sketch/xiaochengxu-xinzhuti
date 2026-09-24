@@ -1,5 +1,5 @@
 // d277 · 2026-09-24 云会话代码：客户存货「已完成但台账没这一笔」再点确认（Codex 第七八轮正式回复第 2 部分第 6 问，审核定）
-// 口径：拒绝普通再次确认，回「状态与台账不一致，已转运维核实」；开一件差异事项（先落 recon_exceptions，稳定 _id，同一单再点不多开）；
+// 口径：拒绝普通再次确认，回「单据已完成，但台账记录缺失，已转核实」；开一件差异事项（先落 recon_exceptions，稳定 _id，同一单再点不多开）；
 // 不改单、不补账、不发通知。正常已入账的再点照旧回「已确认」（护栏）。补账动作在第 3-4 批 4-12 做，本文件不核
 // 2026-09-24 第 3-4 批 4-11：差异事项落 diff_cases（类型「状态与台账不一致」、稳定 ID = 原单 + 类型）；diff_cases 没建时才退回 recon_exceptions
 const path = require('path');
@@ -29,7 +29,7 @@ const J = () => S.customer_stock_jobs[0];
   seed();
   const before = JSON.stringify(J());
   as('o-k'); let r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
-  ok(!r.ok && r.msg === '状态与台账不一致，已转运维核实', '★ 回「状态与台账不一致，已转运维核实」（' + r.msg + '）');
+  ok(!r.ok && r.msg === '单据已完成，但台账记录缺失，已转核实', '★ 回「单据已完成，但台账记录缺失，已转核实」（' + r.msg + '）');
   ok(JSON.stringify(J()) === before && S.customer_stock_ledger.length === 0, '★ 不改单、不补账（台账还是 0 笔，单上 rev / 确认时间都没动）');
   ok(stub.__sent().length === 0, '　不发通知（' + stub.__sent().length + ' 条）');
   const ex = S.diff_cases;
@@ -37,14 +37,14 @@ const J = () => S.customer_stock_jobs[0];
   ok(ex[0] && ex[0].sources.status === 'completed' && ex[0].sources.ledgered === false && ex[0].sources.wenxiVer === 1, '　来源并排：原单状态、台账查询结果、现场凭证版本');
   ok(!/(?<!\d)1[3-9]\d{9}(?!\d)/.test(JSON.stringify(Object.assign({}, ex[0] || {}, { _id: '' }))), '　差异事项里没有号码（_id 是摘要，不看）');
   as('o-a'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
-  ok(!r.ok && r.msg === '状态与台账不一致，已转运维核实' && S.diff_cases.length === 1 && S.diff_cases[0].seen === 2, '★ 同一单再点（运维）：还是这一句，差异事项不多开（' + S.diff_cases.length + ' 件，看到 ' + (S.diff_cases[0] || {}).seen + ' 次）');
+  ok(!r.ok && r.msg === '单据已完成，但台账记录缺失，已转核实' && S.diff_cases.length === 1 && S.diff_cases[0].seen === 2, '★ 同一单再点（运维）：还是这一句，差异事项不多开（' + S.diff_cases.length + ' 件，看到 ' + (S.diff_cases[0] || {}).seen + ' 次）');
   ok((S.oplogs || []).filter(l => /状态与台账不一致/.test(l.act)).length === 2, '　每次都记一条操作日志');
   as('o-k'); r = await api.main({ action: 'qDiffCase', id: ex[0]._id });
   ok(r.ok && r.data.kind === '状态与台账不一致' && r.data.handler, '　库管打开这件：看得到，接手落人（' + (r.data && r.data.handler) + '）');
   seed(); S.__missing = ['diff_cases'];
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
   const rx = S.recon_exceptions;
-  ok(!r.ok && r.msg === '状态与台账不一致，已转运维核实' && rx.length === 1 && rx[0]._id === 'csledger_cs1' && rx[0].kind === 'custLedgerGap', 'diff_cases 集合还没建：退回记对账异常（recon_exceptions，稳定 _id），回话不变');
+  ok(!r.ok && r.msg === '单据已完成，但台账记录缺失，已转核实' && rx.length === 1 && rx[0]._id === 'csledger_cs1' && rx[0].kind === 'custLedgerGap', 'diff_cases 集合还没建：退回记对账异常（recon_exceptions，稳定 _id），回话不变');
   as('o-k'); r = await api.main({ action: 'qReconExceptions' });
   ok(r.ok && (r.data || []).some(x => x._id === 'csledger_cs1' && x.kindText === '状态与台账不一致'), '　库管的对账异常待办里看得到');
   S.__missing = [];
@@ -69,6 +69,18 @@ const J = () => S.customer_stock_jobs[0];
   ok(!r.ok, '补账的运维自己复核：拒');
   as('o-k'); r = await api.main({ action: 'reviewDiff', id: dg, pass: true });
   ok(r.ok && S.diff_cases[0].status === 'closed', '库管复核通过：关闭');
+
+  // 2026-09-24 返修 27（审核 5e-27）：补账被复核退回——冲回那笔补账、放开业务键；重补编号带第几次；账只动一次
+  console.log('\n补账被退回（返修 27）');
+  seed();
+  as('o-k'); await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  const dg2 = S.diff_cases[0]._id;
+  const net = () => S.customer_stock_ledger.filter(x => x.spec === 'Φ20×12').reduce((a, x) => a + (x.direction === 'out' ? -1 : 1) * Number(x.pieces || 0), 0);
+  as('o-a'); await api.main({ action: 'repairCustLedger', diffId: dg2, reason: '核实确实缺账' });
+  as('o-k'); r = await api.main({ action: 'reviewDiff', id: dg2, pass: false, note: '件数要再核' });
+  ok(r.ok && S.diff_cases[0].status === 'open' && net() === 0 && S.customer_stock_ledger.some(x => x.kind === 'repairRev') && J().ledgered === false, '27-1 补账被退回：冲回那一笔（净 0）、单上 ledgered 放回 false、差异回 open');
+  as('o-a'); r = await api.main({ action: 'repairCustLedger', diffId: dg2, reason: '重核后确实缺 64 件' });
+  ok(r.ok && !r.data.again && net() === 64 && S.customer_stock_ledger.some(x => /_r2_0$/.test(String(x._id))) && S.diff_cases[0].status === 'review', '★ 27-2 退回后能重补：编号带第 2 次、不再卡在 again；账只动一次（净 64）');
 
   console.log('\n护栏');
   seed({ ledgered: true });

@@ -41,14 +41,15 @@ function hasVoucher(o, it) {
   return hit ? '有' : '缺';
 }
 
-// 2026-09-24 D25 ⑥：批次涨跌的服务端结果凭证（api.qBatchPnl 存在 exports，type batchpnlv）——只认本人、30 分钟内的
+// 2026-09-24 D25 ⑥：批次涨跌的服务端结果凭证——只认本人、30 分钟内的
+// 2026-09-24 返修 29（审核 5e-29）：凭证挪出 exports（Mac 端同步线的文件索引），改存单独的 batchPnlVouchers（type voucher）
 const BATCH_VOUCHER_MS = 30 * 60000;
 async function batchVoucher(id, openid) {
   const k = String(id || '');
   if (!k || !openid) return null;
-  const r = await db.collection('exports').doc(k).get().catch(function () { return null; });
+  const r = await db.collection('batchPnlVouchers').doc(k).get().catch(function () { return null; });
   const v = r && r.data;
-  if (!v || v.type !== 'batchpnlv' || String(v.openid || '') !== String(openid)) return null;
+  if (!v || v.type !== 'voucher' || String(v.openid || '') !== String(openid)) return null;
   if (!(Date.now() - Number(v.atMs || 0) <= BATCH_VOUCHER_MS)) return null;
   return v;
 }

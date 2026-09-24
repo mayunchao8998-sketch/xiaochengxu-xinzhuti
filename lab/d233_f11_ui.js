@@ -121,6 +121,7 @@ function sitesOf(action) {   // 全树找这个动作的所有调用：call(' / 
   const TOASTS = [];
   global.wx.showToast = o => TOASTS.push(String((o && o.title) || ''));
   global.wx.showModal = o => { if (o && o.title) TOASTS.push(String(o.title) + ' ' + String(o.content || '')); if (o && o.success) o.success({ confirm: true, content: o.editable ? '现场说明' : '' }); };
+  global.wx.showActionSheet = o => { if (o && o.alertText) TOASTS.push(String(o.alertText)); };   // 2026-09-24 返修 13：结果未明改成两条出路的动作面板
   global.wx.pageScrollTo = () => {};
 
   // 一个代表：reset() 造数，fire() 点一次，form() 读表单（结果未明后要还在），change() 改内容，busy() 读忙态

@@ -288,3 +288,6 @@
 .bpmeta{ color:var(--gray); font-size:20rpx; margin:4rpx 0 8rpx; }   /* 2026-09-24 D25 ⑤：取数截至、版本 */
 .bpum{ display:flex; font-size:22rpx; color:var(--gray); padding:14rpx 0; border-bottom:1rpx solid rgba(0,0,0,.05); }
 .bpum text{ margin-right:18rpx; }
+
+/* 2026-09-24 返修 16：展开行最前面的「先进先出测算」状态签——靠左，不顶到行尾 */
+.bpout .bptag{ margin-left:0; margin-right:12rpx; }

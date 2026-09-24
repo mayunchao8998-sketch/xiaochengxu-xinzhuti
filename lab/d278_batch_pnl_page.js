@@ -141,6 +141,12 @@ const OUT = (code, date, w, sale, x) => Object.assign({ code: code, mode: 'out',
   const i3 = W.indexOf('<!-- 三 · 价格 -->'), iB = W.indexOf('批次价格涨跌'), i4 = W.indexOf('<!-- 四 · 库存与周转 -->');
   ok(i3 < iB && iB < i4 && /先进先出测算/.test(W) && /没加载出来，点此重试/.test(W), '位置：「价格与成本传导」之后、「库存与周转」之前；标签「先进先出测算」（D25 ③）');
 
+  // 2026-09-24 返修 16 / 18（审核 5d）
+  { const W = require('fs').readFileSync(require('path').join(__dirname, '..', 'miniprogram/pages/report/index.wxml'), 'utf8');
+    const outRow = (W.match(/<view class="bpout"[^\n]*/) || [''])[0];
+    ok(/<text class="bptag">先进先出测算<\/text>/.test(outRow), '返修 16：卡片展开的每一行（bpout）都带「先进先出测算」状态签');
+    ok(!/按出库吨加权/.test(W) && !/暂估转结算/.test(W), '返修 18：周报页面不写说明句（「指导价入→出」不带括号解释，不写猜的原因）');
+    ok(/wx:if="\{\{L\.reval\}\}">重估<text wx:if="\{\{L\.revalWhy\}\}"> \{\{L\.revalWhy\}\}<\/text>/.test(W), '返修 18：重估标在具体那一批上（「重估」+ 实际原因，查不到只标「重估」）'); }
   console.log(bad ? '\n❌ d278 有 ' + bad + ' 处不对' : '\n✅ d278 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -183,9 +183,14 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   // D25 ⑤ 重估版：B 批暂估转结算（3450 估 → 结算 3465）后同一期间再查，版本变、标「重估版」，写明上次版本和取数时刻
   const iB = S.orders.find(o => o._id === 'i2'); const it0 = JSON.stringify(iB.items);
   iB.items = [{ spec: S20, weight: 28.6, settled: true, costPrice: 3465 }];
+  const lg0 = iB.logs; iB.logs = (iB.logs || []).concat([{ t: new Date(Date.now() + 1000), act: '结算回填', by: '物采', note: '' }]);
   const q2 = (await (async () => { as('o-bt'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
-  ok(q2.ver && q2.ver !== q1.ver && /重估版（上次版本 /.test(q2.rev || '') && q2.rev.indexOf(q1.ver) >= 0, 'D25 ⑤：暂估转结算后再查 → 版本变、标「重估版」（' + q2.rev + '）');
-  iB.items = JSON.parse(it0);
+  // 2026-09-24 返修 18（审核 5d-18）：只标「重估版」三个字，不写猜的原因；原因标在具体那一批上（真的结算时刻）
+  const rvLots = [].concat(...(q2.specs || []).map(sp => sp.lots)).filter(L => L.revalMark);
+  ok(q2.ver && q2.ver !== q1.ver && q2.rev === '重估版', 'D25 ⑤：暂估转结算后再查 → 版本变、只标「重估版」（' + q2.rev + '）');
+  ok(rvLots.length >= 1 && rvLots.some(L => L.code === iB.code && /^结算 \d{2}-\d{2} \d{2}:\d{2}$/.test(L.reval)), '返修 18：变了的那一批标「重估」+ 实际原因和时刻（' + rvLots.map(L => L.code + ' ' + L.reval).join('；') + '）');
+  ok(!(S.exports || []).some(x => x.type === 'batchpnlv') && (S.batchPnlVouchers || []).some(x => x.type === 'voucher'), '返修 29：凭证存在 batchPnlVouchers，不进 exports（Mac 端同步线的文件索引）');
+  iB.items = JSON.parse(it0); iB.logs = lg0;
   const XT = 'batchpnl';
   const FAKE = [['Φ20×12000', 'SJ-RK0911-03', '先进先出测算', '2026-09-11', 30.1, 3420, '', '', 3380, '2026-09-16', 'XS-0916-01', 12, 3560, 3440, 120, 88.11, '', 987654, 987654321, 0]];
   const xls = async (who, v, extra) => { up.length = 0; as(who); return ex.main(Object.assign({ type: XT, voucher: v, rows: FAKE, fileName: '批次价格涨跌' }, extra || {})); };
@@ -196,8 +201,8 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   const hdr = hdrRow >= 0 ? aoa[hdrRow].join('|') : '';
   const txt = aoa.map(x => (x || []).join('|')).join('\n');
   ok(r && r.ok && up.length === 1, '公司领导导出 Excel：成功（' + ((r && r.msg) || 'ok') + '）');
-  ok(['规格', '批次', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌（按出库吨加权）', '参考指导价（末次 / 今日）',
-    '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'].every(h => hdr.indexOf(h) >= 0), 'Excel 列齐（D25 ③④⑥：加「匹配方式」「成本待核」「参考指导价」，毛利叫测算毛利（未扣资金成本））');
+  ok(['规格', '批次', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌（按出库吨加权）', '末次参考', '今日参考',
+    '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'].every(h => hdr.indexOf(h) >= 0) && hdr.indexOf('参考指导价（末次 / 今日）') < 0, 'Excel 列齐（D25 ③④⑥：加「匹配方式」「成本待核」；返修 17：「末次参考」「今日参考」分两列；毛利叫测算毛利（未扣资金成本））');
   ok(/取数截至 \d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(txt) && /版本 [0-9a-f]{8}/.test(txt) && /先进先出测算/.test(txt), '表头上带「取数截至」「版本」「先进先出测算」（D25 ⑤⑥）');
   ok(hdrRow >= 0 && aoa.length - 1 - hdrRow >= 7 && /未对上批次/.test(txt), 'Excel 一行一次分摊（≥ 7 行），「未对上批次」单列');
   ok(!/987654/.test(txt), '★ 反例：前端把毛利改大塞进 rows —— 服务端不收，表里没有 987654（D25 ⑥）');
@@ -205,7 +210,7 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   r = await xls('o-a', vAdm); ok(r && r.ok, '运维导出 Excel：成功');
   r = await xls('o-bt2', vTop);
   ok(r && !r.ok && up.length === 0, '★ 反例：拿别人的凭证导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
-  const V = (S.exports || []).find(x => x._id === vTop); const at0 = V && V.atMs; if (V) V.atMs = Date.now() - 31 * 60000;
+  const V = (S.batchPnlVouchers || []).find(x => x._id === vTop); const at0 = V && V.atMs; if (V) V.atMs = Date.now() - 31 * 60000;
   r = await xls('o-bt', vTop);
   ok(r && !r.ok && up.length === 0, '★ 反例：拿 31 分钟前的旧查询结果导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
   if (V) V.atMs = at0;

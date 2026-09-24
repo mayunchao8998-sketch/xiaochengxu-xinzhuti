@@ -1452,6 +1452,13 @@ async function entryPaused(action) {
 // 同键不同摘要 → 拒；别人的键 → 拒。没带 reqId 的（老版本前端）照旧直接跑。
 // code：pending 处理中 ｜ ok 成功 ｜ rejected 服务端明确拒绝（ok:false）｜ error 执行出错（结果未明，同键再来会重跑）
 const REQ_RESULTS = 'reqResults';
+// 2026-09-24 返修 29：批次涨跌结果凭证单独一个集合（上线前在控制台建，权限「仅创建者可读写」；记进上线前清单）
+const BATCH_VOUCHERS = 'batchPnlVouchers';
+const BATCH_VOUCHER_KEEP_MS = 86400000;
+async function batchVoucherSweep(nowMs) {
+  const r = await db.collection(BATCH_VOUCHERS).where({ type: 'voucher', atMs: _.lt((Number(nowMs) || Date.now()) - BATCH_VOUCHER_KEEP_MS) }).remove();
+  return (r && r.stats && r.stats.removed) || 0;
+}
 const REQ_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 function stableJson(v) {
   if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
@@ -1469,7 +1476,7 @@ function reqObj(e) {
   return id && tk ? id + '|' + tk : id;   // 没有单号的（新建类，如客户存货申请）车牌是内容，不算对象
 }
 function reqDigest(e) {
-  const o = Object.assign({}, e || {}); delete o.reqId; delete o._fv;
+  const o = Object.assign({}, e || {}); delete o.reqId; delete o._fv; delete o.renewOf;   // 2026-09-24 返修 13：「再交一次」带的旧编号不算内容
   return crypto.createHash('sha256').update(stableJson(o)).digest('hex').slice(0, 40);
 }
 function reqBizId(d) {
@@ -1488,10 +1495,11 @@ function reqReplay(x) {
 //  ② 只认完成标记 doneReqId（动作整个跑完、reqEnd 统一写在这次碰过的单上）；只有 lastReqId / reqId（写了一半）不算完成
 //  ③ pending 不到 60 秒（云函数超时）回「正在处理」；超过：有完成标记回原结果，没有——白名单重跑，其他回「没有受理，请重新提交」（前端据此换新 ID）
 //  ④ 停用 / 被移除的账号不走这套（查不到、不重放；动作本身照各自的闸拒）
-const REPLAY_OK = ['submitCustStock'];
+// 2026-09-24 返修 19（审核 5d-19）：下面这句注释原来错挂在 REQ_VOID_OK 那一行，挪回来
+const REPLAY_OK = ['submitCustStock'];   // F2：同 reqId 查重 + 车号锁，重跑回原单；涉及钱的（addFundBatch、各类结算）一律不许进
 // 2026-09-24 F11 ⑧：逐动作证明过「没痕迹 = 没受理」的动作。证明要写清：这个动作的每一处写入都走 stampReq（45 秒后拦住）、没有写库以外的副作用（通知、存储）早于第一处写库。
 // 现在一个都没有证明完，先空着——60 秒后查不到痕迹一律「结果未明」。要加哪个由审核定
-const REQ_VOID_OK = [];   // F2：同 reqId 查重 + 车号锁，重跑回原单；涉及钱的（addFundBatch、各类结算）一律不许进
+const REQ_VOID_OK = [];
 // F11 三次返修 B①：云函数实际超时是 20 秒（cloudfunctions/api/config.json "timeout": 20）。pending 取 60 秒——≥ 超时的 2 倍，
 // 且大于写库截止 REQ_LATE_MS（45 秒）：过了 60 秒，那次执行要么已结束，要么再写也会被 stampReq 拦住
 const REQ_PENDING_MS = 60000;
@@ -1533,6 +1541,30 @@ async function reqBegin(me, action, e) {
   if (!REQ_ID_RE.test(id)) return { reply: fail('提交编号不对，请重新提交') };
   const digest = reqDigest(e);
   const doc = { openid: String(me._openid || ''), action: action, obj: reqObj(e), digest: digest, seenRev: e.seenRev === undefined ? null : e.seenRev, code: 'pending', at: new Date(), atMs: Date.now() };
+  // 2026-09-24 返修 13（审核 5c-2、5d-13）：「再交一次」是新一轮（新编号、内容不动），带 renewOf = 结果未明的那个旧编号——先核旧的那次：
+  //   办成了 / 明确拒了 → 回它的结果，不再办；还在处理 → 正在处理；写了一半或查不准 → 仍结果未明（不重办，钱、库存不重复）；
+  //   一点痕迹都没有（或旧编号根本没到服务端）→ 旧的记 void（renewedTo 新编号，以后旧编号再来回「没有受理」），按新编号照常办
+  if (e.renewOf !== undefined && e.renewOf !== null && e.renewOf !== '') {
+    const old = String(e.renewOf);
+    if (!REQ_ID_RE.test(old) || old === id) return { reply: fail('提交编号不对，请重新提交') };
+    const r0 = await db.collection(REQ_RESULTS).where({ _id: old }).limit(1).get().catch(function () { return null; });
+    if (!r0) return { reply: reqUnknown() };
+    const x0 = ((r0 && r0.data) || [])[0];
+    if (x0) {
+      const why0 = String(x0.openid) !== doc.openid ? '提交人对不上' : x0.action !== action ? '动作对不上' : x0.digest !== digest ? '内容对不上' : '';
+      if (why0) { await reqAudit(me, action, '再交一次：' + why0, id); return { reply: fail('提交编号冲突，请重新提交') }; }
+      if (x0.code === 'ok' || x0.code === 'rejected') return { reply: reqReplay(x0) };
+      if (x0.code !== 'void') {
+        const age0 = Date.now() - (Number(x0.atMs) || new Date(x0.at || 0).getTime() || 0);
+        if (x0.code === 'pending' && age0 < REQ_PENDING_MS) return { reply: { ok: false, pending: true, msg: '正在处理，请稍候' } };
+        const look0 = await reqBizLookup(old, x0);
+        if (look0.state === 'done') return { reply: { ok: true, data: { again: true, recovered: true }, again: true } };
+        if (look0.state !== 'none') return { reply: reqUnknown() };
+        const v0 = await db.collection(REQ_RESULTS).where({ _id: old, code: x0.code, atMs: x0.atMs }).update({ data: { code: 'void', msg: '没有受理，请重新提交', renewedTo: id, at: new Date(), atMs: Date.now() } }).catch(function () { return null; });
+        if (!(v0 && v0.stats && v0.stats.updated)) return { reply: reqUnknown() };   // 旧的那条这时被别的请求改过：不抢
+      }
+    }
+  }
   try {
     await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: id }, doc) });
     return { id: id, atMs: doc.atMs, action: action, e: e };
@@ -1633,7 +1665,8 @@ async function reqEnd(rq, res, err, rc) {
     }
     // 2026-09-24 F11 ⑦：完成标记全写上了才落唯一权威完成点 done（写不上就抛，走总 catch 记 error——结果未明，不当成功）
     const dn = await db.collection(REQ_RESULTS).where({ _id: rq.id, code: 'pending', atMs: rq.atMs }).update({ data: { done: true, doneCols: cols } });
-    if (!(dn && dn.stats && dn.stats.updated)) console.error('[F11] 占位已被改过，完成点不落', rq.id);
+    // 返修 19（审核 5d-19，注释和代码二选一 → 真抛）：完成点写不上不能报完成——抛出去，总 catch 回「结果未明」
+    if (!(dn && dn.stats && dn.stats.updated)) throw new Error('[F11] 占位已被改过，完成点没落上 ' + rq.id);
   }
   const up = err ? { code: 'error', msg: '', at: new Date(), atMs: Date.now() }
     : res && res.ok ? { code: 'ok', bizId: reqBizId(res.data), data: reqKeep(res.data), orig: rq.orig || null, at: new Date(), atMs: Date.now() }
@@ -8544,7 +8577,7 @@ async function actNoteCustMismatch(me, e) {
 // 2026-09-24 客户存货「已完成但台账没入账」再点确认（Codex 第七八轮第 2 部分第 6 问，审核定）：回这一句，同时开一件差异事项给运维核。
 // 差异事项先落在现有的 recon_exceptions（库管 / 领导 / 运维的对账异常待办），稳定 _id = csledger_ + 单号 id——同一单再点不多开，只记最后一次看到。
 // 第 3-4 批 diff_cases 建好后按施工单 4-11 挪过去，补账动作（4-12）也在那边做；这里只记，不改单、不补账、不发通知
-const CUST_LEDGER_GAP_MSG = '状态与台账不一致，已转运维核实';
+const CUST_LEDGER_GAP_MSG = '单据已完成，但台账记录缺失，已转核实';   // 2026-09-24 返修 14（审核 5d-14）：回话照 Codex 原文；差异事项内部类型名「状态与台账不一致」保留
 async function custLedgerGap(me, j) {
   // 2026-09-24 第 3-4 批 4-11：差异事项建好了——先开 diffCase（类型「状态与台账不一致」，稳定 ID = 原单 + 类型）；diff_cases 集合还没建的才落 recon_exceptions
   try {
@@ -8582,11 +8615,18 @@ function diffIdOf(bizId, truck, spec, kind) { return 'cy_' + crypto.createHash('
 function diffCodeOf(id) { return 'CY-' + String(id || '').slice(3, 11).toUpperCase(); }
 // 开一件（或回同一件）。o：{ bizType, bizId, code, truck, spec, kind, sources, companyKey, customerOpenid, freeze, note }
 async function openDiff(me, o) {
-  const id = diffIdOf(o.bizId, o.truck, o.spec, o.kind);
-  let old = null;
-  try { old = await db.collection(DIFF_CASES).doc(id).get(); } catch (err) {
-    if (err && Number(err.errCode) === -502005) return { missing: true, id: id };
+  const base = diffIdOf(o.bizId, o.truck, o.spec, o.kind);
+  // 2026-09-24 返修 26（审核 5e-26）：同一件已关闭的，再发现一次就开新一件（编号带第几次：_id 基号 + _2 / _3…，编号 CY-xxxx-2），
+  // 不再拿回那件已关闭的（原来确认闸见「有这件」就放行了）；还开着的照旧回同一件
+  let id = base, nth = 1, old = null;
+  for (;;) {
     old = null;
+    try { old = await db.collection(DIFF_CASES).doc(id).get(); } catch (err) {
+      if (err && Number(err.errCode) === -502005) return { missing: true, id: id };
+      old = null;
+    }
+    if (!(old && old.data && old.data.status === 'closed') || nth >= 50) break;
+    nth++; id = base + '_' + nth;
   }
   if (old && old.data) {
     await db.collection(DIFF_CASES).doc(id).update({ data: { lastSeenAt: db.serverDate(), seen: _.inc(1) } }).catch(function () {});
@@ -8594,7 +8634,7 @@ async function openDiff(me, o) {
   }
   const who = { by: String((me && me.name) || '系统'), role: String((me && me.role) || 'system'), at: new Date() };
   const doc = { bizType: String(o.bizType || ''), bizId: String(o.bizId || ''), bizCode: String(o.code || ''), truck: String(o.truck || ''), spec: String(o.spec || ''),
-    kind: String(o.kind || ''), code: diffCodeOf(id), status: 'open', sources: o.sources || {}, companyKey: String(o.companyKey || ''), customerOpenid: String(o.customerOpenid || ''),
+    kind: String(o.kind || ''), code: diffCodeOf(base) + (nth > 1 ? '-' + nth : ''), round: nth, status: 'open', sources: o.sources || {}, companyKey: String(o.companyKey || ''), customerOpenid: String(o.customerOpenid || ''),
     frozen: o.freeze || null, note: String(o.note || '').slice(0, 60), handler: '', handlerOpenid: '', handlerRole: '', takeAt: null,
     foundBy: who.by, foundRole: who.role, foundOpenid: String((me && me._openid) || ''), events: [Object.assign({ t: '发现' }, who)],
     createdAt: db.serverDate(), atMs: Date.now(), seen: 1, rev: 1 };
@@ -8669,6 +8709,26 @@ async function actQDiffCase(me, e) {
   return done(Object.assign({}, d, { handler: d.handler ? lblAny(d.handler, d.handlerRole, '') : '', events: (d.events || []).map(function (x) { return Object.assign({}, x, { by: lblAny(x.by, x.role, '') }); }) }));
 }
 // 处置：四选一 + 原因必填；写一条新流水（原单不改），进待复核
+// 2026-09-24 返修 15（审核 5d-15 定方案 b）：差异处置写的台账流水用固定 _id（差异号 + 第几次处置），两人同时处置只有一个写得进去；
+// 复核退回重办时写一笔冲回（固定 _id = 原流水 + '_rev'），余额只动一次。台账写入只在这一个函数里（d181 按它核）
+async function diffLedgerAdd(fid, kind, d, j, dir, n, w, reason, me) {
+  try {
+    await db.collection(CUST_STOCK_LEDGER).add({ data: { _id: fid, kind: kind, diffId: d._id, diffCode: d.code, result: String(d.result || ''), customerOpenid: j.customerOpenid, customerName: j.customerName || '', company: j.company || '', companyKey: docCoKey(j),
+      jobId: j._id, code: j.code || '', ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库',
+      direction: dir, truck: j.truck || '', spec: d.spec, pieces: n, weight: w, reason: reason, confirmBy: String((me && me.name) || ''), confirmTime: db.serverDate() } });
+    return true;
+  } catch (err) { if (err && Number(err.errCode) === -502001) return false; throw err; }   // 同一个 _id 已写过：不写第二次
+}
+// 退回时要冲的那一笔还没写上（上次写到一半）：先补上再往下办
+async function diffRevert(d, me) {
+  const rp = d.revertPending;
+  if (!rp || !rp.flowId || !(rp.dir === 'in' || rp.dir === 'out')) return;
+  const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
+  const j = jg && jg.data;
+  if (!j) throw new Error('冲回找不到原单');
+  await diffLedgerAdd(rp.flowId + '_rev', 'diffCaseRev', d, j, rp.dir === 'in' ? 'out' : 'in', Number(rp.pieces) || 0, Number(rp.weight) || 0, '退回重办，冲回第 ' + (Number(rp.nth) || 1) + ' 次处置', me);
+  await db.collection(DIFF_CASES).where({ _id: d._id }).update({ data: { revertPending: null } });
+}
 async function actResolveDiff(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
   const d = await diffLoad(me, e.id);
@@ -8678,27 +8738,30 @@ async function actResolveDiff(me, e) {
   if (DIFF_RESULTS.indexOf(result) < 0) return fail('选一种处置');
   if (!reason) return fail('写一句原因');
   let adj = 0;
-  if (result === '退库') adj = Math.round(Number(e.pieces) || (d.frozen && d.frozen.pieces) || 0);
+  // 2026-09-24 返修 24（审核 5e-24）：退库、调整的件数必填，不取冻结数当默认
+  if (result === '退库') adj = Math.round(Number(e.pieces) || 0);
   if (result === '调整') adj = Math.round(Number(e.pieces) || 0);
   if ((result === '退库' && !(adj > 0)) || (result === '调整' && !adj)) return fail('写调整几件');
+  if (d.revertPending) await diffRevert(d, me);
+  const nth = (Number(d.resolveN) || 0) + 1, fid = 'dfx_' + d._id + '_' + nth;
   // 新流水：客户存货台账追加一条 kind:'diffCase'（维持 / 补发件数记 0——补发的实物在原单已扣过账；退库记入库 +N；调整按正负记入 / 出）
-  let flowId = '';
+  let flowId = '', flow = null;
   if (d.bizType === 'custstock') {
     const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
     const j = jg && jg.data;
     if (!j) return fail(NOPE_MSG);
+    // 2026-09-24 返修 26（审核 5e-26）：单子还没入账的不许「调整」写台账（审查员复现过给出库单写 in +50）
+    if (result === '调整' && !(j.status === 'completed' && j.ledgered === true)) return fail('这张单还没入账，不能调整');
     const row = (j.actualRows || []).filter(function (x) { return x && x.spec === d.spec; })[0] || {};
     const perW = Number(row.pieces) > 0 ? Number(row.weight || 0) / Number(row.pieces) : 0;
-    const n = Math.abs(adj);
-    const w = await db.collection(CUST_STOCK_LEDGER).add({ data: {
-      kind: 'diffCase', diffId: d._id, diffCode: d.code, result: result, customerOpenid: j.customerOpenid, customerName: j.customerName || '', company: j.company || '', companyKey: docCoKey(j),
-      jobId: j._id, code: j.code || '', ownerType: 'customer', ownerKey: j.customerOpenid, warehouse: '闻喜库',
-      direction: adj > 0 ? 'in' : (adj < 0 ? 'out' : 'diffNote'), truck: j.truck || '', spec: d.spec, pieces: n, weight: Number((perW * n).toFixed(3)),
-      reason: reason, confirmBy: me.name, confirmTime: db.serverDate() } });
-    flowId = String((w && w._id) || '');
+    const n = Math.abs(adj), dir = adj > 0 ? 'in' : (adj < 0 ? 'out' : 'diffNote'), w = Number((perW * n).toFixed(3));
+    const fresh = await diffLedgerAdd(fid, 'diffCase', Object.assign({}, d, { result: result }), j, dir, n, w, reason, me);
+    if (!fresh) return fail('这件刚被处理过，请刷新');
+    flowId = fid; flow = { flowId: fid, dir: dir, pieces: n, weight: w, nth: nth };
   }
   const ev = { t: '处置', by: String(me.name || ''), role: me.role, at: new Date(), result: result, note: reason };
   const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: result, resultNote: reason, resultPieces: adj,
+    resolveN: nth, flow: flow,
     resolvedBy: String(me.name || ''), resolvedByOpenid: String(me._openid || ''), resolvedAt: db.serverDate(), flowId: flowId,
     handler: d.handler || String(me.name || ''), handlerOpenid: d.handlerOpenid || String(me._openid || ''), handlerRole: d.handlerRole || me.role, events: _.push([ev]) } });
   if (!u.stats.updated) return fail('这件刚被处理过，请刷新');
@@ -8715,10 +8778,15 @@ async function actReviewDiff(me, e) {
   const pass = e.pass === true, note = String(e.note || '').trim().slice(0, 60);
   if (!pass && note.length < 2) return fail('退回重办要写一句为什么');
   const ev = { t: pass ? '复核通过' : '退回重办', by: String(me.name || ''), role: me.role, at: new Date(), note: note };
+  // 返修 15：退回重办——先抢状态（review → open，记下要冲的那一笔），抢到了再写冲回；冲回写到一半的，下次处置先补上
+  const rp = (!pass && d.flow && (d.flow.dir === 'in' || d.flow.dir === 'out')) ? d.flow : null;
   const data = pass ? { status: 'closed', reviewer: String(me.name || ''), reviewerOpenid: String(me._openid || ''), reviewNote: note, closedAt: db.serverDate() }
-    : { status: 'open', reviewNote: note, result: '', resultNote: '', resultPieces: 0 };
+    : { status: 'open', reviewNote: note, result: '', resultNote: '', resultPieces: 0, flow: null, revertPending: rp };
   const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'review' }).update({ data: Object.assign({ rev: _.inc(1), events: _.push([ev]) }, data) });
   if (!u.stats.updated) return fail('这件刚被处理过，请刷新');
+  if (rp) await diffRevert(Object.assign({}, d, { revertPending: rp }), me);
+  // 2026-09-24 返修 27（审核 5e-27）：补账被退回——冲回那笔补账、放开业务键（重开时编号带第几次）
+  if (!pass && d.repairKey) await repairRevert(d, me);
   await oplog(me, pass ? '差异复核通过' : '差异退回重办', d.code + (note ? '　' + note : '')).catch(function () {});
   return done({ id: d._id, status: pass ? 'closed' : 'open' });
 }
@@ -8787,13 +8855,16 @@ async function actRepairCustLedger(me, e) {
   const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
   const j = jg && jg.data;
   if (!j) return fail(NOPE_MSG);
-  const key = 'repair_' + j._id + '_' + j.direction;
+  // 2026-09-24 返修 27（审核 5e-27）：补账被复核退回后可以重补——业务键带第几次（第 1 次同原来的键，退回一次 +1）
+  const round = Number(d.repairRound) || 1;   // 第几次补（退回一次由 repairRevert 加 1）
+  const key = 'repair_' + j._id + '_' + j.direction + (round > 1 ? '_r' + round : '');
   const had = await db.collection(CUST_STOCK_LEDGER).where({ repairKey: key }).limit(50).get().catch(function () { return { data: [] }; });
   if ((had.data || []).length) return done({ id: d._id, again: true, rows: (had.data || []).length });
   if (d.status !== 'open') return fail(d.status === 'closed' ? '这件已关闭' : '已处置，等复核');
   if (j.status !== 'completed') return fail('这张单不是已完成，不用补账');
   const lg = await db.collection(CUST_STOCK_LEDGER).where({ jobId: j._id }).limit(50).get().catch(function () { return { data: [] }; });
-  if ((lg.data || []).some(function (x) { return x && x.kind !== 'zoneFix' && x.kind !== 'diffCase'; })) return fail('台账里已有这张单的记录，不用补');
+  // 返修 27：退回冲掉的补账（repair + repairRev 成对）不算「已有记录」；还没冲的补账由上面按业务键认出
+  if ((lg.data || []).some(function (x) { return x && ['zoneFix', 'diffCase', 'diffCaseRev', 'repair', 'repairRev'].indexOf(x.kind) < 0; })) return fail('台账里已有这张单的记录，不用补');
   const rows = CUST.cleanRows(j.actualRows);
   if (!rows.length) return fail('这张单没有实际数量，补不了');
   let n = 0;
@@ -8808,11 +8879,28 @@ async function actRepairCustLedger(me, e) {
   }
   await db.collection(CUST_STOCK_JOBS).where({ _id: j._id, ledgered: _.neq(true) }).update({ data: { rev: _.inc(1), ledgered: true, logs: _.push([logOf(me, '运维补账', d.code + '　' + reason)]) } });
   await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: '调整', resultNote: '补账：' + reason, resultPieces: 0,
+    repairKey: key, repairRound: round,
     resolvedBy: String(me.name || ''), resolvedByOpenid: String(me._openid || ''), resolvedAt: db.serverDate(),
     handler: d.handler || String(me.name || ''), handlerOpenid: d.handlerOpenid || String(me._openid || ''), handlerRole: d.handlerRole || me.role,
     events: _.push([{ t: '处置', by: String(me.name || ''), role: me.role, at: new Date(), result: '补账', note: reason }]) } });
   await oplog(me, '运维补账', d.code + '　' + j.code + ' 补 ' + n + ' 行（' + rows.map(function (x) { return x.spec + ' ' + x.pieces + ' 件 ' + x.weight + ' 吨'; }).join('、') + '）　依据：' + reason);
   return done({ id: d._id, rows: n });
+}
+// 返修 27：补账被复核退回——按业务键把那几行逐行冲回（固定 _id = 原行 + '_rev'，写过就不写第二次），原单 ledgered 放回 false，差异上的业务键放开
+async function repairRevert(d, me) {
+  const key = String(d.repairKey || '');
+  const had = await db.collection(CUST_STOCK_LEDGER).where({ repairKey: key }).limit(50).get().catch(function () { return { data: [] }; });
+  for (const x of (had.data || [])) {
+    if (!x || x.kind !== 'repair') continue;
+    try {
+      await db.collection(CUST_STOCK_LEDGER).add({ data: { _id: String(x._id) + '_rev', kind: 'repairRev', repairKey: key, diffId: d._id, diffCode: d.code,
+        customerOpenid: x.customerOpenid, customerName: x.customerName || '', company: x.company || '', companyKey: x.companyKey, jobId: x.jobId, code: x.code || '',
+        ownerType: 'customer', ownerKey: x.ownerKey, warehouse: '闻喜库', direction: x.direction === 'in' ? 'out' : 'in', truck: x.truck || '', spec: x.spec, pieces: x.pieces, weight: x.weight,
+        reason: '补账被退回，冲回', repairBy: String((me && me.name) || ''), repairAt: db.serverDate() } });
+    } catch (err) { if (!(err && Number(err.errCode) === -502001)) throw err; }
+  }
+  await db.collection(CUST_STOCK_JOBS).where({ _id: d.bizId, ledgered: true }).update({ data: { rev: _.inc(1), ledgered: false, logs: _.push([logOf(me, '补账被退回，已冲回', d.code)]) } });
+  await db.collection(DIFF_CASES).where({ _id: d._id }).update({ data: { repairKey: '', repairRound: (Number(d.repairRound) || 1) + 1 } });
 }
 // 超时：open 超 24 工作小时没处置 → 记一条「已知会领导」（只是记录，不关、不改状态）并提醒公司领导；48 工作小时再记一次升级
 async function diffOverdueSweep(nowMs) {
@@ -10600,15 +10688,37 @@ async function actQBatchPnl(me, e) {
   const asOf = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16).replace('T', ' ');
   const ver = PRICE.batchPnlVer(cur);
   const nameOf = function (k) { return SPEC_NAMES_B.filter(function (x) { return normSpecB(x) === k; })[0] || k; };
+  // 2026-09-24 返修 29（审核 5e-29）：凭证不再写进 exports（那是 Mac 端同步线的文件索引，没 fileID 的记录会让同步出错）——挪到单独的 BATCH_VOUCHERS，
+  //   凭证（type voucher）1 天后定时清掉；每个期间留一条「上次版本」（type last，_id 按期间定），比重估用
+  // 2026-09-24 返修 18（审核 5d-18）：页面、导出只标「重估版」三个字，不写猜的原因；真原因标在具体那一批上（「重估」+ 实际原因和时刻，比如「结算 09-24 10:00」，查不到就只标「重估」）
   let rev = '';
-  const last = await db.collection('exports').where({ type: 'batchpnlv', start: start, end: end, all: all }).orderBy('atMs', 'desc').limit(1).get().catch(function () { return { data: [] }; });
-  const lv = ((last && last.data) || [])[0];
-  if (lv && lv.ver && lv.ver !== ver) rev = '重估版（上次版本 ' + lv.ver + '，取数截至 ' + String(lv.asOf || '') + '；暂估转结算或单据有变动）';
-  else if (lv && lv.rev) rev = String(lv.rev);
+  const lastId = 'last_' + crypto.createHash('sha256').update([start, end, all ? 'all' : 'span'].join('|')).digest('hex').slice(0, 24);
+  const lg0 = await db.collection(BATCH_VOUCHERS).doc(lastId).get().catch(function () { return null; });
+  const lv = lg0 && lg0.data;
+  const sigs = {};
+  cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { sigs[sp.spec + '|' + L.code] = [L.cost, L.inW, L.est ? 1 : 0, L.outW, L.gpSum].join('|'); }); });
+  if (lv && lv.ver && lv.ver !== ver) {
+    rev = '重估版';
+    const fmtT = function (t) { const d = new Date(new Date(t).getTime() + 8 * 3600000); return isNaN(d.getTime()) ? '' : d.toISOString().slice(5, 16).replace('T', ' '); };
+    const chg = [];
+    cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { const k = sp.spec + '|' + L.code; if (!(lv.sigs && lv.sigs[k] === sigs[k])) { L.revalMark = true; L.reval = ''; chg.push(L); } }); });
+    // 取全量单据时不带操作记录：只对变了的那几批按单号单独查「结算回填」那一条（在上次版本之后的才算）
+    const codes = chg.map(function (L) { return String(L.code || ''); }).filter(Boolean).slice(0, 100);
+    if (codes.length) {
+      const lr = await db.collection(ORDERS).where({ code: _.in(codes) }).field({ code: true, logs: true }).limit(100).get().catch(function () { return { data: [] }; });
+      const lgOf = {};
+      (lr.data || []).forEach(function (o) { lgOf[o.code] = Array.isArray(o.logs) ? o.logs : []; });
+      chg.forEach(function (L) {
+        const st = (lgOf[L.code] || []).filter(function (x) { return x && x.act === '结算回填' && new Date(x.t).getTime() > Number(lv.atMs || 0); }).pop();
+        if (st) L.reval = '结算 ' + fmtT(st.t);
+      });
+    }
+  } else if (lv && lv.rev) rev = String(lv.rev);
   const meta = { all: all, asOf: asOf, ver: ver, rev: rev };
   let voucher = '';
   try {
-    const w = await db.collection('exports').add({ data: { type: 'batchpnlv', openid: String(me._openid || ''), start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev,
+    if (!lv || lv.ver !== ver) await db.collection(BATCH_VOUCHERS).doc(lastId).set({ data: { type: 'last', start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev, sigs: sigs, atMs: Date.now() } });
+    const w = await db.collection(BATCH_VOUCHERS).add({ data: { type: 'voucher', openid: String(me._openid || ''), start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev,
       header: PRICE.BATCH_HEADER, rows: PRICE.batchPnlRows(cur, nameOf), doc: PRICE.batchDocLines(cur, nameOf, meta), atMs: Date.now(), at: db.serverDate() } });
     voucher = String((w && w._id) || '');
   } catch (err) { console.error('[批次涨跌] 结果凭证没存上（导出会拒）', err && err.message); }
@@ -12574,7 +12684,9 @@ exports.main = async (event) => {
       try { ra = await reassignSweep(event.now); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('待转派提醒没跑成', err); }
       let rs = null;   // F11：reqResults 30 天清理，失败不影响别的
       try { rs = await reqResultsSweep(event.nowMs); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('reqResults 清理没跑成', err); }
-      return done({ expired: n, overdue: od, reqSwept: rs, diffTold: dv, reassignTold: ra });
+      let bv = null;   // 返修 29：批次涨跌凭证 1 天清理，失败不影响别的
+      try { bv = await batchVoucherSweep(event.nowMs); } catch (err) { if (!(err && Number(err.errCode) === -502005)) console.error('批次凭证清理没跑成', err); }
+      return done({ expired: n, overdue: od, reqSwept: rs, diffTold: dv, reassignTold: ra, voucherSwept: bv });
     }
     const openid = cloud.getWXContext().OPENID;
     action = event.action || '';

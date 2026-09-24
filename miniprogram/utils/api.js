@@ -70,12 +70,38 @@ function unknownErr(reqId) {
 }
 
 let kickedAt = 0;
+// 2026-09-24 返修 13（审核 5c-2、5d-13）：结果未明的出路在共用层——「再交一次」= 新一轮：记一张「页面传来的旧编号 → 新编号」，
+// 之后页面再用旧编号提交（submitFlow 留着的、wxtask 自己留着的都一样），这里自动换成新编号发出去、内容不动，并带上 renewOf（服务端据此先核旧的那次）。
+// 只在内存里（D18）；lastUnknown 记最近一次结果未明的编号，给不带 err 的弹窗（wxtask 冻结页传的是字串）用
+const renewed = {};      // 旧编号 → true（等下一次提交时生成新编号）｜ 新编号
+let lastUnknown = '';
+function renewReq(rid) { if (rid) renewed[String(rid)] = true; }
+function resolveRenew(rid) {
+  let cur = String(rid || ''), prev = '';
+  for (let i = 0; i < 20 && cur && Object.prototype.hasOwnProperty.call(renewed, cur); i++) {
+    if (renewed[cur] === true) return { pending: cur };
+    prev = cur; cur = renewed[cur];
+  }
+  return { id: cur, prev: prev };
+}
 // 所有写操作走这一个云函数，前端只管调
 function call(action, data) {
   const read = isRead(action);
   if (read) return call_(action, data, '');
   // F11：写操作一律带 reqId（页面传了就用页面的——同一轮重试复用）
   const rid = data && data.reqId ? String(data.reqId) : '';
+  if (rid) {
+    // 返修 13：旧编号点过「再交一次」→ 换成新编号（第一次用到时生成），带 renewOf
+    const rv = resolveRenew(rid);
+    if (rv.pending) {
+      return newReqId().then(nid => {
+        if (!nid) return call_(action, Object.assign({}, data || {}), '');
+        renewed[rv.pending] = nid;
+        return call_(action, Object.assign({}, data || {}, { reqId: nid, renewOf: rv.pending }), nid);
+      });
+    }
+    if (rv.prev) return call_(action, Object.assign({}, data || {}, { reqId: rv.id, renewOf: rv.prev }), rv.id);
+  }
   return (rid ? Promise.resolve(rid) : newReqId()).then(id => call_(action, id ? Object.assign({}, data || {}, { reqId: id }) : Object.assign({}, data || {}), id));
 }
 function call_(action, data, reqId) {
@@ -189,8 +215,9 @@ function modal(opt) {
 // 统一的报错弹窗，省得每处都写一遍
 function alert(title, err, opt) {
   // 2026-09-24 F11（审核）：结果未明不许叫「提交失败」——各页传什么标题，碰到 unknown 一律换成「还没确认是否提交上」。
-  // 表单类（有输入要保留的）传 { form: true }，内容带「填的内容都还在」；按钮类不带（审核定，一处定全站）
-  if (err && err.unknown) { modal({ title: '还没确认是否提交上', content: opt && opt.form ? '填的内容都还在' : '', showCancel: false }); return; }
+  // 返修 13（审核 5d-13）：结果未明给两条出路「查看这张单现在的状态」「再交一次」（共用层做；wxtask 冻结页传的是标题字串，同样接住）
+  // 表单类（有输入要保留的）传 { form: true }，提示行多一句「填的内容都还在」；按钮类不带（审核定，一处定全站）
+  if ((err && err.unknown) || title === '还没确认是否提交上') { unknownSheet((err && err.reqId) || lastUnknown, opt && opt.form); return; }
   modal({
     title: title,
     content: String((err && err.message) || err),
@@ -200,6 +227,19 @@ function alert(title, err, opt) {
 
 // F11：查自己那次提交的结果（只回本人）；found:false 不当失败
 function queryReq(reqId) { return call('qReqResult', { id: reqId }); }
+// 返修 13：结果未明的两条出路。查状态：查到办成了说「已提交上」+ 提交时那一行；明确没办成说原话；查不到再给这两条出路
+function origText(o) { if (!o) return ''; const nx = o.nextRoleName || ''; return '提交时：' + [o.no, o.stLabel || '', nx ? '等 ' + nx : ''].filter(Boolean).join(' · '); }
+function unknownSheet(rid, form) {
+  wx.showActionSheet({ alertText: '还没确认是否提交上' + (form ? '，填的内容都还在' : ''), itemList: ['查看这张单现在的状态', '再交一次'], success: r => {
+    if (r.tapIndex === 1) { renewReq(rid); return; }
+    if (!rid) { unknownSheet(rid, form); return; }
+    queryReq(rid).then(q => {
+      if (q && q.found && q.code === 'ok') { dropCache(); modal({ title: '已提交上', content: origText(q.orig || (q.data && q.data.orig)), showCancel: false }); return; }
+      if (q && q.found && (q.code === 'rejected' || q.code === 'void')) { modal({ title: '没有办成', content: String(q.msg || ''), showCancel: false }); return; }
+      unknownSheet(rid, form);
+    }, () => unknownSheet(rid, form));
+  } });
+}
 // F11 三态：{ ok:true, data } 已成功 ｜ { ok:false, msg } 服务端明确拒绝 ｜ { unknown:true, reqId } 结果未明。
 // 结果未明时自动用同一个 reqId 查一次：查到成功转成功；服务端记为拒绝才转未成功；查不到（或还断网）仍是结果未明。
 // 页面「再交一次（同一个键）」把 reqId 放进 data 传回来即可
@@ -211,9 +251,9 @@ function submit(action, data) {
     return queryReq(rid).then(q => {
       if (q && q.found && q.code === 'ok') { dropCache(); return { ok: true, data: q.data, again: true }; }
       if (q && q.found && (q.code === 'rejected' || q.code === 'void')) return { ok: false, msg: q.msg || '操作失败', reqId: rid };
-      return { unknown: true, reqId: rid };
-    }, () => ({ unknown: true, reqId: rid }));
+      lastUnknown = rid; return { unknown: true, reqId: rid };
+    }, () => { lastUnknown = rid; return { unknown: true, reqId: rid }; });
   });
 }
 
-module.exports = { call, submit, queryReq, newReqId, dropCache, alert, askNotice, modal, MODAL_DANGER, MODAL_OK, MODAL_WARN };
+module.exports = { call, submit, queryReq, newReqId, dropCache, alert, askNotice, modal, renewReq, unknownSheet, MODAL_DANGER, MODAL_OK, MODAL_WARN };

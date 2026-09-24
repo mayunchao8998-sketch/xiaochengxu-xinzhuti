@@ -140,6 +140,11 @@ const ago = (k, code) => Object.assign(REC(k), { code: code, at: new Date(Date.n
   ok(r.ok && z1 === 'B2' && REC(K9).tomb === true && J9().zone === 'A1' && r9.ok && r9.again, '★ 第 31 天同键迟到重试：墓碑还在，回原结果、不重办（库区 ' + z1 + ' → 改回 A1 → ' + J9().zone + '，' + say(r9) + '）');
 
   console.log('\n合计 ' + good + ' ✅ / ' + bad + ' ❌');
+  // 2026-09-24 返修 19（审核 5d-19）：注释和代码对齐——完成点写不上真抛（不能报完成）；REQ_VOID_OK / REPLAY_OK 各挂各的注释
+  { const SRC = require('fs').readFileSync(require('path').join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
+    ok(/if \(!\(dn && dn\.stats && dn\.stats\.updated\)\) throw new Error\(/.test(SRC), '返修 19：完成点写不上就抛（总 catch 回结果未明）');
+    ok(/const REQ_VOID_OK = \[\];\n/.test(SRC) && /const REPLAY_OK = \['submitCustStock'\];   \/\/ F2：同 reqId 查重/.test(SRC), '返修 19：F2 那句注释挂回 REPLAY_OK，REQ_VOID_OK 头上只剩它自己的「逐动作证明」注释'); }
+
   console.log(bad ? '❌ d276 有 ' + bad + ' 处不对' : '✅ d276 全部通过');
   process.exit(bad ? 1 : 0);
 })();

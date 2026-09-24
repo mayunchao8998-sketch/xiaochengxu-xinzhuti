@@ -844,6 +844,7 @@ Page({
           : { h: Math.max(12, Math.round(Math.abs(L.gpTon) / mx * 88)), cls: L.gpTon >= 0 ? 'pos' : 'neg', lbl: sg(L.gpTon), d: md(L.inDate) }),
         lots: sp.lots.map(L => ({
           k: sp.spec + '|' + L.code, inDate: md(L.inDate), code: L.code, inW: t3(L.inW), cost: p0(L.cost), est: L.est,
+          reval: !!L.revalMark, revalWhy: String(L.reval || ''),   // 2026-09-24 返修 18：这一批重估了——标「重估」+ 实际原因和时刻（查不到就只标）
           // 2026-09-24 D25 ④：主指标按出库吨加权（gChg）；末次出库日价只作「末次参考」，没出库的只作「今日参考」
           g0: p0(L.g0), gLast: p0(L.gLast), gToday: L.gToday, gChg: L.gChg ? sign(L.gChg) + p0(Math.abs(L.gChg)) : '', gCls: L.gChg ? UPDN(L.gChg, true) : '',
           gRef: L.gToday && L.gRefChg ? sign(L.gRefChg) + p0(Math.abs(L.gRefChg)) : '',

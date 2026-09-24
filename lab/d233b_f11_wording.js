@@ -54,7 +54,8 @@ const unknownOk = cat => /alert\(|failed\(|\bfail\(|\.unknown/.test(cat);   // �
   console.log('\n③ api.alert：表单类带「填的内容都还在」，按钮类不带（真 api.js）');
   {
     const shown = [];
-    global.wx = Object.assign(global.wx || {}, { showModal: o => shown.push(o), reLaunch() {}, getAccountInfoSync: () => ({ miniProgram: {} }) });
+    // 2026-09-24 返修 13：结果未明改成两条出路（动作面板，alertText 当标题行）——桩把它折回 { title, content } 核同一句
+    global.wx = Object.assign(global.wx || {}, { showModal: o => shown.push(o), showActionSheet: o => { const t = String(o.alertText || '').split('，'); shown.push({ title: t[0], content: t.slice(1).join('，'), itemList: o.itemList }); }, reLaunch() {}, getAccountInfoSync: () => ({ miniProgram: {} }) });
     global.getApp = global.getApp || (() => ({ globalData: {} })); global.getCurrentPages = () => [];
     try { delete require.cache[require.resolve('../miniprogram/utils/api.js')]; } catch (e) {}
     const AP = require('../miniprogram/utils/api.js');
