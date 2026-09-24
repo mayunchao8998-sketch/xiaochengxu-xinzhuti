@@ -1,0 +1,93 @@
+<view class="page {{pin}}">
+  <brandload show="{{loading}}" tip="正在载入库存…" />
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 开场动画 · B 案「落章」（2026-09-05 用户选的）。
+       它和 D2 骨架屏是**二选一**：叠起来就是「先看一段动画、再看一屏灰条」，比现在还慢。
+       选了开场，骨架屏就撤了 —— 两者都是用来填冷启动那一到三秒的，填一次就够。
+       只在真冷启动（本地没快照）时演；有快照直接铺数据，一秒都不演。 -->
+  <opening id="op" show="{{opening}}" bind:done="onOpeningDone" />
+
+  <!-- 画现货图用的离屏画布，挪到屏外不占版面 -->
+  <canvas type="2d" id="stockCv" class="stockcv"></canvas>
+
+  <!-- 首屏视觉带（2026-09-06 v3）：出血大图 + 主体自己动，纯装饰、不带任何数据。
+       样式在 app.wxss（customer / stock 两页共用）。它自带商号与「降本增效·快捷直达」。 -->
+  <!-- 首屏视觉带（线稿动画，customer/stock 共用 app.wxss 的 sjh-*）。2026-09-16 由五台山照片改回原样 -->
+  <view class="sjhero">
+    <view class="sjh-sun"></view>
+    <view class="sjh-sc sjh-s1">
+      <view class="sjh-far"></view>
+      <view class="sjh-near"></view>
+      <view class="sjh-b sjh-ta"></view>
+      <view class="sjh-b sjh-talit"></view>
+      <view class="sjh-bead"></view>
+      <view class="sjh-mist sjh-m1"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-sc sjh-s2">
+      <view class="sjh-b sjh-jinmao"></view>
+      <view class="sjh-b sjh-swfc"></view>
+      <view class="sjh-b sjh-shtower"></view>
+      <view class="sjh-lt sjh-ljinmao"></view>
+      <view class="sjh-lt sjh-lswfc"></view>
+      <view class="sjh-lt sjh-lshtower"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-sc sjh-s3">
+      <view class="sjh-far"></view>
+      <view class="sjh-b sjh-pav"></view>
+      <view class="sjh-dotwrap sjh-dw-pav"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
+      <view class="sjh-lanlight sjh-ll1"></view>
+      <view class="sjh-lanlight sjh-ll2"></view>
+      <view class="sjh-lantern sjh-lan1"></view>
+      <view class="sjh-lantern sjh-lan2"></view>
+      <view class="sjh-mist sjh-m1"></view>
+    </view>
+    <view class="sjh-sc sjh-s6">
+      <view class="sjh-far"></view>
+      <view class="sjh-near"></view>
+      <view class="sjh-b sjh-pagoda"></view>
+      <view class="sjh-dotwrap sjh-dw-pagoda"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
+      <view class="sjh-mist sjh-m1"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-txt">
+      <view class="sjh-kicker">SHANJIN GUOMAO</view>
+      <view class="sjh-wm"></view>
+      <view class="sjh-creed">降本增效 · 快捷直达</view>
+    </view>
+  </view>
+  
+
+  <!-- 铺的是上次那份，新数据还在路上。不标一句的话，人看着的可能是几分钟前的数还不知道 -->
+  <view class="staling" wx:if="{{staleShown}}">正在更新…</view>
+
+  <view class="phead">
+    <view class="plogo">晋</view>
+    <view class="ptl">
+      <view class="ptn">闻喜库</view>
+      <view class="ptd">山晋国贸</view>
+    </view>
+    <view class="pbell" bindtap="goTodo" aria-role="button" aria-label="{{hasTodo ? '待办，有新事项' : '待办'}}"><view class="belldot" wx:if="{{hasTodo}}"></view></view>
+  </view>
+
+  <!-- 裸顶数据区：主数直接长在页面底色上，不装卡片（§14.1）。
+       badge 给幅度（百分比），辅助行给量（吨）——两个不是重复，删过一次被抓（§11 #26）。 -->
+  <!-- 2026-09-20 看板按角色分内容（用户提）。**只加 wx:if，不动结构、不动取数** ——
+       数据照常全量加载，运维切视角时所有数都在，不用重新请求。
+       业务经理这一档几乎全隐藏，后果见 index.js render() 里那段留痕。 -->
+  <view class="hero">
+    <text class="hlabel">在库合计</text>
+    <view class="hmain">
+      <text class="hdelta {{heroDeltaUp ? '' : 'dn'}}" wx:if="{{heroDelta}}">{{heroDelta}}</text>
+      <text class="hbig {{totalNeg ? 'neg' : ''}} {{fHero}}">{{heroNum}}</text>
+      <text class="hunit">吨</text>
+      <view class="hbadge {{momUp ? 'up' : 'down'}}" wx:if="{{momText}}">
+        <view class="harw"></view>{{momText}}
+      </view>
+    </view>
+    <view class="hsub">{{totalPieces}} 件 · 不含直发<text wx:if="{{momAbs}}"> · 较月初 {{momAbs}} 吨</text></view>
+  </view>
+
+  

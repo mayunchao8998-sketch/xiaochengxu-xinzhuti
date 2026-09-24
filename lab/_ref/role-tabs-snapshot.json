@@ -1,0 +1,41 @@
+{
+  "boss": [
+    "/pages/planapprove/index",
+    "/pages/stock/index",
+    "/pages/list/index",
+    "/pages/mine/index"
+  ],
+  "keeper": [
+    "/pages/stock/index",
+    "/pages/planexport/index",
+    "/pages/add/index",
+    "/pages/list/index",
+    "/pages/mine/index"
+  ],
+  "purchase": [
+    "/pages/stock/index",
+    "/pages/settle/index",
+    "/pages/list/index",
+    "/pages/mine/index"
+  ],
+  "sales": [
+    "/pages/stock/index",
+    "/pages/salesplan/index",
+    "/pages/list/index",
+    "/pages/mine/index"
+  ],
+  "admin": [
+    "/pages/stock/index",
+    "/pages/add/index",
+    "/pages/list/index",
+    "/pages/mine/index"
+  ],
+  "guest": [
+    "/pages/customer/index",
+    "/pages/plan/index",
+    "/pages/myplan/index"
+  ],
+  "wenxi": [
+    "/pages/wxtask/index"
+  ]
+}

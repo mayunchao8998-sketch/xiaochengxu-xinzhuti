@@ -1,0 +1,94 @@
+// d181 · 待办 5.5 闻喜库任务带货权标识 + 客户存货业务编号（闻喜库页面不改）；5.6 没有任何人工改客户存货余额的入口（含运维）（2026-09-23）
+const path = require('path'), fs = require('fs');
+process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
+require('module').Module._initPaths();
+const { load, S, as } = require('./load');
+const api = load('cloudfunctions/api/index.js');
+let bad = 0;
+const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
+const call = async (who, ev) => { as(who); return api.main(ev); };
+const ROOT = path.join(__dirname, '..');
+
+(async () => {
+  console.log('\n【d181】闻喜库任务标识 / 客户存货余额只能照业务走');
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.users = [
+    { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active', phoneVerified: true },
+    { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active', phoneVerified: true }
+  ];
+  S.orders = [{ _id: 'o1', code: 'SJTH-1', mode: 'out', exported: true, wxStatus: 'pending', voided: false, truck: '晋LA0446', party: '山西立昂钢铁有限公司', items: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427, truck: '晋LA0446' }], logs: [] }];
+  S.customer_stock_jobs = [{ _id: 'j1', code: 'KC-202609-001', direction: 'in', status: 'wenxi_pending', exported: true, customerOpenid: 'o-g', customerName: '张客户', company: '山西立昂钢铁有限公司', truck: '晋M05377', rows: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427 }], date: '2026-09-23' }];
+  S.customer_stock_ledger = [];
+
+  console.log('\n5.5 闻喜库任务');
+  const r = await call('o-w', { action: 'qWenxiTasks' });
+  const cs = r.data.find(t => t.sourceType === 'customer_stock'), co = r.data.find(t => t._id === 'o1');
+  ok(cs && cs.code === 'KC-202609-001' && cs.taskLabel === '客户存货入库', '客户存货任务：带业务编号 KC-… 和「客户存货入库」标识');
+  ok(cs && cs.party === '山西立昂钢铁有限公司' && !JSON.stringify(cs).includes('张客户'), '只写公司名，不带客户姓名');
+  ok(co && !co.taskLabel, '公司货的任务不带标识（页面上那句是「· 客户货权」，公司货不能挂）');
+  const W = fs.readFileSync(path.join(ROOT, 'miniprogram', 'pages', 'wxtask', 'index.wxml'), 'utf8');
+  ok(/\{\{t\.taskLabel\}\} · 客户货权/.test(W) && /\{\{t\.code\}\}/.test(W), '闻喜库页面照原样显示标识和编号（页面不改）');
+
+  console.log('\n5.6 客户存货余额只能照业务走');
+  // 静态：全部云函数里，写 customer_stock_ledger 的只有「确认入账」那一处 add，没有 update / remove / set
+  const hits = [];
+  for (const fn of fs.readdirSync(path.join(ROOT, 'cloudfunctions'))) {
+    const dir = path.join(ROOT, 'cloudfunctions', fn);
+    if (!fs.statSync(dir).isDirectory() || fn === '_to_delete') continue;
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8');
+      const re = /collection\((CUST_STOCK_LEDGER|'customer_stock_ledger')\)[^;]*?\.(add|update|remove|set)\(/g; let m;
+      while ((m = re.exec(src)) !== null) hits.push(fn + '/' + f + ':' + m[2] + '@' + src.slice(0, m.index).split('\n').length);
+    }
+  }
+  // 2026-09-23 5.4 返修（审核定「库区是不动账字段，改业务单 + 台账追加『库区更正』留痕行」）：第二处 add 只许是改库区那条留痕行——
+  // 它必须 spec 空、吨件 0（余额按规格累加，这一行进不了任何余额），且只在 actFixCustZone 里
+  const apiSrc0 = fs.readFileSync(path.join(ROOT, 'cloudfunctions', 'api', 'index.js'), 'utf8');
+  const zfFn = apiSrc0.slice(apiSrc0.indexOf('async function actFixCustZone'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actFixCustZone')));
+  const zfLine = zfFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actFixCustZone')).split('\n').length : -1;
+  const zfEnd = zfLine + zfFn.split('\n').length;
+  const bal = hits.filter(h => { const ln = Number(h.split('@')[1]); return !(/^api\/index\.js:add@/.test(h) && ln >= zfLine && ln <= zfEnd); });
+  ok(bal.length === 1 && /^api\/index\.js:add@/.test(bal[0]), '动余额的台账写入只有一处：api 确认入账里的 add（' + bal.join('；') + '）');
+  // 1.11 返修三 ④（审核）：留痕行的字段必须**紧跟**在那一处 add({ data: { 后面——不能是函数里别处凑巧出现的字样
+  ok(hits.length === 2 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'zoneFix',[^}]{0,300}spec: '', pieces: 0, weight: 0,/.test(zfFn), '另一处只是改库区的留痕行（紧跟 add 的就是 kind zoneFix、spec 空、吨件 0，进不了余额）');
+  // 用变量别名写台账（const L = CUST_STOCK_LEDGER / 'customer_stock_ledger' 另起名字）会绕过上面按名字数的检查——一处都不许有
+  const alias = [];
+  for (const fn of fs.readdirSync(path.join(ROOT, 'cloudfunctions'))) {
+    const dir = path.join(ROOT, 'cloudfunctions', fn);
+    if (!fs.statSync(dir).isDirectory() || fn === '_to_delete') continue;
+    for (const f2 of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+      const src = fs.readFileSync(path.join(dir, f2), 'utf8').replace(/\/\/[^\n]*/g, '');
+      let lit = (src.match(/['"]customer_stock_ledger['"]/g) || []).length - (/const CUST_STOCK_LEDGER = ['"]customer_stock_ledger['"]/.test(src) ? 1 : 0);
+      // 2026-09-24 审核定（口径 3）：I8 回填迁移（一次性）要点名台账集合——不跳过本检查，而是逐个核它的写法：
+      // 只许 .update({ data: { companyKey / companyKeyFrom / companyKeyAt } }) 字面量；抓 .add / .set / 集合级 .remove()（含 .where(..).remove().catch(..)）/ update({ data: 变量 })
+      if (fn === 'migrateCompanyKey0923' && lit > 0) {
+        const bad2 = [];
+        if (/\.add\(|\.set\(/.test(src)) bad2.push('add / set');
+        if (/\)\s*\.remove\(\)/.test(src)) bad2.push('集合级 remove');
+        if (/update\(\s*\{\s*data\s*:\s*[A-Za-z_$]/.test(src)) bad2.push('update({ data: 变量 })');
+        const upd = src.match(/\.update\(\{\s*data\s*:\s*\{[^}]*\}\s*\}\)/g) || [];
+        upd.forEach(function (u) { const keys = (u.match(/\{\s*data\s*:\s*\{([^}]*)\}/)[1].match(/(\w+)\s*:/g) || []).map(k => k.replace(/\s*:/, '')); if (keys.some(k => ['companyKey', 'companyKeyFrom', 'companyKeyAt'].indexOf(k) < 0)) bad2.push('update 带了 companyKey 以外的字段：' + keys.join(',')); });
+        if (!upd.length) bad2.push('找不到 update');
+        if (!bad2.length) lit = 0;   // 写法全合规：这几处字面量只用来补 / 撤标签
+        else alias.push(fn + '/' + f2 + '：迁移写法不合规（' + bad2.join('；') + '）');
+      }
+      if (lit > 0) alias.push(fn + '/' + f2 + '：字面量 customer_stock_ledger ' + lit + ' 处');
+      if (/[=(,:]\s*CUST_STOCK_LEDGER\s*[;,)}\n]/.test(src.replace(/collection\(CUST_STOCK_LEDGER\)/g, ''))) alias.push(fn + '/' + f2 + '：CUST_STOCK_LEDGER 被赋给别的名字 / 当参数传');
+    }
+  }
+  ok(alias.length === 0, '没有用变量别名写客户存货台账' + (alias.length ? '：' + alias.join('；') : ''));
+  const apiSrc = fs.readFileSync(path.join(ROOT, 'cloudfunctions', 'api', 'index.js'), 'utf8');
+  const confirmFn = apiSrc.slice(apiSrc.indexOf('async function actConfirmCustStock'), apiSrc.indexOf('\n}\n', apiSrc.indexOf('async function actConfirmCustStock')));
+  ok(/CUST_STOCK_LEDGER\)\.add\(/.test(confirmFn), '那一处在确认入账 / 出账里（按闻喜库现场数量，事务里写）');
+  ok(!/case '(adjust|fix|set|edit|patch)Cust(?!Zone')\w*'/i.test(apiSrc), '没有「调整 / 修正客户存货」这类动作（fixCustZone 只改库区、不动余额，见上一条）');
+  // 运维拿各种名字试：都进不去
+  for (const a of ['adjustCustStock', 'setCustBalance', 'fixCustStockLedger']) {
+    const x = await call('o-a', { action: a, customerOpenid: 'o-g', spec: 'Φ14×9000', weight: 100 });
+    ok(!x.ok && (S.customer_stock_ledger || []).length === 0, '运维调 ' + a + '：拒，台账没多一行');
+  }
+  const AI = fs.readFileSync(path.join(ROOT, 'cloudfunctions', 'ai', 'index.js'), 'utf8');
+  ok(/if \(AI_COLLS\.indexOf\(name\) < 0\) throw new Error\('AI 不写业务集合/.test(AI), 'AI 只写自己的集合（业务集合一律拒）');
+
+  console.log(bad ? ('\n❌ d181 有 ' + bad + ' 处不对') : '\n✅ d181 全部通过');
+  process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

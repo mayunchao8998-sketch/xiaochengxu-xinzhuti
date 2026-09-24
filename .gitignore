@@ -4,7 +4,8 @@ _bak/
 _to_delete/
 _to_delete-归档-miniprogram-20260919/
 _备份/
-lab/
+lab/_to_delete/
+lab/_tmp/
 .tmp/
 node_modules/
 .DS_Store

@@ -1030,14 +1030,17 @@ Page({
           zone: j.zone || '',   // 2026-09-23 待办 5.4：库区
           mismatch: j.mismatch === true, mismatchText: j.mismatchText || '', confirmNote: j.confirmNote || '',   // 2026-09-23 F1：现场与申请不一致
           redo: this._guest && j.st && j.st.code === 'rejected' && j.st.role === 'guest',   // C9：客户不再拿 currentRole，按 st 认
-          // 2026-09-24 C9：现场凭证——客户只有车头、车尾（服务端白名单 photos）；内部四组（单据、章面、车头、车尾，取 wenxiBills[0]，F7 前只有一份）。没传的格写「未上传」
+          // 2026-09-24 C9：现场凭证——客户只有车头、车尾（服务端白名单 photos）；内部四组（单据、章面、车头、车尾，取当前有效那份）。没传的格写「未上传」
           photoGroups: (function () {
-            const wb = (j.wenxiBills || [])[0];
+            const wb = (j.wenxiBills || []).filter(b => b && !b.superseded && !b.voided).pop();   // 当前有效版（同服务端 custGuestJob）
             const g = j.photos ? [['车头', j.photos.head], ['车尾', j.photos.tail]]
               : (wb ? [['单据', wb.bill], ['章面', wb.stamp], ['车头', wb.head], ['车尾', wb.tail]] : []);
             const any = g.some(x => (x[1] || []).length);
             return any || ['keeper_confirm', 'completed'].indexOf(j.status) >= 0 ? g.map(x => ({ k: x[0], urls: (x[1] || []).slice() })) : [];
           })(),
+          // §九 9-5：作废的旧版留在「历史版本」里（只内部看得到——客户白名单根本不下发 wenxiBills）
+          photoHist: (j.wenxiBills || []).filter(b => b && b.superseded).map((b, i) => ({ ver: Number(b.ver) || (i + 1), at: stamp(b.supersededAt || b.at), by: b.by || '',
+            urls: [].concat(b.bill || [], b.stamp || [], b.head || [], b.tail || []) })),
           rows: (j.rows || []).map(x => ({ spec: specShort(x.spec), p: x.pieces || 0, w: Number(x.weight || 0).toFixed(3),
             ap: actOf[x.spec] ? String(actOf[x.spec].pieces || 0) : '', aw: actOf[x.spec] ? Number(actOf[x.spec].weight || 0).toFixed(3) : '' })) } });
       this._applyState({ st: j.st }, null);
@@ -1454,6 +1457,11 @@ Page({
     });
   },
 
+  // §九：历史版本点开，看那一版全部照片
+  previewCsHist(e) {
+    const v = Number(e.currentTarget.dataset.v), h = ((this.data.cs && this.data.cs.photoHist) || []).filter(x => x.ver === v)[0];
+    if (h && h.urls.length) wx.previewImage({ current: h.urls[0], urls: h.urls });
+  },
   // C9：客户存货现场凭证点开大图，同一组内左右翻
   previewCs(e) {
     const k = e.currentTarget.dataset.k, g = ((this.data.cs && this.data.cs.photoGroups) || []).filter(x => x.k === k)[0];

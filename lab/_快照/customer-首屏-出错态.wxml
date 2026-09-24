@@ -1,0 +1,154 @@
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入现货…" />
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <view class="pending-req" wx:if="{{error}}" bindtap="retry">{{error}}</view><!-- 出错态（2026-09-24 审核 A2 + 设计 §101 复查：维护优先）：取不到（含维护开关）时原因放页顶，用补资料提示条同一个已批例外位置和同一种条；缺资料又碰上维护时先说维护（「去补」这时也会失败）；正常态这一行不存在 -->
+
+
+  <!-- 首屏视觉带（2026-09-06 v3）：出血大图 + 主体自己动，纯装饰、不带任何数据。
+       样式在 app.wxss（customer / stock 两页共用）。它自带商号与「降本增效·快捷直达」。 -->
+  <view class="sjhero">
+    <view class="sjh-sun"></view>
+    <view class="sjh-sc sjh-s1">
+      <view class="sjh-far"></view>
+      <view class="sjh-near"></view>
+      <view class="sjh-b sjh-ta"></view>
+      <view class="sjh-b sjh-talit"></view>
+      <view class="sjh-bead"></view>
+      <view class="sjh-mist sjh-m1"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-sc sjh-s2">
+      <view class="sjh-b sjh-jinmao"></view>
+      <view class="sjh-b sjh-swfc"></view>
+      <view class="sjh-b sjh-shtower"></view>
+      <view class="sjh-lt sjh-ljinmao"></view>
+      <view class="sjh-lt sjh-lswfc"></view>
+      <view class="sjh-lt sjh-lshtower"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-sc sjh-s3">
+      <view class="sjh-far"></view>
+      <view class="sjh-b sjh-pav"></view>
+      <view class="sjh-dotwrap sjh-dw-pav"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
+      <view class="sjh-lanlight sjh-ll1"></view>
+      <view class="sjh-lanlight sjh-ll2"></view>
+      <view class="sjh-lantern sjh-lan1"></view>
+      <view class="sjh-lantern sjh-lan2"></view>
+      <view class="sjh-mist sjh-m1"></view>
+    </view>
+    <view class="sjh-sc sjh-s6">
+      <view class="sjh-far"></view>
+      <view class="sjh-near"></view>
+      <view class="sjh-b sjh-pagoda"></view>
+      <view class="sjh-dotwrap sjh-dw-pagoda"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
+      <view class="sjh-mist sjh-m1"></view>
+      <view class="sjh-mist sjh-m2"></view>
+    </view>
+    <view class="sjh-txt">
+      <view class="sjh-kicker">SHANJIN GUOMAO</view>
+      <view class="sjh-wm"></view>
+      <view class="sjh-creed">降本增效 · 快捷直达</view>
+    </view>
+  </view>
+  
+
+  <view class="card total">
+    <text class="label">现货在库</text>
+    <view class="big">{{total}}<text class="unit">吨</text></view>
+    <text class="label">{{kinds}} 个规格有货</text>
+    <text class="label" wx:if="{{lockedTotal !== '0.000'}}">另有 {{lockedTotal}} 吨已锁待提</text>
+  </view>
+
+  <!-- 行情屏（Solari 候机牌）：唯一允许彩色的面板，涨跌用翻牌数字 -->
+  <view class="mboard" wx:if="{{broadcasts.length}}">
+    <view class="mboard-hd">
+      <view class="mboard-dot"></view>
+      <text class="mboard-t">行情播报</text>
+      <!-- 走查 G34：客户不给看绝对挂牌价（=我方入库价锚）。这里只播涨跌，写「行情」不写「挂牌」，
+           「挂牌」二字本身就暗示有个挂牌价给客户看（2026-09-19 用户定：涨跌可见、绝对价不可见）。 -->
+      <text class="mboard-as" wx:if="{{asOf}}">{{asOf}} 行情</text>
+    </view>
+    <!-- 走查 G34：竖向 swiper 会吃掉纵向手势——手指落在行情条上整页划不动，看着像卡死。
+         关掉 vertical（改横向轮播），纵向手势就还给页面；播报内容一个字不动。 -->
+    <swiper class="mboard-sw" autoplay circular interval="3500" duration="600" wx:if="{{broadcasts.length > 1}}">
+      <swiper-item wx:for="{{broadcasts}}" wx:for-index="bi" wx:key="id">
+        <view class="mrow {{item.tone}}" data-i="{{bi}}" bindtap="openQuote">
+          <text class="mr-spec">{{item.title}}</text>
+          <view class="mr-chg">
+            <text class="mr-arr2">{{item.chgArrow}}</text>
+            <view class="flaps">
+              <text class="flap sym">{{item.chgSign}}</text>
+              <text class="flap" wx:for="{{item.chgDigits}}" wx:for-item="d" wx:key="index">{{d}}</text>
+            </view>
+            <text class="mr-unit">元/吨</text>
+          </view>
+          <!-- 施工图 1.2：行情条改开本页弹层，不再跳 market 整页 —— `›` 在全 app 是"点了去别处"的
+               意思，不跳走就不该有（跳转总则第 4 条 可供性）。点按态由 .mrow:active 负责。 -->
+        </view>
+      </swiper-item>
+    </swiper>
+    <view class="mrow {{broadcasts[0].tone}}" wx:else data-i="0" bindtap="openQuote">
+      <text class="mr-spec">{{broadcasts[0].title}}</text>
+      <view class="mr-chg">
+        <text class="mr-arr2">{{broadcasts[0].chgArrow}}</text>
+        <view class="flaps">
+          <text class="flap sym">{{broadcasts[0].chgSign}}</text>
+          <text class="flap" wx:for="{{broadcasts[0].chgDigits}}" wx:for-item="d" wx:key="index">{{d}}</text>
+        </view>
+        <text class="mr-unit">元/吨</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2026-09-23 待办 1.14（D15）：今日报价（客户版）。只见服务端算好的自提价 / 送货价 / 涨跌——没有指导价、没有加价（服务端就不下发）。
+       地区默认按地址带出、可改；成交价以业务经理确认为准。 -->
+  <view class="card dp" wx:if="{{dq && dq.cats.length}}">
+    <view class="dp-hd"><view class="dp-t">今日报价</view><view class="dp-date">{{dq.dateText}}</view></view>
+    <view class="dp-seg" wx:if="{{dq.cats.length > 1}}"><view class="dp-s {{index === dqCat ? 'on' : ''}}" wx:for="{{dq.cats}}" wx:key="k" data-i="{{index}}" bindtap="onDqCat">{{item.k}}</view></view>
+    <picker range="{{dqRegions}}" value="{{dqRegionIdx}}" bindchange="onDqRegion">
+      <view class="dp-bar"><text class="dp-to">送到</text><view class="dp-region">{{dq.region}}</view><text class="dp-fr">{{dq.frText}}</text></view>
+    </picker>
+    <view class="dp-th"><text class="dpc1">规格 · 元/吨</text><text class="dpc4">自提价</text><text class="dpc5">送货价</text></view>
+    <view class="dp-row" wx:for="{{dq.cats[dqCat].rows}}" wx:key="s"><text class="dpc1">{{item.s}}</text><view class="dpc4">{{item.p1}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{item.chg}}">{{item.chg}}</text></view><text class="dpc5">{{item.p2}}</text></view>
+  </view>
+
+  <!-- 客户自助提计划入口（2026-09-05）：进 pages/plan，按车选规格填件数提交，业务经理确认后进审批 -->
+  <view class="cu-plan" bindtap="goPlan">
+    <text class="cu-plan-t">我要提货 · 提交提货计划</text>
+    <text class="mr-nav">›</text>
+  </view>
+  <!-- 锁货锁价入口（2026-09-06）：款到先锁货锁价、暂不提货；进计划表单锁货开关预开 -->
+  <view class="cu-plan" bindtap="goLock">
+    <text class="cu-plan-t">锁货锁价 · 款到先锁、暂不提货</text>
+    <text class="mr-nav">›</text>
+  </view>
+  <!-- 2026-09-23 待办 0.7 S2：「我的存货」入口（规格-客户存货入口 §一/§二）。浅色内容卡，不用绿卡——
+       绿卡是「发起动作」，这是「一个地方」。和上面公司现货分开摆，别让他把两个吨数加一起看 -->
+  <view class="card cu-mine" bindtap="goMine">
+    <text class="cu-mine-t">我的存货</text>
+    <view class="cu-mine-s"><text class="cu-mine-dot" wx:if="{{mineDot}}"></text>{{mineText}}</view>
+    <text class="cu-mine-nav">›</text>
+  </view>
+
+  <!-- 查型号看余量 -->
+  <view class="searchbar">
+    <view class="sicon"></view>
+    <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+    <input cursor-spacing="100" class="sinput" value="{{kw}}" bindinput="onSearch"
+           placeholder="查型号看余量" placeholder-class="sph" confirm-type="search" />
+    <text class="sclear" wx:if="{{kw}}" bindtap="clearKw" aria-role="button" aria-label="清空搜索">✕</text>
+  </view>
+
+  <view class="glabel">{{kw ? '查询结果' : '各规格现货'}}</view>
+  <view class="bare">
+    <view class="srow" wx:for="{{shown}}" wx:key="spec">
+      <view class="sname">{{item.sshort}}</view>
+      <view class="sbar-wrap"><view class="sbar" style="width:{{item.bar}}%"></view></view>
+      <view class="sval">{{item.leftText}}<text class="su">吨</text><text class="su" wx:if="{{item.pieces > 0}}"> · {{item.pieces}} 件</text></view>
+    </view>
+    <view class="tip" wx:if="{{!loading && shown.length === 0 && kw}}">没找到「{{kw}}」的现货</view>
+    <view class="tip" wx:if="{{!loading && shown.length === 0 && !kw && !error}}">暂无现货</view>
+  </view>
+
+  <image class="footseal" src="/images/seal-wei.png" mode="widthFix" />
+  <view class="foot">数量实时变动，以实际发货为准</view>

@@ -1,0 +1,452 @@
+{
+"SFN260811026": {
+"date": "2026-08-13",
+"truck": "晋M07761D",
+"spec": "Φ14×9000",
+"pieces": 14,
+"weight": 36.442,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811054": {
+"date": "2026-08-13",
+"truck": "晋M02123D",
+"spec": "Φ14×9000",
+"pieces": 14,
+"weight": 36.442,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811111": {
+"date": "2026-08-13",
+"truck": "晋M05370D",
+"spec": "Φ16×9000",
+"pieces": 14,
+"weight": 35.84,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811144": {
+"date": "2026-08-13",
+"truck": "晋M02327D",
+"spec": "Φ16×9000",
+"pieces": 14,
+"weight": 35.84,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260810977": {
+"date": "2026-08-13",
+"truck": "晋M01205D",
+"spec": "Φ18×12000",
+"pieces": 15,
+"weight": 36.0,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260810921": {
+"date": "2026-08-13",
+"truck": "晋M05027D",
+"spec": "Φ20×9000",
+"pieces": 14,
+"weight": 35.784,
+"price": 2842.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260810949": {
+"date": "2026-08-13",
+"truck": "晋M05370D",
+"spec": "Φ25×12000",
+"pieces": 14,
+"weight": 35.574,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811082": {
+"date": "2026-08-13",
+"truck": "晋M05027D",
+"spec": "Φ28×9000",
+"pieces": 14,
+"weight": 35.91,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260810810": {
+"date": "2026-08-13",
+"truck": "晋M07511D",
+"spec": "Φ32×9000",
+"pieces": 14,
+"weight": 35.784,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811163": {
+"date": "2026-08-13",
+"truck": "晋M05027D",
+"spec": "Φ32×12000",
+"pieces": 14,
+"weight": 34.986,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260810809": {
+"date": "2026-08-13",
+"truck": "晋M03565D",
+"spec": "Φ6（盘螺）",
+"pieces": 18,
+"weight": 35.36,
+"price": 3272.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811622": {
+"date": "2026-08-14",
+"truck": "晋M05027D",
+"spec": "Φ12×12000",
+"pieces": 15,
+"weight": 35.16,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811392": {
+"date": "2026-08-14",
+"truck": "晋M05027D",
+"spec": "Φ12×12000",
+"pieces": 15,
+"weight": 35.16,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811397": {
+"date": "2026-08-14",
+"truck": "晋M02327D",
+"spec": "Φ12×12000",
+"pieces": 15,
+"weight": 35.16,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811654": {
+"date": "2026-08-14",
+"truck": "晋M08418D",
+"spec": "Φ14×12000",
+"pieces": 15,
+"weight": 37.02,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811710": {
+"date": "2026-08-14",
+"truck": "晋M08418D",
+"spec": "Φ16×12000",
+"pieces": 15,
+"weight": 36.975,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811626": {
+"date": "2026-08-14",
+"truck": "晋M09880D",
+"spec": "Φ16×12000",
+"pieces": 14,
+"weight": 34.51,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811709": {
+"date": "2026-08-14",
+"truck": "晋M06955D",
+"spec": "Φ16×12000",
+"pieces": 15,
+"weight": 36.975,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811673": {
+"date": "2026-08-14",
+"truck": "晋M02327D",
+"spec": "Φ16×12000",
+"pieces": 14,
+"weight": 34.51,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811240": {
+"date": "2026-08-14",
+"truck": "晋M05027D",
+"spec": "Φ18×12000",
+"pieces": 15,
+"weight": 36.0,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811204": {
+"date": "2026-08-14",
+"truck": "晋M05027D",
+"spec": "Φ18×12000",
+"pieces": 15,
+"weight": 36.0,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260811203": {
+"date": "2026-08-14",
+"truck": "晋M02327D",
+"spec": "Φ32×12000",
+"pieces": 14,
+"weight": 34.986,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260812844": {
+"date": "2026-08-15",
+"truck": "晋M06955D",
+"spec": "Φ14×12000",
+"pieces": 14,
+"weight": 34.552,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260812852": {
+"date": "2026-08-15",
+"truck": "晋M07761D",
+"spec": "Φ14×12000",
+"pieces": 14,
+"weight": 34.552,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260812643": {
+"date": "2026-08-15",
+"truck": "晋M06955D",
+"spec": "Φ16×12000",
+"pieces": 14,
+"weight": 34.51,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260813069": {
+"date": "2026-08-15",
+"truck": "晋M07761D",
+"spec": "Φ28×12000",
+"pieces": 15,
+"weight": 36.51,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260812897": {
+"date": "2026-08-15",
+"truck": "晋M06955D",
+"spec": "Φ28×12000",
+"pieces": 14,
+"weight": 34.076,
+"price": 2992.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260813068": {
+"date": "2026-08-15",
+"truck": "晋M00529D",
+"spec": "Φ12（盘螺）",
+"pieces": 18,
+"weight": 35.08,
+"price": 3172.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260813593": {
+"date": "2026-08-16",
+"truck": "晋M06881D",
+"spec": "Φ12×9000",
+"pieces": 14,
+"weight": 36.358,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260813492": {
+"date": "2026-08-16",
+"truck": "晋M06881D",
+"spec": "Φ12×9000",
+"pieces": 14,
+"weight": 36.358,
+"price": 3022.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260813352": {
+"date": "2026-08-16",
+"truck": "晋M00529D",
+"spec": "Φ16×12000",
+"pieces": 14,
+"weight": 34.51,
+"price": 2942.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818554": {
+"date": "2026-08-21",
+"truck": "晋M08418D",
+"spec": "Φ18×9000",
+"pieces": 14,
+"weight": 35.28,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818302": {
+"date": "2026-08-21",
+"truck": "晋M07730D",
+"spec": "Φ20×9000",
+"pieces": 14,
+"weight": 35.784,
+"price": 2852.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818705": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ18×9000",
+"pieces": 14,
+"weight": 35.28,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818493": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ20×9000",
+"pieces": 14,
+"weight": 35.784,
+"price": 2852.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260819174": {
+"date": "2026-08-22",
+"truck": "晋M08418D",
+"spec": "Φ25×12000",
+"pieces": 14,
+"weight": 35.574,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818714": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ25×12000",
+"pieces": 14,
+"weight": 35.574,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818754": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ25×12000",
+"pieces": 14,
+"weight": 35.574,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818712": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ25×9000",
+"pieces": 14,
+"weight": 35.896,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818613": {
+"date": "2026-08-22",
+"truck": "晋M08418D",
+"spec": "Φ25×9000",
+"pieces": 14,
+"weight": 35.896,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260818766": {
+"date": "2026-08-22",
+"truck": "晋M07730D",
+"spec": "Φ25×12000",
+"pieces": 14,
+"weight": 35.574,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260819129": {
+"date": "2026-08-22",
+"truck": "晋M08418D",
+"spec": "Φ25×9000",
+"pieces": 14,
+"weight": 35.896,
+"price": 2952.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260824984": {
+"date": "2026-08-29",
+"truck": "晋M08418D",
+"spec": "Φ20×12000",
+"pieces": 14,
+"weight": 35.266,
+"price": 2932.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260825028": {
+"date": "2026-08-29",
+"truck": "晋M05027D",
+"spec": "Φ22×12000",
+"pieces": 16,
+"weight": 34.336,
+"price": 3032.0,
+"settle": "已结算",
+"invoice": "已开票"
+},
+"SFN260824825": {
+"date": "2026-08-29",
+"truck": "晋M08418D",
+"spec": "Φ32×12000",
+"pieces": 14,
+"weight": 34.986,
+"price": 3082.0,
+"settle": "已结算",
+"invoice": "已开票"
+}
+}

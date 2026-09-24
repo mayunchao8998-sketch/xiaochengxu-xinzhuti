@@ -832,6 +832,7 @@
       </view>
       <view class="miss-box" wx:else>未上传</view>
     </block>
+    <view class="line" wx:for="{{cs.photoHist}}" wx:for-item="h" wx:key="ver" data-v="{{h.ver}}" bindtap="previewCsHist"><text class="k">第 {{h.ver}} 版（已作废）</text><text class="v">{{h.at}}{{h.by ? ' · ' + h.by : ''}} ›</text></view><!-- §九 9-5：历史版本（内部） -->
   </view>
   <view class="card">
     <view class="sec-title">操作记录</view>
