@@ -113,6 +113,7 @@ const jtxt = id => JSON.stringify(S.customer_stock_jobs.find(j => j._id === id) 
   const opA = op.filter(l => l.companyKey === A), opB = op.filter(l => l.companyKey === B);
   ok(opA.length === 1 && near(opA[0].weight, 14.8), '测试甲 Φ12 一批「期初」、吨 = 当前在库 14.8（11.4 + 11.4 − 8）（现在：' + JSON.stringify(opA.map(x => [x.batch, x.weight])) + '）');
   ok(opB.length === 1 && near(opB[0].weight, 4), '测试乙单独一批「期初」4 吨，不和测试甲合批');
+  ok(op.length > 0 && op.every(l => !Object.keys(l).some(k => /cost|price|amount|均价|成本/i.test(k))), '期初不带成本（审核 09-24 云端更正：客户存货没有我方成本）');
   ok(r && r.ok && opA.length > 0 && JSON.stringify(S.customer_stock_ledger.filter(l => l.jobId === 'old3')) === JSON.stringify(JSON.parse(before)), '★ 老出库原样：没被倒推分进任何批次（不写 batch）');
   ok(r && r.ok && opA.length > 0 && !(S.customer_stock_ledger || []).some(l => /old1|old2/.test(l.jobId || '') && l.batch), '老入库不被虚构成实际批次');
   // 余额总数迁移前后一致（按货主 × 规格）
