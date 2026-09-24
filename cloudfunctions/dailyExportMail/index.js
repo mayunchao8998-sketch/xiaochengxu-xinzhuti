@@ -61,6 +61,8 @@ exports.main = async (event) => {
   // 只许定时触发器调（2026-09-17 上线前检查）：触发器调用没有 OPENID；
   // 有 OPENID 说明是小程序端直接 callFunction，不查库、不发信。
   if (cloud.getWXContext().OPENID) return { ok: false, msg: '仅限定时任务触发' };
+  // 2026-09-24 r89 d296：记下本批开始取数的时刻——下一批的 changesSince 从这里算起（取数之后才发生的改动也算进下一批，不漏）
+  const startedAtMs = Date.now();
   const notes = [];
   const end = todayCN();
   // 往前取 90 天，不是「本月 1 日至今」。原来那个写法一跨月就出事：9 月 2 日导出来的表
@@ -202,14 +204,14 @@ exports.main = async (event) => {
   const changesSince = [];
   if (!dup && status === 'ok') {
     try {
-      const since = prevOk ? Number(prevOk.generatedAtMs || 0) : 0;
+      const since = prevOk ? Number(prevOk.startedAtMs || prevOk.generatedAtMs || 0) : 0;   // 2026-09-24 r89 d296：从上一批开始取数算起（原按写完记录那一刻，取数到写完之间的作废会漏）
       const cmd = _db.command;
       const ch = await _db.collection('orders').where(cmd.or([{ date: cmd.lt(start) }, { voided: true }]))
         .field({ date: true, rev: true, voided: true, voidTime: true, lastEdit: true, createTime: true }).orderBy('date', 'desc').limit(1000).get().catch(function () { return { data: [] }; });
       (ch.data || []).forEach(function (o) {
         const ms = function (t) { return t ? (new Date(t).getTime() || 0) : 0; };
-        const kind = o.voided === true && ms(o.voidTime) > since ? '作废'
-          : (ms(o.lastEdit && o.lastEdit.at) > since ? '跨期改单' : (ms(o.createTime) > since && String(o.date || '') < start ? '补录' : ''));
+        const kind = o.voided === true && ms(o.voidTime) >= since ? '作废'
+          : (ms(o.lastEdit && o.lastEdit.at) >= since ? '跨期改单' : (ms(o.createTime) >= since && String(o.date || '') < start ? '补录' : ''));
         if (kind) changesSince.push({ bizType: 'order', bizId: String(o._id), rev: Number(o.rev || 0), kind: kind });
       });
     } catch (e) { notes.push('changesSince 没算出来'); }
@@ -222,7 +224,7 @@ exports.main = async (event) => {
     if (mu.failed) { status = 'failed'; notes.push('manifest 没写上'); }
   }
   if (!dup) await _db.collection('exports').add({ data: { type: 'batchManifest', exportId: exportId, cutoffTag: cutoffTag, revision: revision, contentHash: contentHash,
-    status: status, generatedAtMs: Date.now(), prevExportId: prevOk ? prevOk.exportId : '', notes: notes.slice() } }).catch(function (e) { console.error('批次记录没写上', e && e.message); });
+    status: status, startedAtMs: startedAtMs, generatedAtMs: Date.now(), prevExportId: prevOk ? prevOk.exportId : '', notes: notes.slice() } }).catch(function (e) { console.error('批次记录没写上', e && e.message); });
 
   // ══ 五、水位跟「上传 + manifest 成功」走，在发信之前（发信失败不影响水位；上传失败不推，明天从同一个水位重来）══
   if (status === 'ok' && !dup && evCommit) { try { await evCommit(); } catch (e) { console.error('凭证水位写入失败（明天会重复发这批）', e && e.message); notes.push('凭证水位没写上'); } }

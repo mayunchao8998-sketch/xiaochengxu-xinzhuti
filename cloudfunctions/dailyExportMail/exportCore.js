@@ -3,6 +3,8 @@ const cloud = require('wx-server-sdk');
 // 2026-09-24 隔离审查（审核定）：日报邮件出了公司就收不回——这里所有出表的备注 / note 一律 maskText，司机电话、证件号一律打码（邮件没有「库管全号」这一支）
 const PIIX = require('./pii.js');
 const money2 = require('./price.js').r2;   // 2026-09-24 定价技术修正 29（Y03）：金额到分用镜像正本 r2，原先 toFixed 两位遇浮点尾巴会少一分
+// 2026-09-24 r89 d181：客户存货台账集合名只许以这一个常量出现（只读，同 api 的写法；字面量散写会被当成别名绕过写入检查）
+const CUST_STOCK_LEDGER = 'customer_stock_ledger';
 const PII = PIIX;
 function expTxt(s) { return PII.maskText(String(s || '')); }   // 和 export/index.js 同名同义——sheetSaleBill 等几段要和 export 一字不差（d36）
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
@@ -389,10 +391,11 @@ async function sheetFlow(start, end, operator) {
 // 算法调 custstock.availOf（和 api 页面、提交校验同一份，preflight【十二】逐字核）。只有客户货权，不出我方经营库存、成本、资金
 async function buildCustStockBook(cutoffAt) {
   const CUST = require('./custstock.js');
-  const pull = async (col, where) => { let out = [], skip = 0; for (;;) { const r = await db.collection(col).where(where).skip(skip).limit(1000).get().catch(() => ({ data: [] })); out = out.concat(r.data || []); if (!r.data || r.data.length < 1000) break; skip += 1000; } return out; };
-  const led = await pull('customer_stock_ledger', { spec: _.exists(true) });
-  const jobs = await pull('customer_stock_jobs', { direction: 'out', status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) });
-  const diffs = await pull('diff_cases', { status: _.in(['open', 'review']) });
+  // 2026-09-24 r89 d181：pull 收集合对象（不收集合名），台账那处只以 collection(CUST_STOCK_LEDGER) 出现，d181 的别名检查才认得出是只读
+  const pull = async (c, where) => { let out = [], skip = 0; for (;;) { const r = await c.where(where).skip(skip).limit(1000).get().catch(() => ({ data: [] })); out = out.concat(r.data || []); if (!r.data || r.data.length < 1000) break; skip += 1000; } return out; };
+  const led = await pull(db.collection(CUST_STOCK_LEDGER), { spec: _.exists(true) });
+  const jobs = await pull(db.collection('customer_stock_jobs'), { direction: 'out', status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) });
+  const diffs = await pull(db.collection('diff_cases'), { status: _.in(['open', 'review']) });
   const keyOf = x => String((x && (x.companyKey || x.company || x.customerOpenid)) || '');
   const groups = {};
   const g = k => groups[k] || (groups[k] = { name: '', led: [], jobs: [], diffs: [] });
