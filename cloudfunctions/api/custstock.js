@@ -40,7 +40,12 @@ const FLOW = {
   'in|keeper_confirm|markException': 'exception',
   'out|keeper_export|markException': 'exception',
   'out|wenxi_pending|markException': 'exception',
-  'out|keeper_confirm|markException': 'exception'
+  'out|keeper_confirm|markException': 'exception',
+  // 2026-09-24 第 3-4 批 4-1（C8 退回补充）：待库管导出退给客户补资料（走驳回重提）；待库管确认退给闻喜库重拍（回到现场核实）
+  'in|keeper_export|returnCustomer': 'rejected',
+  'out|keeper_export|returnCustomer': 'rejected',
+  'in|keeper_confirm|returnWenxi': 'wenxi_pending',
+  'out|keeper_confirm|returnWenxi': 'wenxi_pending'
 };
 // D8 解除异常：回到调用方传的 prevState（transition 不自己猜）；prevState 必须是这个方向能标异常的那几个状态
 function transition(direction, status, action, prevState) {

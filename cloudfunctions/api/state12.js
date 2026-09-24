@@ -41,6 +41,8 @@ function mk(code, role, next, label) {
 function ofOrder(o, ctx) {
   if (!o) return null;
   if (o.voided === true) return mk('canceled');
+  // 2026-09-24 第 3-4 批 4-2（C8）：出库单库管标了异常（exception:true）——异常成真状态，库管处理，核清解除后回原来那一步
+  if (o.mode === 'out' && o.exception === true) return mk('exception', 'keeper', '核清后处理');
   if (o.mode !== 'out') {
     // 入库 / 直发：登记 → 结算两环（detail 链路同口径），没结完就是「待采购结算」（第 13 态，处理人物采）
     // 同 detail 链路：整单 settled 才算；老单没有 settleStatus 时，行上有一行结过就算（部分结算 part 仍卡在结算）
@@ -54,6 +56,8 @@ function ofOrder(o, ctx) {
   // 服务端 wbBlocked 对它开绿灯、不再经库管确认，统一状态同口径到「待销售结算」，否则待办、按钮、状态行三处说的不一样
   const keeperOk = o.wbConfirmed === true || o.wxStatus === 'done' || o.wbWaived === true;
   if (keeperOk) return mk('settle_pending', 'sales', '开出即完成');
+  // 2026-09-24 第 3-4 批 4-1：有车被退回闻喜库重拍（retakes 里库管同意、还没重交的）——回到现场核实，等闻喜库（同 utils/wxdone.js needRetake）
+  if ((Array.isArray(o.retakes) ? o.retakes : []).some(function (x) { return x && x.status === 'agreed'; })) return mk('wenxi_pending', 'wenxi', '库管确认实发');
   const wbDone = ctx && typeof ctx.wbDone === 'boolean' ? ctx.wbDone : o.wxStatus === 'kconfirm';
   if (!wbDone) return mk('wenxi_pending', 'wenxi', '库管确认实发');
   return mk('keeper_confirm', 'keeper', '业务经理开销售结算');

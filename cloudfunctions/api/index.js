@@ -7548,30 +7548,126 @@ async function actCancelCustStock(me, e) {
   return done({ id: id, code: j.code, status: next });
 }
 // D8 2-8：库管标异常 / 解除（第 4 批 C8 共用这一对，那边再加「退回补充」和必填说明）。标时记 prevState；异常期间不能确认入账；解除回 prevState
+// 2026-09-24 第 3-4 批 4-2（C8，规格-C8 §四）：标为异常——类型必填（五类，Codex 五.10 去掉「库存不足」）、说明必填（≥ 2 字，60 字内，事前动作）；
+// 字段按七节存 excType / excNote / excBy / excAt（+ prevState）。出库单也能标（docKind:'order'）。只有库管、运维；别人一律「无权限或不存在」。
+// C8 这道说明校验**单独写**（c8Note），不和闻喜库 D10 的选填说明合成一个函数（演练断言 4.1 反证：合了闻喜库不写说明就交不上）
+const C8_TYPES = ['资料缺失', '件数差异', '重量异常', '车辆不匹配', '照片不清'];
+function c8Note(v) {
+  if (typeof v !== 'string') return '';
+  const t = v.trim();
+  return t.length >= 2 ? t.slice(0, 60) : '';
+}
+function c8Type(v) { const t = String(v || '').trim(); return C8_TYPES.indexOf(t) >= 0 ? t : ''; }
 async function actMarkCustException(me, e) {
-  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('异常由库管标记');
-  const id = String(e.id || ''), kind = String(e.kind || '').trim().slice(0, 20), note = String(e.note || '').trim().slice(0, 100);
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);   // 2026-09-24 4-2：越权统一句
+  const id = String(e.id || '');
+  const type = c8Type(e.type !== undefined ? e.type : e.kind), note = c8Note(e.note);
+  if (e.docKind === 'order') return markOrderException(me, id, type, note);
   const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
   const j = c && c.data;
   if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (!type) return fail('选一类问题');
+  if (!note) return fail('写一句说明');
+  if (['keeper_export', 'wenxi_pending', 'keeper_confirm'].indexOf(j.status) < 0) return fail('当前状态不能标异常');   // 库管的节点才能标（同权限表）
   let next;
   try { next = CUST.transition(j.direction, j.status, 'markException'); } catch (err) { return fail('当前状态不能标异常'); }
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
-    status: next, prevState: j.status, exKind: kind, exNote: note, exBy: String(me.name || ''), exByOpenid: String(me._openid || ''), exTime: db.serverDate(),
-    logs: _.push([logOf(me, '标异常', [kind, note].filter(Boolean).join('：'))]) } });
+    status: next, prevState: j.status, excType: type, excNote: note, excBy: String(me.name || ''), excByOpenid: String(me._openid || ''), excAt: db.serverDate(),
+    logs: _.push([logOf(me, '标异常', type + '：' + note)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   return done({ id: id, code: j.code, status: next });
 }
+// 2026-09-24 第 3-4 批 4-1（C8 退回补充，规格-C8 §三）：库管把单退回去补——
+//  · 客户存货待库管导出 → 退给客户补资料（to:'customer'）：走驳回重提（rejected，客户「改了重提」），reviewNote =「类型：说明」给客户看；
+//  · 客户存货待库管确认 → 退给闻喜库重拍（to:'wenxi'）：回到现场核实，j.retakes 记一条库管同意的重拍（闻喜库任务卡现成的「库管要求重拍：…」那一行）；
+//  · 出库单待库管确认 → 退给闻喜库重拍（按车，truck 必选）：往那一车 retakes 写 {status:'agreed', note, by: 库管}，别的车不动。
+// 类型、说明必填（c8Note，同标异常，不和闻喜库 D10 合用）；只有库管、运维，别人一律「无权限或不存在」。退给业务经理（出库单补司机资料）这次不做，报审核
+async function actReturnForMore(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
+  const id = String(e.id || ''), to = String(e.to || '');
+  const type = c8Type(e.type !== undefined ? e.type : e.issue), note = c8Note(e.note);
+  if (e.docKind === 'order') return returnOrderToWenxi(me, id, e.truck, type, note);
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j) return fail(NOPE_MSG);
+  if (to !== 'customer' && to !== 'wenxi') return fail('选退给谁');
+  if (!type) return fail('选一类问题');
+  if (!note) return fail('写一句说明');
+  let next;
+  try { next = CUST.transition(j.direction, j.status, to === 'customer' ? 'returnCustomer' : 'returnWenxi'); } catch (err) { return fail(to === 'customer' ? '这一步不能退给客户' : '这一步不能退给闻喜库'); }
+  const why = type + '：' + note;
+  const data = { status: next, returnTo: to, returnType: type, returnNote: note, returnBy: String(me.name || ''), returnByOpenid: String(me._openid || ''), returnAt: db.serverDate(),
+    logs: _.push([logOf(me, '退回补充', (to === 'customer' ? '退给客户：' : '退给闻喜库：') + why)]) };
+  if (to === 'customer') Object.assign(data, { reviewNote: why, reviewBy: String(me.name || ''), reviewTime: db.serverDate() });   // 客户看的驳回原因（st.reason）走现成的 reviewNote
+  else data.retakes = _.push([{ truck: String(j.truck || ''), status: 'agreed', reason: type, note: why, by: String(me.name || ''), byRole: me.role, from: 'keeper', at: new Date() }]);
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: withRev(data) });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  try {
+    if (to === 'customer') await sendApproveNotice(await custNoticeTo(j, j.customerOpenid), { orderCode: j.code, result: '退回补充', title: '客户存货要补资料', page: 'pages/custstock/index' });
+    else await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '要重拍', title: '客户存货要重拍', page: 'pages/wxtask/index' });
+  } catch (err) {}
+  return done({ id: id, code: j.code, status: next });
+}
+async function returnOrderToWenxi(me, id, truck0, type, note) {
+  const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
+  const o = g && g.data;
+  if (!o || o.mode !== 'out') return fail(NOPE_MSG);
+  if (!type) return fail('选一类问题');
+  if (!note) return fail('写一句说明');
+  const st = ST12.of('order', o, { wbDone: wbAllDone(o) });
+  if (!st || st.code !== 'keeper_confirm') return fail('这一步不能退给闻喜库');
+  const trucks = wbTrucksOf(o), truck = retakeTruckKey(truck0);
+  if (!truck && trucks.length > 1) return fail('选退哪一车');
+  const t = truck || trucks[0] || String(o.truck || '');
+  if (trucks.length && trucks.indexOf(t) < 0) return fail('这张单没有这一车');
+  if ((Array.isArray(o.retakes) ? o.retakes : []).some(function (x) { return x && x.truck === t && (x.status === 'pending' || x.status === 'agreed'); })) return fail('这一车已有重传在办，去处理那条');
+  const why = type + '：' + note;
+  const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true), exception: _.neq(true) }).update({ data: { rev: _.inc(1),
+    retakes: _.push([{ truck: t, status: 'agreed', reason: type, note: why, by: String(me.name || ''), byRole: me.role, from: 'keeper', at: new Date() }]),
+    logs: _.push([logOf(me, '退回补充', '退给闻喜库：' + t + '　' + why)]) } });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: showCode(o), result: '要重拍', title: (t + ' 要重拍').slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
+  return done({ id: id, code: showCode(o), truck: t, status: 'wenxi_pending' });
+}
+// 出库单标异常：出库单没有 status，异常落 exception:true（state12.ofOrder 认成「异常」、库管处理），prevState 记标之前的统一状态；
+// 只在闻喜库现场核实 / 待库管确认两步能标（C8 §二：待库管确认的例外动作；现场那步库管已看得到照片）
+async function markOrderException(me, id, type, note) {
+  const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
+  const o = g && g.data;
+  if (!o || o.mode !== 'out') return fail(NOPE_MSG);
+  if (!type) return fail('选一类问题');
+  if (!note) return fail('写一句说明');
+  if (o.voided === true || o.exception === true) return fail('当前状态不能标异常');
+  const st = ST12.of('order', o, { wbDone: wbAllDone(o) });
+  if (!st || (st.code !== 'wenxi_pending' && st.code !== 'keeper_confirm')) return fail('当前状态不能标异常');
+  const r = await db.collection(ORDERS).where({ _id: id, exception: _.neq(true), wbConfirmed: _.neq(true) }).update({ data: { rev: _.inc(1),
+    exception: true, prevState: st.code, excType: type, excNote: note, excBy: String(me.name || ''), excByOpenid: String(me._openid || ''), excAt: db.serverDate(),
+    logs: _.push([logOf(me, '标异常', type + '：' + note)]) } });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: id, code: showCode(o), status: 'exception' });
+}
 async function actClearCustException(me, e) {
-  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('异常由库管解除');
-  const id = String(e.id || ''), note = String(e.note || '').trim().slice(0, 100);
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);   // 2026-09-24 4-2：越权统一句
+  const id = String(e.id || ''), note = c8Note(e.note);
+  if (e.docKind === 'order') {
+    const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
+    const o = g && g.data;
+    if (!o || o.mode !== 'out') return fail(NOPE_MSG);
+    if (o.exception !== true) return fail('这张单不在异常状态');
+    if (!note) return fail('写一句怎么处理的');
+    const r0 = await db.collection(ORDERS).where({ _id: id, exception: true }).update({ data: { rev: _.inc(1),
+      exception: false, prevState: '', excClearBy: String(me.name || ''), excClearAt: db.serverDate(), logs: _.push([logOf(me, '解除异常', note)]) } });
+    if (!r0.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+    return done({ id: id, code: showCode(o), status: String(o.prevState || '') });
+  }
   const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
   const j = c && c.data;
   if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   let next;
   try { next = CUST.transition(j.direction, j.status, 'resolve', j.prevState); } catch (err) { return fail('这张单不在异常状态'); }
+  if (!note) return fail('写一句怎么处理的');   // 2026-09-24 4-2：解除也要写一句（规格-C8 §四）
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'exception' }).update({ data: { rev: _.inc(1),
-    status: next, prevState: '', exClearBy: String(me.name || ''), exClearTime: db.serverDate(),
+    status: next, prevState: '', excClearBy: String(me.name || ''), excClearAt: db.serverDate(),
     logs: _.push([logOf(me, '解除异常', note)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   return done({ id: id, code: j.code, status: next });
@@ -7611,7 +7707,9 @@ function custWxTaskOf(j) {
     taskLabel: j.direction === 'in' ? '客户存货入库' : '客户存货出库', date: j.date, exportTime: j.exportTime,
     wxStatus: j.status === 'completed' ? 'done' : (j.status === 'keeper_confirm' ? 'kconfirm' : 'pending'), locked: j.status === 'completed',
     // 2026-09-24 第 1-2 批 D6 2-10：车行带司机、电话（全号，闻喜库能拨）；证件号本批不出（D5 收集以后同一位置补出、打码）
-    trucks: [{ truck: j.truck, driver: String(j.driver || ''), driverPhone: String(j.driverPhone || ''), rows: j.rows || [], done: !!b, mismatch: b ? !!b.mismatch : false, bill: b ? b.bill : [], stamp: b ? b.stamp : [], head: b ? b.head : [], tail: b ? b.tail : [], by: b ? b.by : '', at: b ? b.at : null }] };
+    trucks: [{ truck: j.truck, driver: String(j.driver || ''), driverPhone: String(j.driverPhone || ''), rows: j.rows || [], done: !!b, mismatch: b ? !!b.mismatch : false, bill: b ? b.bill : [], stamp: b ? b.stamp : [], head: b ? b.head : [], tail: b ? b.tail : [], by: b ? b.by : '', at: b ? b.at : null,
+      // 2026-09-24 第 3-4 批 4-1：库管退回重拍 → 同出库单车行的 retake（闻喜库任务卡现成的「库管要求重拍：…」一行；页面不改）
+      retake: (function () { const rt = (Array.isArray(j.retakes) ? j.retakes : []).filter(function (x) { return x && x.status !== 'retaken'; }).pop(); return rt ? { status: rt.status, reason: rt.reason || '', note: rt.note || '', at: rt.at } : null; })() }] };
 }
 async function actUploadCustStockWenxi(me, e) {
   const id = String(e.id || '').replace(/^cs_/, '');
@@ -7664,11 +7762,13 @@ async function actUploadCustStockWenxi(me, e) {
     if (!b || b.superseded) return b;
     return Object.assign({}, b, { current: false, ver: Number(b.ver) || (i + 1), superseded: true, supersededAt: new Date(), supersededBy: me.name, supersededWhy: '重传（第 ' + rec.ver + ' 版）' });
   }).concat([rec]);
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: { rev: _.inc(1),
+  const rtk = (Array.isArray(j.retakes) ? j.retakes : []).some(function (x) { return x && x.status === 'agreed'; })
+    ? j.retakes.map(function (x) { return (x && x.status === 'agreed') ? Object.assign({}, x, { status: 'retaken', retakenAt: new Date() }) : x; }) : undefined;   // 2026-09-24 4-1：退回重拍的这次重交算翻篇
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: withRev(Object.assign(rtk ? { retakes: rtk } : {}, {
     status: CUST.transition(j.direction, j.status, 'upload'), actualRows: actual, wenxiBills: bills, wxUploadBy: me.name, wxUploadTime: db.serverDate(),
     mismatch: mismatch, mismatchText: diffs.map(function (d) { return d.text; }).join('；'),   // F1
     logs: _.push([logOf(me, mismatch ? '现场核实并上传资料（与申请不一致）' : '现场核实并上传资料', actual.map(function (x) { return isCoilRow(x) ? x.spec + ' 过磅 ' + Number(x.weight || 0).toFixed(3) + ' 吨' : x.spec + ' ' + x.pieces + ' 件'; }).join('、') + (oldCoil ? '　旧版未报过磅，按计划吨记' : '') + (mismatch ? '　不一致：' + diffs.map(function (d) { return d.text; }).join('；') : ''))])   // 2026-09-23 待办 4.5；F1
-  } });
+  })) });
   if (!r.stats.updated) return fail('任务已处理');
   try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '待确认', title: (CN.whoLabel(j.customerName, 'guest', j.company) + ' 现场资料已传').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
   return done({ id: 'cs_' + id, truck: j.truck, allDone: true, mismatch: mismatch });   // F1：如实回
@@ -7758,7 +7858,7 @@ async function actConfirmCustStock(me, e) {
       // 已取消等第 1-2 批 D8 建好一起加；已完成未入账待 Codex 定，暂照旧
       if (j.status === 'rejected') throw { _fail: '这张单已驳回' };
       if (j.status === 'canceled') throw { _fail: '这张单已取消' };   // 2026-09-24 第 1-2 批 D8（C7 2-12 留的那句）
-      if (j.status === 'exception') throw { _fail: '这张单有异常，核清后再确认' };
+      if (j.status === 'exception') throw { _fail: '这张单有异常，核清前不能确认' };
       // 2026-09-24 Codex 第七八轮正式回复第 2 部分第 6 问（审核定）：已完成但台账没这一笔——不许再普通确认、不自动补账，转运维核实（事务外记一条差异事项）
       if (j.status === 'completed') throw { _fail: CUST_LEDGER_GAP_MSG, _ledgerGap: j };
       if (j.status !== 'keeper_confirm') throw { _fail: '现场资料尚未传齐' };
@@ -8127,6 +8227,8 @@ async function actKeeperConfirmBill(me, e) {
   if (order.voided === true) return fail('单据已作废');
   if (!wbAllDone(order)) return fail('还有车的盖章单没传齐，传齐再确认');
   if (order.wbConfirmed === true) return done({ id: id, already: true });
+  if (order.exception === true) return fail('这张单有异常，核清前不能确认');   // 2026-09-24 第 3-4 批 4-2：不能带着异常确认
+  if ((Array.isArray(order.retakes) ? order.retakes : []).some(function (x) { return x && x.status === 'agreed'; })) return fail('有车退回闻喜库重拍，重传后才能确认');   // 2026-09-24 4-1
 
   // 库管确认时可微调实发（2026-09-16：闻喜库照片自动折算，库管确认这一步能改）。
   // 传了 rows 就按库管填的重折一遍 items；不传就沿用闻喜库折出来的数，直接确认。
@@ -8205,7 +8307,7 @@ async function actKeeperConfirmBill(me, e) {
     }
   }
   data.logs = _.push([logOf(me, '库管确认出库单', note)]);
-  const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true) }).update({ data: withRev(data) });
+  const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true), exception: _.neq(true) }).update({ data: withRev(data) });   // 2026-09-24 4-2：标异常和确认同时点，后到的确认改到 0 条
   if (!r.stats.updated) return done({ id: id, already: true });
   await planLogByOrder(id, logOf(me, '库管确认出库单', '实发核对无误，可开结算')).catch(function () {});
   // 事后知会领导：让他知道并能追，而不是卡在那儿等他批（2026-09-18 口径）
@@ -11366,6 +11468,7 @@ exports.main = async (event) => {
       case 'confirmCustStock': return await actConfirmCustStock(me, event);
       case 'cancelCustStock':  return await actCancelCustStock(me, event);   // 2026-09-24 第 1-2 批 D8
       case 'markCustException': return await actMarkCustException(me, event);
+      case 'returnForMore': return await actReturnForMore(me, event);   // 2026-09-24 第 3-4 批 4-1
       case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修
       case 'noteCustMismatch': return await actNoteCustMismatch(me, event);   // 2026-09-23 F1 返修：事后补写说明

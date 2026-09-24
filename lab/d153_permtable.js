@@ -45,9 +45,9 @@ const wbFull = () => [{ truck: TRUCK, at: new Date(), by: '闻喜库', files: ['
 // 每种业务：各状态怎么造单、调用时带什么参数
 const KINDS = {
   custstock: {
-    states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm', 'completed', 'rejected'],
+    states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm', 'completed', 'rejected', 'exception'],   // 2026-09-24 4-2：加异常
     make(st) {
-      const j = { _id: 'cs1', code: 'KH-RK-1', direction: 'in', status: st, customerOpenid: 'o-g', _openid: 'o-g', company: '山西立昂钢铁有限公司',
+      const j = { _id: 'cs1', code: 'KH-RK-1', direction: 'in', status: st, prevState: st === 'exception' ? 'keeper_confirm' : '', customerOpenid: 'o-g', _openid: 'o-g', company: '山西立昂钢铁有限公司',
         truck: TRUCK, rows: rows1, actualRows: st === 'keeper_confirm' || st === 'completed' ? rows1 : [], noticeGenerated: true, noticeFileID: 'cloud://n',
         ledgered: st === 'completed', wenxiBills: [], createTime: new Date() };
       S.customer_stock_jobs = [j]; return j;
@@ -58,7 +58,10 @@ const KINDS = {
       uploadWenxiBill: j => ({ id: 'cs_' + j._id, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], pieces: [{ spec: 'Φ16×9000', pieces: 5 }] }),
       confirmCustStock: j => ({ id: j._id }),
       fixCustZone: j => ({ id: j._id, zone: 'B 区 2 排' }),   // 2026-09-23 5.4 返修
-      noteCustMismatch: j => ({ id: j._id, note: '演练补写说明' })   // 2026-09-23 F1 返修
+      noteCustMismatch: j => ({ id: j._id, note: '演练补写说明' }),   // 2026-09-23 F1 返修
+      markCustException: j => ({ id: j._id, type: '件数差异', note: '实点 62 计划 64' }),   // 2026-09-24 4-2
+      clearCustException: j => ({ id: j._id, note: '核清了' }),
+      returnForMore: j => ({ id: j._id, to: j.status === 'keeper_export' ? 'customer' : 'wenxi', type: '资料缺失', note: '演练退回' })   // 2026-09-24 4-1
     }
   },
   plan: {
@@ -87,9 +90,10 @@ const KINDS = {
     label: k => k === 'approved:locked' ? '已批准（锁货待提）' : ST.STATES[k]
   },
   order: {
-    states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'completed', 'canceled'],
-    make(st) {
-      const o = { _id: 'o1', code: 'SJTH-202609-001', mode: 'out', date: '2026-09-20', party: '山西立昂钢铁有限公司', truck: TRUCK,
+    states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'completed', 'canceled', 'exception'],   // 2026-09-24 4-2：加异常（待库管确认时标的）
+    make(st0) {
+      const st = st0 === 'exception' ? 'keeper_confirm' : st0;
+      const o = { _id: 'o1', exception: st0 === 'exception', prevState: st0 === 'exception' ? 'keeper_confirm' : '', code: 'SJTH-202609-001', mode: 'out', date: '2026-09-20', party: '山西立昂钢铁有限公司', truck: TRUCK,
         salesOpenid: 'o-s', salesManager: '业务甲', channel: 'external', payStatus: 'paid', wbRequired: true, voided: st === 'canceled',
         exported: st !== 'keeper_export', wxStatus: { keeper_export: '', wenxi_pending: 'pending', keeper_confirm: 'kconfirm', settle_pending: 'done', completed: 'done', canceled: 'pending' }[st],
         wbConfirmed: st === 'settle_pending' || st === 'completed', saleSettleStatus: st === 'completed' ? 'settled' : 'none',
@@ -102,6 +106,9 @@ const KINDS = {
     args: {
       uploadWenxiBill: o => ({ id: o._id, truck: TRUCK, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], pieces: [{ spec: 'Φ14×9000', pieces: 9 }] }),
       keeperConfirmBill: o => ({ id: o._id }),
+      markCustException: o => ({ id: o._id, docKind: 'order', type: '件数差异', note: '实点 8 计划 9' }),   // 2026-09-24 4-2：出库单也能标
+      clearCustException: o => ({ id: o._id, docKind: 'order', note: '核清了' }),
+      returnForMore: o => ({ id: o._id, docKind: 'order', truck: TRUCK, type: '照片不清', note: '车尾看不清' }),   // 2026-09-24 4-1
       issueSaleBill: o => ({ id: o._id, rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] }),
       // 2026-09-24 C2 批 1-3（C10 10-4）：申请修改进表（作废的单只能申请恢复）
       applyRequest: o => ({ orderId: o._id, type: o.voided ? 'unvoid' : 'edit', reason: '演练申请', changes: { fields: { remark: '演练' } } })

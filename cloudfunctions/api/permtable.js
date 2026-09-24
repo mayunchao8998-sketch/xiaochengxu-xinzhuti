@@ -28,6 +28,12 @@ const RULES = [
   // 2026-09-23 F1 返修：现场与申请不一致、入账时没写说明的，库管事后补写（只追加说明，不动数和账）
   { kind: 'custstock', action: 'noteCustMismatch', label: '补写说明',     states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csMismatchNoNote' },
   { kind: 'custstock', action: 'fixCustZone',      label: '改库区',       states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csInbound' },
+  // 2026-09-24 第 3-4 批 4-2（C8-4）：标为异常 / 解除异常（类型、说明必填，服务端另判）；库管的节点才给（规格-C8 §二：待库管导出、待库管确认，加闻喜库核实中）。
+  // 待审批是领导的节点，不给（状态机 FLOW 允许，是能力；谁在哪步能点以本表为准）
+  { kind: 'custstock', action: 'markCustException',  label: '标为异常',   states: ['keeper_export', 'wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' } },
+  { kind: 'custstock', action: 'clearCustException', label: '解除异常',   states: ['exception'],        roles: { keeper: 'any', admin: 'any' } },
+  // 2026-09-24 第 3-4 批 4-1：退回补充——待库管导出退给客户、待库管确认退给闻喜库（退给谁由服务端按状态再核）
+  { kind: 'custstock', action: 'returnForMore',      label: '退回补充',   states: ['keeper_export', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' } },
   // ---- 提货计划（plans）----
   // 认领池：谁确认归谁。运维顶班（isSales 含运维，d153 核出）
   { kind: 'plan', action: 'confirmPlan',        label: '确认客户计划', states: ['to_submit'],        roles: { sales: 'any', admin: 'any' } },
@@ -44,13 +50,17 @@ const RULES = [
   { kind: 'plan', action: 'resubmitPlan',       label: '改了重提',     states: ['rejected'],         roles: { guest: 'co', sales: 'mine', keeper: 'self', boss: 'self', purchase: 'self', wenxi: 'self', admin: 'any' } },
   { kind: 'plan', action: 'issuePickup',        label: '去提货',       states: ['approved'],         roles: { guest: 'co', sales: 'mine', keeper: 'self', boss: 'self', purchase: 'self', wenxi: 'self', admin: 'any' }, when: 'isLocked' },
   // ---- 出入库单（orders）----
-  { kind: 'order', action: 'uploadWenxiBill',   label: '传库房出库单', states: ['wenxi_pending', 'keeper_confirm'], roles: { wenxi: 'any', admin: 'any' } },  // 传齐后库管确认前仍可补传/换
+  { kind: 'order', action: 'uploadWenxiBill',   label: '传库房出库单', states: ['wenxi_pending', 'keeper_confirm', 'exception'], roles: { wenxi: 'any', admin: 'any' } },  // 传齐后库管确认前仍可补传/换；2026-09-24 4-2：标了异常照样能传（现场事实先留，事后只能记）
   { kind: 'order', action: 'keeperConfirmBill', label: '确认实发',     states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },
+  // 2026-09-24 第 3-4 批 4-2（C8 覆盖出库单）：出库单也能标异常（docKind:'order'），闻喜库核实、待库管确认两步
+  { kind: 'order', action: 'markCustException',  label: '标为异常',       states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' } },
+  { kind: 'order', action: 'clearCustException', label: '解除异常',       states: ['exception'],        roles: { keeper: 'any', admin: 'any' } },
+  { kind: 'order', action: 'returnForMore',      label: '退回补充',       states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },   // 2026-09-24 4-1：按车退给闻喜库重拍
   { kind: 'order', action: 'issueSaleBill',     label: '开销售结算单', states: ['settle_pending'],   roles: { sales: 'own', admin: 'any' } },
   // 2026-09-23 待办 3.3 第二类（审核定）：核实到货是状态以外的一个标记（verified），用 when 补判；服务端对出库单同样拒
   // 2026-09-24 C2 批 1-3（C10 10-4）：出入库单「申请修改 / 作废 / 改吨数价格」进表——前端按 qOrderDoc 回的 acts 出按钮，和服务端 tableGate 同一个判定；
   // 入库单归库管 / 物采 / 运维，出库直发单归业务经理（自己名下）/ 库管 / 运维（when applyByMode）；作废的单只能申请恢复（状态 canceled 也在内）
-  { kind: 'order', action: 'applyRequest',      label: '申请修改',     states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'purchase_settle', 'completed', 'canceled'], roles: { sales: 'own', keeper: 'any', purchase: 'any', admin: 'any' }, when: 'applyByMode' },
+  { kind: 'order', action: 'applyRequest',      label: '申请修改',     states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'purchase_settle', 'completed', 'canceled', 'exception'],   /* 2026-09-24 4-2：异常期间照样能申请修改 / 作废（规格-C8 §四） */ roles: { sales: 'own', keeper: 'any', purchase: 'any', admin: 'any' }, when: 'applyByMode' },
   { kind: 'order', action: 'verifyOrder',       label: '核实到货',     states: ['purchase_settle', 'completed'], roles: { keeper: 'any', admin: 'any' }, when: 'inUnverified' },
   // ---- 申请（requests）----
   { kind: 'request', action: 'reviewRequest',   label: '审批申请',     states: ['pending_approval'], roles: { boss: 'signer', admin: 'any' } },
