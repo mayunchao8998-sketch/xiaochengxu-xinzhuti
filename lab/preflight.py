@@ -293,7 +293,8 @@ n0 = bad
 _mirrors = [('../cloudfunctions/ai', ['price.js', 'specs.js', 'freight.js', 'holiday.js',
                                       'orgunits.js',   # 2026-09-23 待办 1.5⑤：所属单位 27 项三处同一份
                                       'custname.js',   # 2026-09-23 待办 1.8：客户显示一份
-                                      'pii.js']),   # 2026-09-24 个人信息出口：送模型前、留痕前打码同一份
+                                      'pii.js',   # 2026-09-24 个人信息出口：送模型前、留痕前打码同一份
+                                      'planpl.js', 'state12.js']),   # 2026-09-24 AI 开放：保本价的审批页规则价（planpl）、按单号查到哪一步（state12），同一份
             ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js']),   # pii：邮件备注打码
             ('../cloudfunctions/export', ['custname.js', 'pii.js']),   # pii：提货申请单按导出岗位打码、备注打码
             ('../cloudfunctions/settle', ['settlelock.js']),
@@ -1197,5 +1198,173 @@ for _f in _glob.glob('pages/**/*.js', recursive=True) + _glob.glob('components/*
 if _sttab: bad += 1; print('  ✗ 这些文件又自己写了状态表（改读 st，走 utils/stview.js）：\n     ' + '\n     '.join(_sttab))
 else: ok('没有自写的状态表')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 四十七项全过。'))
+# 【四十八】跳转防回潮（2026-09-24 C13 清单第 7 条；地图 R9、N3 / N8）：
+#   ① reLaunch 只许白名单文件（启动、登录、退出、切视角、底栏假页签、go.js 的 goTab）；
+#   ② 页面 / 组件 js 不许裸 wx.navigateTo（一律 go.js：失败有话、栈满 redirectTo）
+print('\n【四十八】跳转：reLaunch 只在白名单、不裸 wx.navigateTo')
+_RL_OK = _re.compile(r'^(app\.js|custom-tab-bar/index\.js|utils/(role|api|user|go)\.js|pages/(register|mine|browse|welcome|wxtask|myplan)/(index|logic)\.js|components/pg-myplan/index\.js|pages/detail/index\.js)$')   # detail：空栈深链 reLaunch 启动页重建（地图 R9 第四种）   # logic.js / pg-myplan：pgmod 从 myplan/index.js 生成的同一份（C2；退出预览那处 reLaunch）
+_rl, _nv = [], []
+for _f in _glob.glob('**/*.js', recursive=True):
+    if 'node_modules' in _f or 'miniprogram_npm' in _f: continue
+    try: _src = _rd(_f)
+    except Exception: continue
+    _code = _re.sub(r'/\*[\s\S]*?\*/', '', _re.sub(r'(^|[^:])//[^\n]*', r'\1', _src))
+    if _re.search(r"wx\.reLaunch\s*\(|go\(\s*'reLaunch'", _code) and not _RL_OK.match(_f): _rl.append(_f)
+    if _re.search(r'wx\.navigateTo\s*\(', _code) and _f != 'utils/go.js': _nv.append(_f)
+if _rl: bad += 1; print('  ✗ 这些文件用了 reLaunch（不在白名单；本岗页签用 go.js 的 goTab，二级页 go(\'navigateTo\')）：\n     ' + '\n     '.join(_rl))
+else: ok('reLaunch 只在白名单文件')
+if _nv: bad += 1; print('  ✗ 这些文件裸用 wx.navigateTo（改走 utils/go.js）：\n     ' + '\n     '.join(_nv))
+else: ok('没有裸 wx.navigateTo')
+
+# 【四十九】C2 槽内模块 / 工具页生成物和真本一致（2026-09-24 C2 批；lab/pgmod.py）：
+#   pages/X/logic.js 是 index.js 的工厂版；components/pg-* 与 pages/{add,pickup}-tool 的 wxml / wxss / json 是原页去掉页内假底栏的同一份。
+#   改了原页没重跑生成器，槽里挂的就是旧逻辑——当场红
+print('\n【四十九】C2 槽内模块、工具页和原页同一份（lab/pgmod.py --check）')
+import subprocess as _sp
+_pm = _sp.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pgmod.py'), '--check'], capture_output=True, text=True)
+if _pm.returncode != 0: bad += 1; print('  ✗ 这些生成物和原页对不上（改了原页后没重跑 python3 lab/pgmod.py）：\n     ' + '\n     '.join(_pm.stdout.split()))
+else: ok('logic.js、pg-* 模块、两个工具页都和原页一致')
+
+# 【五十】ROLE_TABS 显示层冻结（2026-09-24 C2 批 5-2，路由表 §一-①-4）：每岗页签（名称、图标、顺序、逻辑页）和快照逐字一样；
+#   每一项落在真页签槽（slot.slotOf 后在 app.json tabBar.list 里，能 switchTab；闻喜库除外）；同一岗位两项不落同一个槽
+print('\n【五十】ROLE_TABS 名称 / 图标 / 顺序不变，每项落真页签槽、同岗不撞槽')
+_js = r'''
+global.wx={getStorageSync(){return ''},setStorageSync(){},removeStorageSync(){}};
+const R=require('./utils/role.js'), S=require('./utils/slot.js');
+const app=require('./app.json'); const tabs=(app.tabBar.list||[]).map(t=>'/'+t.pagePath);
+const out={}, errs=[];
+['boss','keeper','purchase','sales','admin','guest','wenxi'].forEach(r=>{
+  out[r]=R.tabsOf(r).map(t=>[t.text,t.icon,t.path]);
+  if(r==='wenxi')return;
+  const slots=R.tabsOf(r).map(t=>S.slotOf(t.path,r));
+  slots.forEach((p,i)=>{ if(tabs.indexOf(p)<0) errs.push(r+'「'+R.tabsOf(r)[i].text+'」落在 '+p+'（不是真页签槽）'); });
+  if(new Set(slots).size!==slots.length) errs.push(r+' 两项落同一个槽：'+slots.join('、'));
+});
+console.log(JSON.stringify({out:out,errs:errs}));
+'''
+_r50 = subprocess.run(['node', '-e', _js], capture_output=True, text=True, cwd='.')
+try:
+    _o50 = json.loads(_r50.stdout)
+    _snap = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '_快照', 'role_tabs-20260924.json'), encoding='utf-8'))
+    _diff = [r for r in _snap if _snap[r] != _o50['out'].get(r)]
+    if _diff or _o50['errs']:
+        bad += 1
+        if _diff: print('  ✗ 这些岗位的页签和快照不一样（ROLE_TABS 冻结）：' + '、'.join(_diff))
+        for e in _o50['errs']: print('  ✗ ' + e)
+    else: ok('7 个岗位页签和快照一致；每项落真页签槽、同岗不撞槽')
+except Exception as _e50:
+    bad += 1; print('  ✗ 读不出页签：' + str(_e50) + ' ' + _r50.stderr[:200])
+
+# 【五十一】客户白名单 custGuestJob 不许带 plateNote（2026-09-24 C2 批 5-3，C11：同车牌上一张是别家的提醒只给库管、领导、运维）
+print('\n【五十一】客户白名单 custGuestJob 不下发 plateNote')
+_api = _rd('../cloudfunctions/api/index.js')
+_m51 = _re.search(r'function custGuestJob\([\s\S]*?\n\}', _api)
+_b51 = _re.sub(r'(^|[^:])//[^\n]*', r'\1', _m51.group(0)) if _m51 else ''
+if not _m51: bad += 1; print('  ✗ 找不到 custGuestJob')
+elif 'plateNote' in _b51: bad += 1; print('  ✗ custGuestJob 里出现 plateNote（客户不许拿到别家用过这辆车的提醒）')
+else: ok('custGuestJob 不带 plateNote')
+
+# 【五十二】E4：别人的单和不存在的单同一句（2026-09-24 C7E4E5 批 5-1；设计草稿 docs/演练草稿-C7E4E5/preflight_E4_C7_gates.py 抄进，断言 P-1 / P-2 / 反证 P-a）
+#   api / export / ai 里不许再有 NOT_UNIT、NOT_YOURS；同一个函数里「…不存在」和「无权…」两句并存就红（两句能区分 = 拿别人单号能试出存不存在）
+#   岗位整体拦截、跟单子存不存在无关的两句并存，进 _E4_ALLOW 并写理由（审核认过才加）
+print('\n【五十二】E4 别人的单和不存在的单同一句（api、export、ai）')
+_E4_ALLOW = {}
+def _nocmt52(t): return _re.sub(r'/\*[\s\S]*?\*/', '', _re.sub(r'(^|[^:\'"])//[^\n]*', r'\1', t))
+def _e4_hits(t):
+    t = _nocmt52(t); hs = []
+    if _re.search(r'\bNOT_(UNIT|YOURS)\b', t): hs.append('还有 NOT_UNIT / NOT_YOURS')
+    ps = _re.split(r'\n(?:async\s+)?function\s+(\w+)\s*\(', t)
+    for i in range(1, len(ps), 2):
+        nm, body = ps[i], ps[i + 1]
+        ms = _re.findall(r"fail\(\s*'([^']*)'", body) + _re.findall(r"_fail:\s*'([^']*)'", body)
+        nx = [m for m in ms if '不存在' in m and m != '无权限或不存在']
+        dn = [m for m in ms if m.startswith('无权') and m != '无权限或不存在']
+        if nx and dn and nm not in _E4_ALLOW: hs.append(nm + '：「' + nx[0] + '」和「' + dn[0] + '」两句能区分')
+    return hs
+_h52 = _e4_hits(_rd('../cloudfunctions/api/index.js')) + ['export ' + x for x in _e4_hits(_rd('../cloudfunctions/export/index.js'))] + ['ai ' + x for x in _e4_hits(_rd('../cloudfunctions/ai/index.js'))]
+if _h52: bad += 1; print('  ✗ 这些地方还能区分「不存在」和「无权」：\n     ' + '\n     '.join(_h52[:20]))
+else: ok('api、export、ai 没有 NOT_UNIT / NOT_YOURS，没有函数两句并存（白名单 ' + str(len(_E4_ALLOW)) + ' 个）')
+# 口径审核员（C7E4E5 审）：tableGate 读单以后除了「无权限或不存在」不许别的 fail（岗位整体不能做的在读单之前回）
+def _tg52(t):
+    m = _re.search(r'async function tableGate\([\s\S]*?\n\}', _nocmt52(t))
+    if not m: return ['找不到 tableGate']
+    body = m.group(0); i = body.find('.doc(id).get()')
+    if i < 0: return ['tableGate 里找不到读单那一行']
+    other = [x for x in _re.findall(r'fail\(([^)]*)\)', body[i:]) if x.strip() != 'NOPE_MSG']
+    return ['tableGate 读单之后还有别的回话：' + '、'.join(other[:3])] if other else []
+_t52 = _tg52(_rd('../cloudfunctions/api/index.js'))
+if _t52: bad += 1; print('  ✗ ' + _t52[0])
+else: ok('tableGate 读单之后只回「无权限或不存在」')
+_tb52 = _tg52("\nasync function tableGate(me, action, e) {\n  const c = await db.collection(X).doc(id).get();\n  if (x) return fail(NOPE_MSG);\n  return fail('你不在这条申请的会签名单里');\n}\n")
+if _tb52: ok('反证：读单后还有「不在会签名单」的样本判据照红')
+else: bad += 1; print('  ✗ tableGate 反证没红，判据失效')
+_b52 = _e4_hits("\nasync function actQX(me, e) {\n  if (!d) return fail('单据不存在');\n  if (d.o !== me.o) return fail('无权查看这张单');\n}\nconst NOT_UNIT = 'x';\n")
+if len(_b52) == 2: ok('反证：两句并存 + NOT_UNIT 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b52))
+
+# 【五十三】C7：STATE_HOOK 含 16 个补挂动作；api 不再写 currentRole（2026-09-24 C7E4E5 批 5-2；d240 3-4、4-3）
+print('\n【五十三】C7 STATE_HOOK 含 16 个补挂动作；不再写 currentRole')
+_C7_NEED = ['updateMyPlan', 'fillLockTrucks', 'savePlanTrucks', 'uploadWarehouseBill', 'waiveWb', 'unwaiveWb', 'settleSale', 'settleSaleBatch', 'settleItem',
+            'unsettleOrder', 'markSaleInvoice', 'resealOrder', 'reviewRetake', 'fixCustZone', 'noteCustMismatch', 'relinkPlan']
+def _c7_hits(t):
+    hs = []
+    m = _re.search(r'const STATE_HOOK\s*=\s*\{([\s\S]*?)\n\};', t)
+    ks = _re.findall(r'^\s*([a-zA-Z]+)\s*:', m.group(1), _re.M) if m else []
+    miss = [k for k in _C7_NEED if k not in ks]
+    if not m: hs.append('找不到 STATE_HOOK')
+    elif miss: hs.append('STATE_HOOK 还缺：' + '、'.join(miss))
+    w = _re.findall(r'currentRole:\s*[\'"a-zA-Z_]', _nocmt52(t))
+    if w: hs.append('还有 ' + str(len(w)) + ' 处写 currentRole')
+    return hs
+_h53 = _c7_hits(_rd('../cloudfunctions/api/index.js'))
+if _h53: bad += 1; print('  ✗ ' + '；'.join(_h53))
+else: ok('STATE_HOOK 16 个都在；api 没有写 currentRole 的地方')
+_b53 = _c7_hits("const STATE_HOOK = {\n  submitPlan: [],\n};\nfunction f(){ db.update({ data: { currentRole: 'keeper' } }); }\n")
+if len(_b53) == 2: ok('反证：缺钩子 + 写 currentRole 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b53))
+
+# 【五十四】闻喜库 wxtask.wxml 快照闸（2026-09-24 第 1-2 批 5-2）：闻喜库冻结，只许多出 D10 那一栏（客户存货任务的「异常说明」）；
+#   去掉那一栏以后必须和快照 lab/_快照/wxtask-20260924.wxml 逐字一致。以后再有已批例外：改完页面、按例外把快照重生成一次（写明哪条例外）
+print('\n【五十四】闻喜库 wxtask.wxml 只许多 D10「异常说明」一栏')
+_R54 = _re.compile(r'    <!-- 2026-09-24 第 1-2 批 D10（已批例外）[^\n]*\n    <view class="wt-grp" wx:if="\{\{cur\.isCs\}\}">\n[^\n]*\n    </view>\n')
+def _wx54(w, snap):
+    hs = []
+    blk = _R54.findall(w)
+    if len(blk) != 1: hs.append('D10 那一栏应正好 1 处（现在 ' + str(len(blk)) + ' 处）')
+    elif 'placeholder="异常说明"' not in blk[0] or 'maxlength="60"' not in blk[0]: hs.append('D10 那一栏只许一个「异常说明」输入框（60 字）')
+    if _R54.sub('', w) != snap: hs.append('去掉 D10 那一栏以后和快照不一致（闻喜库冻结，别的节点不许动）')
+    return hs
+_w54 = _rd('pages/wxtask/index.wxml'); _s54 = _rd('../lab/_快照/wxtask-20260924.wxml')
+_h54 = _wx54(_w54, _s54)
+if _h54: bad += 1; print('  ✗ ' + '；'.join(_h54))
+else: ok('wxtask.wxml 只多 D10 一栏，其余和快照逐字一致')
+_b54 = _wx54(_w54.replace('<text class="wt-out" bindtap="logout">退出登录</text>', '<text class="wt-out" bindtap="logout">退出</text>'), _s54)
+if _b54: ok('反证：改一个别的节点，判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+# 【五十五】F12 业务单版本号（2026-09-24 第 1-2 批 5-1）：计划、出入库单、客户存货、申请四个集合的每个写点（update / add）都要带 rev——
+#   字面量 data 第一项 rev: _.inc(1)（建单 rev: 1），变量 data 过 withRev(…) / newRev(…)。状态快照走 stCol(kind)，不在扫描范围。白名单带理由（审核认过才加）
+print('\n【五十五】F12 业务单每个写点都带 rev')
+_F12_ALLOW = {}
+def _rev_hits(t):
+    hs = []
+    for m in _re.finditer(r'\.(update|add)\(\s*\{', t):
+        back = t[max(0, m.start() - 400):m.start()]
+        cm = list(_re.finditer(r'collection\(([A-Za-z_]+)\)', back))
+        if not cm or ';' in back[cm[-1].end():] or cm[-1].group(1) not in ('PLANS', 'ORDERS', 'CUST_STOCK_JOBS', 'REQUESTS'): continue
+        rest = t[m.end():m.end() + 700]
+        rest = rest[_re.match(r'(?:\s*//[^\n]*\n|\s+)*', rest).end():]
+        ln = t.count('\n', 0, m.start()) + 1
+        if _re.match(r'data:\s*\{\s*rev:\s*(_\.inc\(1\)|1)\s*,', rest) or _re.match(r'data:\s*(withRev|newRev)\(', rest): continue
+        if ln in _F12_ALLOW: continue
+        hs.append(str(ln) + ' 行 ' + cm[-1].group(1) + '.' + m.group(1))
+    return hs
+_h55 = _rev_hits(_rd('../cloudfunctions/api/index.js'))
+if _h55: bad += 1; print('  ✗ 这些写点没带 rev：' + '、'.join(_h55[:10]))
+else: ok('四类业务单的写点都带 rev（白名单 ' + str(len(_F12_ALLOW)) + ' 个）')
+_b55 = _rev_hits("x\n  await db.collection(ORDERS).doc(id).update({ data: { zone: 'A' } });\n  await db.collection(PLANS).doc(id).update({ data: withRev(u) });\n")
+if len(_b55) == 1: ok('反证：漏一个写点的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b55))
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十五项全过。'))
 sys.exit(1 if bad else 0)

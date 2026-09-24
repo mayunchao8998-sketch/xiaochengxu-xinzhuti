@@ -1,6 +1,7 @@
 // 申请修改 / 申请作废：库管填「改成什么」，领导批准后系统自动应用
 const { SPEC_NAMES } = require('../../utils/specs.js');
 const { call, alert, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const db = wx.cloud.database();
 
 // 标签按单据类型取（utils/doclabel.js 那一份，三页共用）：同一张入库单在登记页叫「供货单位」，
@@ -19,6 +20,8 @@ const MODE_TEXT = { in: '入库', out: '出库', direct: '直发' };
 
 const R = require('../../utils/role.js');
 const { settleFrozen } = require('../../utils/settlelock.js');
+const draft = require('../../utils/draft.js');   // 2026-09-24 第 1-2 批 F4：改单申请接草稿（按单号分开存）
+const DB = require('../../utils/draftbar.js');
 
 Page({
   data: {
@@ -35,7 +38,8 @@ Page({
     items: [], itemsLocked: false,
     channel: '', payStatus: '',
     totalWeight: '0.000', totalPieces: 0,
-    reason: '', saving: false
+    reason: '', saving: false,
+    draftBar: '', undoBar: false   // 2026-09-24 第 1-2 批 F4
   },
 
   // T3 提交成功：把系统那个灰底小方块换成本页玻璃上描出来的对勾。
@@ -68,7 +72,7 @@ Page({
         const d = res.order;
         if (d.voided) { this.setData({ error: '该单据已作废', ready: true }); return; }
         this._origin = d;
-        this.setData({
+        DB.quiet(this, {   // 2026-09-24 第 1-2 批 F4：读出来填表不算动手改
           code: d.code || '',
           modeText: MODE_TEXT[d.mode] || '',
           isIn: d.mode === 'in',
@@ -97,10 +101,32 @@ Page({
           sealedOnly: settleFrozen(d) && d.unsealed !== true,
           ready: true
         }, () => this.calc());
+        // 2026-09-24 第 1-2 批 F4：单子读出来的样子就是「空白表单」（清掉回到原单）；再把这张单上次没交的改动接回来
+        if (!this.__db) {
+          this._dkey = 'req_' + this.data.type + '_' + this.data.id;
+          DB.attach(this, this._dkey, this._draftKeys, { after: () => this.calc() });
+          draft.ready(() => { const dd = draft.load(this._dkey); if (dd) DB.show(this, dd); });
+        }
       })
       .catch(err => this.setData({ error: '加载失败：' + ((err && err.message) || err), ready: true }));
   },
 
+  _draftKeys: ['f', 'items', 'channel', 'payStatus', 'reason'],
+  saveDraft() {   // 2026-09-24 第 1-2 批 F4：只存动过手的（刚打开没改的不存）；交上了不存
+    if (!this.__db || !this.__db.dirty || this.data.okDone || !this._dkey) return;
+    draft.save(this._dkey, draft.pick(this.data, this._draftKeys));
+    DB.saved(this);
+  },
+  _draftEdit() {   // 2026-09-24 第 1-2 批 F4：草稿那几项一变 → 停 1 秒自动存
+    if (this._dt) clearTimeout(this._dt);
+    this._dt = setTimeout(this.saveDraft.bind(this), 1000);
+    DB.edit(this);
+  },
+  draftClear() { DB.clear(this); },
+  undoClear() { DB.undo(this); },
+  canLeave(done) { return DB.canLeave(this, done); },
+  onHide() { this.saveDraft(); },
+  onUnload() { this.saveDraft(); },
   onField(e) {
     this.setData({ ['f.' + e.currentTarget.dataset.field]: e.detail.value }, () => this.refreshSum());
   },
@@ -341,17 +367,18 @@ Page({
         if (!m.confirm) { this._busy = false; return; }
         this.setData({ saving: true });
         wx.showLoading({ title: '提交中', mask: true });
-        call('applyRequest', payload)
+        submitFlow('applyRequest', payload)
           .then(() => {
             wx.hideLoading();
             this._busy = false;
             this.setData({ saving: false });
-            this.okSign('已提交审批');
+            this.okSign(require('../../utils/stview.js').doneLine('已提交审批', this.data.code || '', 'request', { status: 'pending' }));   // 2026-09-24 F11 话术（设计复核 202，审核定）④
             // 2026-09-20：原来是 setTimeout 1250ms 自动 navigateBack（「等对勾演完再退」）。
             // 原意是好的，但**解法是「让他点」，不是「替他掐表」**——掐表永远会撞上
             // 他正在看、正在划、手机卡了这三种情况，而那正是用户说的「莫名奇妙就弹出一个页面」。
             // 改成原地出结果、他点「完成」才退（§0.5：setTimeout + 跳页一律禁止，preflight 第二十二条有闸）。
             this.setData({ okDone: true });
+            if (this._dkey) draft.clear(this._dkey); if (this._dt) { clearTimeout(this._dt); this._dt = null; } DB.saved(this);   // 2026-09-24 第 1-2 批 F4：交上了，草稿没用了
           })
           .catch(err => {
             wx.hideLoading();

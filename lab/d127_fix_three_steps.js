@@ -58,7 +58,7 @@ ok(!/showModal|modal\(/.test((js.match(/submitFix\(\)[\s\S]*?\n  \},/) || [''])[
 
 console.log('\n⑤ 走现有 applyRequest，服务端校验一条不减');
 const sub = (js.match(/submitFix\(\)[\s\S]*?\n  \},/) || [''])[0];
-ok(/call\('applyRequest'/.test(sub), '走现成的 applyRequest，不新造服务端口');
+ok(/(call|submitFlow)\('applyRequest'/.test(sub), '走现成的 applyRequest，不新造服务端口');
 ok(/payload.changes = \{ fields:/.test(sub) && /payload.diffs = /.test(sub), '载荷形状与 pages/request 那条路一样（changes.fields/items + diffs）');
 ok(/pages\/request\/index/.test(js), 'pages/request 整页保留（多字段一起改、从待办进来仍走它）；回退＝把 bindtap 改回 goRequest');
 

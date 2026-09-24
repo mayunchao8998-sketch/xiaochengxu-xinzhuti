@@ -71,5 +71,5 @@ Page({
     }).catch(err => this.setData({ loading: false, error: String((err && err.message) || err) }));
   },
 
-  openOrder(e) { go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id, { what: '单据详情', hard: true }); }
+  openOrder(e) { go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id + '&from=dayin', { what: '单据详情', hard: true }); }   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
 });

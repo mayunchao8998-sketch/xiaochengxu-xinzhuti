@@ -26,6 +26,10 @@
     </view>
   </view>
 
+  <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条——照样恢复，顶上一条灰底；一动手输入就收起；「清掉」不二次确认，3 秒内可撤销 -->
+  <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清掉</text></view>
+  <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清掉</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
+
   <!-- 录入入口：单车 / 多车 -->
   <view class="card" wx:if="{{!mode}}">
     <view class="sec">{{isStaff ? '录入需用计划' : '提货计划'}}</view>
@@ -221,7 +225,7 @@
         <picker range="{{freightLabels}}" value="{{fri}}" bindchange="onRegion" wx:if="{{deliver}}">
           <text class="pfixv">{{region}} · 运费 {{freight >= 0 ? '+' : '−'}}{{freight >= 0 ? freight : -freight}} 元/吨 ›</text>
         </picker>
-        <text class="pfixv dim" wx:else>自提无需填写</text>
+        <text class="pfixv dim" wx:else>—</text><!-- 2026-09-24 灰字复扫 #220：原「自提无需填写」删 -->
       </view>
 
       <!-- 银行流水上传（仅客户，2026-09-06）：先款后货，传付款截图给业务经理看款到；不识别、不参与账。 -->

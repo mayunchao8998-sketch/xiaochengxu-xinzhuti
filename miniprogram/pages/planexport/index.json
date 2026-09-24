@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "提货",
+  "navigationBarTitleText": "",
   "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
   "usingComponents": {
@@ -7,6 +7,8 @@
     "oksign": "/components/oksign/index",
     "emptydraw": "/components/emptydraw/index",
     "brandload": "/components/brandload/index",
-    "todobar": "/components/todobar/index"
+    "todobar": "/components/todobar/index",
+    "pg-approve": "/components/pg-approve/index",
+    "pg-salesplan": "/components/pg-salesplan/index"
   }
 }

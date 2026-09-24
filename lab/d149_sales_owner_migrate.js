@@ -53,7 +53,7 @@ function seed() {
   ok(!r.ok, '只有名字的老单：业务经理改不了：' + (r.msg || ''));
   as('o-yang');
   r = await ex.main({ type: 'salebill', orderId: 'a' });
-  ok(!r.ok && /不归你/.test(r.msg || ''), '只有名字的老单：导不出：' + (r.msg || ''));
+  ok(!r.ok && r.msg === '无权限或不存在', '只有名字的老单：导不出：' + (r.msg || '')); /* 2026-09-24 C7 批 E4 对齐：无权与不存在一律「无权限或不存在」（NOT_YOURS / NOT_UNIT 已撤） */
   const mine = await aiData.scopedOrders({ _openid: 'o-yang', role: 'sales', name: '杨晓锋' });
   ok(Array.isArray(mine) && !mine.some(o => o._id === 'a'), 'AI 取数不按名字认（杨晓锋拿到 ' + (mine || []).length + ' 条）');
   const mineW = await aiData.scopedOrders({ _openid: 'o-wang1', role: 'sales', name: '王重名' });

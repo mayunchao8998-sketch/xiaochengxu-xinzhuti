@@ -5,6 +5,7 @@
 // 多张待核时一张一张来：核完一张原地接上下一张（「还有 N 张」），不回列表、不跳页。
 // pages/detail:397 那个按钮保留不动——弹层是新增的近路，不是替换。
 const { call } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { specShort } = require('../../utils/specs.js');
 
 Component({
@@ -62,7 +63,7 @@ Component({
       if (!it || !it._id) return;
       this.setData({ busy: true, err: '' });
       wx.cloud.uploadFile({ cloudPath: 'verify/' + it._id + '-' + Date.now() + '.jpg', filePath: this.data.photo })
-        .then(r => call('verifyOrder', { id: it._id, photo: r.fileID }))
+        .then(r => submitFlow('verifyOrder', { id: it._id, photo: r.fileID }))
         .then(() => {
           this.triggerEvent('done');                 // 宿主刷新待办：办完这条自己消失
           const next = this.data.idx + 1;
@@ -72,7 +73,7 @@ Component({
         })
         .catch(err => {
           // 失败：错误写在弹层里、**照片留着不用重拍**（规格第 5 条）
-          this.setData({ busy: false, err: String((err && (err.msg || err.errMsg)) || '没核上，再试一次') });
+          this.setData({ busy: false, err: err && err.unknown ? '还没确认是否提交上' : String((err && (err.message || err.msg || err.errMsg)) || '没核上，再试一次') });   // 2026-09-24 F11 话术（设计复核 202，审核定）②：原话照显示
         });
     }
   }

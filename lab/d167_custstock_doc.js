@@ -68,7 +68,7 @@ async function open(who, role, q, stubs) {
   ok(cp.data.redoOf === J()._id && cp.data.truck === '晋LA0446', '存货页：自动填回表单（改了重提）');
   cp.setData({ truck: '晋LA0447' }); cp.submit(); await flush(); await flush();
   const J2 = S.customer_stock_jobs[1];
-  ok(J2 && J().currentRole === '' && J2.redoOf === J()._id, '重提：新单 ' + (J2 && J2.code) + '，旧单不再等客户');
+  ok(J2 && J().redoneCode === J2.code && require('../miniprogram/utils/state12.js').of('custstock', J()).role === '' && J2.redoOf === J()._id,   /* 2026-09-24 C7 4-3 对齐：不再写 currentRole，旧单等谁按 state12（redoneCode → 没人等） */ '重提：新单 ' + (J2 && J2.code) + '，旧单不再等客户');
 
   console.log('\n④ 库管：就地导出通知单 → 确认入账');
   await call('o-b', { action: 'reviewCustStock', id: J2._id, pass: true });

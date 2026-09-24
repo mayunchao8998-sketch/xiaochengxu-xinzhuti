@@ -878,7 +878,7 @@ Page({
   retryLoad() { this.setData({ error: '' }); dropCache(); this.load(); },
 
   goDetail(e) {
-    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id, { what: '单据详情', hard: true });
+    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id + '&from=stock', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // 预付额度按批：每批打了多少、用了多少、还剩多少；用完的给用完日与周转天数

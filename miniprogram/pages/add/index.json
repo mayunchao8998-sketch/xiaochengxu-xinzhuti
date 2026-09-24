@@ -6,7 +6,9 @@
     "settle-sheet": "/components/settle-sheet/index",
     "arrival-sheet": "/components/arrival-sheet/index",
     "verify-sheet": "/components/verify-sheet/index",
-    "lookup-sheet": "/components/lookup-sheet/index"
+    "lookup-sheet": "/components/lookup-sheet/index",
+    "pg-plan": "/components/pg-plan/index",
+    "pg-settle": "/components/pg-settle/index"
   },
-  "navigationBarTitleText": "入库登记"
+  "navigationBarTitleText": ""
 }

@@ -16,7 +16,7 @@ ok(/doneCode:\s*''/.test(js), 'doneCode 初值空串');
 ok(/doneText:\s*''/.test(js), 'doneText 初值空串');
 
 console.log('\n② 主提交路径捕获 schemeCode');
-ok(/call\('submitPlan',\s*payload\)\)\.then\(\s*res\s*=>/.test(js),
+ok(/(call|submitFlow)\('submitPlan',\s*payload\)\)\.then\(\s*res\s*=>/.test(js),
    'submitPlan 回调接收 res（原来没接返回值）');
 ok(/doneCode:\s*\(res && res\.schemeCode\)/.test(js), 'doneCode 取 res.schemeCode');
 ok(/okDone:\s*true/.test(js), '成功后 okDone 置 true');

@@ -38,7 +38,30 @@ function fail(hard, what, fn, url) {
 // go('navigateTo', '/pages/xxx/index', { what: '结算页', hard: true })
 function go(fn, url, opt) {
   const o = opt || {};
-  wx[fn]({ url: url, fail: fail(!!o.hard, o.what, fn, url) });
+  const f = fail(!!o.hard, o.what, fn, url);
+  // 2026-09-24 审核（设计预审，myplan 进详情）：navigateTo 因为页面栈满（10 层）失败时，redirectTo 同一页（替换当前页）——
+  // 审核定不用 reLaunch（和 R10 冲突：reLaunch 会把整栈连同来源页一起清掉），不弹「退出重进」
+  // 2026-09-24 审核：opt.ok = 跳成功后再做的事（连跳时第二跳等第一跳 success，微信连着跳可能拒）
+  wx[fn]({ url: url, success: function () { if (typeof o.ok === 'function') o.ok(); }, fail: fn === 'navigateTo' ? function (err) {
+    if (/limit exceed|webview count|页面栈/i.test(String((err && err.errMsg) || err))) { wx.redirectTo({ url: url, success: function () { if (typeof o.ok === 'function') o.ok(); }, fail: f }); return; }
+    f(err);
+  } : f });
 }
 
-module.exports = { go: go };
+// 2026-09-24 C13-4/5（地图 R11）：进本岗自己的页签页一律按页签进，和底栏点那一格同一条路——
+// 已落成槽内模块的切到槽（switchTab），真页签 switchTab，其余假页签照底栏那样重建（custom-tab-bar 同一判断）。
+// 不在本岗页签里的不走这里（那是二级页，go('navigateTo')）。
+function goTab(logical) {
+  const R = require('./role.js'), S = require('./slot.js');
+  const to = S.slotOf(logical, R.getRole());
+  const fn = R.isTabBarPage(to) ? 'switchTab' : 'reLaunch';
+  wx[fn]({ url: to, fail: fail(true, '这一页', fn, to) });
+}
+// 回不去时回本岗第一个页签（客户、闻喜库没有看板，不能写死 stock）
+function goHome() {
+  const R = require('./role.js'), t = R.tabsOf(R.getRole())[0];
+  if (R.getRole() === 'wenxi') { goTab('/pages/wxtask/index'); return; }
+  goTab((t && t.path) || '/pages/mine/index');
+}
+
+module.exports = { go: go, goTab: goTab, goHome: goHome };

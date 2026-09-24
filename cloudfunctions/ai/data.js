@@ -2,6 +2,7 @@
 // 口径照抄 api 对应接口；lab/d74 会拿同一份数据把这里和 api 的结果对一遍，防止悄悄分叉。
 const cloud = require('wx-server-sdk');
 const { expandPrices, normSpec } = require('./price.js');
+const ST12 = require('./state12.js');   // 2026-09-24 AI 开放：车辆趟次带状态
 
 function db() { return cloud.database(); }
 async function all(coll, where, field) {
@@ -117,6 +118,15 @@ function guestQuotesFrom(os, docs) {
   // mill 仍在上面内部用来算 chg，但不进返回对象。
   return st.specs.map(x => { const m = mi[catOf(x.spec) + '|' + diaOf(x.spec)] || { chg: 0, dir: 'flat' }; return { spec: x.spec, chg: m.chg, dir: m.dir }; });
 }
+// 2026-09-24 AI 开放：客户本公司的计划（原 guestPlansFrom 里的那段筛选抽出来，车辆趟次也用）
+function guestOwnPlans(ps, me) {
+  const ids = (me._coIds && me._coIds.length) ? me._coIds : [me._openid, me.uid, me.oldOpenid].filter(Boolean);
+  const key = String(me._coKey || me.companyKey || '');
+  const INTERNAL = ['sales', 'boss', 'keeper', 'admin', 'purchase', 'wenxi'];
+  if (key.charAt(0) === '#') return [];
+  return ps.filter(p => (p.companyKey && typeof p.companyKey === 'object') ? false
+    : p.companyKey ? (!!key && p.companyKey === key) : (INTERNAL.indexOf(String(p.byRole || '')) < 0 && ids.indexOf(p._openid) >= 0));
+}
 function guestPlansFrom(ps, me) {
   // 2026-09-23 待办 1.4：客户按公司看（ai/index.js 入口算好 me._coIds）；没算的退回本人
   const ids = (me._coIds && me._coIds.length) ? me._coIds : [me._openid, me.uid, me.oldOpenid].filter(Boolean);
@@ -126,12 +136,50 @@ function guestPlansFrom(ps, me) {
   const INTERNAL = ['sales', 'boss', 'keeper', 'admin', 'purchase', 'wenxi'];
   // 2026-09-24 隔离返修（r95_hash）：哨兵是对象 { internal:true }，显式排除；客户 key 以 # 打头的不认
   if (key.charAt(0) === '#') return [];
-  return ps.filter(p => (p.companyKey && typeof p.companyKey === 'object') ? false
-    : p.companyKey ? (!!key && p.companyKey === key) : (INTERNAL.indexOf(String(p.byRole || '')) < 0 && ids.indexOf(p._openid) >= 0))
+  return guestOwnPlans(ps, me)
     .sort((a, b) => new Date(b.createTime || 0) - new Date(a.createTime || 0)).slice(0, 20)
     .map(p => ({ code: p.schemeCode || p.code || '', status: p.status, exported: p.exported === true,
       totalWeight: p.totalWeight, planDate: p.planDate || '', lockExpired: p.lockExpired === true,
       rows: (p.rows || []).map(r => ({ spec: r.spec, weight: r.weight, pieces: r.pieces })) }));
 }
 
-module.exports = { db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, normSpec, unitScope };   // unitScope：每日批量按单位裁（4.7）
+// 2026-09-24 AI 开放 ⑧：建龙厂库存（和 api actMillStock 读同一份 millstock/LATEST）
+async function millStock() { const r = await db().collection('millstock').doc('LATEST').get().catch(() => null); return (r && r.data) || null; }
+// 2026-09-24 AI 开放 ⑦：车辆趟次，口径照 api vehicleTrips（§120 / D9）：库管、运维、物采（只入库）、公司领导看全部单；
+// 分公司领导只本单位的出库；业务经理只自己名下；客户只本公司计划下的单。客户存货趟次只给库管、运维和客户本公司——领导一律不给
+function plateIn(s, k) { return String(s || '').toUpperCase().replace(/[\s·•\-_.]/g, '').indexOf(k) >= 0; }
+async function vehicleTrips(me, k, a, b) {
+  const role = me.role, unit = unitScope(me), out = [];
+  const allScope = role === 'keeper' || role === 'admin' || role === 'purchase' || (role === 'boss' && !unit);
+  const myPlanIds = role === 'guest' ? guestOwnPlans(await plans(), me).map(p => String(p._id)) : null;
+  (await orders()).forEach(o => {
+    const dt = String(o.date || ''); if (dt < a || dt > b) return;
+    const its = (o.items || []).filter(it => plateIn(it.truck, k));
+    if (!its.length && !plateIn(o.truck, k)) return;
+    let see = allScope;
+    if (role === 'boss' && unit) see = (o.mode === 'out' || o.mode === 'direct') && inUnit(me, o);
+    if (role === 'purchase') see = o.mode === 'in';
+    if (role === 'sales') see = ownSales(me, o);
+    if (role === 'guest') see = !!o.planId && myPlanIds.indexOf(String(o.planId)) >= 0;
+    if (!see) return;
+    const rows = its.length ? its : (o.items || []);
+    const t = String(o.ticketNo || '').trim();
+    const st = ST12.of('order', o);
+    out.push({ date: dt, dir: o.mode === 'in' ? 'in' : 'out', code: ((o.mode === 'out' || o.mode === 'direct') && /^SJTH-\d{6}-\d{3}$/.test(t)) ? t : String(o.code || ''),
+      spec: rows.map(it => normSpec(it.spec)).filter((x, i, a) => a.indexOf(x) === i).join('、'), state: st ? st.label : '',
+      w: Math.round(rows.reduce((x, it) => x + Number(it.weight || 0), 0) * 1000) / 1000 });
+  });
+  if (role === 'keeper' || role === 'admin' || role === 'guest') {
+    const key = String(me._coKey || me.companyKey || ''), ids = (me._coIds && me._coIds.length) ? me._coIds : [me._openid];
+    (await all('customer_stock_jobs', {})).forEach(j => {
+      const dt = String(j.date || ''); if (dt < a || dt > b || !plateIn(j.truck, k)) return;
+      if (role === 'guest' && !(j.companyKey ? (!!key && j.companyKey === key) : ids.indexOf(j.customerOpenid) >= 0)) return;
+      const st = ST12.of('custstock', j);
+      out.push({ date: dt, dir: j.direction === 'in' ? 'in' : 'out', code: String(j.code || ''), spec: (j.rows || []).map(r => normSpec(r.spec)).filter((x, i, a) => a.indexOf(x) === i).join('、'),
+        state: st ? st.label : '', w: Math.round((j.rows || []).reduce((x, r) => x + Number(r.weight || 0), 0) * 1000) / 1000, custStock: true });
+    });
+  }
+  return out.sort((x, y) => y.date.localeCompare(x.date));
+}
+
+module.exports = { ownSales, db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）

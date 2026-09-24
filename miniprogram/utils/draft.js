@@ -21,9 +21,21 @@ function ready(cb) {
 }
 // 返修 9（隔离审查员）：客户页快照（我的计划 / 现货，秒开用）同样按身份分开存，和草稿一起清
 function snapKey(name) { const o = owner(); return o ? 'snap_' + name + '_' + hash(o) : ''; }
-function keyFor(me, key) { const o = ownerOf(me); return o ? PREFIX + key + '_' + hash(o) : ''; }
+// 2026-09-24 第 1-2 批 F4 3-1（审核 09-24：切预览不串）：key 再带「当前视角」——运维预览客户时存取的是「运维 × 客户视角」那一格，
+// 看不到运维自己视角的草稿，切回来还在。视角放在身份哈希前面：purgeOthers 按身份哈希后缀认，切视角不会误删自己别的视角的草稿。
+// 视角：me.viewRole（有就用）→ 本机当前岗位（role.getRole，运维预览时是预览岗位）→ 账号岗位。改版前不带视角的老 key 不读（24 小时本来就过期）
+function viewOf(me) {
+  if (me && me.viewRole) return String(me.viewRole);
+  try { const r = require('./role.js').getRole(); if (r) return String(r); } catch (e) {}
+  return String((me && me.role) || '');
+}
+function keyFor(me, key) { const o = ownerOf(me); return o ? PREFIX + key + '_' + viewOf(me) + '_' + hash(o) : ''; }
 const OWNER_KEY = 'draft_owner';
-function keyOf(key) { const o = owner(); return o ? PREFIX + key + '_' + hash(o) : ''; }
+function keyOf(key) {
+  const o = owner(); if (!o) return '';
+  let me = null; try { me = require('./user.js').peekMe(); } catch (e) {}
+  return PREFIX + key + '_' + viewOf(me) + '_' + hash(o);
+}
 function save(key, obj) {
   try {
     if (!obj || !Object.keys(obj).length) return;
@@ -69,4 +81,20 @@ function pick(data, keys) {
   });
   return o;
 }
-module.exports = { save: save, load: load, clear: clear, pick: pick, purgeOthers: purgeOthers, ownerOf: ownerOf, keyOf: keyOf, keyFor: keyFor, ready: ready, snapKey: snapKey };
+// 第 1-2 批 F4：存的时刻（恢复条上「HH:MM 存的」）
+function savedAt(key) {
+  try { const k = keyOf(key); if (!k) return 0; const r = wx.getStorageSync(k); return (r && r.t) || 0; } catch (e) { return 0; }
+}
+// 第 1-2 批 F4 3-2：页面 data 里这几项一变就通知（onEdit）——停 1 秒自动存、收起恢复条、开离开提醒都挂在这上面。
+// 做法是包一层 setData（Page 和 pagecomp 模块都是实例上的方法）；恢复 / 清掉 / 撤销时页面自己写的那几次，用 pg.__draftMute 挡住，不算「动手改了」
+function watch(pg, keys, onEdit) {
+  if (!pg || pg.__draftWatch || typeof pg.setData !== 'function') return;
+  pg.__draftWatch = true;
+  const sd = pg.setData;
+  pg.setData = function (o, cb) {
+    const r = sd.call(this, o, cb);
+    if (!this.__draftMute && o && typeof o === 'object' && Object.keys(o).some(function (k) { return keys.indexOf(String(k).split(/[.[]/)[0]) >= 0; })) onEdit.call(this);
+    return r;
+  };
+}
+module.exports = { savedAt: savedAt, watch: watch, viewOf: viewOf, save: save, load: load, clear: clear, pick: pick, purgeOthers: purgeOthers, ownerOf: ownerOf, keyOf: keyOf, keyFor: keyFor, ready: ready, snapKey: snapKey };

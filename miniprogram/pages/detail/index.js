@@ -4,6 +4,7 @@ const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静
 const { stamp, today, nowTime, maskPhone, groupPhone, maskId, maskText, piiField, piiVal } = require('../../utils/fmt.js');
 const { getRole, isStaff, isKeeper, isSales, isPurchase } = require('../../utils/role.js');
 const { call, alert, dropCache, modal, askNotice } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const live = require('../../utils/live.js');
 const kbd = require('../../utils/kbd.js');   // 2026-09-23 返修 B2：键盘弹起浮条让位（高度事件 + 输入框焦点两路）
 const { specShort } = require('../../utils/specs.js');
@@ -136,6 +137,18 @@ Page({
   kbFocus() { kbd.focus(this); },
   kbBlur() { kbd.blur(this); },
   onLoad(q) {
+    // 2026-09-24 C2 批门槛 1（地图 R9 第四种允许的 reLaunch，施工单 detail 行「空栈深链」）：直接从外面打开详情（栈里只有它自己），
+    // 没法 navigateBack——把要看的这一单记成本机意图，reLaunch 回启动页，由它落本岗父列表再开详情，重建 [父列表, 详情]
+    try {
+      const IT = require('../../utils/intent.js'), b = IT.fromQuery(q || {});
+      const ps = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+      if (b && ps.length === 1) {
+        IT.make({ bizType: b.bizType, bizId: b.bizId, from: String((q && q.from) || 'deeplink') });
+        this._rebuilding = true;
+        go('reLaunch', '/pages/welcome/index', { what: '这一单', hard: true });
+        return;
+      }
+    } catch (e) { this._rebuilding = false; }
     this.setData({ id: q.id || '', planId: q.plan || '', settleNo: q.settle ? decodeURIComponent(q.settle) : '', csId: q.cs || '' });   // 第五类：?cs=客户存货业务   // 2026-09-23 第四类：也认 ?settle=结算单号   // 2026-09-23 待办 3.3（规格-统一详情页模板 §六-1，审核定）：也认 ?plan=，一笔业务一页走到底
     // 2026-09-23 待办 3.3（审核定 A）：客户只看「计划版」——只走 qPlanDoc，绝不调 qOrderDoc、不跳出库单（服务端对客户照旧拒）
     this._guest = getRole() === 'guest';
@@ -146,12 +159,13 @@ Page({
   onHide() { live.stop(this._live); this._live = null; },
   onUnload() { live.stop(this._live); this._live = null; kbd.detach(this); },
   onShow() {
+    if (this._rebuilding) return;   // 2026-09-24 C2：空栈深链正回启动页重建，本页不取数
     // 2026-09-23 待办 C1：从提计划页办完回来（填报价再报 / 改了重提）——对勾在这页描，下面 load 就地刷新成新状态
     try { const g = getApp().globalData; if (g && g.docOk) { const tx = g.docOk; g.docOk = ''; this.okSign(tx); } } catch (e) {}
     const role = getRole();
     this.setData({
       role: role,
-      canApply: isStaff(role),  // 申请修改作废是干活的人的事，三个业务岗都能提
+      canApply: false,  // 2026-09-24 C10 10-4：不再按岗位先给——单据取回来后按 qOrderDoc 回的 acts（权限表）定
       // 回填结算价是销售侧的活，服务端只放业务经理。原来跟「申请改单」共用 canApply，
       // 库管和物采填完点提交才被拒——两件权限完全不同的事挤在一个开关上（2026-08-30 巡检）。
       canSettleSale: isSales(role),
@@ -165,15 +179,60 @@ Page({
       canCarMedia: isKeeper(role) || isSales(role),
       canApprove: role === 'boss' || role === 'admin'                        // 领导或运维审批
     });
+    // 2026-09-24 C2 批门槛 1（路由表 §一-⑥ C）：没带单号的，看本机有没有一次性意图（通知 / 深链进来记的）；过期的出「这次定位已失效」，不许静默回第一个页签
+    if (!(this.data.id || this.data.planId || this.data.settleNo || this.data.csId)) {
+      const IT = require('../../utils/intent.js'), it = IT.take();
+      if (it) this._fromIntent(it);
+      else if (IT.lastExpired()) { this.setData({ ready: true, expired: true, error: '' }); return; }
+    }
     // 2026-09-23 待办 3.3：?plan= 也要在这里取（原来只认 id，真机从列表卡进来会落到「缺少单据标识」——演练直调 load() 没踩到）
     if (this.data.id || this.data.planId || this.data.settleNo || this.data.csId) {
-      this.load(); if (this.data.id) this.loadReq();
-      // 别的手机传了盖章单/确认/开了结算，这页自己重取，不用退出再进（2026-09-09 第 21 条）
-      live.stop(this._live);
-      this._live = live.start(() => { if (this.data.id || this.data.planId || this.data.settleNo || this.data.csId) { this.load(); if (this.data.id) this.loadReq(); } });
+      // 2026-09-24 C2 批门槛 1：先核身份、再问 resolveBiz 能不能看，过了才取单据——无权时一次都不调详情接口、一帧业务内容都不出
+      this._gate(() => {
+        this.load(); if (this.data.id) this.loadReq();
+        // 别的手机传了盖章单/确认/开了结算，这页自己重取，不用退出再进（2026-09-09 第 21 条）
+        live.stop(this._live);
+        this._live = live.start(() => { if (this.data.id || this.data.planId || this.data.settleNo || this.data.csId) { this.load(); if (this.data.id) this.loadReq(); } });
+      });
     }
     // 没 id 时 ready 停在 false、error 又是空，两个 wx:if 都不成立 = 整页白板
     else this.setData({ ready: true, error: this._guest ? '单据请在「我的计划」里点「查看完整单据」看' : '缺少单据标识，请从流水或看板点单据进来' });
+  },
+  // ── 2026-09-24 C2 批门槛 1：进详情前核权 ──
+  _bizOf() {
+    const d = this.data;
+    return d.csId ? { bizType: 'cs', bizId: d.csId } : d.planId ? { bizType: 'plan', bizId: d.planId } : d.settleNo ? { bizType: 'settle', bizId: d.settleNo } : { bizType: 'order', bizId: d.id };
+  },
+  _fromIntent(it) {
+    const m = { order: 'id', plan: 'planId', cs: 'csId', settle: 'settleNo' }[it.bizType];
+    if (m) this.setData({ [m]: it.bizId, expired: false });
+  },
+  _gate(fn) {
+    if (this._gatePassed) { fn(); return; }
+    const biz = this._bizOf();
+    const ask = () => call('resolveBiz', biz).then(r => {
+      if (r && r.ok) {
+        this._gatePassed = true;
+        if (biz.bizType === 'cs' && r.currentId && r.currentId !== biz.bizId) this.setData({ csId: r.currentId });   // 改了重提：落到当前那张
+        fn();
+      } else this.setData({ ready: true, denied: true, deniedParent: (r && r.parent) || '' });
+    }, () => this.setData({ ready: true, netFail: true }));   // 2026-09-24 审核定：问不到不放行——出「网络不通」+ 重试（不取单据）
+    if (peekMe()) ask();
+    else call('me').then(d => { if (d && d.user) ask(); else this.setData({ ready: true, denied: true, deniedParent: '' }); }, () => this.setData({ ready: true, netFail: true }));
+  },
+  retryGate() { this.setData({ netFail: false, ready: false }); this.onShow(); },
+  // 「这一单你看不到」「这次定位已失效」里的「去所属列表」：父列表是页签就 switchTab，不是就 navigateTo
+  goParent() {
+    const p = this.data.deniedParent || '';
+    const url = p ? require('../../utils/slot.js').slotOf(p) : '';
+    if (!url) { wx.navigateBack({ fail: () => go('switchTab', '/pages/mine/index', { what: '我的' }) }); return; }
+    wx.switchTab({ url: url, fail: () => go('navigateTo', url, { what: '所属列表', hard: true }) });
+  },
+  retryIntent() {
+    const x = require('../../utils/intent.js').lastExpired();
+    if (!x) { this.goParent(); return; }
+    this._fromIntent(x); this.setData({ expired: false, ready: false });
+    this.onShow();
   },
 
   // ---------- 库房盖章出库单（库管，单据这一页的入口）----------
@@ -428,7 +487,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ wbBusy: true });
         wx.showLoading({ title: '上传中', mask: true });
-        call('uploadWarehouseBill', {
+        submitFlow('uploadWarehouseBill', {
           id: this.data.id, files: [this.data.wbFile], billNo: this.data.wbNo,
           truck: this.data.wbTruck || '',
           ocr: this._wbOcr || [], rows: rows
@@ -467,7 +526,7 @@ Page({
         const r = res && res.pendingReq;
         this.setData({
           pendingReq: r ? {
-            _id: r._id || '',
+            _id: r._id || '', rev: r.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
             typeText: { void: '作废', unsettle: '撤销结算', unseal: '解封', correct: '追加订正' }[r.type] || '修改',
             byName: (r.byName || '') + (r.onBehalfOf ? '（代' + r.onBehalfOf + '）' : ''),
             reason: r.reason || '',
@@ -523,7 +582,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '提交中', mask: true });
-        call('applyRequest', { orderId: this.data.id, type: 'uncorrect', reason: '订正填错了，撤销重来' })
+        submitFlow('applyRequest', { orderId: this.data.id, type: 'uncorrect', reason: '订正填错了，撤销重来' })
           .then(() => { wx.hideLoading(); this.okSign('已提交' + (this.data.code ? ' · ' + this.data.code : '') + '，等领导批'); this.loadReq(); this.load(); })
           .catch(err => { wx.hideLoading(); alert('没能提交', err); });
       }
@@ -772,7 +831,7 @@ Page({
                          ? (isKeeper(getRole()) || isPurchase(getRole()))
                          : (isKeeper(getRole()) || isSales(getRole()))),
                        // 业务经理流水全看，但入库单和别人的单只能看（服务端同样卡着）
-                       canApply: isStaff(getRole()) && hands,
+                       canApply: (d.acts || []).indexOf('applyRequest') >= 0,   // 2026-09-24 C10 10-4：按权限表（qOrderDoc.acts，同服务端 tableGate），不再 isStaff
                        // 订正的三种态（2026-09-20 审核裁：闸留着，但不许死在那儿）。
                        // 算在 js 里，wxml 只认一个字符串——三支互斥，不会两句话同时出现。
                        // 封账关闭：领导/运维才看得到「重新打开」（服务端同口径再拦一道）
@@ -783,6 +842,7 @@ Page({
                        canSettleSale: isSales(getRole()) && hands,
                        wbCars: wc.cars, wbMissText: wc.missText, carCars: carCars, hasTracks: hasTracks, inCars: inCars });
         this._applyState(d, meU);   // 2026-09-23 待办 3.3：② 状态行、⑨ 主按钮、⑧ 状态变更记录
+        this._setTitle(d.mode === 'out' ? '出库单' : d.mode === 'direct' ? '直发单' : '入库单', d.st);   // 2026-09-24 C13-1：标题「对象 · 短状态」（地图 R3、§4.0）
         this._applyMore();          // 2026-09-23 待办 3.3 D5：例外动作收进「更多」
         this._recalcFix();
         this.buildState(d);
@@ -840,14 +900,14 @@ Page({
       success: m => {
         if (!m.confirm) return;
         this.setData({ saleBusy: true });
-        call('settleSale', {
+        submitFlow('settleSale', {
           id: this.data.id,
           prices: rows.map(function (r) { return { spec: r.spec, price: Number(r.price) }; }),
           settleNo: String(f.settleNo || '').trim()
         })
           .then(res => {
             this.setData({ saleBusy: false, saleForm: { settleNo: '' } });
-            this.okSign('已回填');
+            this.okSign(require('../../utils/stview.js').doneLine('已回填', (this.data.o && this.data.o.code) || '', 'order', { mode: 'out', saleSettleStatus: 'settled' }));   // 2026-09-24 F11 话术（设计复核 202，审核定）④
             // 结算价比报价高、这单却记着已回款 —— 多出来的钱还没收到，得让人去核一次。
             // 系统不替人改回款状态（钱到没到只有人知道），但不能让这笔钱静默消失。
             const hint = res && Number(res.recvHint || 0);
@@ -881,7 +941,7 @@ Page({
         if (this.data.saleBusy) return;
         this.setData({ saleBusy: true });
         wx.showLoading({ title: '撤销中', mask: true });
-        call('unsettleSale', { id: this.data.id })
+        submitFlow('unsettleSale', { id: this.data.id })
           .then(() => { wx.hideLoading(); this.setData({ saleBusy: false }); this.okSign('已撤销'); this.reload(); })
           .catch(err => { wx.hideLoading(); this.setData({ saleBusy: false }); alert('撤销失败', err); });
       }
@@ -908,6 +968,8 @@ Page({
         .filter(t => t && (t.truckNo || (t.rows || []).length))
         .map(t => ({ truck: t.truckNo || '', driver: t.driver || '', w: (t.rows || []).reduce((s, r) => s + Number(r.weight || 0), 0).toFixed(3),
           rows: (t.rows || []).map(r => ({ spec: specShort(r.spec), w: Number(r.weight || 0).toFixed(3), pieces: r.pieces || 0,
+            coil: r.cat ? r.cat === '盘螺' : String(r.spec || '').indexOf('盘螺') >= 0,   // 2026-09-24 待办 D23：盘螺只写吨（计划吨 · 实发吨），不出件数；先认 cat
+            actW: r.actWeight === null || r.actWeight === undefined ? '' : Number(r.actWeight).toFixed(3),
             act: r.actPieces === null || r.actPieces === undefined ? '' : String(r.actPieces) })) }));   // 2026-09-23 §六之三：客户看计划件数 vs 实发件数
       const logs = (p.logs || []).map(l => ({ t: stamp(l.t), by: l.byRole === 'guest' ? CUSTN.whoLabel(l.by, 'guest', p.customerName) : (l.by || ''), act: l.act || '', note: maskText(l.note || ''), sign: '' })).reverse();
       this.setData({
@@ -924,6 +986,7 @@ Page({
         planTrucks: trucks, chain: chain, chainHint: '', logs: logs, logsShown: this.data.allLogs ? logs : logs.slice(0, 2)
       });
       this._applyState({ st: st }, null);   // 计划这一版 ② 和 ⑧ 的状态变更
+      this._setTitle('提货计划', st);   // 2026-09-24 C13-1：标题「对象 · 短状态」（地图 R3、§4.0）
       // 2026-09-23 待办 C1（规格-C1 §2.2）：⑧ 操作区——原来「操作按钮仍在各列表卡上就地办」，现在在这里办，按 acts 出
       this._planRaw = p;
       this.setData(this._planButtons(p));
@@ -954,13 +1017,13 @@ Page({
   _planHost() { return PA.hostOf(this, () => this.load()); },   // 办完就地重取：状态行变新状态和下一节点，留在本页（六.3、十三.10）
   _planArg() {
     const p = this._planRaw || {}, rv = p.review || {};
-    return { _id: p._id, schemeCode: p.schemeCode || '', w: Number(p.totalWeight || 0), lockMode: p.lockMode === true, mode: p.mode || '',
+    return { _id: p._id, rev: p.rev, schemeCode: p.schemeCode || '', w: Number(p.totalWeight || 0), lockMode: p.lockMode === true, mode: p.mode || '',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
       noQuoteN: rv.noQuoteN || 0, badN: rv.badN || 0, credit: rv.credit === true, amt: rv.amt && rv.amt !== '—' ? rv.amt : '' };   // credit / amt：C1 返修 D24
   },
   _planDo(key) {
     const p = this._planRaw, h = this._planHost();
     if (!p) return;
-    const wr = p.wdReq ? { _id: p.wdReq._id, code: p.schemeCode || '', reason: p.wdReq.reason || '', exported: p.wdReq.exported === true } : null;
+    const wr = p.wdReq ? { _id: p.wdReq._id, rev: p.wdReq.rev, code: p.schemeCode || '', reason: p.wdReq.reason || '', exported: p.wdReq.exported === true } : null;
     switch (key) {
       case 'approve': return PA.approve(this._planArg(), h);
       case 'returnShort': return PA.returnShort(this._planArg(), h);
@@ -994,6 +1057,7 @@ Page({
   // 一张销售结算单 = 同一结算单号的那批出库 / 直发单；只读，逐单点进各自详情。已开出即「已完成」，没有操作区。
   loadSettle() {
     call('qSettleDoc', { no: this.data.settleNo }).then(d => {
+      this._setTitle('结算单', null);   // 2026-09-24 C13-1：标题「对象 · 短状态」（地图 R3、§4.0）
       const money = v => String(Number(v || 0).toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       this.setData({
         ready: true, error: '', o: null, plan: null,
@@ -1024,10 +1088,11 @@ Page({
       const chain = steps.map((k, i) => ({ k: k, s: i < at ? 'done' : (i === at && j.status !== 'completed' ? 'now' : '') }));
       const logs = (j.logs || []).map(l => ({ t: stamp(l.t), by: l.by || '', act: l.act || '', note: maskText(l.note || ''), sign: '' })).reverse();
       this.setData({ ready: true, error: '', o: null, plan: null, settle: null, chain: chain, chainHint: '', logs: logs, logsShown: this.data.allLogs ? logs : logs.slice(0, 2),
-        cs: { id: j._id, code: j.code || '', dirText: inD ? '入库' : '出库', company: CUSTN.whoLabel('', 'guest', j.company), date: j.date || '',
+        cs: { id: j._id, rev: j.rev, code: j.code || '', dirText: inD ? '入库' : '出库', company: CUSTN.whoLabel('', 'guest', j.company), date: j.date || '',
           truck: j.truck || '', driver: j.driver || '', w: w.toFixed(3), status: j.status, direction: j.direction,
           over: j.overdrawW ? Number(j.overdrawW).toFixed(3) : '',   // 返修 K1：确认时超出可用存货（照实入账），只提示
           zone: j.zone || '',   // 2026-09-23 待办 5.4：库区
+          plateNote: j.plateNote || '',   // 2026-09-24 C11：同车牌上一张是别家的（服务端只给库管、领导、运维）
           mismatch: j.mismatch === true, mismatchText: j.mismatchText || '', confirmNote: j.confirmNote || '',   // 2026-09-23 F1：现场与申请不一致
           redo: this._guest && j.st && j.st.code === 'rejected' && j.st.role === 'guest',   // C9：客户不再拿 currentRole，按 st 认
           // 2026-09-24 C9：现场凭证——客户只有车头、车尾（服务端白名单 photos）；内部四组（单据、章面、车头、车尾，取当前有效那份）。没传的格写「未上传」
@@ -1041,9 +1106,12 @@ Page({
           // §九 9-5：作废的旧版留在「历史版本」里（只内部看得到——客户白名单根本不下发 wenxiBills）
           photoHist: (j.wenxiBills || []).filter(b => b && b.superseded).map((b, i) => ({ ver: Number(b.ver) || (i + 1), at: stamp(b.supersededAt || b.at), by: b.by || '',
             urls: [].concat(b.bill || [], b.stamp || [], b.head || [], b.tail || []) })),
-          rows: (j.rows || []).map(x => ({ spec: specShort(x.spec), p: x.pieces || 0, w: Number(x.weight || 0).toFixed(3),
+          // 2026-09-24 待办 D23（口径审查 2）：盘螺只写吨；客户看「申请 x 吨 · 实收 y 吨」，不出「过磅」「不一致」这类内部说明，内部岗照旧「过磅」
+          wLabel: this._guest ? (j.direction === 'out' ? '实提' : '实收') : '过磅',   // 2026-09-24 待办 D23：客户侧出库「实提」、入库「实收」
+          rows: (j.rows || []).map(x => ({ spec: specShort(x.spec), p: x.pieces || 0, w: Number(x.weight || 0).toFixed(3), coil: x.cat ? x.cat === '盘螺' : String(x.spec || '').indexOf('盘螺') >= 0,
             ap: actOf[x.spec] ? String(actOf[x.spec].pieces || 0) : '', aw: actOf[x.spec] ? Number(actOf[x.spec].weight || 0).toFixed(3) : '' })) } });
       this._applyState({ st: j.st }, null);
+      this._setTitle(j.direction === 'in' ? '存货入库' : '存货出库', j.st, j.direction);   // 2026-09-24 C13-1：标题「对象 · 短状态」（地图 R3、§4.0）
       let pri = null;
       try {
         const PT = require('../../utils/permtable.js');
@@ -1074,7 +1142,7 @@ Page({
         const note = String(m.content || '').trim();
         if (note.length < 2) { wx.showToast({ title: '写一句说明', icon: 'none' }); this.csAddNote(null, m.content || ''); return; }
         this.setData({ csBusy: true });
-        call('noteCustMismatch', { id: cs.id, note: note }).then(() => { this.setData({ csBusy: false }); this.okSign('说明已补上'); this.load(); })
+        submitFlow('noteCustMismatch', { id: cs.id, note: note }).then(() => { this.setData({ csBusy: false }); this.okSign('说明已补上'); this.load(); })
           .catch(err => { this.setData({ csBusy: false }); alert('没补上', err); this.csAddNote(null, note); });
       } });
   },
@@ -1089,7 +1157,7 @@ Page({
           const zone = String(m.content || '').trim();
           if (!zone) { wx.showToast({ title: '写一下放在哪个库区', icon: 'none' }); return; }
           this.setData({ csBusy: true });
-          call('fixCustZone', { id: cs.id, zone: zone }).then(() => { this.setData({ csBusy: false }); this.okSign('库区已改'); this.load(); })
+          submitFlow('fixCustZone', { id: cs.id, zone: zone, seenRev: cs.rev }).then(() => { this.setData({ csBusy: false }); this.okSign('库区已改'); this.load(); })
             .catch(err => { this.setData({ csBusy: false }); alert('没改成', err); });
         } });
     } });
@@ -1103,7 +1171,7 @@ Page({
     if (p.action === 'reviewCustStock') {
       modal({ title: '批准入库', content: '批准后库管导出入库通知单。', confirmText: '批准', success: m => {
         if (!m.confirm) return; this.setData({ csBusy: true });
-        call('reviewCustStock', { id: cs.id, pass: true }).then(() => done('已批准')).catch(err => fail('审批失败', err)); } });
+        submitFlow('reviewCustStock', { id: cs.id, pass: true }).then(() => done('已批准')).catch(err => fail('审批失败', err)); } });
       return;
     }
     if (p.action === 'confirmCustStock') {
@@ -1119,7 +1187,7 @@ Page({
         return;
       }
       const cNote = String(this._csNote || '').trim(); this._csNote = '';
-      const go2 = zone => { this.setData({ csBusy: true }); call('confirmCustStock', { id: cs.id, zone: zone || '', note: cNote }).then(() => done(cs.direction === 'in' ? '已入账' : '已出账')).catch(err => fail('确认失败', err)); };
+      const go2 = zone => { this.setData({ csBusy: true }); submitFlow('confirmCustStock', { id: cs.id, zone: zone || '', note: cNote }).then(() => done(cs.direction === 'in' ? '已入账' : '已出账')).catch(err => fail('确认失败', err)); };
       // 2026-09-23 待办 5.4（L4）：入库确认时填库区
       if (cs.direction === 'in') {
         wx.showModal({ title: '确认入账 · 放在哪个库区', editable: true, placeholderText: '库区', confirmText: '确认', success: m => {
@@ -1141,7 +1209,7 @@ Page({
         return wx.cloud.downloadFile({ fileID: d.fileID });
       }).then(f => new Promise((resolve, reject) => {
         wx.hideLoading(); wx.openDocument({ filePath: f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-      })).then(() => call('exportCustStock', { id: cs.id })).then(() => done('已导出'))
+      })).then(() => submitFlow('exportCustStock', { id: cs.id, seenRev: cs.rev })).then(() => done('已导出'))   // 2026-09-24 第 1-2 批 F12：回传所见版本
         .catch(err => fail('通知单没能导出', err));
     }
   },
@@ -1153,27 +1221,32 @@ Page({
     const why = String(this.data.csRejWhy || '').trim();
     if (!this.data.cs || why.length < 2 || this.data.csBusy) return;   // tapfuzz 抓到：没取到这张单时直接点
     this.setData({ csBusy: true });
-    call('reviewCustStock', { id: this.data.cs.id, pass: false, note: why })
+    submitFlow('reviewCustStock', { id: this.data.cs.id, pass: false, note: why })
       .then(() => { this.setData({ csBusy: false, csRejOpen: false }); this.okSign('已驳回'); this.load(); })
       .catch(err => { this.setData({ csBusy: false }); alert('驳回失败', err); });
   },
   openSettleOrder(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) go('navigateTo', '/pages/detail/index?id=' + id, { what: '出库单详情', hard: true });
+    if (id) go('navigateTo', '/pages/detail/index?id=' + id + '&from=detail', { what: '出库单详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
   openSettle() {
     const no = this.data.o && this.data.o.saleSettleNo;
-    if (no && !this._guest) go('navigateTo', '/pages/detail/index?settle=' + encodeURIComponent(no), { what: '结算单', hard: true });
+    if (no && !this._guest) go('navigateTo', '/pages/detail/index?settle=' + encodeURIComponent(no) + '&from=detail', { what: '结算单', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
   openPlanOrder(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) go('navigateTo', '/pages/detail/index?id=' + id, { what: '出库单详情', hard: true });
+    if (id) go('navigateTo', '/pages/detail/index?id=' + id + '&from=detail', { what: '出库单详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // ── 2026-09-23 待办 3.3（规格-统一详情页模板 D1/D2/D3/D5/D6/D7） ──
   // ② 状态行：现在是什么 · 等谁 · 已多久 / 下一步（数据是服务端 stateView 给的 d.st，3.2）；
   // ⑨ 主按钮：只给当前处理人，按钮取自权限状态表（utils/permtable.js，1.3），页面不自己判「谁能点」；
   // ⑧ 操作记录：并进状态变更条目「{从} → {到} · {原因}」。
+  // 2026-09-24 C13-1（地图 §4.0）：标题只管「到哪一步」，谁在状态行写；状态字读服务端 st，不写死
+  _setTitle(obj, st, dir) {
+    const s = require('../../utils/stview.js').short(st, dir);
+    try { wx.setNavigationBarTitle({ title: s ? obj + ' · ' + s : obj }); } catch (e) {}
+  },
   _applyState(d, meU) {
     const st = d && d.st;
     if (!st) { this.setData({ stRow: null, stPri: null }); return; }
@@ -1208,7 +1281,7 @@ Page({
         if (!m.confirm) return;
         this._priBusy = true;
         wx.showLoading({ title: '处理中', mask: true });
-        call('keeperConfirmBill', { id: id }).then(() => {
+        submitFlow('keeperConfirmBill', { id: id }).then(() => {
           wx.hideLoading(); this._priBusy = false; this.okSign('已确认'); this.load();
         }).catch(err => { wx.hideLoading(); this._priBusy = false; alert('确认失败', err); });
       } });
@@ -1272,7 +1345,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ sbBusy: true });
         wx.showLoading({ title: '开单中', mask: true });
-        askNotice().then(() => call('issueSaleBill', SB.payload(id, rows))).then(res => {
+        askNotice().then(() => submitFlow('issueSaleBill', SB.payload(id, rows))).then(res => {
           wx.hideLoading();
           this.setData({ sbBusy: false, sbOpen: false });
           this.okSign('已开单'); this.load();
@@ -1328,7 +1401,7 @@ Page({
     if (this.data.moreBusy || !k) return;
     if (why.length < 2) { this.setData({ moreErr: k === 'waive' ? '写一句为什么放行' : '写一句为什么关掉（半年后翻账要靠它）' }); return; }
     this.setData({ moreBusy: true, moreErr: '' });
-    const p = k === 'waive' ? call('waiveWb', { id: this.data.id, why: why }) : call('sealTodo', { id: this.data.id, why: why });
+    const p = k === 'waive' ? submitFlow('waiveWb', { id: this.data.id, why: why }) : submitFlow('sealTodo', { id: this.data.id, why: why });
     p.then(() => {
       this.setData({ moreBusy: false, moreOpen: false });
       this.okSign(k === 'waive' ? '已放行' : '已关闭'); this.load();
@@ -1669,7 +1742,7 @@ Page({
   ackAlert() {
     if (this.data.ackBusy) return;
     this.setData({ ackBusy: true });
-    call('ackActualAlert', { id: this.data.id })
+    submitFlow('ackActualAlert', { id: this.data.id })
       .then(() => { this.setData({ ackBusy: false, alertAck: true }); dropCache('qOrderDoc'); })
       .catch(err => { this.setData({ ackBusy: false }); alert('没能标记', err); });
   },
@@ -1690,7 +1763,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '处理中', mask: true });
-        call('resealOrder', { id: this.data.id })
+        submitFlow('resealOrder', { id: this.data.id })
           .then(() => { wx.hideLoading(); dropCache('qOrderDoc'); this.load(); this.okSign && this.okSign('已重新封账'); })
           .catch(err => { wx.hideLoading(); alert('没能重新封账', err); });
       }
@@ -1707,7 +1780,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '撤回中', mask: true });
-        call('cancelRequest', { id: r._id })
+        submitFlow('cancelRequest', { id: r._id })
           .then(() => { wx.hideLoading(); this.loadReq(); wx.showToast({ title: '已撤回', icon: 'success' }); })
           .catch(err => { wx.hideLoading(); alert('没能撤回', err); });
       }
@@ -1811,7 +1884,7 @@ Page({
     const why = String(d.corrWhy || '').trim();
     if (why.length < 2) { this.setData({ corrErr: '写一句为什么要订正（领导要据此判断）' }); return; }
     this.setData({ corrBusy: true, corrErr: '' });
-    call('applyRequest', { orderId: d.id, type: 'correct', reason: why,
+    submitFlow('applyRequest', { orderId: d.id, type: 'correct', reason: why,
       correct: { items: [{ spec: it.spec, grade: it.grade || '', weight: delta, pieces: 0, salePrice: Number(it.salePrice) || 0 }] } })
       .then(() => {
         this.setData({ corrBusy: false, corrOpen: false });
@@ -1851,7 +1924,7 @@ Page({
       payload.diffs = [{ label: d.fixLabel, from: String(d.fixWas || '—'), to: val }];
     }
     this.setData({ fixBusy: true, fixErr: '' });
-    call('applyRequest', payload)
+    submitFlow('applyRequest', payload)
       .then(() => {
         this.setData({ fixBusy: false, fixOpen: false });
         this.okSign('已提交' + (this.data.code ? ' · ' + this.data.code : '') + '，等领导批');
@@ -1876,7 +1949,7 @@ Page({
     const why = String(this.data.waiveWhy || '').trim();
     if (why.length < 2) { wx.showToast({ title: '写一句为什么放行', icon: 'none' }); return; }
     wx.showLoading({ title: '处理中', mask: true });
-    call('waiveWb', { id: this.data.id, why: why })
+    submitFlow('waiveWb', { id: this.data.id, why: why })
       .then(() => { wx.hideLoading(); this.okSign('已放行'); this.load(); })
       .catch(err => { wx.hideLoading(); alert('没能放行', err); });
   },
@@ -1887,7 +1960,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '处理中', mask: true });
-        call('unwaiveWb', { id: this.data.id })
+        submitFlow('unwaiveWb', { id: this.data.id })
           .then(() => { wx.hideLoading(); this.okSign('已撤销'); this.load(); })
           .catch(err => { wx.hideLoading(); alert('没能撤销', err); });
       }
@@ -1902,7 +1975,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '处理中', mask: true });
-        call('unsealTodo', { id: this.data.id })
+        submitFlow('unsealTodo', { id: this.data.id })
           .then(() => { wx.hideLoading(); this.okSign('已重新打开'); this.load(); })
           .catch(err => { wx.hideLoading(); alert('没能打开', err); });
       }
@@ -1933,7 +2006,7 @@ Page({
         const f = res.tempFiles[0];
         wx.showLoading({ title: '上传中', mask: true });
         wx.cloud.uploadFile({ cloudPath: 'verify/' + id + '-' + Date.now() + '.jpg', filePath: f.tempFilePath })
-          .then(r => call('verifyOrder', { id: id, photo: r.fileID }))
+          .then(r => submitFlow('verifyOrder', { id: id, photo: r.fileID }))
           .then(() => { wx.hideLoading(); this.okSign('已核实'); this.load(); })   // 走查 C19：对勾动效代替系统提示
           .catch(err => { wx.hideLoading(); alert('核实失败', err); });
       },

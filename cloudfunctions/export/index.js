@@ -656,7 +656,8 @@ async function sheetFlow(start, end, operator, modes, salesOwner, unitScope) {
         o.date || '', o.opTime || '', it.truck || o.truck || '', it.driver || o.driver || '',
         o.party || '', o.ticketNo || '',
         it.spec || '', it.grade || '', it.heat || '',
-        Number(it.pieces || 0), n3(it.weight),
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight),
         isBuy ? n2(cPriceShow) : '', isBuy ? n2(cAmt) : '',
         isSale ? n2(it.salePrice) : '', isSale ? n2(it.saleAmount) : '',
         // 凭证：入库看照片；销售出库的凭证是库房盖章出库单（按车一张，新老结构都认），
@@ -850,7 +851,8 @@ function sheetForm(kind, orders, start, end, noticeNo) {
     (o.items || []).forEach((it, k) => {
       i++; wSum += Number(it.weight || 0);
       rows.push([i, ORG, catOf(it.spec), it.grade || '', it.spec || '',
-        Number(it.pieces || 0), n3(it.weight), o.truck || '', k === 0 ? expTxt(o.remark) : '']);   // 个人信息出口 #33
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight), o.truck || '', k === 0 ? expTxt(o.remark) : '']);   // 个人信息出口 #33
     });
   });
   // 到货通知单印上我们自己的编号 DH-…（用户 2026-09-05「注意编号」）：整批一个号，
@@ -1735,7 +1737,7 @@ exports.main = async (event) => {
     if (_role === 'settle') _role = 'keeper';
     // hasOwnProperty：type 传 constructor 之类时别摸到对象原型上去
     if (Object.prototype.hasOwnProperty.call(DOC_ROLE, type) && DOC_ROLE[type].indexOf(_role) < 0) {
-      const WHO = { pickup: '库管', outbill: '库管', arrival: '物采或库管', inbill: '物采或库管', sfc: '库管' };
+      const WHO = { pickup: '库管', outbill: '库管', arrival: '物采或库管', inbill: '物采或库管', sfc: '库管', custstocknotice: '库管' };   // 2026-09-24 隔离返修单 6：客户存货通知单被拒原来落成「销售单据由业务经理导出」
       if (!WHO[type]) return { ok: false, msg: '销售单据由业务经理导出' };
       return { ok: false, msg: '该单据由' + WHO[type] + '导出' };
     }
@@ -1746,18 +1748,19 @@ exports.main = async (event) => {
     // 2026-09-23 待办 1.7：分公司/科室领导逐单导出只认本单位的单
     if (_role === 'boss' && unitScopeOf(_u.data[0]) && PER_ORDER.indexOf(type) >= 0 && event.orderId) {
       const rU = await db.collection('orders').doc(String(event.orderId)).get().catch(function () { return null; });
-      if (!rU || !rU.data) return { ok: false, msg: '单据不存在' };
-      if (!inUnitOf(unitScopeOf(_u.data[0]), rU.data)) return { ok: false, msg: '这张单不归你所在的单位，由本单位领导或公司领导处理' };
+      // 2026-09-24 隔离返修单 3：别单位的 / 不存在的，同一句（不说存在不存在）
+      if (!rU || !rU.data) return { ok: false, msg: '无权限或不存在' };
+      if (!inUnitOf(unitScopeOf(_u.data[0]), rU.data)) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 C7 批 E4：无权与不存在同一句
     }
     if (_role === 'sales' && PER_ORDER.indexOf(type) >= 0 && event.orderId) {
       const rOwn = await db.collection('orders').doc(String(event.orderId)).get().catch(function () { return null; });
       const oOwn = rOwn && rOwn.data;
-      if (!oOwn) return { ok: false, msg: '单据不存在' };
+      if (!oOwn) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 E4 4-1 / 4-2：不存在和别人的同一句
       // 2026-09-23 待办 0.9：只认 salesOpenid，无归属老单一律拒（不按名字认）
       const oid = String(oOwn.salesOpenid || '');
       const meOld = String(_u.data[0].oldOpenid || '');
       const mineOwn = !!oid && (oid === _openid || (!!meOld && oid === meOld));
-      if (!mineOwn) return { ok: false, msg: '这张单不归你，看不了也导不了' };
+      if (!mineOwn) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 E4 4-1
     }
     // 制表人取服务端认证到的真名，不信前端传的 operator——否则谁都能把别人的名字盖在导出表上。
     const operator = String((_u.data[0] && _u.data[0].name) || '');
@@ -1768,7 +1771,14 @@ exports.main = async (event) => {
     if (type === 'report') {
       // 经营报告全公司口径，只给领导/运维（同 report 页入口、api.qTrace）；内容是前端算好传来的，至少限人
       if (_role !== 'boss' && _role !== 'admin') return { ok: false, msg: '经营报告仅领导可导出' };
-      const buf = buildReportDocx(event.report || {});
+      // 2026-09-24 批次价格涨跌（审核定 A）：这一节只给公司领导、运维——分公司领导的 Word 照旧给，服务端把这一节丢掉（防前端带进来）
+      const rep = Object.assign({}, event.report || {});
+      // 2026-09-24 隔离复核（审核）：改白名单——分公司领导只收已知节 key，其余一律丢（不再靠认 key / 标题文字）
+      if (_role === 'boss' && unitScopeOf(_u.data[0])) {
+        const BRANCH_KEYS = ['sum', 'sales', 'attr', 'price', 'inv', 'fund', 'stockcost', 'recon', 'points'];
+        rep.sections = (rep.sections || []).filter(function (sec) { return sec && BRANCH_KEYS.indexOf(String(sec.key || '')) >= 0; });
+      }
+      const buf = buildReportDocx(rep);
       const fname = (event.fileName || '经营报告') + '.docx';
       const up = await cloud.uploadFile({
         cloudPath: 'exports/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.docx',
@@ -1783,7 +1793,7 @@ exports.main = async (event) => {
     if (type === 'tracks') {
       const rT = await db.collection('orders').doc(String(event.orderId || '')).get().catch(function () { return null; });
       const orderT = rT && rT.data;
-      if (!orderT) return { ok: false, msg: '单据不存在' };
+      if (!orderT) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 E4 4-1 / 4-2：不存在和别人的同一句
       // 同 api.canSeeOrder：物采只看入库那一段；作废单不导
       if (orderT.voided === true) return { ok: false, msg: '该单据已作废' };
       if (_role === 'purchase' && orderT.mode !== 'in') return { ok: false, msg: '物采无权导出该单据的物流轨迹' };
@@ -1834,7 +1844,9 @@ exports.main = async (event) => {
         ['车号', j.truck || '', '司机', j.driver || ''],
         ['规格', '件数', '重量（吨）']
       ];
-      (j.rows || []).forEach(function (x) { aoa.push([x.spec || '', Number(x.pieces || 0), Number(x.weight || 0)]); });
+      // D23：盘螺只写吨（件数格留空）
+      // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+      (j.rows || []).forEach(function (x) { aoa.push([x.spec || '', String(x.spec || '').indexOf('盘螺') >= 0 ? '' : Number(x.pieces || 0), Number(x.weight || 0)]); });
       aoa.push(['说明', '客户货权，独立存放，不进入公司经营库存']);
       ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 3 } }];
@@ -1860,6 +1872,17 @@ exports.main = async (event) => {
       ws = sheetBinder(calc);
       name = (book === 'pickup' ? '提货单' : '出库单') + '装订清单';
       fileTag = ym.replace('-', '') + '-' + book;
+    } else if (type === 'batchpnl') {
+      // 2026-09-24 经营报告「批次价格涨跌」单出 Excel（规格 §六-3）：一行一次分摊。行是前端从 api.qBatchPnl（同样只给公司领导 / 运维）取来的，
+      // 这里只排版；服务端照样核人：只放公司领导（boss 且没有单位范围）和运维，其余一律「无权限或不存在」
+      if (!(_role === 'admin' || (_role === 'boss' && !unitScopeOf(_u.data[0])))) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 C7 批 E4：无权与不存在同一句
+      const H = ['规格', '批次（入库单号）', '入库日', '入库吨', '成本价', '暂估', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌', '每吨毛利', '合计毛利', '剩余吨'];
+      const cell = function (v) { return (typeof v === 'number' && isFinite(v)) ? v : (v === null || v === undefined ? '' : String(v).slice(0, 60)); };
+      const rowsB = (Array.isArray(event.rows) ? event.rows : []).slice(0, 20000).map(function (r) { return H.map(function (h, i) { return cell(Array.isArray(r) ? r[i] : ''); }); });
+      if (!rowsB.length) return { ok: false, msg: '这一段没有批次' };
+      ws = build('批次价格涨跌', '统计期间：' + start + ' 至 ' + end + ' · 先进先出分摊 · 制表：' + operator, H, rowsB, [16, 18, 12, 10, 10, 6, 12, 12, 18, 10, 10, 12, 10, 10, 10, 12, 10]);
+      name = '批次价格涨跌';
+      fileTag = String(start).replace(/-/g, '') + '-' + String(end).replace(/-/g, '');
     } else if (type === 'settle') {
       ws = sheetSettle(event.data || {}, operator);
       name = '结算对账表';
@@ -1869,7 +1892,7 @@ exports.main = async (event) => {
     } else if (type === 'outbill' || type === 'salebill' || type === 'salebilldata' || type === 'jtoutbill' || type === 'finrecon') {
       const r = await db.collection('orders').doc(String(event.orderId || '')).get().catch(() => null);
       const order = r && r.data;
-      if (!order) return { ok: false, msg: '单据不存在' };
+      if (!order) return { ok: false, msg: '无权限或不存在' };   // 2026-09-24 E4 4-1 / 4-2：不存在和别人的同一句
       if (order.voided) return { ok: false, msg: '该单据已作废' };
       // 提货申请单只有出库单有（发库房）；销售结算单/出库单/财务那几张直发单也要能导（2026-09-11）
       if (type === 'outbill' ? order.mode !== 'out' : (order.mode !== 'out' && order.mode !== 'direct')) {
@@ -2018,7 +2041,8 @@ exports.main = async (event) => {
 
     // 按日单据用业务日期命名，月度表用制表日期
     const dtag = (type === 'pickup' || type === 'arrival') ? String(start).replace(/-/g, '') : stamp().replace(/-/g, '');
-    const fileName = WH + '-' + name + '-' + (fileTag || dtag) + '.xlsx';
+    // 2026-09-24 审核：批次价格涨跌是领导看的经营数据，不挂「闻喜库-」前缀，改「经营报告-批次价格涨跌-起止」
+    const fileName = (type === 'batchpnl' ? '经营报告' : WH) + '-' + name + '-' + (fileTag || dtag) + '.xlsx';
     const up = await cloud.uploadFile({
       cloudPath: 'export/' + Date.now() + '_' + fileName,
       fileContent: buf

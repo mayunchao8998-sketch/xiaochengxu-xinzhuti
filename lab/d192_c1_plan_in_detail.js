@@ -90,7 +90,7 @@ function detailAs(who, q, modalContent) {
   }
   const gk = Object.keys(await doc('o-g', 'p1'));
   const G0 = '_id,schemeCode,status,customerName,projectName,address,planDate,totalWeight,lockMode,reviewNote,salesManager,truckNo,driver,rows,withdrawPending,lockedTime,st,trucks'.split(',');
-  ok(gk.filter(k => G0.indexOf(k) < 0).sort().join(',') === 'acts,wdReq', '客户白名单只多了 acts / wdReq 两个键（多出：' + gk.filter(k => G0.indexOf(k) < 0).join(',') + '）');
+  ok(gk.filter(k => G0.indexOf(k) < 0).sort().join(',') === 'acts,rev,wdReq', '客户白名单只多了 acts / rev / wdReq 三个键（F12 加 rev）（多出：' + gk.filter(k => G0.indexOf(k) < 0).join(',') + '）');
 
   console.log('\n② 库存不够：short 和 B4 退回同一个函数');
   S.plans.push({ _id: 'lk', schemeCode: 'LK', status: 'locked', rows: [{ spec: SPEC, weight: 25 }], totalWeight: 25, _openid: 'o-g' });   // 已锁 25，可用 15 < 20

@@ -3,6 +3,7 @@
 const AI = require('../../utils/ai.js');   // AI 价格走势预判（每天 06:00 预生成，只读）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { call, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7：弹窗统一配色（桩里没有 modal 时退回系统弹窗）
 const R = require('../../utils/role.js');
 const { peekMe } = require('../../utils/user.js');
@@ -274,23 +275,23 @@ Page({
         if (!m.confirm) return;
         this.setData({ fixing: true });
         wx.showLoading({ title: '补齐中', mask: true });
-        let okN = 0, failN = 0;
+        let okN = 0, failN = 0, unkN = 0;   // 2026-09-24 F11 话术（设计复核 202，审核定）①：结果未明单独数
         const run = i => {
           if (i >= dates.length) {
             wx.hideLoading();
             this.setData({ fixing: false });
             modal({
               title: '补齐完成',
-              content: '成功 ' + okN + ' 天' + (failN ? ('，失败 ' + failN + ' 天') : '') + '，库存金额将重新计算。',
+              content: '成功 ' + okN + ' 天' + (failN ? ('，失败 ' + failN + ' 天') : '') + (unkN ? ('，' + unkN + ' 天还没确认') : '') + '，库存金额将重新计算。',
               showCancel: false,
               success: () => { this.load(); this.checkPending(); }
             });
             return;
           }
           // 某天失败也跳过继续，不整批中断
-          call('savePrices', { date: dates[i], spread: built.spread, list: built.list })
+          submitFlow('savePrices', { date: dates[i], spread: built.spread, list: built.list })
             .then(() => { okN++; run(i + 1); })
-            .catch(() => { failN++; run(i + 1); });
+            .catch(err => { if (err && err.unknown) unkN++; else failN++; run(i + 1); });
         };
         run(0);
       }
@@ -335,7 +336,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '删除中', mask: true });
-        call('deletePrices', { date: date })
+        submitFlow('deletePrices', { date: date })
           .then(res => {
             wx.hideLoading();
             wx.showToast({ title: '已删除 ' + res.removed + ' 条', icon: 'none' });
@@ -426,7 +427,7 @@ Page({
                           label: c.label, mill: Number(v[0]), net: Number(v[1]) });
             });
           });
-          call('savePrices', { date: j.date, spread: spread, list: list })
+          submitFlow('savePrices', { date: j.date, spread: spread, list: list })
             .then(() => runOne(i + 1))
             .catch(err => {
               wx.hideLoading();
@@ -495,7 +496,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ saving: true });
         wx.showLoading({ title: '保存中', mask: true });
-        call('savePrices', { date: d.date, spread: sp, list: list })
+        submitFlow('savePrices', { date: d.date, spread: sp, list: list })
           .then(res => {
             wx.hideLoading();
             this.setData({ saving: false });

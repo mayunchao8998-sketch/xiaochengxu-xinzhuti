@@ -8,6 +8,7 @@
 //   reload(text) —— 办完就地刷新（详情：留在本页显示新状态；列表：卡就地变新状态，text 是回执）
 // 失败一律弹原话，不静默。
 const { call, dropCache, alert, askNotice, modal } = require('./api.js');
+const { submitFlow } = require('./submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 
 function w3(p) { return Number(p.w !== undefined ? p.w : (p.totalWeight || p.weight || 0)).toFixed(3); }
 function codeOf(p) { return String(p.schemeCode || p.code || ''); }
@@ -39,9 +40,9 @@ function approve(p, host, opts) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      const args = { id: p._id, pass: true };
+      const args = { id: p._id, pass: true, seenRev: p.rev };   // 2026-09-24 第 1-2 批 F12：回传所见版本
       if (opts && opts.rows) args.rows = opts.rows;
-      askNotice().then(function () { return call('reviewPlan', args); }).then(function (d) {
+      askNotice().then(function () { return submitFlow('reviewPlan', args); }).then(function (d) {
         finish(host, '已批准' + ((d && (d.code || (Array.isArray(d.codes) ? d.codes.join('、') : ''))) ? ' · ' + (d.code || d.codes.join('、')) : ''));
       }).catch(function (err) {
         host.busy('');
@@ -56,7 +57,7 @@ function approve(p, host, opts) {
 // B4 退回（服务端按此刻库存重算差额写进原因；领导可补一句）
 function doReturn(p, host, extra) {
   host.busy(p._id);
-  askNotice().then(function () { return call('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim() }); })
+  askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim(), seenRev: p.rev }); })
     .then(function () { finish(host, '已退回'); }).catch(failed(host, '退回失败'));
 }
 // 被拦之后：先把差多少给领导看（能反悔），再问要不要补一句（两个按钮都退回）——原 planapprove.offerReturn 原样
@@ -82,7 +83,7 @@ function reject(p, host) {
   if (!p || host.isBusy()) return;
   reason('驳回原因', '驳回原因', '驳回', function (note) {
     host.busy(p._id);
-    askNotice().then(function () { return call('reviewPlan', { id: p._id, pass: false, note: note }); })
+    askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, note: note, seenRev: p.rev }); })
       .then(function () { finish(host, '已驳回'); }).catch(failed(host, '驳回失败'));
   }, true);
 }
@@ -96,14 +97,14 @@ function passWithdraw(w, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(w._id);
-      call('reviewRequest', { id: w._id, pass: true, note: '' }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));
+      submitFlow('reviewRequest', { id: w._id, pass: true, note: '', seenRev: w.rev }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));
     } });
 }
 function denyWithdraw(w, host) {
   if (!w || host.isBusy()) return;
   reason('不同意撤回', '原因', '提交', function (note) {
     host.busy(w._id);
-    call('reviewRequest', { id: w._id, pass: false, note: note }).then(function () { finish(host, '已回复不同意'); }).catch(failed(host, '没能提交'));
+    submitFlow('reviewRequest', { id: w._id, pass: false, note: note }).then(function () { finish(host, '已回复不同意'); }).catch(failed(host, '没能提交'));
   });
 }
 
@@ -135,20 +136,20 @@ function confirm(raw, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(raw._id);
-      askNotice().then(function () { return call('confirmPlan', confirmPayload(raw)); })
+      askNotice().then(function () { return submitFlow('confirmPlan', confirmPayload(raw)); })
         .then(function () { finish(host, '已提交' + (codeOf(raw) ? ' · ' + codeOf(raw) : '') + '，等领导审批'); }).catch(failed(host, '确认失败'));
     } });
 }
 function fillQuote(raw) {
   const url = '/pages/plan/index?edit=' + raw._id + '&mode=confirm&from=detail';
-  wx.navigateTo({ url: url, fail: function () { wx.showToast({ title: '没打开提计划页', icon: 'none' }); } });
+  require('./go.js').go('navigateTo', url, { what: '提计划页', hard: true });   // 2026-09-24 C13-6：走 go.js（失败两档提示、栈满 redirectTo）
 }
 // 业务经理 · 退回客户（原因必填）
 function rejectCustomer(p, host) {
   if (!p || host.isBusy()) return;
   reason('退回客户', '退回原因', '退回', function (note) {
     host.busy(p._id);
-    call('rejectCustomerPlan', { planId: p._id, note: note }).then(function () { finish(host, '已退回客户'); }).catch(failed(host, '退回失败'));
+    submitFlow('rejectCustomerPlan', { planId: p._id, note: note }).then(function () { finish(host, '已退回客户'); }).catch(failed(host, '退回失败'));
   }, true);
 }
 
@@ -159,7 +160,7 @@ function cancelMine(p, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      call('cancelMyPlan', { planId: p._id, reason: '客户撤回' }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));
+      submitFlow('cancelMyPlan', { planId: p._id, reason: '客户撤回', seenRev: p.rev }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));
     } });
 }
 // 客户 / 业务经理 · 申请撤回（确认之后，领导批）
@@ -167,7 +168,7 @@ function applyWithdraw(p, host) {
   if (!p || host.isBusy()) return;
   reason('申请撤回', '撤回原因', '提交申请', function (note) {
     host.busy(p._id);
-    call('applyPlanWithdraw', { planId: p._id, reason: note }).then(function () { finish(host, '已提交，等领导批'); }).catch(failed(host, '没能提交'));
+    submitFlow('applyPlanWithdraw', { planId: p._id, reason: note }).then(function () { finish(host, require('./stview.js').doneLine('已申请撤回', p.schemeCode || '', 'request', { status: 'pending' })); }).catch(failed(host, '没能提交'));   // 2026-09-24 F11 话术（设计复核 202，审核定）④
   }, true);
 }
 // 撤回「撤回申请」这条申请本身。rid：申请 id
@@ -177,7 +178,7 @@ function cancelWithdrawReq(rid, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(rid);
-      call('cancelRequest', { id: rid }).then(function () { finish(host, '已撤回申请'); }).catch(failed(host, '没能撤回'));
+      submitFlow('cancelRequest', { id: rid }).then(function () { finish(host, '已撤回申请'); }).catch(failed(host, '没能撤回'));
     } });
 }
 // 客户 / 业务经理 · 去提货（锁货单出提货申请单）。2026-09-23 C1 返修（审核）：叫法统一成规格用词「去提货」——
@@ -188,16 +189,16 @@ function issuePickup(p, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      call('issuePickup', { id: p._id }).then(function () { finish(host, '已出提货申请单'); }).catch(function (err) {
+      submitFlow('issuePickup', { id: p._id }).then(function () { finish(host, require('./stview.js').doneLine('已出提货申请单', p.schemeCode || '', 'plan', { status: 'approved', exported: false })); }).catch(function (err) {   // 2026-09-24 F11 话术（设计复核 202，审核定）④
         host.busy('');
-        modal({ title: '还不能去提货', content: String((err && (err.msg || err.message)) || err), showCancel: false });
+        alert('还不能去提货', err);   // 2026-09-24 F11：走 alert，结果未明时换「还没确认是否提交上」
       });
     } });
 }
 // 提交人 · 改了重提（进提计划页，改完回详情）
 function resubmit(p) {
   const url = '/pages/plan/index?edit=' + p._id + '&mode=resubmit&from=detail';
-  wx.navigateTo({ url: url, fail: function () { wx.showToast({ title: '没打开提计划页', icon: 'none' }); } });
+  require('./go.js').go('navigateTo', url, { what: '提计划页', hard: true });   // 2026-09-24 C13-6：走 go.js（失败两档提示、栈满 redirectTo）
 }
 
 // 页面给 host 的常用写法：busyId 放在 data 里、okSign 是页面方法、load 刷新

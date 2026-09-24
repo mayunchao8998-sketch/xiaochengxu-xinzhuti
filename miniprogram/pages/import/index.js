@@ -1,6 +1,7 @@
 // 一键导入建龙表：一个上传口，自动认是发货明细还是结算单，走各自的路
 // 发货明细 → 建入库单（有量无价）；结算单 → 转去结算页比对回填（有价）
 const { call, dropCache, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { okSize } = require('../../utils/filesize.js');   // 选文件后、上传前的大小闸
 const { exportXls } = require('../../utils/xls.js');
@@ -35,7 +36,7 @@ Page({
   },
   openRxOrder(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) go('navigateTo', '/pages/detail/index?id=' + id, { what: '单据详情', hard: true });
+    if (id) go('navigateTo', '/pages/detail/index?id=' + id + '&from=import', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
   openRx(e) { this.setData({ rxOpen: true, rxId: e.currentTarget.dataset.id, rxNote: '', rxErr: '' }); },
   closeRx() { if (!this.data.rxBusy) this.setData({ rxOpen: false }); },
@@ -45,7 +46,7 @@ Page({
     if (this.data.rxBusy || !this.data.rxId) return;
     if (note.length < 2) { this.setData({ rxErr: '写一句怎么处理的（半年后翻账要靠它）' }); return; }
     this.setData({ rxBusy: true });
-    call('resolveReconException', { id: this.data.rxId, note: note }).then(() => {
+    submitFlow('resolveReconException', { id: this.data.rxId, note: note }).then(() => {
       this.setData({ rxBusy: false, rxOpen: false, rxList: (this.data.rxList || []).filter(x => x._id !== this.data.rxId) });
       wx.showToast({ title: '已销号', icon: 'success' });
     }).catch(err => this.setData({ rxBusy: false, rxErr: String((err && err.message) || err) }));
@@ -535,7 +536,7 @@ Page({
     }
     const sp = Number(d.spread);
     this.setData({ busy: true });
-    return call('savePrices', {
+    return submitFlow('savePrices', {
       date: d.priceDate, spread: sp,
       list: d.priceRows.map(r => ({
         diameter: r.diameter, category: r.category, label: r.label, mill: r.mill,
@@ -648,7 +649,7 @@ Page({
   // 他点「收发存报表」落在装订清单列表上，弹层根本没开。**第二个入口，同一个坑。**
   // 统一成 `?sfc=1`（参数说"要办哪件事"，不是"我从哪来"），binder 的 onLoad 接住它就地开弹层。
   goSfc() { go('navigateTo', '/pages/binder/index?sfc=1', { what: '装订清单页', hard: true }); },
-  goPlan() { go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true }); },
+  goPlan() { go('navigateTo', '/pages/plan/index?from=import', { what: '提计划页', hard: true }); },   // 2026-09-24 C2 口径审核 5
   // 走查 J22 那段已随「跳结算页」一起撤（2026-09-20 改成就地弹层，没有"从结算页返回"这条路了）：
   // 复位改在 onSeDone —— 弹层回填完就把这张卡收掉，效果一样、不依赖页面生命周期。
   goInventory() { go('navigateTo', '/pages/inventory/index', { what: '库存' }); },

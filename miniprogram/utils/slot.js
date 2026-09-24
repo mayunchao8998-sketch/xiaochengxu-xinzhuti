@@ -19,7 +19,11 @@ const SLOT_OF = {
 
 // 已经做成槽内模块、可以真的切过去的逻辑页（C2 分批落地：没落的照旧走原页 reLaunch，底栏外观不变）
 // 2026-09-24 C2 第 3 块：客户现货先落地（stock 槽挂 components/pg-spot）；其余等外壳模块做完再逐个打开
-const LIVE = { '/pages/customer/index': true };
+const LIVE = { '/pages/customer/index': true,
+  // 2026-09-24 C2 批 3-7：外壳（utils/slothost.js）+ 模块（lab/pgmod.py 生成）落地，逐个打开
+  '/pages/planapprove/index': true, '/pages/salesplan/index': true,   // planexport 槽：领导审批、业务经理计划
+  '/pages/plan/index': true, '/pages/settle/index': true,             // add 槽：客户提计划、物采结算
+  '/pages/myplan/index': true };                                      // list 槽：客户我的计划
 
 let _ready = false, _role = '';
 function norm(p) { p = String(p || ''); return p.charAt(0) === '/' ? p.split('?')[0] : '/' + p.split('?')[0]; }

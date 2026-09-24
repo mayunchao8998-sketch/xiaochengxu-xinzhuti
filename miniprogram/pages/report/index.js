@@ -53,6 +53,7 @@ const MAXSPAN = 31;
 
 Page({
   data: {
+    bpOn: false, bp: null, bpErr: '', bpAll: false, bpOpen: '',   // 2026-09-24 批次价格涨跌（只公司领导、运维）
     // 光斑跟手机倾斜（L7），由 app.js 的 Page 包装统一喂
     gx: 0, gy: 0,
 
@@ -102,7 +103,7 @@ Page({
     const r = require('../../utils/role.js').getRole();
     if (r !== 'boss' && r !== 'admin') {
       wx.showToast({ title: '经营报告仅领导可看', icon: 'none' });
-      wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/stock/index' }) });
+      wx.navigateBack({ fail: () => require('../../utils/go.js').goHome() });   // 2026-09-24 C13-3：回不去按岗位回第一个页签，不写死看板（客户、闻喜库没有看板）
       return;
     }
     const t = today();
@@ -199,6 +200,7 @@ Page({
       this._fundLimit = fl;
       try {
         this.build(orders || [], prices || []);
+        this.loadBatch(seq);   // 2026-09-24 批次价格涨跌
       } catch (err) {
         if (mine()) this.setData({ loading: false, error: String((err && err.message) || err) });
       }
@@ -263,6 +265,7 @@ Page({
       pEnd = shift(end, -back);
     }
     const pDays = daysBetween(pStart, pEnd);
+    this._pWin = { pStart: pStart, pEnd: pEnd };   // 2026-09-24 批次价格涨跌：上期窗口同这一对
 
     // 2026-09-23 待办 1.7 U8：分公司领导拿到的别单位出库/直发单打了 _other（服务端只留实物字段）。
     // 钱、客户、出货这些「经营」口径只算本单位（live）；库存结存、在库货值、预付额度是公司一本账（liveAll）。
@@ -822,6 +825,98 @@ Page({
   },
 
   // 一键导出 Word：分析全在小程序里算完，云函数只负责把这份结果排版成 .docx
+  // ── 2026-09-24 经营报告「批次价格涨跌」（规格-周报批次价格涨跌；审核定 A：只公司领导、运维）──
+  // 数由服务端 qBatchPnl 算（utils/price.js batchLots，同一份，AI 以后也用它）；这里只排版。分公司领导这一块不出、不取
+  loadBatch(seq) {
+    const mine = () => seq === undefined || seq === this._seq;
+    require('../../utils/user.js').fetchMe().then(me => {
+      if (!mine()) return;
+      const on = !!me && (me.role === 'admin' || (me.role === 'boss' && !require('../../utils/orgunits.js').scopeTag(me)));
+      if (!on) { this.setData({ bpOn: false, bp: null, bpErr: '' }); return; }
+      const w = this._pWin || {};
+      this.setData({ bpOn: true, bpErr: '' });
+      call('qBatchPnl', { start: this.data.start, end: this.data.end, all: this.data.bpAll, pStart: w.pStart || '', pEnd: w.pEnd || '' }).then(r => {
+        if (!mine()) return;
+        this._bpRaw = r;
+        this.setData({ bp: this.bpView(r), bpErr: '' });
+      }).catch(() => { if (mine()) this.setData({ bp: null, bpErr: '1' }); });
+    }).catch(() => {});
+  },
+  bpRetry() { this.setData({ bpErr: '' }); this.loadBatch(); },
+  bpSeg(e) {
+    const all = e.currentTarget.dataset.all === '1';
+    if (all === this.data.bpAll) return;
+    this.setData({ bpAll: all, bp: null, bpOpen: '' });
+    this.loadBatch();
+  },
+  bpToggle(e) { const k = e.currentTarget.dataset.k; this.setData({ bpOpen: this.data.bpOpen === k ? '' : k }); },
+  bpView(r) {
+    const { SPEC_NAMES } = require('../../utils/specs.js');
+    const nameOf = k => SPEC_NAMES.filter(x => normSpec(x) === k)[0] || k;
+    const md = d => String(d || '').slice(5);
+    const sg = n => (n > 0 ? '+' : (n < 0 ? '−' : '')) + p0(Math.abs(n));
+    const specs = ((r && r.specs) || []).map(sp => {
+      const mx = sp.lots.reduce((m, L) => Math.max(m, Math.abs(L.gpTon || 0)), 0) || 1;
+      return {
+        spec: nameOf(sp.spec), n: sp.lots.length,
+        bars: sp.lots.map(L => L.gpTon === null
+          ? { h: 12, cls: 'none', lbl: '未出', d: md(L.inDate) }
+          : { h: Math.max(12, Math.round(Math.abs(L.gpTon) / mx * 88)), cls: L.gpTon >= 0 ? 'pos' : 'neg', lbl: sg(L.gpTon), d: md(L.inDate) }),
+        lots: sp.lots.map(L => ({
+          k: sp.spec + '|' + L.code, inDate: md(L.inDate), code: L.code, inW: t3(L.inW), cost: p0(L.cost), est: L.est,
+          g0: p0(L.g0), gLast: p0(L.gLast), gToday: L.gToday, gChg: L.gChg ? sign(L.gChg) + p0(Math.abs(L.gChg)) : '', gCls: L.gToday ? '' : UPDN(L.gChg, true),
+          outs: L.outs.map(y => ({ d: md(y.date), w: t3(y.w), sale: y.sale > 0 ? p0(y.sale) : '—', g: p0(y.g),
+            hi: y.hi === null ? '' : (y.hi >= 0 ? '高 ' : '低 ') + p0(Math.abs(y.hi)), hiCls: y.hi === null ? '' : UPDN(y.hi, true) })),
+          outW: t3(L.outW), left: t3(L.left), sold: L.gpTon !== null,
+          gpTon: L.gpTon === null ? '' : sg(L.gpTon), gpSum: L.gpSum === null ? '' : sg(L.gpSum), gpCls: L.gpTon === null ? '' : UPDN(L.gpTon, true)
+        })),
+        um: sp.unmatched.map(u => ({ d: md(u.date), code: u.code, w: t3(u.w), sale: u.sale > 0 ? p0(u.sale) : '—' }))
+      };
+    });
+    const s0 = (r && r.sum) || {}, pv = r && r.prev;
+    const g = s0.guide;
+    return {
+      specs: specs, n: s0.n || 0, earn: s0.earn || 0, lose: s0.lose || 0,
+      guide: g === null || g === undefined ? '—' : sign(g) + p0(Math.abs(g)), gCls: g ? UPDN(g, true) : '',
+      dN: pv ? (s0.n - pv.n ? sign(s0.n - pv.n) + Math.abs(s0.n - pv.n) : '') : '',
+      empty: !specs.length
+    };
+  },
+  // Excel：一行一次分摊（规格 §六-3 列序）；没出库的批次一行、出库几列空；未对上批次单独几行
+  batchRows() {
+    const r = this._bpRaw; if (!r) return [];
+    const { SPEC_NAMES } = require('../../utils/specs.js');
+    const nameOf = k => SPEC_NAMES.filter(x => normSpec(x) === k)[0] || k;
+    const rows = [];
+    (r.specs || []).forEach(sp => {
+      sp.lots.forEach(L => {
+        const head = [nameOf(sp.spec), L.code, L.inDate, L.inW, L.cost, L.est ? '估' : '', L.g0];
+        const tail = [L.gChg, L.gpTon === null ? '' : L.gpTon, L.gpSum === null ? '' : L.gpSum, L.left];
+        if (!L.outs.length) rows.push(head.concat(['', '', '', '', '', '', tail[0], '', '', tail[3]]));
+        L.outs.forEach(y => rows.push(head.concat([y.date, y.code, y.w, y.sale > 0 ? y.sale : '', y.g, y.hi === null ? '' : y.hi], tail)));
+      });
+      sp.unmatched.forEach(u => rows.push([nameOf(sp.spec), '未对上批次', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '']));
+    });
+    return rows;
+  },
+  exportBatchXls() {
+    const rows = this.batchRows();
+    if (!rows.length) { wx.showToast({ title: '这一段没有批次', icon: 'none' }); return; }
+    require('../../utils/xls.js').exportXls({ type: 'batchpnl', start: this.data.start, end: this.data.end, rows: rows });
+  },
+  // Word 报告这一节（公司领导、运维才有数；key 给服务端认，分公司领导那头整节丢掉）
+  batchDocLines() {
+    const b = this.data.bpOn && this.data.bp;
+    if (!b || b.empty) return null;
+    const L = [];
+    L.push({ t: (this.data.bpAll ? '在库批次 ' : '本期涉及 ') + b.n + ' 批，赚 ' + b.earn + ' 批、亏 ' + b.lose + ' 批；指导价入→出（按出库吨加权）' + b.guide + ' 元/吨。出库按先进先出分摊到批次。', bold: true });
+    b.specs.forEach(sp => {
+      L.push({ t: sp.spec + '（' + sp.n + ' 批）', bold: true });
+      sp.lots.forEach(x => L.push({ t: x.inDate + ' 入 ' + x.code + ' ' + x.inW + ' 吨 · 成本 ' + x.cost + (x.est ? '（估）' : '') + ' · 指导价 ' + x.g0 + ' → ' + (x.gToday ? '今日 ' : '') + x.gLast + (x.gChg ? ' ' + x.gChg : '') + ' · 已出 ' + x.outW + ' 剩 ' + x.left + ' 吨' + (x.sold ? ' · 每吨 ' + x.gpTon + ' 合计 ' + x.gpSum : ' · 未出库'), indent: true }));
+      sp.um.forEach(u => L.push({ t: '未对上批次 ' + u.d + ' ' + u.code + ' ' + u.w + ' 吨', indent: true, warn: true }));
+    });
+    return { key: 'batchpnl', h: '批次价格涨跌', lines: L };
+  },
   exportDoc() {
     const d = this.data;
     if (!d.ready) return;
@@ -834,7 +929,7 @@ Page({
     s1.push('本期采购入库 ' + d.sum.inW + ' 吨（' + d.sum.inCars + ' 车），采购金额 ' + d.sum.inAmt + ' 万元，较上期变动 ' + d.sum.dInW + ' 吨。');
     s1.push('本期销售出库 ' + d.sum.outW + ' 吨（' + d.sum.outCars + ' 车），较上期变动 ' + d.sum.dOutW + ' 吨；实现销售额 ' + d.sum.sale + ' 万元，较上期变动 ' + d.sum.dSale + ' 万元。');
     if (d.sum.hasDirect) s1.push('其中直发 ' + d.sum.dW + ' 吨（' + d.sum.dCars + ' 车，较上期 ' + d.sum.dDW + ' 吨）。直发业务不计入库存，但已占用采购资金，资金占用须单独核算。');
-    P.push({ h: '经营概况', lines: s1 });
+    P.push({ key: 'sum', h: '经营概况', lines: s1 });
 
     // 一点五、业务经理业绩
     if (d.salesPerf && d.salesPerf.length) {
@@ -844,7 +939,7 @@ Page({
         t: m.name + '：销售出库 ' + m.w + ' 吨（' + m.cars + ' 车），销售额 ' + m.sale + ' 万元，销售成本 ' + m.cost + ' 万元，毛利 ' + m.gross + ' 万元，毛利率 ' + m.rate + '。',
         indent: true
       }));
-      P.push({ h: '业务人员业绩', lines: sp });
+      P.push({ key: 'sales', h: '业务人员业绩', lines: sp });
     }
 
     // 二、毛利归因
@@ -854,7 +949,7 @@ Page({
     s2.push({ t: '注：销量因素＝销量变动 × 上期单位毛利；售价因素＝本期销量下售价变动的影响；成本因素＝出库单位成本变动的影响（成本上升计为负值）。', small: true });
     s2.push({ t: '注：出库成本按历史加权平均价计算，成本因素受销售品种结构影响，不等同于采购价格变动；采购价格变动情况详见第四部分「本期调价」。', small: true });
     if (d.attr.checked) s2.push({ t: '三项因素合计与毛利变动额一致，各项均可追溯至单据。', small: true });
-    P.push({ h: '毛利变动分析', lines: s2 });
+    P.push({ key: 'attr', h: '毛利变动分析', lines: s2 });
 
     // 三、价格与传导
     const s3 = [];
@@ -868,7 +963,10 @@ Page({
     }
     if (d.price.lag) s3.push({ t: d.price.lagBench + ' 本期采购指导价累计变动 ' + d.price.lagMill +
       ' 元/吨，同期售价仅调整 ' + d.price.lagSale + ' 元/吨，价格传导滞后，单位毛利收窄，建议及时调整销售报价。', warn: true });
-    P.push({ h: '价格与成本传导', lines: s3 });
+    P.push({ key: 'price', h: '价格与成本传导', lines: s3 });
+    // 2026-09-24 批次价格涨跌（公司领导、运维才有 bp；分公司领导这一节不出，服务端也丢）
+    const bpSec = this.batchDocLines();
+    if (bpSec) P.push(bpSec);
 
     // 四、库存与周转
     const s4 = [];
@@ -887,10 +985,10 @@ Page({
       s4.push({ t: '本期未动销品种：', bold: true });
       d.inv.idle.forEach(x => s4.push({ t: x.name + ' · 积压 ' + x.left + ' 吨', indent: true }));
     }
-    P.push({ h: '库存与周转', lines: s4 });
+    P.push({ key: 'inv', h: '库存与周转', lines: s4 });
 
     // 五、资金占用
-    P.push({ h: '预付额度与资金占用', lines: [
+    P.push({ key: 'fund', h: '预付额度与资金占用', lines: [
       { t: '预付额度：已预付 ' + d.fund.limit + ' 万元，已用 ' + d.fund.used + ' 万元，可用 ' + d.fund.avail + ' 万元（使用率 ' + d.fund.pct + '%）。', bold: true },
       '已用额度为自建龙提货的全部采购金额（含入库及直发），提货即扣减，销售回款不予恢复；补充额度须向钢厂追加预付。',
       '期末库存货值 ' + d.fund.stock + ' 万元（仅作列示，不占用预付额度）。',
@@ -905,7 +1003,7 @@ Page({
         t: r.name + '：' + r.w + ' 吨，均价 ' + r.avg + ' 元/吨，货值 ' + r.cost + ' 万元',
         indent: true
       }));
-      P.push({ h: '期末库存成本明细', lines: sd });
+      P.push({ key: 'stockcost', h: '期末库存成本明细', lines: sd });
     }
 
     // 六、要点
@@ -923,9 +1021,9 @@ Page({
         rc.push('销售结算：本期出库 ' + d.recon.outN + ' 批，已结算 ' + d.recon.saleSetN + ' 批' + (d.recon.saleSetMissN ? ('，未结算 ' + d.recon.saleSetMissN + ' 批（发货日期：' + d.recon.saleSetMissDates + '）') : '') + '。');
         rc.push('销项发票：本期出库 ' + d.recon.outN + ' 批，已开票 ' + d.recon.saleInvN + ' 批' + (d.recon.saleNoneN ? ('，未开票 ' + d.recon.saleNoneN + ' 批') : '') + '。');
       }
-      P.push({ h: '单据勾稽情况', lines: rc });
+      P.push({ key: 'recon', h: '单据勾稽情况', lines: rc });
     }
-    P.push({ h: '重点事项与建议', lines: d.points.map((p, i) => ({ t: (i + 1) + '. ' + p.t, warn: p.tone === 'warn' })) });
+    P.push({ key: 'points', h: '重点事项与建议', lines: d.points.map((p, i) => ({ t: (i + 1) + '. ' + p.t, warn: p.tone === 'warn' })) });
 
     // 走查 J20：章节号原来写死「一、二、…」，中间任一节（业务人员、期末库存、单据勾稽）
     // 数据为空被跳过时，序号就断档（出现「一、三、四」）。改成落地时按实际有几节顺序编。

@@ -6,6 +6,7 @@
 //     有待审不弹；被驳回的那条单独弹一次（不受 3 天限制），带驳回原因；补齐了永远不弹
 // 新注册被锁的人不走这里，app.js 直接 reLaunch 去补。
 const { call, modal } = require('./api.js');
+const { submitFlow } = require('./submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('./go.js');
 
 const ASK_DAYS = 3;                      // 弹窗间隔（天）。要调就改这一个数（审核 2026-09-23 定 3 天）
@@ -47,7 +48,7 @@ function cancelReq(id, onDone) {
     confirmText: '撤回',
     success: function (m) {
       if (!m.confirm) return;
-      call('cancelRequest', { id: id })
+      submitFlow('cancelRequest', { id: id })
         .then(function () { wx.showToast({ title: '已撤回', icon: 'success' }); onDone && onDone(); })
         .catch(function (err) { require('./api.js').alert('没能撤回', err); });
     }

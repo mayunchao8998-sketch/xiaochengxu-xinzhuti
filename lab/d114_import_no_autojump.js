@@ -29,7 +29,7 @@ const card = (wNc.match(/kind === 'settlement'[\s\S]*?<\/view>\s*<\/view>/) || [
 ok(/现在对结算/.test(card), '卡上那颗按钮说清这一按会发生什么');
 ok(!/›/.test(card), '**不带 ›** —— 它已经不跳页了（就地开 settle-sheet），留箭头是骗人');
 ok(!/结算」页上传|请在「结算/.test(card), '卡上不再指路去「结算」页（行为已经就地，话不能还停在旧口径）');
-ok(/入库请使用建龙发货明细表/.test(card), '「传错了表该用哪张」这句留着——那是"你走错了地方"，不是"没干完活的指路"');
+ok(!/入库请使用建龙发货明细表/.test(card), '「入库请使用建龙发货明细表」删掉（2026-09-24 灰字复扫，审核 #220 定：照清单 D53 删，原先「留」的裁定作废）');
 // 另外两张卡仍是真跳，箭头是对的：一起删才是错的
 const cardSfc = (wNc.match(/kind === 'sfc'[\s\S]*?<\/view>\s*<\/view>/) || [''])[0];
 const cardPlan = (wNc.match(/kind === 'plan'[\s\S]*?<\/view>\s*<\/view>/) || [''])[0];

@@ -2,6 +2,7 @@
 // 页面选月份 → 两本各自看齐/缺、各自导清单、各自标「已装订」（库管/运维能标，领导只读）。
 const { exportXls } = require('../../utils/xls.js');
 const { call } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { getRole } = require('../../utils/role.js');
 const { today } = require('../../utils/fmt.js');
 const { takeLocate } = require('../../utils/todolocate.js');
@@ -100,9 +101,9 @@ Page({
     const book = e.currentTarget.dataset.book === 'pickup' ? 'pickup' : 'out';
     if (this.data.marking) return;
     this.setData({ marking: book });
-    call('markBinder', { ym: this.data.ym, type: book })
+    submitFlow('markBinder', { ym: this.data.ym, type: book })
       .then(() => { wx.showToast({ title: '已标记装订', icon: 'success' }); this.load(); })
-      .catch(err => wx.showToast({ title: (err && err.msg) || '标记失败', icon: 'none' }))
+      .catch(err => wx.showToast({ title: (err && err.unknown) ? '还没确认是否提交上' : (err && err.msg) || '标记失败', icon: 'none' /* 2026-09-24 F11 */ }))
       .then(() => this.setData({ marking: '' }));
   },
   // 撤销装订标记（留痕）
@@ -113,9 +114,9 @@ Page({
       success: res => {
         if (!res.confirm) return;
         this.setData({ marking: book });
-        call('unmarkBinder', { ym: this.data.ym, type: book })
+        submitFlow('unmarkBinder', { ym: this.data.ym, type: book })
           .then(() => { wx.showToast({ title: '已撤销', icon: 'success' }); this.load(); })
-          .catch(err => wx.showToast({ title: (err && err.msg) || '撤销失败', icon: 'none' }))
+          .catch(err => wx.showToast({ title: (err && err.unknown) ? '还没确认是否提交上' : (err && err.msg) || '撤销失败', icon: 'none' /* 2026-09-24 F11 */ }))
           .then(() => this.setData({ marking: '' }));
       } });
   }

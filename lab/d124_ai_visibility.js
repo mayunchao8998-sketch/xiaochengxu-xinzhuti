@@ -19,8 +19,8 @@ const BANNED = ['breakeven', 'receivables', 'credit', 'myProfit', 'customer', 'r
 
 console.log('\n① 岗位闸：INTENTS.roles 里客户只该有这三项');
 const guestIntents = Object.keys(asst.INTENTS).filter(k => asst.INTENTS[k].roles.indexOf('guest') >= 0).sort();
-ok(JSON.stringify(guestIntents) === JSON.stringify(['myPlans', 'planDraft', 'stock']),
-   '客户能调的只有 现货 / 我的计划 / 起草计划　得 ' + guestIntents.join('、'));
+ok(JSON.stringify(guestIntents) === JSON.stringify(['myPlans', 'planDraft', 'priceHistory', 'stock', 'vehicleTrips']),   /* 2026-09-24 AI 开放（审核定）：客户加价格涨跌（客户版，只给涨跌额）、车辆趟次（本公司，不给单号） */
+   '客户能调的只有 现货 / 我的计划 / 起草计划 / 价格涨跌（客户版）/ 本公司车辆趟次　得 ' + guestIntents.join('、'));
 BANNED.forEach(i => ok(asst.INTENTS[i] && asst.INTENTS[i].roles.indexOf('guest') < 0, '客户调不了 ' + i));
 
 console.log('\n② 闻喜库：一个工具都不该有（用户定：闻喜库不用 AI，不给入口、不给额度）');

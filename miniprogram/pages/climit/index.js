@@ -1,7 +1,8 @@
 // 预付额度：领导在这里维护「累计打给建龙的预付货款」（默认 480 万，再打款就往上加）。
 // 这不是银行给的信用额度 —— 可用额度 = 这个数 − 累计提货采购额，提货就扣、卖掉不还。
 // 存云端（millstock/CONFIG），改完看板、库存两页的红线立即按新额度算。
-const { call } = require('../../utils/api.js');
+const { call, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7（桩里没有 modal 时退回系统弹窗）
 const { getRole } = require('../../utils/role.js');
 const { loadPriced, fundUsed } = require('../../utils/price.js');
@@ -191,17 +192,13 @@ Page({
       success: m => {
         if (!m.confirm) return;
         this.setData({ fbSaving: true });
-        call('addFundBatch', { date: this.data.fbDate, amount: amt, note: this.data.fbNote })
+        submitFlow('addFundBatch', { date: this.data.fbDate, amount: amt, note: this.data.fbNote })
           .then(() => {
             this.setData({ fbSaving: false, fbAmount: '', fbNote: '', fbPreview: '—' });
             this.okSign('已记上');
             this.load();
           })
-          .catch(err => {
-            this.setData({ fbSaving: false });
-            modal({ title: '没保存成功',
-              content: String((err && (err.message || err.errMsg)) || err), showCancel: false });
-          });
+          .catch(err => { this.setData({ fbSaving: false }); alert('没保存成功', err, { form: true }); });   // 2026-09-24 F11 话术（设计复核 202，审核定）①
       }
     });
   },
@@ -218,9 +215,10 @@ Page({
       success: m => {
         if (!m.confirm) return;
         this.setData({ fbBusy: true });
-        call('delFundBatch', { id: id })
+        submitFlow('delFundBatch', { id: id })
           .then(() => { this.setData({ fbBusy: false }); this.okSign('已删掉'); this.load(); })
-          .catch(err => { this.setData({ fbBusy: false }); modal({ title: '没删成功',
+          .catch(err => { this.setData({ fbBusy: false }); if (err && err.unknown) { alert('', err); return; }   // 2026-09-24 F11 话术③：按钮类
+            modal({ title: '没删成功',
             content: '这条记录没能删掉，刷新看看是不是已经删过了', showCancel: false }); });
       }
     });
@@ -243,15 +241,11 @@ Page({
       success: m => {
         if (!m.confirm) return;
         this.setData({ saving: true });
-        call('setFundLimit', { fundLimit: yuan }).then(() => {
+        submitFlow('setFundLimit', { fundLimit: yuan }).then(() => {
           this.setData({ saving: false });
           this.okSign('已更新');
           this.load();
-        }).catch(err => {
-          this.setData({ saving: false });
-          modal({ title: '没保存成功',
-            content: String((err && (err.message || err.errMsg)) || err), showCancel: false });
-        });
+        }).catch(err => { this.setData({ saving: false }); alert('没保存成功', err, { form: true }); });   // 2026-09-24 F11 话术（设计复核 202，审核定）①
       }
     });
   }

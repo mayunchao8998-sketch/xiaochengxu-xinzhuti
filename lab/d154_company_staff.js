@@ -103,6 +103,11 @@ async function reg(openid, phone, company, extra) {
   ok(!r.ok, '员工移不了自己也移不了别人');
   r = await call('o-own', { action: 'removeCompanyStaff', id: 'own' });
   ok(!r.ok && /不能移除自己/.test(r.msg), '主账号不能移除自己');
+  // 2026-09-24 审核插件（§3.0 0-5）：员工名下还有在办的出库申请、待确认的计划——先拒；办完（这里直接置成已完成 / 已取消）再移除
+  r = await call('o-own', { action: 'removeCompanyStaff', id: U('o-st1')._id });
+  ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg) && U('o-st1').status === 'active', '★ 员工名下有在途单：移除被拒（' + r.msg + '）');
+  S.customer_stock_jobs.filter(j => j.customerOpenid === 'o-st1').forEach(j => { j.status = 'completed'; });
+  S.plans.filter(p => p._openid === 'o-st1').forEach(p => { p.status = 'canceled'; });
   r = await call('o-own', { action: 'removeCompanyStaff', id: U('o-st1')._id });
   ok(r.ok && U('o-st1').status === 'removed', '主账号移除员工');
   r = await call('o-st1', { action: 'myPlans' });

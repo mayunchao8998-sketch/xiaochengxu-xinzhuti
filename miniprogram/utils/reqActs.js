@@ -2,6 +2,7 @@
 // host 同 utils/planActs.js 的 hostOf（busy / isBusy / ok / reload）。
 // r：{ _id, code, typeText, isVoid, diffs:[{label,from,to}] }
 const { call, dropCache, alert, modal } = require('./api.js');
+const { submitFlow } = require('./submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 
 function approveReq(r, host) {
   if (!r || host.isBusy()) return;
@@ -11,7 +12,7 @@ function approveReq(r, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(r._id);
-      call('reviewRequest', { id: r._id, pass: true }).then(function (res) {
+      submitFlow('reviewRequest', { id: r._id, pass: true, seenRev: r.rev }).then(function (res) {   // 2026-09-24 第 1-2 批 F12：回传所见版本
         host.busy(''); dropCache();
         // 2026-09-03 起任一领导签了就落地；pending 分支只为兼容没重新部署的云函数（原 approve 页原样）
         if (res && res.pending) wx.showToast({ title: '已会签 ' + res.signed + '/' + res.total + '，等其他领导', icon: 'none' });
@@ -29,7 +30,7 @@ function denyReq(r, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(r._id);
-      call('reviewRequest', { id: r._id, pass: false, note: m.content || '' }).then(function () {
+      submitFlow('reviewRequest', { id: r._id, pass: false, note: m.content || '' }).then(function () {
         host.busy(''); dropCache(); host.ok('已驳回' + (r.code ? ' · ' + r.code : '')); host.reload();
       }).catch(function (err) { host.busy(''); alert('操作失败', err); });
     } });

@@ -213,7 +213,7 @@ function fifoRemain(orders, prices) {
       if (!map[k]) map[k] = { ins: [], outW: 0 };
       if (o.mode === 'in') {
         const lc = lineCost(it, o.date, prices);
-        map[k].ins.push({ date: String(o.date || ''), weight: w, unitP: Number(lc.price || 0) });
+        map[k].ins.push({ date: String(o.date || ''), code: String(o.correctsCode || o.code || ''), weight: w, unitP: Number(lc.price || 0) });
       } else {
         map[k].outW += w;
       }
@@ -222,7 +222,7 @@ function fifoRemain(orders, prices) {
   const res = {};
   Object.keys(map).forEach(k => {
     const g = map[k];
-    g.ins.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    g.ins.sort(fifoCmp);   // 2026-09-24 批次涨跌：和 batchLots 同一个先后（入库日，同日按单号）
     let left = g.outW, weight = 0, cost = 0, pricedW = 0;
     g.ins.forEach(b => {
       const take = Math.min(left, b.weight);
@@ -241,6 +241,103 @@ function fifoRemain(orders, prices) {
     };
   });
   return res;
+}
+
+// 2026-09-24 先进先出的先后（fifoRemain、batchLots 共用这一个，不另写一套）：入库日早的先出；同一天按入库单号
+function fifoCmp(a, b) {
+  const d = String(a.date || '').localeCompare(String(b.date || ''));
+  return d !== 0 ? d : String(a.code || '').localeCompare(String(b.code || ''));
+}
+
+// 2026-09-24 经营报告「批次价格涨跌」（规格-周报批次价格涨跌 §一～§四；用户直接下令）。纯函数：小程序、云函数 api / ai 逐字同一份。
+// 一批 = 一张入库单 × 一个规格（同单同规格多行合一批；订正笔按 correctsCode 抵回原批）。直发、作废不算。
+// 出库按 fifoCmp 先进先出分摊到批次（和 fifoRemain 同一顺序、同一扣法：不看出库日早于入库日，按总量从最老一批扣起）；
+// 一次出库（出库单 × 规格，订正笔并回原出库单）可拆到两批；扣完还剩的进「未对上批次」，不进毛利。
+// 成本 = 这批各行 lineCost 的加权单价（只算取到价的吨）；有没结算的行挂 est（「估」）。
+// 售价 = 这次出库的 saleAmount ÷ 吨；没售价的吨照样分摊，不算毛利。
+// opt：{ start, end, all, today }。end 期末截断（只认 ≤ end 的入库和出库）；all=true 取剩余 > 0 的全部批次，否则取本期有入库或有出库的批次。
+function batchLots(orders, prices, opt) {
+  const o0 = opt || {};
+  const end = String(o0.end || '9999-12-31'), start = String(o0.start || '0000-00-00');
+  const today = String(o0.today || end);
+  const bat = {}, outs = {};
+  (orders || []).forEach(o => {
+    if (!o || o.voided === true) return;
+    if (o.mode !== 'in' && o.mode !== 'out') return;   // 直发不进库
+    const dt = String(o.date || '');
+    if (!dt || dt > end) return;                          // 期末截断
+    const code = String(o.correctsCode || o.code || '');
+    (o.items || []).forEach(it => {
+      const w = Number(it.weight || 0);
+      if (!w) return;
+      const k = normSpec(it.spec);
+      const key = k + '|' + code;
+      const box = o.mode === 'in' ? bat : outs;
+      const b = box[key] || (box[key] = { spec: k, code: code, date: '', w: 0, costAmt: 0, pricedW: 0, est: false, sale: 0, saleW: 0 });
+      if (!b.date || !o.correctsCode) b.date = (b.date && o.correctsCode) ? b.date : dt;   // 订正笔不改原批的日期
+      b.w += w;
+      if (o.mode === 'in') {
+        const lc = lineCost(it, o.date, prices);
+        if (lc.priced) { b.costAmt += lc.amount; b.pricedW += w; if (!lc.settled) b.est = true; }
+      } else {
+        const sa = Number(it.saleAmount || 0);
+        if (sa) { b.sale += sa; b.saleW += w; }
+      }
+    });
+  });
+  const specs = {};
+  const put = (x, f) => { if (x.w > 0.0005) (specs[x.spec] = specs[x.spec] || { lots: [], outs: [] })[f].push(x); };
+  Object.keys(bat).forEach(key => put(bat[key], 'lots'));
+  Object.keys(outs).forEach(key => put(outs[key], 'outs'));
+  const inP = d => d >= start && d <= end;
+  const res = [];
+  Object.keys(specs).sort().forEach(k => {
+    const g = specs[k];
+    g.lots.sort(fifoCmp); g.outs.sort(fifoCmp);
+    const lots = g.lots.map(b => ({ code: b.code, inDate: b.date, inW: b.w, cost: b.pricedW > 0 ? b.costAmt / b.pricedW : 0, est: b.est,
+      g0: priceOf(prices, k, b.date), outs: [], left: b.w }));
+    const unmatched = [];
+    let i = 0;
+    g.outs.forEach(x => {
+      let need = x.w;
+      const unit = x.saleW > 0.0005 ? x.sale / x.saleW : 0;
+      while (need > 0.0005 && i < lots.length) {
+        const L = lots[i];
+        if (L.left <= 0.0005) { i++; continue; }
+        const take = Math.min(need, L.left);
+        L.left -= take; need -= take;
+        L.outs.push({ code: x.code, date: x.date, w: take, sale: unit, g: priceOf(prices, k, x.date) });
+      }
+      if (need > 0.0005) unmatched.push({ code: x.code, date: x.date, w: r3(need), sale: r2(unit), inPeriod: inP(x.date) });
+    });
+    const out = lots.map(L => {
+      const outW = L.outs.reduce((s, y) => s + y.w, 0);
+      let soldW = 0, gp = 0;
+      L.outs.forEach(y => { if (y.sale > 0 && L.cost > 0) { soldW += y.w; gp += y.w * (y.sale - L.cost); } });
+      const last = L.outs.length ? L.outs[L.outs.length - 1].date : '';
+      const gLast = priceOf(prices, k, last || today);
+      return {
+        code: L.code, inDate: L.inDate, inW: r3(L.inW), cost: r2(L.cost), est: L.est, g0: L.g0,
+        gLast: gLast, gToday: !last, gChg: (gLast && L.g0) ? r2(gLast - L.g0) : 0,
+        outs: L.outs.map(y => ({ code: y.code, date: y.date, w: r3(y.w), sale: r2(y.sale), g: y.g, hi: (y.sale > 0 && y.g > 0) ? r2(y.sale - y.g) : null, inPeriod: inP(y.date) })),
+        outW: r3(outW), left: r3(Math.max(0, L.inW - outW)),
+        gpTon: soldW > 0.0005 ? r2(gp / soldW) : null, gpSum: soldW > 0.0005 ? r2(gp) : null,
+        inPeriod: inP(L.inDate) || L.outs.some(y => inP(y.date))
+      };
+    });
+    const pick = out.filter(L => o0.all ? L.left > 0.0005 : L.inPeriod);
+    const um = o0.all ? unmatched : unmatched.filter(u => u.inPeriod);
+    if (pick.length || um.length) res.push({ spec: k, lots: pick, unmatched: um });
+  });
+  // 顶上三格：批数、赚 / 亏（每吨毛利正负，未出库不算）、指导价入→出（按出库吨加权；本期只算本期那几次出库）
+  let n = 0, earn = 0, lose = 0, gw = 0, gd = 0;
+  res.forEach(sp => sp.lots.forEach(L => {
+    n++;
+    if (L.gpTon !== null && L.gpTon > 0) earn++;
+    else if (L.gpTon !== null && L.gpTon < 0) lose++;
+    L.outs.forEach(y => { if ((o0.all || y.inPeriod) && y.g > 0 && L.g0 > 0) { gw += y.w; gd += y.w * (y.g - L.g0); } });
+  }));
+  return { specs: res, sum: { n: n, earn: earn, lose: lose, guide: gw > 0.0005 ? r2(gd / gw) : null } };
 }
 
 // 在库结存与成本（全系统「在库货值 / 资金占用」唯一口径，2026-08-28 定）：加权平均。
@@ -377,6 +474,7 @@ function fundUsed(orders, prices) {
 module.exports = { r2, r3,
   normSpec, diaOf, catOf, priceOf, millOf, lineCost,
   fetchPricesFor, fetchOrders, loadPriced, expandPrices, fifoRemain, stockRemain,
+  fifoCmp, batchLots,   // 2026-09-24 经营报告批次价格涨跌
   fundUsed,
   // 2026-09-20 导出：取价日归一（非工作日→前一个工作日）要能被演练直接调用验，
   // 只靠正则匹配源码等于「看着像对」，不是「真跑出来是对的」

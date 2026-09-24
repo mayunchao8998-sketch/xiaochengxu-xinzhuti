@@ -8,5 +8,5 @@
     "ai-confirm": "/components/ai-confirm/index",
     "sheet": "/components/sheet/index"
   },
-  "navigationBarTitleText": "单据详情"
+  "navigationBarTitleText": ""
 }

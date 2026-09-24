@@ -111,7 +111,7 @@ async function askQ(who, q, tool, args, want, note) {
   // ③ 岗位差异
   x = await askQ('o-g', '公司这个月赚了多少', 'getBizSummary', {}, undefined, '客户不该看');
   ok(!x.r.ok || (x.r.data.steps || []).some(s => s.denied), '客户问公司经营 → 工具被拦');
-  ok(asst.toolsFor('guest').every(t => ['getStock', 'getPrices', 'getMyPlans', 'draftPlan', 'getDaily', 'help'].indexOf(t.name) >= 0),
+  ok(asst.toolsFor('guest').every(t => ['getStock', 'getPrices', 'getMyPlans', 'draftPlan', 'getDaily', 'help', 'getPriceHistory', 'getVehicleTrips'].indexOf(t.name) >= 0),   /* 2026-09-24 AI 开放：客户版价格涨跌、本公司趟次 */
      '客户的工具只有现货、挂牌价、自己的计划、起草、每日要点（都不含别人的数据）：' + asst.toolsFor('guest').map(t => t.name).join('、'));
   ok(asst.toolsFor('wenxi').length === 0, '闻喜库一个工具都没有（不用 AI）');
   as('o-w');

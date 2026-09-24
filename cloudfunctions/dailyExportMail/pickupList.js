@@ -45,7 +45,8 @@ async function buildPickupBook(start, end) {
       detail.push([
         o.code || '', o.date || '', o.party || '', o.projectName || '',
         it.truck || o.truck || '', o.driver || '',
-        it.spec || '', Number(it.pieces || 0), n3(it.weight), Number(it.salePrice || 0),
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        it.spec || '', (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight), Number(it.salePrice || 0),
         o.saleSettleStatus === 'settled' ? '已结算' : '未结算'
       ]);
     });

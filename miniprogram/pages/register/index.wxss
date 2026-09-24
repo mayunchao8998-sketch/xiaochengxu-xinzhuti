@@ -230,3 +230,8 @@
   box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
 .rb-badge::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
   background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+
+/* 2026-09-24 第 1-2 批 F4：草稿恢复条（同提计划页） */
+.dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
+.dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
+.dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }

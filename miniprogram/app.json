@@ -36,7 +36,9 @@
     "pages/aistats/index",
     "pages/aiask/index",
     "pages/sfc/index",
-    "pages/binder/index"
+    "pages/binder/index",
+    "pages/add-tool/index",
+    "pages/pickup-tool/index"
   ],
   "window": {
     "backgroundColor": "#F2F0EC",

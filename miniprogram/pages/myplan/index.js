@@ -1,6 +1,7 @@
 // 客户·我的：已提计划流水 + 状态。价格不下发（后端 myPlans 已把报价剥掉）。
 // 业务经理确认前客户可撤回；要改动跳到提计划页。底部页签走全局 custom-tab-bar。
-const { call, dropCache, modal } = require('../../utils/api.js');
+const { call, dropCache, modal, alert } = require('../../utils/api.js');   // 2026-09-24 F11：alert 认结果未明
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const PA = require('../../utils/planActs.js');   // 2026-09-23 待办 C1：计划动作全项目一份（详情钉底栏同一个函数）
 const live = require('../../utils/live.js');
@@ -105,6 +106,7 @@ Page({
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=myplan', { what: '单据详情', hard: true });
   },
   onLoad(q) {
+    wx.setNavigationBarTitle({ title: '我的计划' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     // 2026-09-23 待办 1.4 K3：订阅消息「有人申请加入」点进来带 ?staff=1，公司卡取回来后自动打开员工管理
     this._openStaff = !!(q && q.staff === '1');
     this.load(); this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); },
@@ -148,18 +150,18 @@ Page({
     if (tb) tb.setData({ hide: !!on });
   },
   passJoin(e) {
-    call('reviewCompanyJoin', { id: e.currentTarget.dataset.id, pass: true })
+    submitFlow('reviewCompanyJoin', { id: e.currentTarget.dataset.id, pass: true })
       .then(() => { wx.showToast({ title: '已同意', icon: 'success' }); this.loadCo(); })
-      .catch(err => modal({ title: '没能同意', content: String((err && err.message) || err), showCancel: false }));
+      .catch(err => alert('没能同意', err));
   },
   rejectJoin(e) {
     const id = e.currentTarget.dataset.id, n = e.currentTarget.dataset.n || '';
     // 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明
     modal({ title: '不同意 ' + n + ' 加入？', editable: true, placeholderText: '原因', confirmText: '不同意', success: m => {
       if (!m.confirm) return;
-      call('reviewCompanyJoin', { id: id, pass: false, note: String(m.content || '').trim() })
+      submitFlow('reviewCompanyJoin', { id: id, pass: false, note: String(m.content || '').trim() })
         .then(() => { wx.showToast({ title: '已拒绝', icon: 'none' }); this.loadCo(); })
-        .catch(err => modal({ title: '没能拒绝', content: String((err && err.message) || err), showCancel: false }));
+        .catch(err => alert('没能拒绝', err));
     } });
   },
   removeStaff(e) {
@@ -167,9 +169,9 @@ Page({
     // 「之前提的计划不受影响」是真话：公司范围含已移除的人（服务端 loadCoIds），d154 验过
     modal({ title: '移除 ' + n + '？', content: '移除后' + n + '马上看不到公司的计划和存货。他之前提的计划不受影响。', confirmText: '移除', danger: true, success: m => {
       if (!m.confirm) return;
-      call('removeCompanyStaff', { id: id })
+      submitFlow('removeCompanyStaff', { id: id })
         .then(() => { wx.showToast({ title: '已移除', icon: 'none' }); this.loadCo(); })
-        .catch(err => modal({ title: '没能移除', content: String((err && err.message) || err), showCancel: false }));
+        .catch(err => alert('没能移除', err));
     } });
   },
   onHide() { live.stop(this._live); this._live = null; },
@@ -231,7 +233,7 @@ Page({
           }))
         }));
         return {
-          _id: p._id,
+          _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
           code: p.code || p.schemeCode || '',
           st: st, stText: stText, tone: STV.tone(p.st),
           w: Number(p.totalWeight || 0).toFixed(3),
@@ -329,8 +331,8 @@ Page({
   goLockFill(e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
-    wx.navigateTo({ url: '/pages/plan/index?edit=' + id + '&mode=lockfill',
-                    fail: () => wx.reLaunch({ url: '/pages/plan/index?edit=' + id + '&mode=lockfill' }) });
+    try { getApp().globalData.planEdit = { id: id, mode: 'lockfill' }; } catch (e) {}   // 2026-09-24 C13-5（审核定）：改哪张用一次性暂存参数，提计划按页签进
+    require('../../utils/go.js').goTab('/pages/plan/index');
   },
   // 去提货（锁货单出提货申请单）：就地弹确认，不跳页。
   // 2026-09-23 待办 C1：动作搬进 utils/planActs.js（详情钉底栏同一个函数）。四项不齐的卡按钮是灰的、点不动，服务端那道拦一条没减
@@ -344,11 +346,11 @@ Page({
   // 他得自己在列表里再找一遍那一张。目标端已就绪（plan:139 接 edit/mode），这里把 id 传上去就行。
   goEdit(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset.id;
-    const url = '/pages/plan/index' + (id ? ('?edit=' + id + '&mode=mine') : '');
-    wx.navigateTo({ url: url, fail: () => wx.reLaunch({ url: url }) });
+    try { getApp().globalData.planEdit = id ? { id: id, mode: 'mine' } : null; } catch (e) {}   // 2026-09-24 C13-5（审核定）：改哪张用一次性暂存参数，提计划按页签进
+    require('../../utils/go.js').goTab('/pages/plan/index');
   },
   // 去提新计划
-  goPlan() { go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true }); },
+  goPlan() { require('../../utils/go.js').goTab('/pages/plan/index'); },   // 2026-09-24 C13-5：提计划是客户页签，按页签进
   okSign(text) {
     const c = this.selectComponent('#ok');
     if (c) c.play(text); else wx.showToast({ title: text, icon: 'success' });

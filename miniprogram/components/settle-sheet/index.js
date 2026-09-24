@@ -255,7 +255,7 @@ Component({
         items: g.rows.map(r => ({ spec: r.spec, weight: Number(r.qty) }))   // r.spec 已在 fmt 里补过品类前缀
       };
       this.triggerEvent('close');   // 先收弹层再跳，免得从登记页回来还挂着一层
-      go('switchTab', '/pages/add/index', { what: '入库页', hard: true });
+      go('navigateTo', '/pages/add-tool/index?from=settle', { what: '入库页', hard: true });   // 2026-09-24 C2 R12（地图 G9 / G10）：入库不是物采的页签——进非页签工具页，返回落回来
     },
 
     apply() {

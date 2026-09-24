@@ -22,14 +22,32 @@ function initialStatus(direction) {
 
 const FLOW = {
   'in|pending_approval|approve': 'keeper_export',
+  'in|pending_approval|reject': 'rejected',   // 2026-09-24 E1 6.2：驳回也走状态机（不直接写 status）
   'in|keeper_export|export': 'wenxi_pending',
   'in|wenxi_pending|upload': 'keeper_confirm',
   'in|keeper_confirm|confirm': 'completed',
   'out|keeper_export|export': 'wenxi_pending',
   'out|wenxi_pending|upload': 'keeper_confirm',
-  'out|keeper_confirm|confirm': 'completed'
+  'out|keeper_confirm|confirm': 'completed',
+  // 2026-09-24 第 1-2 批 D8 1-1：撤单——还没导出给闻喜库的能撤（待审批、待库管导出）；已导出（wenxi_pending）只能申请取消（F5），这里不放
+  'in|pending_approval|cancel': 'canceled',
+  'in|keeper_export|cancel': 'canceled',
+  'out|keeper_export|cancel': 'canceled',
+  // D8 标异常：任一非终态 → exception（原状态由调用方记 prevState；解除走 resolve）
+  'in|pending_approval|markException': 'exception',
+  'in|keeper_export|markException': 'exception',
+  'in|wenxi_pending|markException': 'exception',
+  'in|keeper_confirm|markException': 'exception',
+  'out|keeper_export|markException': 'exception',
+  'out|wenxi_pending|markException': 'exception',
+  'out|keeper_confirm|markException': 'exception'
 };
-function transition(direction, status, action) {
+// D8 解除异常：回到调用方传的 prevState（transition 不自己猜）；prevState 必须是这个方向能标异常的那几个状态
+function transition(direction, status, action, prevState) {
+  if (action === 'resolve') {
+    if (status === 'exception' && FLOW[[direction, prevState, 'markException'].join('|')] === 'exception') return prevState;
+    throw new Error('当前状态不能执行该操作');
+  }
   const next = FLOW[[direction, status, action].join('|')];
   if (!next) throw new Error('当前状态不能执行该操作');
   return next;

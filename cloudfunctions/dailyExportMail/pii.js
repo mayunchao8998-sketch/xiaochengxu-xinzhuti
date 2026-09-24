@@ -139,6 +139,8 @@ function piiScrub(me, doc, opts) {
       }
       d.changes = c;
     }
+    // 2026-09-24 第 1-2 批 D10 2-12：闻喜库上传的「异常说明」（wenxiBills[].note）——库管原文，看不了全号的（领导）打码
+    if (Array.isArray(d.wenxiBills)) d.wenxiBills = d.wenxiBills.map(function (b) { return b && b.note ? Object.assign({}, b, { note: maskText(b.note) }) : b; });
     if (d.snap && typeof d.snap === 'object') { d.snap = _scrubRow(d.snap); if (Array.isArray(d.snap.items)) d.snap.items = d.snap.items.map(_scrubRow); }
   }
   if (!(full && opts.rawNotes)) {

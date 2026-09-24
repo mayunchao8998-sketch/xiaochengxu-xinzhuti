@@ -344,12 +344,14 @@ const ROLE_LABEL = { boss: '领导', keeper: '库管', purchase: '物采', sales
 const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans', 'updateMyPlan', 'cancelMyPlan', 'fillLockTrucks', 'issuePickup',
   'applyOrgProfile', 'myProfileReq',
   'custStockList', 'submitCustStock',
+  'cancelCustStock',   // 2026-09-24 第 1-2 批 D8 2-7：客户撤还没导出给闻喜库的存货单（动作里按本公司限）
   'qPlanDoc',   // 2026-09-23 待办 3.3：客户看本公司计划的详情页
   // 2026-09-23 待办 1.4：公司成员、主账号批/拒/移除员工、申请人撤回加入申请
   'qCompanyStaff', 'reviewCompanyJoin', 'removeCompanyStaff', 'cancelJoin',
   // 业务经理确认之后要撤这张计划，客户自己也能提申请（领导批）。2026-09-18
   'applyPlanWithdraw', 'cancelRequest',
-  'qReqResult'];   // 2026-09-24 F11：查自己那次提交的结果（只回本人）
+  'qReqResult',   // 2026-09-24 F11：查自己那次提交的结果（只回本人）
+  'resolveBiz'];   // 2026-09-24 C2 批 1-1：进详情前先核权（只回能不能看、当前是哪张、父列表）
 // 闻喜库只放行这两个动作；不在表里的一律拒（fail-closed）
 const WENXI_ALLOW = ['qWenxiTasks', 'uploadWenxiBill', 'qWenxiStock',
   // 库管确认后照片就锁了，糊了也得有路可走：申请重传 / 撤回申请（2026-09-18）
@@ -428,7 +430,7 @@ async function syncDriverEverywhere(tx, order, upd) {
       if (changed.indexOf('truck') >= 0) pu.truckNo = newTruck;
       ['driver', 'driverPhone', 'driverIdNo'].forEach(function (k) { if (changed.indexOf(k) >= 0) pu[k] = upd[k]; });
     }
-    if (Object.keys(pu).length) { await tx.collection(PLANS).doc(String(p._id)).update({ data: pu }); plansN++; }
+    if (Object.keys(pu).length) { await tx.collection(PLANS).doc(String(p._id)).update({ data: withRev(pu) }); plansN++; }
   }
   // ② 凭证里的车牌（闻喜库 wenxiBills / 库房 warehouseBills）
   if (changed.indexOf('truck') >= 0 && newTruck !== oldTruck) {
@@ -665,6 +667,33 @@ function settleFrozen(o) {
   return false;
 }
 
+// 2026-09-24 第 1-2 批 F12 2-2：业务单版本号 rev——计划、出入库单、客户存货、申请四类，每次写 +1（老单没有 rev 的第一次写成 1），建单写 1。
+// 写点一律带（字面量 data 里直接写 rev: _.inc(1)，变量 data 过 withRev / newRev）；preflight【五十五】静态扫。状态快照（stampState / claimSt）走 stCol，不算写动作、不加
+function withRev(d) { return Object.assign({ rev: _.inc(1) }, d || {}); }
+function newRev(d) { return Object.assign({}, d || {}, { rev: 1 }); }
+// F12 2-4 / 2-5：抢先类动作核「所见版本」seenRev——先核权限（调用处已过），再核版本；和库里 rev 不一样就拒，库不动（带 reqId 的，reqResults 记 rejected，同键再交回同一个拒绝）。
+// 抢先类（审核 09-24 定）：markPlanExported、exportCustStock、reviewRequest（同意）、cancelMyPlan、reviewPlan、fixCustZone。keeperConfirmBill、confirmCustStock 不是（两次确认都留事实）。
+// 过渡期（审核 09-24 定，E8 收尾项）：不带 seenRev 的老前端，上线 7 天内放行 + 记一条日志（动作、openid、单号）；满 7 天必带。
+// 上线日写在云函数环境变量 REV_SEEN_FROM（YYYY-MM-DD，马超上传时设）；没设 = 还没上线，一直按过渡期放行并记日志
+const REV_GRACE_DAYS = 7;
+function revGraceOver(now) {
+  const from = String(process.env.REV_SEEN_FROM || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return false;
+  return (now || Date.now()) >= new Date(from + 'T00:00:00+08:00').getTime() + REV_GRACE_DAYS * 86400000;
+}
+async function revGate(me, action, e, doc) {
+  const cur = Number((doc && doc.rev) || 0);
+  if (e && e.seenRev !== undefined && e.seenRev !== null && e.seenRev !== '') {
+    return Number(e.seenRev) === cur ? null : fail('这张单刚被改过（第 ' + cur + ' 版）');
+  }
+  if (revGraceOver()) return fail('请更新小程序后再试');
+  try {
+    await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, '未带所见版本（过渡期放行）', action), {
+      openid: String((me && me._openid) || ''), ymd: beijingToday(), kind: 'seenRevMissing', action: action,
+      code: String((doc && (doc.code || doc.schemeCode)) || ''), docId: String((doc && doc._id) || '') }) });
+  } catch (err) { console.error('[F12] 过渡期日志没记上', err && err.message); }
+  return null;
+}
 function logOf(me, act, note) {
   return {
     t: new Date(),
@@ -680,7 +709,7 @@ function logOf(me, act, note) {
 async function planLog(planId, entry) {
   if (!planId) return;
   try {
-    await db.collection(PLANS).doc(String(planId)).update({ data: { logs: _.push([entry]) } });
+    await db.collection(PLANS).doc(String(planId)).update({ data: { rev: _.inc(1), logs: _.push([entry]) } });
   } catch (err) { console.error('计划留痕失败（不拖主流程）', err && err.message); }
 }
 
@@ -698,9 +727,57 @@ async function planLogByOrder(orderId, entry) {
 }
 
 // 不挂单据也不挂计划的操作。写失败一律不往上抛——留痕重要，但不能因为它没写成就让人干不了活。
-async function oplog(me, act, note) {
+// ── 2026-09-24 E5 3.1 运维审计 ──
+// 不在分发层记的：登录类、查结果；四个订正工具自己按「真写才记」记（试跑不记）
+const AUD_SKIP = ['me', 'login', 'logout', 'qReqResult', 'fixOrderRows', 'relinkPlan', 'fixJH003', 'auditDupCode'];
+function audTarget(action, e) {
+  e = e || {};
+  if (e.planId) return { col: PLANS, id: String(e.planId) };
+  if (e.orderId) return { col: ORDERS, id: String(e.orderId) };
+  const id = String(e.id || e.jobId || '');
+  if (!id) return null;
+  if (id.indexOf('cs_') === 0) return { col: CUST_STOCK_JOBS, id: id.slice(3) };
+  const K = { reviewPlan: PLANS, markPlanExported: PLANS, issuePickup: PLANS, savePlanTrucks: PLANS, fillLockTrucks: PLANS,
+    reviewCustStock: CUST_STOCK_JOBS, exportCustStock: CUST_STOCK_JOBS, confirmCustStock: CUST_STOCK_JOBS, fixCustZone: CUST_STOCK_JOBS, noteCustMismatch: CUST_STOCK_JOBS,
+    markCustException: CUST_STOCK_JOBS, clearCustException: CUST_STOCK_JOBS, cancelCustStock: CUST_STOCK_JOBS,   // 2026-09-24 第 1-2 批 D8
+    reviewRequest: REQUESTS, cancelRequest: REQUESTS, reviewUser: USERS, setUserRole: USERS, removeUser: USERS, resetPwd: USERS };
+  return { col: K[action] || ORDERS, id: id };
+}
+async function audSnap(tg) { const g = await db.collection(tg.col).doc(tg.id).get().catch(function () { return null; }); return (g && g.data) || null; }
+const AUD_NOISE = { logs: 1, stHist: 1, updateTime: 1, stAt: 1, reqId: 1, lastReqId: 1, doneReqId: 1, reqAt: 1 };
+function audMask(v) { try { return JSON.parse(PII.maskText(JSON.stringify(v === undefined ? null : v))); } catch (e) { return null; } }
+async function audWrite(me, action, e, res, aud) {
   try {
-    await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, act, note), {
+    const inner = aud.inner || [];
+    const base = { openid: String(me._openid || ''), by: String(me.name || ''), byRole: 'admin', action: action, at: new Date(), ymd: beijingToday(),
+      act: inner.length === 1 ? inner[0].act : action };
+    const doc0 = aud.before;
+    const code = doc0 ? String(doc0.code || doc0.schemeCode || '') : '';
+    if (!res || !res.ok) {
+      await db.collection(OPLOGS).add({ data: Object.assign(base, { result: 'denied', reason: String((res && res.msg) || ''), code: code }) });
+      return;
+    }
+    const doc1 = aud.tg ? await audSnap(aud.tg) : null;
+    const before = {}, after = {};
+    const keys = {}; Object.keys(doc0 || {}).concat(Object.keys(doc1 || {})).forEach(function (k) { if (!AUD_NOISE[k] && k !== '_id') keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      const a = doc0 ? doc0[k] : undefined, b = doc1 ? doc1[k] : undefined;
+      if (JSON.stringify(a) !== JSON.stringify(b)) { before[k] = audMask(a); after[k] = audMask(b); }
+    });
+    const ex = inner.filter(function (x) { return x.extra; })[0];
+    await db.collection(OPLOGS).add({ data: Object.assign(base, { result: 'ok', code: code || String((doc1 && (doc1.code || doc1.schemeCode)) || ''),
+      note: PII.maskText(inner.map(function (x) { return x.act + (x.note ? '：' + x.note : ''); }).join('；')),
+      before: ex && ex.extra.before ? audMask(ex.extra.before) : before, after: ex && ex.extra.after ? audMask(ex.extra.after) : after }) });
+  } catch (err) { console.error('运维审计写入失败（不影响本次操作）', action, err && err.message); }
+}
+async function oplog(me, act, note, extra) {
+  // 2026-09-24 E5 3.1：运维的写动作由分发层统一记「恰好一条」——动作里自己写的这条先收进本次请求，最后并进分发层那一条（不重复记）
+  const __st = REQ_CTX.getStore();
+  if (__st && __st.aud && me && me.role === 'admin') { __st.aud.inner.push({ act: String(act || ''), note: String(note || ''), extra: extra || null }); return; }
+  // 2026-09-24 C7 批 E5（口径审核员存疑③）：订正工具记的改前改后（driverPhone、driverIdNo 等）按 maskText 打码，同分发层 audMask
+  if (extra && (extra.before || extra.after)) extra = Object.assign({}, extra, extra.before ? { before: audMask(extra.before) } : {}, extra.after ? { after: audMask(extra.after) } : {});
+  try {
+    await db.collection(OPLOGS).add({ data: Object.assign(logOf(me, act, note), extra || {}, {
       openid: (me && me._openid) || '',
       ymd: beijingToday()
     }) });
@@ -732,7 +809,7 @@ function ownsSales(me, o) {
 function salesScope(me) { return me && me.role === 'sales'; }
 // 流水全看，但动手只能动自己的单（运维顶班不受限）。别的业务经理的单，看得到、改不了。
 function salesMayEdit(me, o) { return !salesScope(me) || ownsSales(me, o); }
-const NOT_YOURS = '该单属于其他业务经理，无法操作';
+// 2026-09-24 E4 N-1（审核定，改自 §119-3）：NOPE_MSG、NOPE_MSG 两句指路常量删掉——按 id 取 / 改别人的单和不存在的单一律 NOPE_MSG「无权限或不存在」
 // 工作日历（马超 2026-09-20）：补班日算工作日、法定节假日算非工作日。
 // **与 miniprogram/utils/holiday.js 逐字同一份**，改一处必须改另一处。
 const { isWorkday, prevWorkday, HOLIDAYS, workMsBetween } = require('./holiday.js');
@@ -776,8 +853,10 @@ function scrubOrder(me, o) {
   const role = me.role || '';
   if (role === 'admin' || role === 'boss' || role === 'keeper') return o;
   const isOut = (o.mode === 'out' || o.mode === 'direct');
-  const stripSale = (role === 'purchase') && isOut;            // 物采：不看客户售价
-  if (!stripSale) return o;   // 业务经理看全部流水，含别人的客户与售价（马超 2026-09-17）
+  // 物采：出库侧不看客户、售价。业务经理（D3，2026-09-24 隔离复核改；原注「业务经理看全部流水」是 09-17 旧口径，作废）：
+  // 别人名下的出库 / 直发只留实物字段——客户、售价、归属（salesOpenid）一律不给；自己名下照旧
+  const stripSale = isOut && (role === 'purchase' || (role === 'sales' && !ownsSales(me, o)));
+  if (!stripSale) return o;
   const out = Object.assign({}, o);
   if (Array.isArray(o.items)) {
     out.items = o.items.map(function (it) {
@@ -787,9 +866,10 @@ function scrubOrder(me, o) {
       return n;
     });
   }
-  delete out.party; delete out.phone;
-  delete out.salesManager; delete out.salesOpenid;
-  delete out.saleSettlePrice; delete out.saleTotal;
+  delete out.party; delete out.phone; delete out.customer; delete out.customerName; delete out.projectName; delete out.projectAddress;
+  delete out.salesManager; delete out.salesOpenid; delete out.salesManagerLbl;
+  delete out.saleSettlePrice; delete out.saleTotal; delete out.totalSale; delete out.saleQuoteTotal; delete out.saleDiffAmount;
+  delete out.saleSettleNo; delete out.saleInvoiceNo; delete out.saleInvoiceTotal; delete out.planId;
   return out;
 }
 
@@ -825,7 +905,7 @@ function docUnit(d) { return String((d && d.orgUnit) || TOP_UNIT); }
 // 人员（注册审批用）：内部四岗归他选的单位；客户、闻喜库归公司领导
 function userUnitDoc(u) { return { orgUnit: u && INTERNAL_ROLES.indexOf(u.role) >= 0 ? String(u.orgUnit || '') : '' }; }
 function inUnit(me, d) { const sc = unitScope(me); return !sc || docUnit(d) === sc; }
-const NOT_UNIT = '这张单不归你所在的单位，由本单位领导或公司领导处理';
+
 // 2026-09-23 待办 1.7（呈现规格）：分公司领导的看板/经营报告里，库存、车流、月进出、周转要全公司口径（吨数、车牌），钱只能看本单位——
 // 别的单位的出库/直发单只留实物字段（规格、吨、件、车、日期），钱和客户一律拿掉，打 _other 标记；
 // 前端 kpi.js / 报告按 _other 跳过钱、照算吨。入库单（归公司领导范围）照原样：进货侧、库存、预付都要它。
@@ -908,6 +988,19 @@ function signText(signed, me) {
 // 老单从没记过的：读的时候没有 stAt，就拿最后一条操作记录的时间当「进入当前状态的时间」（近似，标 approx）。
 // 集合名常量在文件后面才声明，这里用到时再取（模块加载时直接引用会撞暂时性死区）
 function stCol(kind) { return { plan: PLANS, order: ORDERS, request: REQUESTS, custstock: CUST_STOCK_JOBS }[kind]; }
+// 2026-09-24 C7 1.1 接手即落人：权限已过的详情读，看的人正是这一环的处理岗位、这一环还没人接 → 写上他（第一个落定，不覆盖）。
+// 条件更新（where stUser 不存在 / 空），两个人同时打开也只落一个；不在处理岗位的、越权的（调用前已拦）不写
+async function claimSt(kind, doc, me) {
+  try {
+    if (!doc || !doc._id || !me || !me._openid || doc.stUser) return;
+    const st = ST12.of(kind, doc, kind === 'order' ? { wbDone: wbAllDone(doc) } : undefined);
+    if (!st || st.done || !st.role || st.role !== me.role) return;
+    const who = { stUser: String(me._openid), stUserName: String(me.name || '') };
+    const col = db.collection(stCol(kind));
+    const r = await col.where({ _id: doc._id, stUser: _.exists(false) }).update({ data: who }).catch(function () { return { stats: { updated: 0 } }; });
+    if (!(r && r.stats && r.stats.updated)) await col.where({ _id: doc._id, stUser: '' }).update({ data: who }).catch(function () {});
+  } catch (err) { /* 落人失败不影响看单 */ }
+}
 async function stampState(kind, id, me, reason, rid) {
   if (!id || !stCol(kind)) return;
   const g = await db.collection(stCol(kind)).doc(String(id)).get().catch(function () { return null; });
@@ -916,9 +1009,15 @@ async function stampState(kind, id, me, reason, rid) {
   // 2026-09-23 待办 4.1：「传齐了没有」统一用 wbAllDone（库管确认实发、开结算卡口、待办三处同一个判据；原来这里用 wbMissing 更松，
   // 盖章单没带实发行的也算齐——状态行说「等 库管」，库管的待办里却没有它）
   const st = ST12.of(kind, d, kind === 'order' ? { wbDone: wbAllDone(d) } : undefined);
-  if (!st || d.stCode === st.code) return;
+  if (!st) return;
+  // 2026-09-24 C7 1.2：快照带上「等谁、下一步」（stRole / stNext，和同一时刻 state12.of 一致）；状态没变只补这两样（老单没有）
+  if (d.stCode === st.code) {
+    if (d.stRole !== st.role || d.stNext !== st.next) await db.collection(stCol(kind)).doc(String(id)).update({ data: { stRole: st.role, stNext: st.next } }).catch(function () {});
+    return;
+  }
   const note = String(reason || '').slice(0, 100);
   await db.collection(stCol(kind)).doc(String(id)).update({ data: {
+    stRole: st.role, stNext: st.next, stUser: '',   // C7 1.1：进下一环，还没人接手——清掉上一环的接手人
     stCode: st.code, stPrev: String(d.stCode || ''), stAt: db.serverDate(), stBy: String((me && me.name) || ''), stByRole: String((me && me.role) || ''),
     stReason: note, stHist: _.push([Object.assign({ from: String(d.stCode || ''), to: st.code, at: new Date(), by: String((me && me.name) || ''), role: String((me && me.role) || ''), reason: note },
       rid ? { reqId: String(rid), nextRole: st.role } : {})])   // F11 ⑥：带上这次提交的键和当时的下一岗位，结果没落时按它找回当时的状态
@@ -948,17 +1047,17 @@ async function tableGate(me, action, e) {
   if (!scope) {
     return fail('你的岗位不能「' + rule.label + '」（由' + Object.keys(rule.roles).map(function (k) { return PT_ROLE[k] || k; }).join('、') + '做）');
   }
+  // 2026-09-24 隔离返修单 1：top（只公司领导 / 没填单位的领导）按人就能判，读单之前返回
+  if (scope === 'top') return PT.scopeOk('top', me, rule.kind, null) ? null : fail(NOPE_MSG);
   if (scope === 'any' || !id) return null;   // 没带单号的交给动作自己回话
   const c = await db.collection(ptCol(rule.kind)).doc(id).get().catch(function () { return null; });
   const doc = c && c.data;
+  if (!doc && unitScope(me)) return fail(NOPE_MSG);   // 2026-09-24 隔离返修单 3：分公司领导查不存在的单，同一句
   if (!doc || PT.scopeOk(scope, me, rule.kind, doc)) return null;   // 单据不存在也交给动作自己回话
-  if (unitScope(me) && !inUnit(me, doc)) return fail(NOT_UNIT);   // 别单位的单：先说「不归你的单位」（比「不在会签名单」更说得清为什么）
-  if (scope === 'unit') return fail(NOT_UNIT);
-  if (scope === 'own') return fail(NOT_YOURS);
-  if (scope === 'self' && rule.kind === 'request') return fail('只能撤回本人提交的申请');
-  if (scope === 'self' || scope === 'co' || scope === 'mine') return fail('这张计划只有提的人和对应业务经理能「' + rule.label + '」');   // 2026-09-23 待办 C1（话术同 issuePickup 原闸）
-  if (scope === 'signer') return fail('你不在这条申请的会签名单里');
-  return fail('你不能「' + rule.label + '」');
+  if (me.role === 'guest') return fail(NOPE_MSG);   // 2026-09-24 隔离返修单 3：客户碰别家的单，同一句（不说「只有提的人…能」）
+  if (unitScope(me) && !inUnit(me, doc)) return fail(NOPE_MSG);   // 别单位的单：2026-09-24 返修单 3 起不说「不归你的单位」，同一句（不说存在不存在）
+  // 2026-09-24 C7 批 E4（口径审核员）：读单之后一律同一句——不是你的、不在会签名单、不存在，都回「无权限或不存在」（岗位整体不能做的在读单前已回）
+  return fail(NOPE_MSG);
 }
 
 // mine：是不是轮到正在看的这个人（岗位对上；业务经理还要是他名下的单）
@@ -994,7 +1093,8 @@ function stateView(kind, d, me) {
     }), mine: mine };
 }
 // 下发前拿掉原始的「谁」（stBy / stHist 里存的是具体人），前端只用 stateView 给的
-function dropStRaw(d) { if (d) { delete d.stBy; delete d.stHist; delete d.reqId; delete d.lastReqId; delete d.doneReqId; } return d;   // reqId 三样：F11 二次返修（审核），提交键不下发
+function dropStRaw(d) { if (d) { delete d.stBy; delete d.stHist; delete d.reqId; delete d.lastReqId; delete d.doneReqId; delete d.currentRole; delete d.nextNode; } return d;   // 2026-09-24 C7 4-2：老客户存货单上的旧字段 currentRole / nextNode 内部岗也不下发（统一读 st）
+   // reqId 三样：F11 二次返修（审核），提交键不下发
 }
 
 // 哪些动作会让哪张单变状态：[业务, 取 id 的办法]；计划变了顺带补它名下的出库单
@@ -1022,13 +1122,37 @@ const STATE_HOOK = {
   submitCustStock: [['custstock', function (e, r) { return r.data && r.data.id; }]],
   reviewCustStock: [['custstock', function (e) { return e.id; }]],
   exportCustStock: [['custstock', function (e) { return e.id; }]],
-  confirmCustStock: [['custstock', function (e) { return e.id; }]]
+  confirmCustStock: [['custstock', function (e) { return e.id; }]],
+  // 2026-09-24 第 1-2 批 D8：撤单、标异常、解除异常
+  cancelCustStock: [['custstock', function (e) { return e.id; }]],
+  markCustException: [['custstock', function (e) { return e.id; }]],
+  clearCustException: [['custstock', function (e) { return e.id; }]],
+  // 2026-09-24 C7 1.3：补挂 16 个（原来这些动作改了单子，stCode 不跟着走）。stampState 不碰 payStatus / 回款字段
+  updateMyPlan: [['plan', function (e) { return e.planId; }]],
+  fillLockTrucks: [['plan', function (e) { return e.planId || e.id; }]],
+  savePlanTrucks: [['plan', function (e) { return e.id; }]],
+  uploadWarehouseBill: [['order', function (e) { return e.id; }]],
+  waiveWb: [['order', function (e) { return e.id; }]],
+  unwaiveWb: [['order', function (e) { return e.id; }]],
+  settleSale: [['order', function (e) { return e.id; }]],
+  settleSaleBatch: [['order', function (e) { return (Array.isArray(e.orders) ? e.orders : []).map(function (x) { return x && (x.id || x._id); }).filter(Boolean); }]],
+  settleItem: [['order', function (e) { return e.id; }]],
+  unsettleOrder: [['order', function (e) { return e.id; }]],
+  markSaleInvoice: [['order', function (e) { return e.id; }]],
+  resealOrder: [['order', function (e) { return e.id; }]],
+  reviewRetake: [['order', function (e) { return e.id; }]],
+  fixCustZone: [['custstock', function (e) { return e.id; }]],
+  noteCustMismatch: [['custstock', function (e) { return e.id; }]],
+  relinkPlan: [['plan', function (e, r) { return r.data && r.data.planId; }]]
 };
 async function stampAfter(action, e, res, me) {
   const list = STATE_HOOK[action] || [];
-  const reason = String((e && (e.note || e.reason)) || '');
+  // 2026-09-24 第 1-2 批 D10 2-1（审核定）：闻喜库上传的 note 是上传备注，不是状态原因——这个动作只认 reason
+  const reason = String((e && (action === 'uploadWenxiBill' ? e.reason : (e.note || e.reason))) || '');
   for (const it of list) {
-    const id = it[1](e || {}, res || {});
+    const got = it[1](e || {}, res || {});
+    const ids = Array.isArray(got) ? got : [got];   // settleSaleBatch 一次好几张
+    for (const id of ids) {
     if (!id) continue;
     await stampState(it[0], id, me, reason, e && e.reqId);
     // 计划动了，名下出库单一起补（批准建单、锁货出单、导出提货单都会生出/改动出库单）
@@ -1044,6 +1168,7 @@ async function stampAfter(action, e, res, me) {
       const q = qg && qg.data;
       if (q && q.orderId) await stampState('order', q.orderId, me, reason);
       if (q && q.planId) await stampState('plan', q.planId, me, reason);
+    }
     }
   }
 }
@@ -1185,7 +1310,7 @@ function needsOrgProfile(u) {
 function normCompanyKey(str) {
   let x = String(str == null ? '' : str);
   // 2026-09-24 隔离复查 ③：先 NFKC，再去掉组合附加符（\p{Mn}，含变体选择符 U+FE00–FE0F、U+E0100–E01EF、U+0301…）和半角韩文填充 U+FFA0——防「显示一样的名字」冒名
-  x = x.normalize('NFKC').replace(/[\p{Mn}\uFFA0]/gu, '');
+  x = x.normalize('NFKC').replace(/[\p{Mn}\p{Me}\p{Cc}\p{Co}\uFFA0]/gu, '');   // 返修单 9：再去掉控制符 Cc、私用区 Co、包围符 Me；繁简不归一
   x = x.replace(/[\uFF01-\uFF5E]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
   x = x.replace(/\u3000/g, ' ');
   // 2026-09-24 隔离返修 1 / 7：去全部格式字符（\p{Cf}：零宽、方向控制、U+180E、U+061C…）+ 韩文填充 U+3164 / U+115F、盲文空白 U+2800、U+034F——
@@ -1249,7 +1374,7 @@ async function coMembers(key) {
 // 按 companyKey 精确查的几处（coMembers、注册同名查、coKeyHistory）都要补这一路，否则同名新人能注册成第二个主账号、和老账号互看单据
 async function guestsNoKey(key) {
   if (!key) return [];
-  const r = await db.collection(USERS).where(_.and([{ role: 'guest' }, _.or([{ companyKey: _.exists(false) }, { companyKey: '' }])])).limit(1000).get().catch(function () { return { data: [] }; });
+  const r = await db.collection(USERS).where(_.and([{ role: 'guest' }, _.or([{ companyKey: _.exists(false) }, { companyKey: '' }, { companyKey: null }])])).limit(1000).get().catch(function () { return { data: [] }; });   // 返修单 8：null 也算缺
   return (r.data || []).filter(function (u) { return String(u.company || '').trim() && normCompanyKey(u.company) === key; });
 }
 // 算好挂在 me._coIds 上（每次请求一次）；没公司名的老账号只算自己
@@ -1289,7 +1414,7 @@ async function guestReadClosed() {
   const s = await switchDoc('guestRead');
   return s.err || s.v.open === false;
 }
-function isReadAction(action) { return /^(q[A-Z]|my[A-Z]|list[A-Z])/.test(action) || action === 'custStockList'; }
+function isReadAction(action) { return /^(q[A-Z]|my[A-Z]|list[A-Z])/.test(action) || action === 'custStockList' || action === 'resolveBiz'; }
 async function entryPaused(action) {
   if (ENTRY_PAUSABLE.indexOf(action) < 0) return false;
   const sd = await switchDoc('entry');
@@ -1344,7 +1469,7 @@ const REPLAY_OK = ['submitCustStock'];   // F2：同 reqId 查重 + 车号锁，
 // 且大于写库截止 REQ_LATE_MS（45 秒）：过了 60 秒，那次执行要么已结束，要么再写也会被 stampReq 拦住
 const REQ_PENDING_MS = 60000;
 // 读类（名字不像 q / my / list 开头但只读的）不进 reqResults
-const REQ_SKIP = ['getConfig', 'carMedia', 'exportCustStock', 'pendingUsers', 'activeUsers', 'custStockList', 'qReqResult'];
+const REQ_SKIP = ['getConfig', 'carMedia', 'pendingUsers', 'activeUsers', 'custStockList', 'qReqResult'];   // 2026-09-24 第 1-2 批 F12（审核定）：exportCustStock 挪出——它是写动作，版本不对拒了要进 reqResults
 const REQ_KEEP = ['_id', 'id', 'code', 'planId', 'orderId', 'jobId', 'schemeCode', 'again'];   // reqResults 只存这些（单号类），不存整份返回
 function reqKeep(d) {
   if (!d || typeof d !== 'object') return null;
@@ -1498,6 +1623,10 @@ async function actQReqResult(me, e) {
     bizId: x.bizId || '', msg: (x.code === 'rejected' || x.code === 'void') ? (x.msg || '') : '', data: x.code === 'ok' ? (x.data === undefined ? null : x.data) : null,
     orig: x.code === 'ok' ? (x.orig || null) : null });   // F11 ⑥：只回首次提交时拍下的原始结果，不读业务单现在的状态
 }
+// 2026-09-24 隔离返修单 3（审核定）：客户侧、分公司领导——别人的 / 别单位的 / 不存在的，一律同一句（不说存在不存在）
+const NOPE_MSG = '无权限或不存在';
+// 2026-09-24 E4 2.2（审核定，改自 §119-3）：不再按岗位分——所有岗位按 id 取 / 改别人的单和不存在的单都回同一句
+function nopeFor(me, msg) { return NOPE_MSG; }
 // 2026-09-24 E8 §十五（Codex 第六轮第 1 条）：新门槛开关 switches._id 'newGate' { open: true }。默认关、读不到也按关
 // （和入口开关相反：入口读不到按停是为了安全，新门槛读不到按关是为了不卡旧前端）。等微信审核期间普通用户还是旧前端，
 // 「必须挂新门槛开关」那 7 项关着时按旧前端的方式办。新前端每次请求带 _fv（utils/api.js）：开关开着、请求没带 _fv 的是旧前端，
@@ -1584,15 +1713,19 @@ async function inFlightAudit(me, act, targets) {
   } catch (err) { console.error('[在途闸] 审计没记上', err && err.message); }
 }
 function inFlightName(u) { return CN.whoLabel(u.name || '', u.role, u.company, u.orgUnit) || String(u._id || ''); }   // D13 口径
-async function openWorkCount(u) {
+async function openWorkCount(u, exceptReqId) {   // exceptReqId：正在批的这条申请本身不算在途
   const oids = idsOf(u);
   if (!oids.length) return 0;
   const n0 = function (c) { return (c && c.total) || 0; };
   const mine = _.or([{ _openid: _.in(oids) }, { salesOpenid: _.in(oids) }]);
   return n0(await db.collection(PLANS).where(_.and([mine, _.or([{ status: _.in(['customer_submitted', 'pending', 'locked']) }, { status: 'approved', exported: _.neq(true) }])])).count())
+    // 2026-09-24 隔离复核 §119-1（审核定）：撤掉「无字段 + wbConfirmed 不算」的豁免——计划批准建的出库单正好没有这个字段（等开销售结算那段），
+    // 没有 saleSettleStatus 一律按未结算算在途（除非已作废）。线上 mode:'out' 的出库单都有这个字段，不会卡人。按业务经理名下（salesOpenid）认
     + n0(await db.collection(ORDERS).where({ salesOpenid: _.in(oids), mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).count())
+    // 本人登记（物采 / 库管）还没核实的**入库单**算在途；直发单按 salesOpenid 认（§119-4：领导批出来的直发单 _openid 是领导，不算领导本人在途）
+    + n0(await db.collection(ORDERS).where({ _openid: _.in(oids), mode: 'in', voided: _.neq(true), verified: _.neq(true) }).count())
     + n0(await db.collection(CUST_STOCK_JOBS).where({ customerOpenid: _.in(oids), status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) }).count())
-    + n0(await db.collection(REQUESTS).where({ _openid: _.in(oids), status: 'pending' }).count());
+    + n0(await db.collection(REQUESTS).where(exceptReqId ? { _openid: _.in(oids), status: 'pending', _id: _.neq(String(exceptReqId)) } : { _openid: _.in(oids), status: 'pending' }).count());
 }
 // 通知客户：单上的提交人现在还在这家公司（在职）才发他；已移除 / 换了公司的，改发这家公司在职的主账号
 async function custNoticeTo(d, openid) {
@@ -2237,7 +2370,7 @@ async function actApplyProfile(me, e) {
     createTime: db.serverDate(),
     reviewBy: '', reviewNote: '', reviewTime: null
   };
-  const r = await db.collection(REQUESTS).add({ data: data });
+  const r = await db.collection(REQUESTS).add({ data: newRev(data) });
   try {
     await sendApproveNotice(signers, { unit: String(me.orgUnit || ''), orderCode: '', result: '待审批',
       title: (meLbl(me) + ' 改姓名').slice(0, 20), page: 'pages/approve/index' });
@@ -2273,7 +2406,7 @@ async function actApplyOrgProfile(me, e) {
   const fields = { company: company, companyKey: normCompanyKey(company), orgUnit: orgUnit };
   const diffs = [{ label: '公司全称', from: String(me.company || '未填写'), to: company }];
   if (internal) diffs.push({ label: '所属单位', from: String(me.orgUnit || '未填写'), to: orgUnit });
-  const r = await db.collection(REQUESTS).add({ data: {
+  const r = await db.collection(REQUESTS).add({ data: { rev: 1,
     _openid: me._openid, kind: 'profile', type: 'org', userId: String(me._id || ''), orgUnit: internal ? orgUnit : '',
     changes: { fields: fields }, diffs: diffs, status: 'pending', signers: signers, signed: [],
     byName: me.name, byRole: me.role, createTime: db.serverDate(), reviewBy: '', reviewNote: '', reviewTime: null
@@ -2310,8 +2443,9 @@ async function actReviewUser(me, e) {
   // 先读一份用来留痕：update 之后这条记录的 status 已经变了，读不出他原来申请的是什么岗
   const pre = await db.collection(USERS).doc(id).get().catch(function () { return null; });
   const u2 = pre && pre.data;
+  if (!u2) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4（口径审核员存疑①）：不存在的人员 id 同一句
   if (isStaff(u2) && me.role !== 'admin') return fail('员工加入由这家公司的主账号确认，不经领导');
-  if (u2 && !inUnit(me, userUnitDoc(u2))) return fail(NOT_UNIT);   // 2026-09-23 待办 1.7：内部人员归他选的单位，客户归公司领导   // 2026-09-23 待办 1.4
+  if (u2 && !inUnit(me, userUnitDoc(u2))) return fail(NOPE_MSG);   // 2026-09-23 待办 1.7：内部人员归他选的单位，客户归公司领导   // 2026-09-23 待办 1.4
   // 驳回必须说清为什么（2026-09-18 规格③C）：原来驳回不收原因，申请人只看到「注册申请未通过」，
   // 不知道哪里不对、重申也不知道改什么——新人被驳一次就卡死在门外，只能去问人。
   // 口径：凡是告诉用户「有问题」的文案，都要说清该谁做什么。
@@ -2347,7 +2481,7 @@ async function actReviewUser(me, e) {
         if (!oldOid || oldOid === newOpenid) continue;
         // 迁 orders 表的 salesOpenid
         var mr = await db.collection(ORDERS)
-          .where({ salesOpenid: oldOid }).update({ data: { salesOpenid: newOpenid, salesMigratedFrom: oldOid } });
+          .where({ salesOpenid: oldOid }).update({ data: { rev: _.inc(1), salesOpenid: newOpenid, salesMigratedFrom: oldOid } });
         migrated += (mr.stats && mr.stats.updated) || 0;
         // 也在旧用户记录上标注已迁移到谁
         await db.collection(USERS).doc(retired.data[ri]._id).update({
@@ -2417,7 +2551,8 @@ async function actQPlanSuggest(me) {
     if (n && !seenC[n]) { seenC[n] = 1; customers.push(n); }
   };
   // 业务经理只从自己名下的计划和单据里取备选，别把别人的客户和司机带出来
-  const mine = function (x) { return !salesScope(me) || ownsSales(me, x); };
+  // 2026-09-24 隔离复核（必改 1）：分公司领导只拿本单位的客户全称和车辆司机（原来只裁了业务经理）
+  const mine = function (x) { return (!salesScope(me) || ownsSales(me, x)) && inUnit(me, x); };
   (pr.data || []).filter(mine).forEach(function (p) {
     const fp = PII.canFullPii(me, p);
     (Array.isArray(p.trucks) ? p.trucks : []).forEach(function (t) { addD(t.truckNo, t.driver, t.driverPhone, t.driverIdNo, fp); });
@@ -2462,6 +2597,8 @@ async function actSetUserRole(me, e) {
   if (u.status !== 'active') return fail('只能修改已启用的人员');
   if (u.role === 'admin') return fail('运维账号不在此修改');
   if (u.role === role) return fail('岗位没有变化');
+  // 2026-09-24 审核插件（设计 d251）：换岗位（或连单位一起换）时名下有在途单——拒，同一句（只改名字等不走这里）
+  if (await openWorkCount(u) > 0) { await inFlightAudit(me, '变更人员岗位', [inFlightName(u)]); return fail(IN_FLIGHT_MSG); }
   // 2026-09-24 I8 返修 3（隔离审查员 · 审核定只拦「内部 ↔ 客户」）：名下有单的不许在内部岗和客户之间改——单据按人认的老单会跟着换边
   if ((u.role === 'guest') !== (role === 'guest') && await userRecordCount(u) > 0) return fail('这个账号名下有业务记录，不能在内部岗和客户之间改；请另用一个微信号注册');
   // 2026-09-23 待办 1.5⑥（审核定）：改成内部四岗必须同时带所属单位（27 项之一），公司固定本公司；
@@ -2702,7 +2839,7 @@ async function actAddOrder(me, e) {
     createTime: db.serverDate()
   };
 
-  const r = await db.collection(ORDERS).add({ data: data });
+  const r = await db.collection(ORDERS).add({ data: newRev(data) });
   return done({ id: r._id, code: code });
 }
 
@@ -2731,15 +2868,16 @@ async function actApplyRequest(me, e) {
   if (!orderId) return fail('缺少单据标识');
   if (reason.length < 2) return fail('请填写申请原因');
 
-  const cur = await db.collection(ORDERS).doc(orderId).get();
-  const order = cur.data;
-  if (!order) return fail('单据不存在');
+  // 2026-09-24 设计实跑 ②：单号不存在原来直接抛（用户看到「未知错误，请截图发管理员」）——取不到那一单回统一句，别的错照实抛
+  const cur = await db.collection(ORDERS).doc(orderId).get().catch(function (err) { if (docAbsentErr(err)) return null; throw err; });
+  const order = cur && cur.data;
+  if (!order) return fail('无权限或不存在');   // 2026-09-24 C7 批 E4：无权与不存在同一句
   // 作废单只剩一条路：申请恢复。别的申请照旧拒（对一张作废单改吨数没有意义）。
   if (order.voided && type !== 'unvoid') return fail('该单据已作废；如果不该作废，可以申请恢复');
   if (!order.voided && type === 'unvoid') return fail('这张单没有作废，不用恢复');
   // 业务经理流水全看，但改单/作废只能提自己的出库/直发单
   if (salesScope(me) && (order.mode === 'in' || !ownsSales(me, order))) {
-    return fail(order.mode === 'in' ? '入库单的申请由库管或物采提交' : NOT_YOURS);
+    return fail(order.mode === 'in' ? '入库单的申请由库管或物采提交' : NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   }
   // 物采只管进货：出库/直发单不归他，连申请都不能提（原来能提，再从 listRequests 的 diffs 里
   // 把往来单位和逐行销售价读回去，等于绕过 scrubOrder 给物采擦价的口径）。2026-09-18 角色隔离
@@ -2907,10 +3045,10 @@ async function actApplyRequest(me, e) {
     reviewNote: '',
     reviewTime: null
   };
-  const r = await db.collection(REQUESTS).add({ data: data });
+  const r = await db.collection(REQUESTS).add({ data: newRev(data) });
 
   await db.collection(ORDERS).doc(orderId).update({
-    data: {
+    data: { rev: _.inc(1),
       logs: _.push([logOf(me,
         ({ void: '申请作废', unsettle: '申请撤销结算', unseal: '申请解封', unvoid: '申请恢复',
            correct: '申请追加订正', uncorrect: '申请撤销订正' })[type] || '申请修改',
@@ -2978,12 +3116,17 @@ async function ackActualAlert(me, e) {
   if (!isActive(me)) return fail('账号未启用');
   if (!(me.role === 'boss' || me.role === 'admin')) return fail('仅负责人或运维可标记已读');
   const id = String(e.id || '');
-  if (!id) return fail('缺少单据标识');
+  if (!id) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  // 2026-09-24 C7 批 E4（口径审核员存疑②）：分公司领导只能标本单位的，别单位的和不存在的同一句
+  if (unitScope(me)) {
+    const g = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
+    if (!(g && g.data) || !inUnit(me, g.data)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  }
   const r = await db.collection(ORDERS).where({ _id: id }).update({
-    data: { actualAlertAck: true, actualAlertAckBy: me.name, actualAlertAckAt: db.serverDate(),
+    data: { rev: _.inc(1), actualAlertAck: true, actualAlertAckBy: me.name, actualAlertAckAt: db.serverDate(),
       logs: _.push([logOf(me, '实发异常已知悉', '')]) }
   });
-  if (!r.stats.updated) return fail('单据不存在');
+  if (!r.stats.updated) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   return done({ id: id });
 }
 
@@ -3001,7 +3144,7 @@ async function actResealOrder(me, e) {
   if (!isBoss(me)) return fail('只有领导可以重新封账');
   const id = String(e.id || '');
   if (!id) return fail('缺少单据标识');
-  const r = await db.collection(ORDERS).where({ _id: id, unsealed: true }).update({ data: {
+  const r = await db.collection(ORDERS).where({ _id: id, unsealed: true }).update({ data: { rev: _.inc(1),
     unsealed: false, resealedAt: db.serverDate(), resealBy: me.name,
     logs: _.push([logOf(me, '重新封账', '未修改，直接收口')])
   } });
@@ -3018,11 +3161,17 @@ async function unsealedOpen() {
 async function actCancelRequest(me, e) {
   if (!isActive(me)) return fail('账号未启用');
   const id = String(e.id || '');
-  if (!id) return fail('缺少申请标识');
+  if (!id) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  // 2026-09-24 C7 批 E4（口径审核员）：先查单——别人的、不存在的同一句；自己的只是已审批，照旧说清
+  const g = await db.collection(REQUESTS).doc(id).get().catch(function () { return null; });
+  const q = g && g.data;
+  const mine = [me && me._openid, me && me.oldOpenid].filter(Boolean).map(String);
+  if (!q || mine.indexOf(String(q._openid || '')) < 0) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (q.status !== 'pending') return fail('这条申请已处理，不能撤回');
   const r = await db.collection(REQUESTS)
     .where({ _id: id, status: 'pending', _openid: meIds(me) })
-    .update({ data: { status: 'canceled', reviewTime: db.serverDate() } });
-  if (!r.stats.updated) return fail('仅可撤回本人提交且尚未审批的申请');
+    .update({ data: { rev: _.inc(1), status: 'canceled', reviewTime: db.serverDate() } });
+  if (!r.stats.updated) return fail('这条申请刚被处理过，请刷新');
   return done({ id: id });
 }
 
@@ -3060,16 +3209,17 @@ async function actReviewRequest(me, e) {
   // 单号不存在时 doc().get() 直接抛错，会变成「系统繁忙」；这里接住，给准话
   const q = await db.collection(REQUESTS).doc(id).get().catch(function () { return { data: null }; });
   const req = q.data;
-  if (!req) return fail('申请不存在');
-  if (!inUnit(me, req)) return fail(NOT_UNIT);   // 2026-09-23 待办 1.7
+  if (!req) return fail(nopeFor(me, '申请不存在'));   // 2026-09-24 隔离返修单 3
+  if (!inUnit(me, req)) return fail(NOPE_MSG);   // 2026-09-23 待办 1.7；返修单 3：同一句
   if (req.status !== 'pending') return fail('该申请已处理');
+  if (e.pass) { const rg = await revGate(me, 'reviewRequest', e, req); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4：同意改单是抢先类
 
   const note = String(e.note || '').trim();
 
   // 否决：任一领导/运维否决，整条申请即驳回
   if (!e.pass) {
     const lk = await db.collection(REQUESTS).where({ _id: id, status: 'pending' }).update({
-      data: { status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+      data: { rev: _.inc(1), status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
     });
     if (!lk.stats.updated) return fail('该申请已处理');
     if (req.kind === 'plan') {
@@ -3083,7 +3233,7 @@ async function actReviewRequest(me, e) {
       return done({ id: id, pass: false });
     }
     await db.collection(ORDERS).doc(req.orderId).update({
-      data: { logs: _.push([Object.assign(logOf(me, '驳回申请', note),
+      data: { rev: _.inc(1), logs: _.push([Object.assign(logOf(me, '驳回申请', note),
         { sign: signText(req.signed, me) })]) }
     });
     return done({ id: id, pass: false });
@@ -3111,7 +3261,7 @@ async function actReviewRequest(me, e) {
     if (!signed.some(s => s.openid === me._openid)) {
       await db.collection(REQUESTS)
         .where({ _id: id, status: 'pending', 'signed.openid': _.neq(me._openid) })
-        .update({ data: { signed: _.push([{ openid: me._openid, name: me.name, at: new Date() }]) } });
+        .update({ data: { rev: _.inc(1), signed: _.push([{ openid: me._openid, name: me.name, at: new Date() }]) } });
     }
     // push 之后回读最新票数再判断是否签齐，避免用并发下的陈旧快照误判
     const fresh = await db.collection(REQUESTS).doc(id).get();
@@ -3165,9 +3315,14 @@ async function actReviewRequest(me, e) {
         const dupA = await db.collection(USERS)
           .where({ role: 'guest', companyKey: normCompanyKey(company), status: _.neq('rejected'), _id: _.neq(uid) }).count();
         if (dupA.total > 0) return fail('该公司全称已被别的客户注册，请驳回');
+        if (await coKeyHistory(normCompanyKey(company), u._openid, uid)) return fail(CO_HIST_MSG);   // 落地兜底同提交时（§110 越权 2）
+      }
+      // 2026-09-24 审核插件（设计 d251）：批准时改单位（原来有单位、换成别的）名下有在途单——拒；原来没填单位的是补全，不拦
+      if (u.role !== 'guest' && String(u.orgUnit || '') && String(u.orgUnit || '') !== orgUnit && await openWorkCount(u, id) > 0) {
+        await inFlightAudit(me, '批准补全资料（改单位）', [inFlightName(u)]); return fail(IN_FLIGHT_MSG);
       }
       await db.collection(USERS).doc(uid).update({ data: { company: company, companyKey: normCompanyKey(company), orgUnit: orgUnit, orgProfileApprovedAt: db.serverDate() } });
-      await db.collection(REQUESTS).doc(id).update({ data: { status: 'approved', signed: signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+      await db.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1), status: 'approved', signed: signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
       await oplog(me, '批准补全资料', (u.name || '') + '　' + company + (orgUnit ? '　' + orgUnit : ''));
       return done({ id: id, pass: true, applied: 'profile' });
     }
@@ -3179,7 +3334,7 @@ async function actReviewRequest(me, e) {
       name: nm, nameChangeBy: me.name, nameChangeAt: db.serverDate(),
       nameHistory: _.push([{ from: String(u.name || ''), to: nm, by: me.name, at: new Date(), reqId: id }])
     } });
-    await db.collection(REQUESTS).doc(id).update({ data: {
+    await db.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1),
       status: 'approved', signed: signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
     await oplog(me, '批准改姓名', (u.name || '') + ' → ' + nm);
     return done({ id: id, pass: true, applied: 'profile' });
@@ -3205,13 +3360,13 @@ async function actReviewRequest(me, e) {
         if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
         const c = await tx.collection(ORDERS).doc(req.orderId).get();
         const o = c && c.data;
-        if (!o) throw { _fail: '单据不存在' };
+        if (!o) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
         if (o.voided) throw { _fail: '该单据已作废' };
-        await tx.collection(ORDERS).doc(req.orderId).update({ data: {
+        await tx.collection(ORDERS).doc(req.orderId).update({ data: { rev: _.inc(1),
           unsealed: true, unsealBy: me.name, unsealAt: new Date(), unsealReqId: id,
           logs: (o.logs || []).concat([Object.assign(logOf(me, '批准解封', req.reason || ''), { sign: signText((rq.data && rq.data.signed) || signed, me) })])
         } });
-        await tx.collection(REQUESTS).doc(id).update({ data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+        await tx.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
       });
       await oplog(me, '批准解封', '单据 ' + (req.orderCode || req.orderId) + '　' + (req.reason || ''));
       return done({ id: id, pass: true, applied: 'unseal' });
@@ -3234,7 +3389,7 @@ async function actReviewRequest(me, e) {
         if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
         const c = await tx.collection(ORDERS).doc(req.orderId).get();
         const o = c && c.data;
-        if (!o) throw { _fail: '单据不存在' };
+        if (!o) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
         if (o.voided !== true) throw { _fail: '这张单没有作废，不用恢复' };
         const logs = (o.logs || []).concat([Object.assign(logOf(me, '批准恢复', req.reason || ''),
           { sign: signText((rq.data && rq.data.signed) || signed, me) })]);
@@ -3257,9 +3412,9 @@ async function actReviewRequest(me, e) {
             }
           } catch (err) { console.error('恢复库存核对失败（不影响恢复）', err && err.message); }
         }
-        await tx.collection(ORDERS).doc(req.orderId).update({ data: upd });
+        await tx.collection(ORDERS).doc(req.orderId).update({ data: withRev(upd) });
         await tx.collection(REQUESTS).doc(id).update({
-          data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+          data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
         });
       });
       await oplog(me, '批准恢复', '单据 ' + (req.orderCode || req.orderId) + '　' + (req.reason || ''));
@@ -3278,7 +3433,7 @@ async function actReviewRequest(me, e) {
         if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
         const c = await tx.collection(ORDERS).doc(req.orderId).get();
         const o = c && c.data;
-        if (!o) throw { _fail: '单据不存在' };
+        if (!o) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
         if (o.voided === true) throw { _fail: '该单已作废，无需撤销结算' };
         if (settleFrozen(o)) throw { _fail: FROZEN_MSG };   // 马超 2026-09-11 锁死线
         const items = (o.items || []).map(it => {
@@ -3294,11 +3449,11 @@ async function actReviewRequest(me, e) {
         const logs = (o.logs || []).concat([Object.assign(logOf(me, '批准撤销结算', req.reason || ''),
           { sign: signText((rq.data && rq.data.signed) || signed, me) })]);
         await tx.collection(ORDERS).doc(req.orderId).update({
-          data: { items: items, totalCost: 0, settleStatus: 'none', invoiceStatus: 'none', logs: logs }
+          data: { rev: _.inc(1), items: items, totalCost: 0, settleStatus: 'none', invoiceStatus: 'none', logs: logs }
         });
         await tx.collection(REQUESTS).doc(id).update({
           // signed 写事务内重读到的最新值，别用事务外那个可能陈旧的快照——否则并发下另一位领导刚投的票会被覆盖丢掉
-          data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+          data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
         });
       });
       return done({ id: id, pass: true, applied: 'unsettle' });
@@ -3331,9 +3486,9 @@ async function actReviewRequest(me, e) {
         if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
         const c2 = await tx.collection(ORDERS).doc(req.orderId).get();
         const o2 = c2 && c2.data;
-        if (!o2) throw { _fail: '单据不存在' };
+        if (!o2) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
         if (o2.voided === true) throw { _fail: '原单已作废，这条订正请驳回' };
-        const add = await tx.collection(ORDERS).add({ data: {
+        const add = await tx.collection(ORDERS).add({ data: { rev: 1,
           _openid: rq.data._openid || me._openid,
           salesOpenid: o2.salesOpenid || '', salesManager: o2.salesManager || '', orgUnit: o2.orgUnit || '',   // 2026-09-23 待办 1.7
           code: nCode, mode: o2.mode, channel: o2.channel || '',
@@ -3354,7 +3509,7 @@ async function actReviewRequest(me, e) {
         } });
         newId = add._id;
         // 原单只加一行日志，**数据一个字没改**——这正是追加式订正的全部意义
-        await tx.collection(ORDERS).doc(req.orderId).update({ data: {
+        await tx.collection(ORDERS).doc(req.orderId).update({ data: { rev: _.inc(1),
           correctedBy: nCode,
           // 界面要说清「订正过一笔（−0.220 吨）」——不记下来的话，详情页得再查一次订正单才知道
           correctedWeight: nt.totalWeight,
@@ -3362,7 +3517,7 @@ async function actReviewRequest(me, e) {
           logs: (o2.logs || []).concat([Object.assign(logOf(me, '已追加订正', '订正单 ' + nCode + '　' + (req.reason || '')),
                                                       { sign: signText((rq.data && rq.data.signed) || signed, me) })])
         } });
-        await tx.collection(REQUESTS).doc(id).update({ data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed,
+        await tx.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed,
           reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date(), correctOrderId: newId, correctCode: nCode } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
       });
       await oplog(me, '批准追加订正', '原单 ' + (req.orderCode || req.orderId) + ' → 订正单 ' + nCode);
@@ -3393,19 +3548,19 @@ async function actReviewRequest(me, e) {
           const cc = await tx.collection(ORDERS).doc(cid).get().catch(function () { return null; });
           const cdoc = cc && cc.data;
           if (cdoc && cdoc.voided !== true) {
-            await tx.collection(ORDERS).doc(cid).update({ data: {
+            await tx.collection(ORDERS).doc(cid).update({ data: { rev: _.inc(1),
               voided: true, voidTime: new Date(), voidBy: me.name,
               logs: (cdoc.logs || []).concat([Object.assign(logOf(me, '批准撤销订正', req.reason || ''),
                 { sign: signText((rq.data && rq.data.signed) || signed, me) })])
             } });
           }
         }
-        await tx.collection(ORDERS).doc(req.orderId).update({ data: {
+        await tx.collection(ORDERS).doc(req.orderId).update({ data: { rev: _.inc(1),
           correctedBy: '', correctedWeight: 0, correctedId: '',
           logs: (o2.logs || []).concat([Object.assign(logOf(me, '已撤销订正', '订正单 ' + (o2.correctedBy || '') + '　' + (req.reason || '')),
             { sign: signText((rq.data && rq.data.signed) || signed, me) })])
         } });
-        await tx.collection(REQUESTS).doc(id).update({ data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed,
+        await tx.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed,
           reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() } });   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
       });
       await oplog(me, '批准撤销订正', '单据 ' + (req.orderCode || req.orderId));
@@ -3424,7 +3579,7 @@ async function actReviewRequest(me, e) {
         if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
         const c = await tx.collection(ORDERS).doc(req.orderId).get();
         const o = c && c.data;
-        if (!o) throw { _fail: '单据不存在' };
+        if (!o) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
         // 事务内复检：申请到批准之间单据可能已结算 / 开票（作废会留下「已结算的作废单」，账对不上）
         if (o.voided === true) throw { _fail: '该单据已作废' };
         if (settleFrozen(o)) throw { _fail: FROZEN_MSG + '，请驳回这条申请' };
@@ -3435,11 +3590,11 @@ async function actReviewRequest(me, e) {
         const logs = (o.logs || []).concat([Object.assign(logOf(me, '批准作废', req.reason || ''),
           { sign: signText((rq.data && rq.data.signed) || signed, me) })]);
         await tx.collection(ORDERS).doc(req.orderId).update({
-          data: { voided: true, voidTime: new Date(), voidBy: me.name, logs: logs }
+          data: { rev: _.inc(1), voided: true, voidTime: new Date(), voidBy: me.name, logs: logs }
         });
         await tx.collection(REQUESTS).doc(id).update({
           // signed 写事务内重读到的最新值，别用事务外那个可能陈旧的快照——否则并发下另一位领导刚投的票会被覆盖丢掉
-          data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+          data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
         });
       });
       return done({ id: id, pass: true, applied: 'void' });
@@ -3457,22 +3612,22 @@ async function actReviewRequest(me, e) {
       if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
       const c = await tx.collection(ORDERS).doc(req.orderId).get();
       const order = c && c.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       const ch = req.changes || {};
       // 事务内复检：发起→批准之间若被结算，明细按行号贴成本会贴错行 → 在事务内把这条申请作废（提交），不改明细
       if (ch.items && ch.items.length && (order.items || []).some(x => x.settled === true)) {
         const logs0 = (order.logs || []).concat([Object.assign(
           logOf(me, '改单未执行', '审批期间已结算，明细改动作废'),
           { sign: signText((rq.data && rq.data.signed) || signed, me) })]);
-        await tx.collection(ORDERS).doc(req.orderId).update({ data: { logs: logs0 } });
+        await tx.collection(ORDERS).doc(req.orderId).update({ data: { rev: _.inc(1), logs: logs0 } });
         await tx.collection(REQUESTS).doc(id).update({
-          data: { status: 'rejected', reviewBy: '系统', reviewNote: '审批期间该单已结算回填，明细改动自动作废，请重新发起（可只改表头或作废后重登）', reviewTime: new Date() }
+          data: { rev: _.inc(1), status: 'rejected', reviewBy: '系统', reviewNote: '审批期间该单已结算回填，明细改动自动作废，请重新发起（可只改表头或作废后重登）', reviewTime: new Date() }
         });
         return { settled: true };
       }
       // 基准变了 → 申请自动作废，不落地（2026-09-18）
       if (baseChanged(req.base, order)) {
-        await tx.collection(REQUESTS).doc(id).update({ data: { status: 'rejected', reviewBy: '系统',
+        await tx.collection(REQUESTS).doc(id).update({ data: { rev: _.inc(1), status: 'rejected', reviewBy: '系统',
           reviewNote: '这张单在申请提交之后被改过，原申请已失效，请核对最新内容后重新发起', reviewTime: new Date(), autoVoid: true } });
         return { baseChanged: true };
       }
@@ -3578,10 +3733,10 @@ async function actReviewRequest(me, e) {
         at: new Date(), by: whoEdited, approvedBy: me.name, reqId: id,
         reason: req.reason || '', diffs: req.diffs || []
       }]).slice(-20);
-      await tx.collection(ORDERS).doc(req.orderId).update({ data: upd });
+      await tx.collection(ORDERS).doc(req.orderId).update({ data: withRev(upd) });
       await tx.collection(REQUESTS).doc(id).update({
         // signed 写事务内重读到的最新值，别用事务外那个可能陈旧的快照——否则并发下另一位领导刚投的票会被覆盖丢掉
-          data: { status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+          data: { rev: _.inc(1), status: 'approved', signed: (rq.data && rq.data.signed) || signed, reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: new Date() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
       });
       return { settled: false };
     });
@@ -3664,10 +3819,10 @@ async function actApplyPlanWithdraw(me, e) {
 
   const cur = await db.collection(PLANS).doc(planId).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(nopeFor(me, '计划不存在'));   // 2026-09-24 隔离返修单 3：客户侧别人的 / 不存在的同一句
   // 各看各的：客户只能撤自己提的，业务经理只能撤自己名下的（运维顶班不受限）
-  if (me.role === 'guest' && !coDocOk(me, plan, '_openid')) return fail('无权操作');   // 2026-09-23 待办 1.4；I8：按单据 companyKey
-  if (me.role === 'sales' && !salesMayEdit(me, plan) && String(plan._openid || '') !== String(me._openid)) return fail(NOT_YOURS);
+  if (me.role === 'guest' && !coDocOk(me, plan, '_openid')) return fail(NOPE_MSG);   // 2026-09-23 待办 1.4；I8：按单据 companyKey
+  if (me.role === 'sales' && !salesMayEdit(me, plan) && String(plan._openid || '') !== String(me._openid)) return fail(NOPE_MSG);
   if (plan.status === 'canceled' || plan.status === 'rejected') return fail('这张计划已经不作数了，不用撤回');
   if (plan.status === 'customer_submitted') return fail('业务经理还没确认，在「我的计划」里可以直接撤回，不用申请');
 
@@ -3715,7 +3870,7 @@ async function actApplyPlanWithdraw(me, e) {
     createTime: db.serverDate(),
     reviewBy: '', reviewNote: '', reviewTime: null
   };
-  const r = await db.collection(REQUESTS).add({ data: data });
+  const r = await db.collection(REQUESTS).add({ data: newRev(data) });
   await planLog(planId, logOf(me, '申请撤回计划', reason));
   try {
     await sendApproveNotice(signers, { unit: String(plan.orgUnit || ''), orderCode: plan.schemeCode || '', result: '待审批',
@@ -3743,9 +3898,9 @@ async function actApplyPlanChange(me, e) {
       e && e.plan && Array.isArray(e.plan.trucks) ? e.plan.trucks : []);
     const mm = await resolveMaskedDrivers(me, carsOfEvent(e).concat(chCars), [plan], e); if (mm) return fail(mm);
   }
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   // 看得到、改不了：别的业务经理名下的计划，不许替他发起修改/作废（运维顶班不受限）
-  if (!salesMayEdit(me, plan) && String(plan._openid || '') !== String(me._openid)) return fail(NOT_YOURS);
+  if (!salesMayEdit(me, plan) && String(plan._openid || '') !== String(me._openid)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (plan.status === 'rejected' || plan.status === 'canceled') return fail('该计划已' + (plan.status === 'rejected' ? '被驳回' : '作废') + '，无需再申请');
   // 锁货单（locked）也可发起申请——但只放「作废＝撤锁放货」，不放改数（要改先撤锁重锁，2026-09-06）
   if (plan.status !== 'pending' && plan.status !== 'approved' && plan.status !== 'locked') return fail('该计划当前状态不支持申请');
@@ -3861,10 +4016,10 @@ async function actApplyPlanChange(me, e) {
     createTime: db.serverDate(),
     reviewBy: '', reviewNote: '', reviewTime: null
   };
-  const r = await db.collection(REQUESTS).add({ data: data });
+  const r = await db.collection(REQUESTS).add({ data: newRev(data) });
   await planLog(planId, logOf(me, type === 'void' ? '申请作废计划' : '申请修改计划', reason));
   for (const o of orders) {
-    await db.collection(ORDERS).doc(o._id).update({ data: { logs: _.push([logOf(me, type === 'void' ? '申请作废（随计划）' : '申请修改（随计划）', reason)]) } }).catch(function () {});
+    await db.collection(ORDERS).doc(o._id).update({ data: { rev: _.inc(1), logs: _.push([logOf(me, type === 'void' ? '申请作废（随计划）' : '申请修改（随计划）', reason)]) } }).catch(function () {});
   }
   try {
     await sendApproveNotice(signers, { unit: String(plan.orgUnit || ''),
@@ -3891,7 +4046,7 @@ async function applyPlanChange(me, req, id, note, signed) {
       if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
       const pcur = await tx.collection(PLANS).doc(planId).get();
       const plan = pcur && pcur.data;
-      if (!plan) throw { _fail: '计划不存在' };
+      if (!plan) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (plan.status === 'canceled') throw { _fail: '该计划已作废' };
       const sign = signText((rq.data && rq.data.signed) || signed, me);
       for (const oid of planOrderIds(plan)) {
@@ -3899,17 +4054,17 @@ async function applyPlanChange(me, req, id, note, signed) {
         const o = oc && oc.data;
         if (!o || o.voided === true) continue;
         if (o.saleSettleStatus === 'settled') throw { _fail: settleFrozen(o) ? FROZEN_MSG : '提货单 ' + o.code + ' 已开销售结算单，要作废请先在提货单详情申请撤销' };
-        await tx.collection(ORDERS).doc(oid).update({ data: {
+        await tx.collection(ORDERS).doc(oid).update({ data: { rev: _.inc(1),
           voided: true, voidTime: new Date(), voidBy: me.name,
           logs: (o.logs || []).concat([Object.assign(logOf(me, '批准' + actWord + '（随计划）', req.reason || ''), { sign: sign })])
         } });
       }
-      await tx.collection(PLANS).doc(planId).update({ data: {
+      await tx.collection(PLANS).doc(planId).update({ data: { rev: _.inc(1),
         status: 'canceled', cancelBy: me.name, cancelTime: new Date(),
         withdrawn: req.type === 'withdraw',
         logs: (plan.logs || []).concat([Object.assign(logOf(me, '批准' + actWord + '计划', req.reason || ''), { sign: sign })])
       } });
-      await tx.collection(REQUESTS).doc(id).update({ data: stamp(rq) });
+      await tx.collection(REQUESTS).doc(id).update({ data: withRev(stamp(rq)) });
     });
     return { applied: 'planVoid' };
   }
@@ -3919,7 +4074,7 @@ async function applyPlanChange(me, req, id, note, signed) {
   if (pc.rows) {
     const pcur0 = await db.collection(PLANS).doc(planId).get().catch(function () { return null; });
     const plan0 = pcur0 && pcur0.data;
-    if (!plan0) throw { _fail: '计划不存在' };
+    if (!plan0) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
     if (plan0.mode !== 'direct') {
       const already = plan0.status === 'approved' ? await planIssuedBySpec(plan0) : [];
       const stockMsg = await planStockBlockMsg(pc.rows, already, planId);
@@ -3931,7 +4086,7 @@ async function applyPlanChange(me, req, id, note, signed) {
     if (!rq.data || rq.data.status !== 'pending') throw { _fail: '该申请已处理' };
     const pcur = await tx.collection(PLANS).doc(planId).get();
     const plan = pcur && pcur.data;
-    if (!plan) throw { _fail: '计划不存在' };
+    if (!plan) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
     if (plan.status !== 'pending' && plan.status !== 'approved') throw { _fail: '该计划当前状态不支持修改' };
     const sign = signText((rq.data && rq.data.signed) || signed, me);
     const pu = {};
@@ -3986,12 +4141,12 @@ async function applyPlanChange(me, req, id, note, signed) {
         if (Object.prototype.hasOwnProperty.call(pc.head, 'freight')) ou.freight = pc.head.freight;
       }
       ou.logs = (o.logs || []).concat([Object.assign(logOf(me, '批准修改（随计划）', diffText), { sign: sign })]);
-      await tx.collection(ORDERS).doc(oids[0]).update({ data: ou });
+      await tx.collection(ORDERS).doc(oids[0]).update({ data: withRev(ou) });
       if (ou.exported === false) pu.exported = false;
     }
     pu.logs = (plan.logs || []).concat([Object.assign(logOf(me, '批准修改计划', diffText), { sign: sign })]);
-    await tx.collection(PLANS).doc(planId).update({ data: pu });
-    await tx.collection(REQUESTS).doc(id).update({ data: stamp(rq) });
+    await tx.collection(PLANS).doc(planId).update({ data: withRev(pu) });
+    await tx.collection(REQUESTS).doc(id).update({ data: withRev(stamp(rq)) });
   });
   return { applied: 'planEdit' };
 }
@@ -4011,9 +4166,9 @@ async function actVerifyOrder(me, e) {
   // 骗过核实——那样"已核实"这个凭证担保就形同虚设。
   if (!/^cloud:\/\//.test(photo)) return fail('凭证照片无效，请重新上传实物凭证');
 
-  const cur = await db.collection(ORDERS).doc(id).get();
-  const order = cur.data;
-  if (!order) return fail('单据不存在');
+  const cur = await db.collection(ORDERS).doc(id).get().catch(function (err) { if (docAbsentErr(err)) return null; throw err; });   // 设计实跑 ②：取不到不抛
+  const order = cur && cur.data;
+  if (!order) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (order.voided) return fail('该单据已作废');
   if (order.mode === 'out') return fail('出库单不用核实到货');   // 2026-09-23 待办 3.3（审核定）：与权限状态表 verifyOrder 的 when 一致；三个调用方都只对入库单
   if (order.verified === true) return fail('本单据已完成核实');
@@ -4022,7 +4177,7 @@ async function actVerifyOrder(me, e) {
   const r = await db.collection(ORDERS)
     .where({ _id: id, voided: _.neq(true), verified: _.neq(true) })
     .update({
-      data: {
+      data: { rev: _.inc(1),
         verified: true,
         verifyBy: me.name, verifyByOpenid: String(me._openid || ''),   // 1.11 返修
         verifyTime: db.serverDate(),
@@ -4153,7 +4308,7 @@ async function actSettleItem(me, e) {
     const out = await db.runTransaction(async tx => {
       const cur = await tx.collection(ORDERS).doc(id).get();
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.voided) throw { _fail: '该单据已作废' };
       // 结算只对采购（入库/直发）成本；销售单没有采购成本可结，挡掉构造出来的越权调用
       if (order.mode === 'out') throw { _fail: '销售单无需结算' };
@@ -4190,7 +4345,7 @@ async function actSettleItem(me, e) {
       const logs = (order.logs || []).concat([logOf(me, '采购人工结算',
         (it.spec || '') + ' ' + w + '吨 × ' + price + ' = ' + amt)]);
       await tx.collection(ORDERS).doc(id).update({
-        data: { items: items, totalCost: totalCost, settleStatus: allSettled ? 'settled' : 'part', logs: logs }
+        data: { rev: _.inc(1), items: items, totalCost: totalCost, settleStatus: allSettled ? 'settled' : 'part', logs: logs }
       });
       return { id: id, idx: idx, price: price, amount: amt };
     });
@@ -4697,7 +4852,7 @@ async function actSubmitPlan(me, e) {
     '编号 ' + data.schemeCode + (data.extCode ? '（客户编号 ' + data.extCode + '）' : '') + '　客户 ' + (data.customerName || '')
     + '　' + n.rows.length + ' 行　合计 ' + totalW + ' 吨')];
   try {
-    const r = await db.collection(PLANS).add({ data: data });
+    const r = await db.collection(PLANS).add({ data: newRev(data) });
     // 库存闸是「先读后写」，两张计划同时提交时都读到同一份现货，合起来就超卖，
     // 而且之后两张互相占着对方的货，谁都批不了，只能人工作废一张（2026-09-18 审查）。
     // 落库后再验一次：这时自己那张已经在库里，别人的也在，超了就把自己这张撤回来。
@@ -4746,10 +4901,11 @@ async function actUpdateMyPlan(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (plan) { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
-  if (!plan) return fail('计划不存在');
-  if (!coDocOk(me, plan, '_openid') && me.role !== 'admin') return fail('只能改本公司提的计划');   // 2026-09-23 待办 1.4；I8：按单据 companyKey
+  // 2026-09-24 隔离返修单 2：顺序改成 查单 → 判归属 → 判状态 → 代填打码号（原来先代填再判归属）；单 3：客户侧别人的 / 不存在的同一句
+  if (!plan) return fail(nopeFor(me, '计划不存在'));
+  if (!coDocOk(me, plan, '_openid') && me.role !== 'admin') return fail(nopeFor(me, '只能改本公司提的计划'));   // 2026-09-23 待办 1.4；I8：按单据 companyKey
   if (plan.status !== 'customer_submitted') return fail('业务经理已确认，请联系业务经理申请修改');
+  { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
   const multi = Array.isArray(e.trucks) && e.trucks.length > 0;
   let planTrucks = [], n;
   if (multi) {
@@ -4789,7 +4945,7 @@ async function actUpdateMyPlan(me, e) {
     logs: _.push([logOf(me, '客户修改计划', n.rows.length + ' 行　合计 ' + Number(n.rows.reduce(function (s2, r) { return s2 + r.weight; }, 0).toFixed(3)) + ' 吨')])
   };
   // 条件写：读完到写之间业务经理已经确认/退回的，客户这版不许盖上去
-  const wr = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({ data: upd });
+  const wr = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({ data: withRev(upd) });
   if (!wr.stats.updated) return fail('业务经理刚刚处理了这张计划，请下拉刷新');
   // 同 submitPlan：号和状态一并带回，字段名统一叫 schemeCode（同一个文件里不能一处叫 code 一处叫 schemeCode）
   return done({ id: id, status: 'customer_submitted', schemeCode: upd.schemeCode });
@@ -4805,12 +4961,13 @@ async function actResubmitPlan(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (plan) { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
-  if (!plan) return fail('计划不存在');
-  if (plan.status !== 'rejected') return fail('只有被退回的计划才能改了重提');
+  // 2026-09-24 隔离返修单 2 / 3：查单 → 判归属 → 判状态 → 代填；客户侧别人的 / 不存在的同一句
+  if (!plan) return fail(nopeFor(me, '计划不存在'));
   const mine = me.role === 'guest' ? coDocOk(me, plan, '_openid')   // I8
     : (me.role === 'admin' || idsOf(me).indexOf(String(plan._openid)) >= 0 || (me.role === 'sales' && ownsSales(me, plan)));
-  if (!mine) return fail('只有提这张计划的一方能改了重提');
+  if (!mine) return fail(nopeFor(me, '只有提这张计划的一方能改了重提'));
+  if (plan.status !== 'rejected') return fail('只有被退回的计划才能改了重提');
+  { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7
   const multi = Array.isArray(e.trucks) && e.trucks.length > 0;
   let planTrucks = Array.isArray(plan.trucks) ? plan.trucks : [], n;
   if (multi) {
@@ -4832,7 +4989,7 @@ async function actResubmitPlan(me, e) {
   // 原来「业务经理确认过的就直接回待领导审批」，客户改的吨数、单价不经业务经理就到了领导。业务经理 / 运维（及其他内部提交人）重提才回待审批
   const back = me.role === 'guest' ? 'customer_submitted' : 'pending';
   const tw = Number(n.rows.reduce(function (s2, r) { return s2 + r.weight; }, 0).toFixed(3));
-  const wr = await db.collection(PLANS).where({ _id: id, status: 'rejected' }).update({ data: {
+  const wr = await db.collection(PLANS).where({ _id: id, status: 'rejected' }).update({ data: { rev: _.inc(1),
     status: back, rows: n.rows, trucks: planTrucks, totalWeight: tw, reviewNote: '', reviewBy: '', reviewTime: null,
     resubmitCount: (Number(plan.resubmitCount) || 0) + 1,
     logs: _.push([logOf(me, '改后重新提交', n.rows.length + ' 行　合计 ' + tw + ' 吨' + (plan.reviewNote ? '　上次退回：' + String(plan.reviewNote).slice(0, 60) : ''))])
@@ -4851,11 +5008,22 @@ async function actCancelMyPlan(me, e) {
   if (!isActive(me)) return fail('账号未启用');
   const id = String(e.planId || '');
   if (!id) return fail('缺少计划标识');
+  { // 2026-09-24 第 1-2 批 F12 2-4：先核权限（本公司、还没确认），再核所见版本；别人的 / 不存在的照下面原来的路回同一句
+    const g1 = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
+    const p1 = g1 && g1.data;
+    if (p1 && p1.status === 'customer_submitted' && coDocOk(me, p1, '_openid')) { const rg = await revGate(me, 'cancelMyPlan', e, p1); if (rg) return rg; }
+  }
   const r = await db.collection(PLANS)
     .where(_.and([{ _id: id, status: 'customer_submitted' }, coDocWhere(me, '_openid')]))   // 2026-09-23 待办 1.4：同公司员工权限同主账号；I8：按单据 companyKey
-    .update({ data: { status: 'canceled', cancelBy: me.name, cancelTime: db.serverDate(),
+    .update({ data: { rev: _.inc(1), status: 'canceled', cancelBy: me.name, cancelTime: db.serverDate(),
                       logs: _.push([logOf(me, '客户撤回计划', String(e.reason || ''))]) } });
-  if (!r.stats.updated) return fail('仅可撤回本人提交、业务经理尚未确认的计划；已确认的请联系业务经理');
+  if (!r.stats.updated) {
+    // 2026-09-24 隔离返修单 3：没改到——别人的 / 不存在的，客户侧同一句；自己公司的、只是已确认，照旧说清楚
+    const g0 = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
+    const p0 = g0 && g0.data;
+    if (!p0 || (me.role === 'guest' && !coDocOk(me, p0, '_openid'))) return fail(nopeFor(me, '仅可撤回本人提交、业务经理尚未确认的计划；已确认的请联系业务经理'));
+    return fail('仅可撤回本人提交、业务经理尚未确认的计划；已确认的请联系业务经理');
+  }
   return done({ id: id });
 }
 
@@ -4868,8 +5036,9 @@ async function actConfirmPlan(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
+  if (plan && salesScope(me) && plan.salesOpenid && !ownsSales(me, plan)) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
   if (plan) { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (plan.status !== 'customer_submitted') return fail('该计划不在待确认状态');
   const multi = Array.isArray(e.trucks) && e.trucks.length > 0;
   let planTrucks = [], n;
@@ -4914,7 +5083,7 @@ async function actConfirmPlan(me, e) {
     status: 'pending', confirmBy: me.name, confirmTime: db.serverDate(),
     logs: _.push([logOf(me, '业务经理确认客户计划', n.rows.length + ' 行　合计 ' + totalW + ' 吨　提交领导审批')])
   };
-  const r = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({ data: upd });
+  const r = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({ data: withRev(upd) });
   if (!r.stats.updated) return fail('该计划已被处理，请下拉刷新');
   try {
     const bosses = await bossSigners('', String(me.orgUnit || ''));   // 2026-09-23 待办 1.7：确认人的单位
@@ -4936,9 +5105,10 @@ async function actRejectCustomerPlan(me, e) {
   if (!note) return fail('退回要写原因，客户那头要能看到为什么');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (salesScope(me) && plan.salesOpenid && !ownsSales(me, plan)) return fail(NOPE_MSG);   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
   const r = await db.collection(PLANS).where({ _id: id, status: 'customer_submitted' }).update({
-    data: { status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+    data: { rev: _.inc(1), status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
             logs: _.push([logOf(me, '退回客户计划', note)]) }
   });
   if (!r.stats.updated) return fail('该计划不在待确认状态');
@@ -4972,7 +5142,7 @@ async function planDocExtras(me, p, guest) {
   }
   const x = { acts: actsOf(me, 'plan', Object.assign({}, p, { withdrawPending: !!wr, saleSettled: saleSettled })), withdrawPending: !!wr, wdReq: null };
   if (wr) {
-    x.wdReq = { _id: String(wr._id), acts: actsOf(me, 'request', wr) };
+    x.wdReq = { _id: String(wr._id), rev: Number(wr.rev || 0), acts: actsOf(me, 'request', wr) };   // 2026-09-24 第 1-2 批 F12：同意撤回也回传所见版本
     // 内部看得到申请原因和谁提的（审批列表撤回卡本来就给）；客户只给「有没有」和自己能不能撤
     if (!guest) { x.wdReq.reason = String(wr.reason || ''); x.wdReq.by = lbl(wr.byName); x.wdReq.exported = wr.exported === true; }
   }
@@ -5007,13 +5177,14 @@ async function actQPlanDoc(me, e) {
   const p = g && g.data;
   // 2026-09-23 隔离返修（审核）：客户、分公司领导拿不存在的单号和别人的单号，回同一句「无权限或不存在」——
   // 原来一个说「计划不存在」一个说「无权查看这张计划」，拿单号一试就知道别家有没有这张计划
-  const NOPE = (me.role === 'guest' || me.role === 'boss') ? '无权限或不存在' : '';
+  const NOPE = NOPE_MSG;   // 2026-09-24 E4：所有岗位同一句
   if (!p) return fail(NOPE || '计划不存在');
   const ok = me.role === 'admin' || me.role === 'keeper'
     || (me.role === 'guest' && coDocOk(me, p, '_openid'))   // I8
-    || (me.role === 'sales' && (ownsSales(me, p) || p.status === 'customer_submitted' || String(p._openid || '') === String(me._openid)))
+    || (me.role === 'sales' && (ownsSales(me, p) || (p.status === 'customer_submitted' && !p.salesOpenid) || String(p._openid || '') === String(me._openid)))   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
     || (me.role === 'boss' && inUnit(me, p));
   if (!ok) return fail(NOPE || '无权查看这张计划');
+  await claimSt('plan', p, me);   // 2026-09-24 C7 1.1
   const st = stateView('plan', p, me);
   const orderIds = planOrderIds(p);
   const out = Object.assign({}, p, { st: st, orderIds: orderIds });
@@ -5024,6 +5195,7 @@ async function actQPlanDoc(me, e) {
     // 退回原因、业务经理（myplan 已公开的联系人）、状态行。**不给单价**（连客户自己待确认时填的也不在这一版出）、不给出库单 id、不给操作记录。
     // ⑥ 计划件数 vs 实发件数（规格 §六之三）：只取出库单行上的规格/件数/车牌，其余一个字段不带出来
     const act = {}, oids = planOrderIds(p);
+    const actW = {};   // 2026-09-24 待办 D23：盘螺实发吨数
     if (oids.length) {
       const oc = await db.collection(ORDERS).where({ _id: _.in(oids.slice(0, 20)) }).field({ items: true, truck: true, voided: true })
         .get().catch(function () { return { data: [] }; });
@@ -5033,6 +5205,10 @@ async function actQPlanDoc(me, e) {
           const sp = String(it.spec || ''), n = Number(it.pieces || 0), tk = String(it.truck || o.truck || '');
           act['|' + sp] = (act['|' + sp] || 0) + n;
           if (tk) act[tk + '|' + sp] = (act[tk + '|' + sp] || 0) + n;
+          // 2026-09-24 待办 D23：盘螺按过磅吨数比（不比件），另记实发吨数
+          const w = Number(it.weight || 0);
+          actW['|' + sp] = (actW['|' + sp] || 0) + w;
+          if (tk) actW[tk + '|' + sp] = (actW[tk + '|' + sp] || 0) + w;
         });
       });
     }
@@ -5040,13 +5216,15 @@ async function actQPlanDoc(me, e) {
       return (rows || []).map(function (x) {
         const sp = String(x.spec || ''), k = tk && act[tk + '|' + sp] !== undefined ? tk + '|' + sp : '|' + sp;
         return { spec: sp, cat: String(x.cat || ''), grade: String(x.grade || ''), pieces: Number(x.pieces || 0), weight: Number(x.weight || 0),
-          actPieces: oids.length && act[k] !== undefined ? act[k] : null };
+          actPieces: oids.length && act[k] !== undefined ? act[k] : null,
+          // 2026-09-24 待办 D23：盘螺计划详情显示实发吨数
+          actWeight: oids.length && actW[k] !== undefined ? Number(actW[k].toFixed(3)) : null };
       });
     };
     // ④ 只有他自己的待审申请（撤回申请）——只给「有没有」，不给是谁提的、谁在审
     const wq = await db.collection(REQUESTS).where({ kind: 'plan', type: 'withdraw', status: 'pending', planId: String(p._id) })
       .field({ _id: true }).limit(1).get().catch(function () { return { data: [] }; });
-    const g = { _id: String(p._id), schemeCode: String(p.schemeCode || ''), status: String(p.status || ''),
+    const g = { _id: String(p._id), schemeCode: String(p.schemeCode || ''), status: String(p.status || ''), rev: Number(p.rev || 0),   // 2026-09-24 第 1-2 批 F12 2-3：版本号下发（提交时带回 seenRev）
       customerName: String(p.customerName || ''), projectName: String(p.projectName || ''), address: String(p.address || ''),
       planDate: String(p.planDate || ''), totalWeight: Number(p.totalWeight || 0), lockMode: p.lockMode === true,
       reviewNote: p.status === 'rejected' ? String(p.reviewNote || '') : '', salesManager: String(p.salesManager || ''),   // 2026-09-23 返修 I2：只在驳回时给（批准时的批注是内部的）
@@ -5081,7 +5259,9 @@ async function actQSettleDoc(me, e) {
   const r = await db.collection(ORDERS).where({ saleSettleNo: no, voided: _.neq(true) }).limit(100).get().catch(function () { return { data: [] }; });
   let list = (r.data || []).filter(function (o) { return o.mode === 'out' || o.mode === 'direct'; });
   if (me.role === 'boss') list = list.filter(function (o) { return inUnit(me, o); });
-  if (!list.length) return fail('没有这张结算单，或不归你所在的单位');
+  // 2026-09-24 审核（定价规则摘录查出的越权 ①）：业务经理只看自己名下的单——凭别人的结算单号原来能看到别人客户的售价、报价、差额
+  if (me.role === 'sales') list = list.filter(function (o) { return ownsSales(me, o); });
+  if (!list.length) return fail(me.role === 'sales' ? NOPE_MSG : nopeFor(me, '没有这张结算单'));   // 2026-09-24 隔离返修单 3（设计预跑 3）：分公司领导不存在 / 别单位的同一句「无权限或不存在」
   list.sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')) || String(a.code || '').localeCompare(String(b.code || '')); });
   const rows = list.map(function (o) {
     const w = (o.items || []).reduce(function (s2, x) { return s2 + Number(x.weight || 0); }, 0);
@@ -5153,7 +5333,7 @@ async function actMyPlans(me) {
         const c = contactOf[String(p.salesOpenid || '')] || null;
         const own = p.status === 'customer_submitted';
         const g = {
-          _id: String(p._id), schemeCode: String(p.schemeCode || ''), code: String(p.code || ''), status: String(p.status || ''),
+          _id: String(p._id), schemeCode: String(p.schemeCode || ''), code: String(p.code || ''), status: String(p.status || ''), rev: Number(p.rev || 0),   // 2026-09-24 第 1-2 批 F12 2-3
           customerName: String(p.customerName || ''), projectName: String(p.projectName || ''), address: String(p.address || ''), planDate: String(p.planDate || ''),
           channel: p.channel || '', delivery: p.delivery || '', freight: p.freight || '', region: p.region || '', payMode: p.payMode || '', mode: p.mode || '',
           totalWeight: Number(p.totalWeight || 0), lockMode: p.lockMode === true, lockExpired: p.lockExpired === true, lockedTime: p.lockedTime || null,
@@ -5194,7 +5374,7 @@ async function actQPlans(me, e) {
   try {
     const r = await db.collection(PLANS).where(w).orderBy('createTime', 'desc').limit(200).get();
     // 业务经理：客户提的是认领池、全看；其余状态只看归自己的（09-09 第 20 条）
-    const list = (r.data || []).filter(function (p) { return st === 'customer_submitted' || !salesScope(me) || ownsSales(me, p); })
+    const list = (r.data || []).filter(function (p) { return st === 'customer_submitted' ? (!salesScope(me) || !p.salesOpenid || ownsSales(me, p)) : (!salesScope(me) || ownsSales(me, p)); })   // 2026-09-24 隔离复核（必改 2）：客户认领池只给「未指定业务经理」和「指定给我」的；指定给别的业务经理的，同一句
       .filter(function (p) { return inUnit(me, p); });   // 2026-09-23 待办 1.7：分公司/科室领导只看本单位的计划
     await withByLabel(list);   // 2026-09-23 待办 1.8：「谁提交的」客户显示公司名
     list.forEach(function (p) { p.acts = actsOf(me, 'plan', p); p.st = stateView('plan', p, me); dropStRaw(p); labelDoc(p); });   // labelDoc：1.10（D13）   // 2026-09-23 待办 3.2；acts 3.4
@@ -5410,7 +5590,7 @@ async function expireLocks(force) {
     if (!t || now - t < LOCK_TTL_MS) continue;
     const sys = { name: '系统', role: 'system' };
     const up = await db.collection(PLANS).where({ _id: p._id, status: 'locked' }).update({
-      data: { status: 'canceled', lockExpired: true, cancelBy: '系统（锁满 3 天自动退回）', cancelTime: db.serverDate(),
+      data: { rev: _.inc(1), status: 'canceled', lockExpired: true, cancelBy: '系统（锁满 3 天自动退回）', cancelTime: db.serverDate(),
         cancelReason: '锁货满 3 天未出提货单，自动退回，货已放回现货',
         logs: _.push([logOf(sys, '锁满3天自动退回', '锁定 ' + Number(p.totalWeight || 0).toFixed(3) + ' 吨已放回现货')]) }
     }).catch(function () { return { stats: { updated: 0 } }; });
@@ -5440,10 +5620,11 @@ async function actFillLockTrucks(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (plan) { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7：带回来的打码号沿用这张计划库里的全号，新号带 * 就拒
-  if (!plan) return fail('计划不存在');
+  // 2026-09-24 隔离返修单 2 / 3：查单 → 判归属 → 判状态 → 代填；客户侧别人的 / 不存在的同一句
+  if (!plan) return fail(nopeFor(me, '计划不存在'));
+  if (!ownsLock(me, plan)) return fail(nopeFor(me, '这张锁价计划只有提的人和对应业务经理能操作'));
   if (plan.status !== 'locked') return fail('只有已锁货待提的计划才在这里补司机');
-  if (!ownsLock(me, plan)) return fail('这张锁价计划只有提的人和对应业务经理能操作');
+  { const mm = await resolveMaskedDrivers(me, carsOfEvent(e), [plan], e); if (mm) return fail(mm); }   // 隔离返修 7
   const inT = Array.isArray(e.trucks) ? e.trucks : [];
   // 老路（只有 rows、没有 trucks）的锁价单：按单车处理，把整单货挂到补进来的第一辆车上
   const base = (Array.isArray(plan.trucks) && plan.trucks.length) ? plan.trucks
@@ -5464,7 +5645,7 @@ async function actFillLockTrucks(me, e) {
     if (k && seen[k]) return fail('第 ' + (i + 1) + ' 辆车车牌 ' + ts[i].truckNo + ' 与前面重复');
     if (k) seen[k] = 1;
   }
-  const wr = await db.collection(PLANS).where({ _id: id, status: 'locked' }).update({ data: { trucks: ts,
+  const wr = await db.collection(PLANS).where({ _id: id, status: 'locked' }).update({ data: { rev: _.inc(1), trucks: ts,
     logs: _.push([logOf(me, '锁价单补司机', ts.map(function (t, i) { return (i + 1) + '. ' + maskDrv(t); }).join('；'))]) } });
   if (!wr.stats.updated) return fail('这张锁价单刚刚已出提货单或被退回，请下拉刷新');
   return done({ id: id, missing: lockTrucksMissing({ trucks: ts }) });
@@ -5476,9 +5657,9 @@ async function actIssuePickup(me, e) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
   const plan = cur && cur.data;
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(nopeFor(me, '计划不存在'));   // 2026-09-24 隔离返修单 3
   // 2026-09-09 晚定：谁提的锁价谁能操作（客户本人 / 对应业务经理 / 运维），库管不再代出
-  if (!ownsLock(me, plan)) return fail('这张锁价计划只有提的人和对应业务经理能出提货单');
+  if (!ownsLock(me, plan)) return fail(nopeFor(me, '这张锁价计划只有提的人和对应业务经理能出提货单'));
   if (plan.status !== 'locked') return fail('这张不是已锁货待提的计划');
   if (plan.orderId) return fail('该锁货单已出过提货单，不能重复出。请下拉刷新。');
   // 出提货单前司机四项必须齐（锁价时免填，到这一步补齐）
@@ -5488,7 +5669,7 @@ async function actIssuePickup(me, e) {
   const flip = await db.collection(PLANS).where({ _id: id, status: 'locked' }).update({
     // 出库日期不再沿用锁价那天（马超 09-17：以闻喜库上传的实际出库单为准）：
     // 出单这一刻先按今天建单，闻喜库上传盖章出库单时再改成上传当天；锁价那天留在 lockPlanDate
-    data: { status: 'pending', lockMode: false, planDate: beijingToday(), lockPlanDate: plan.planDate || '',
+    data: { rev: _.inc(1), status: 'pending', lockMode: false, planDate: beijingToday(), lockPlanDate: plan.planDate || '',
       logs: _.push([logOf(me, '锁货转提货', '开始出提货单')]) }
   });
   if (!flip.stats.updated) return fail('该锁货单状态已变，请下拉刷新');
@@ -5503,7 +5684,7 @@ async function actIssuePickup(me, e) {
   if (r && r.ok) {
     const oids = (r.data && (r.data.orderIds || (r.data.orderId ? [r.data.orderId] : []))) || [];
     for (const oid of oids) {
-      await db.collection(ORDERS).doc(oid).update({ data: { fromLock: true, lockPlanDate: plan.planDate || '' } }).catch(function () {});
+      await db.collection(ORDERS).doc(oid).update({ data: { rev: _.inc(1), fromLock: true, lockPlanDate: plan.planDate || '' } }).catch(function () {});
     }
   }
   // 建单失败时 actReviewPlan 会把计划退回 pending；这里若确认没建出单，补退回 locked，别卡在 pending
@@ -5511,7 +5692,7 @@ async function actIssuePickup(me, e) {
     const chk = await db.collection(PLANS).doc(id).get().catch(function () { return null; });
     if (chk && chk.data && !chk.data.orderId) {
       await db.collection(PLANS).where({ _id: id, status: 'pending' })
-        .update({ data: { status: 'locked', lockMode: true, planDate: plan.planDate || '', lockPlanDate: '' } }).catch(function () {});
+        .update({ data: { rev: _.inc(1), status: 'locked', lockMode: true, planDate: plan.planDate || '', lockPlanDate: '' } }).catch(function () {});
     }
   }
   return r;
@@ -5526,9 +5707,10 @@ async function actReviewPlan(me, e, internal) {
   if (!id) return fail('缺少计划标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(() => null);
   const plan = cur && cur.data;
-  if (!plan) return fail('计划不存在');
-  if (!internal && !inUnit(me, plan)) return fail(NOT_UNIT);   // 2026-09-23 待办 1.7：只批本单位的
+  if (!plan) return fail(nopeFor(me, '计划不存在'));   // 2026-09-24 隔离返修单 3
+  if (!internal && !inUnit(me, plan)) return fail(NOPE_MSG);   // 2026-09-23 待办 1.7：只批本单位的；返修单 3：别单位的不说「不归你单位」，同一句
   if (plan.status !== 'pending') return fail('该计划已处理');
+  { const rg = await revGate(me, 'reviewPlan', e, plan); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
   // 兜底：这张计划已经生成过提货单了，绝不能再建第二张。
   // 「单已建成、但回写计划那一步失败」会留下 status 还是 pending 的半截状态，
   // 只靠上面那句拦不住；再批一次就是同一张计划两张提货单、库存扣两遍。
@@ -5554,7 +5736,7 @@ async function actReviewPlan(me, e, internal) {
   if (!e.pass) {
     if (!note) return fail('驳回要写原因，客户那头要能看到为什么');
     const r = await db.collection(PLANS).where({ _id: id, status: 'pending' }).update({
-      data: { status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+      data: { rev: _.inc(1), status: 'rejected', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
         logs: _.push([logOf(me, '驳回计划', note)]) }
     });
     if (!r.stats.updated) return fail('该计划已处理');
@@ -5624,7 +5806,7 @@ async function actReviewPlan(me, e, internal) {
   if (plan.lockMode) {
     const lockW = Number(n.rows.reduce(function (a, r) { return a + Number(r.weight || 0); }, 0).toFixed(3));
     const lkc = await db.collection(PLANS).where({ _id: id, status: 'pending' }).update({
-      data: { status: 'locked', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+      data: { rev: _.inc(1), status: 'locked', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(),   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
         approvedDate: date, rows: n.rows, totalWeight: lockW, lockedTime: db.serverDate(),
         logs: _.push([logOf(me, '锁货锁价批准', '已锁货锁价　合计 ' + lockW + ' 吨' + (note ? '　批注：' + note : ''))]) }
     });
@@ -5639,7 +5821,7 @@ async function actReviewPlan(me, e, internal) {
 
   // CAS 抢锁：先把计划 pending→approved 锁住，再建单。建单失败则回滚计划状态。
   const lk = await db.collection(PLANS).where({ _id: id, status: 'pending' }).update({
-    data: { status: 'approved', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+    data: { rev: _.inc(1), status: 'approved', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate() }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
   });
   if (!lk.stats.updated) return fail('该计划已处理');
 
@@ -5672,7 +5854,8 @@ async function actReviewPlan(me, e, internal) {
         orgUnit: String(plan.orgUnit || ''),   // 2026-09-23 待办 1.7：单跟着计划的单位走
         payMode: plan.payMode === 'credit' ? 'credit' : 'prepay',
         photos: [], verified: false, verifyBy: '', verifyTime: null,
-        operator: me.name, source: 'plan',
+        operator: me.name, source: 'plan', saleSettleStatus: 'none',   // 2026-09-24 §119-1：建单就写上（在途按它认）
+       
         voided: false, settleStatus: 'none',
         saleInvoiceStatus: 'none',
         wbRequired: true,
@@ -5696,17 +5879,17 @@ async function actReviewPlan(me, e, internal) {
         const ck = await nextCode(planMode, date);
         const sc = saleCodeOf(ck);
         const od = orderMetaMulti(buildItems(tr.rows), ck, sc, tr, k + 1, reviewTrucks.length);
-        const r = await db.collection(ORDERS).add({ data: od });
+        const r = await db.collection(ORDERS).add({ data: newRev(od) });
         created.push({ id: r._id, code: ck, saleCode: sc, truckNo: tr.truckNo, weight: od.totalWeight });
       }
     } catch (err) {
       console.error('多车批准建单失败，回滚', err);
       for (const c of created) {
         await db.collection(ORDERS).doc(c.id).update({
-          data: { voided: true, remark: '【系统】多车批准中途失败，整批回滚作废' }
+          data: { rev: _.inc(1), voided: true, remark: '【系统】多车批准中途失败，整批回滚作废' }
         }).catch(function () {});
       }
-      await db.collection(PLANS).doc(id).update({ data: { status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(function () {});
+      await db.collection(PLANS).doc(id).update({ data: { rev: _.inc(1), status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(function () {});
       return fail((err && err.message) || '多车批准建单失败，已回滚，请重试');
     }
     // 全部建成，回写计划。回写失败绝不放回待审批（会重复建单），只把话说明白交人工。
@@ -5715,7 +5898,7 @@ async function actReviewPlan(me, e, internal) {
     const first = created[0];
     try {
       await db.collection(PLANS).doc(id).update({
-        data: {
+        data: { rev: _.inc(1),
           orderId: first.id, code: first.code, saleCode: first.saleCode,
           orderIds: created.map(function (c) { return c.id; }),
           codes: codes, saleCodes: created.map(function (c) { return c.saleCode; }),
@@ -5749,7 +5932,7 @@ async function actReviewPlan(me, e, internal) {
     code = await nextCode(planMode, date);
     saleCode = saleCodeOf(code);   // 与提货单同期同序，天然勾稽、无并发取号问题
   } catch (err) {
-    await db.collection(PLANS).doc(id).update({ data: { status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(() => {});
+    await db.collection(PLANS).doc(id).update({ data: { rev: _.inc(1), status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(() => {});
     return fail((err && err.message) || '取号失败，请稍后再批');
   }
   let createdId = '';
@@ -5788,7 +5971,8 @@ async function actReviewPlan(me, e, internal) {
         orgUnit: String(plan.orgUnit || ''),   // 2026-09-23 待办 1.7：单跟着计划的单位走
       payMode: plan.payMode === 'credit' ? 'credit' : 'prepay',
       photos: [], verified: false, verifyBy: '', verifyTime: null,
-      operator: me.name, source: 'plan',
+      operator: me.name, source: 'plan', saleSettleStatus: 'none',   // 2026-09-24 §119-1：建单就写上（在途按它认）
+       
       voided: false, settleStatus: 'none',
       saleInvoiceStatus: 'none',
       wbRequired: true,          // 同 addOrder：新单自带戳，卡口靠它分新老
@@ -5800,11 +5984,11 @@ async function actReviewPlan(me, e, internal) {
         { sign: '审批：' + me.name })],
       createTime: db.serverDate()
     };
-    const r = await db.collection(ORDERS).add({ data: orderData });
+    const r = await db.collection(ORDERS).add({ data: newRev(orderData) });
     createdId = r._id;
     await db.collection(PLANS).doc(id).update({
       // approvedDate 一直没人写，而待办那头 `p.approvedDate || p.date` 就指着它算压单天数
-      data: { orderId: r._id, code: code, saleCode: saleCode, approvedDate: date,
+      data: { rev: _.inc(1), orderId: r._id, code: code, saleCode: saleCode, approvedDate: date,
         rows: n.rows, totalWeight: t.totalWeight,
         logs: _.push([logOf(me, '批准计划',
           '生成提货单 ' + code + '　销售单号 ' + saleCode + '　合计 ' + t.totalWeight + ' 吨'
@@ -5826,7 +6010,7 @@ async function actReviewPlan(me, e, internal) {
       // 指向它，补车辆信息都补不上，事后没地方能查出来。
       // 尽力把单号补记回计划；补不上就留在已批准状态并把话说明白，交给人工，不要自动重来。
       await db.collection(PLANS).doc(id).update({
-        data: {
+        data: { rev: _.inc(1),
           orderId: createdId, code: code, saleCode: saleCode,
           reviewNote: (note ? note + '　' : '') + '【系统】提货单已生成，计划回写失败，已补记单号'
         }
@@ -5834,7 +6018,7 @@ async function actReviewPlan(me, e, internal) {
       return fail('提货单已生成（' + code + '），但计划状态没写回去。请下拉刷新确认，不要重复批准。');
     }
     // 单没建成，才可以放回待审批，不留半截
-    await db.collection(PLANS).doc(id).update({ data: { status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(() => {});
+    await db.collection(PLANS).doc(id).update({ data: { rev: _.inc(1), status: 'pending', reviewBy: '', reviewNote: '', reviewTime: null } }).catch(() => {});
     return diagFail('批准失败', err);
   }
 }
@@ -5891,15 +6075,17 @@ async function actSavePlanTrucks(me, e) {
   if (!id) return fail('缺少标识');
   const cur = await db.collection(PLANS).doc(id).get().catch(() => null);
   const plan = cur && cur.data;
+  // 2026-09-24 C7 批 E4（口径审核员第二轮）：业务经理先按计划判归属（不是他的回同一句），再说状态话；出库单不存在也同一句
+  if (me.role === 'sales' && plan && !(ownsSales(me, plan) || String(plan._openid || '') === String(me._openid))) return fail(NOPE_MSG);
   const orderId = plan ? String(plan.orderId || '') : id;
   if (plan && !orderId) return fail(plan.status === 'approved' ? '该计划尚未生成出库单' : '计划批准后才能补司机');
   const c = await db.collection(ORDERS).doc(orderId).get().catch(() => null);
   const ord = c && c.data;
-  if (!ord) return fail('单据不存在，请下拉刷新');
+  if (!ord) return fail(NOPE_MSG);
+  // 业务经理只能补自己名下的单（库管、运维不受限）；传的是出库单号时按出库单判
+  if (me.role === 'sales' && !plan && !ownsSales(me, ord)) return fail(NOPE_MSG);
   if (ord.voided === true) return fail('该单据已作废');
   if (ord.mode !== 'out' && ord.mode !== 'direct') return fail('只有出库单能补司机车牌');
-  // 业务经理只能补自己名下的单（库管、运维不受限）
-  if (me.role === 'sales' && !ownsSales(me, ord) && !(plan && (ownsSales(me, plan) || String(plan._openid || '') === String(me._openid)))) return fail(NOT_YOURS);
   const upd = truckUpdOf(ord, e);
   if (!upd.items) return fail('没有填任何车辆信息');
   const note = upd.items.map(function (x, i) {
@@ -5907,7 +6093,7 @@ async function actSavePlanTrucks(me, e) {
   }).filter(function (t) { return t.length > 3; }).join('；');
   const prevNote = ((ord.logs || []).filter(function (l) { return l && l.act === '补车辆信息'; }).pop() || {}).note;
   if (note && note !== prevNote) upd.logs = _.push([logOf(me, '补车辆信息', note)]);
-  await db.collection(ORDERS).doc(orderId).update({ data: upd });
+  await db.collection(ORDERS).doc(orderId).update({ data: withRev(upd) });
   return done({ id: id, orderId: orderId });
 }
 
@@ -5958,10 +6144,10 @@ async function markOneOrderExported(me, id, e) {
   // 重复导出只补车辆信息、不再记时间线（notifyWenxiExported 自己按 wxStatus 也挡顺序重复，这里再挡并发）
   let firstOne = false;
   if (!wasExported) {
-    const r1 = await db.collection(ORDERS).where({ _id: id, exported: _.neq(true) }).update({ data: upd }).catch(function () { return null; });
+    const r1 = await db.collection(ORDERS).where({ _id: id, exported: _.neq(true) }).update({ data: withRev(upd) }).catch(function () { return null; });
     firstOne = !!(r1 && r1.stats && r1.stats.updated);
   }
-  if (!firstOne) { const u2 = Object.assign({}, upd); delete u2.logs; delete u2.exportTime; await db.collection(ORDERS).doc(id).update({ data: u2 }); }
+  if (!firstOne) { const u2 = Object.assign({}, upd); delete u2.logs; delete u2.exportTime; await db.collection(ORDERS).doc(id).update({ data: withRev(u2) }); }
   // 发给库房的同时通知闻喜库（重复导出不重复推）
   if (firstOne) await notifyWenxiExported(me, Object.assign({}, ord, upd));
   // 本计划下所有车都导出了，才把计划整体置为已导出（待导出列表、待办据此收口）
@@ -5978,7 +6164,7 @@ async function markOneOrderExported(me, id, e) {
       }).length;
       if (doneCnt >= oids.length) {
         await db.collection(PLANS).doc(planId).update({
-          data: { exported: true, exportBy: me.name, exportTime: db.serverDate(),
+          data: { rev: _.inc(1), exported: true, exportBy: me.name, exportTime: db.serverDate(),
             logs: _.push([logOf(me, '导出提货申请单发库房', '本计划 ' + oids.length + ' 车提货申请单已全部导出')]) }
         }).catch(function () {});
       }
@@ -6003,6 +6189,7 @@ async function actMarkPlanExported(me, e) {
   // 乙（每车一单）：待导出摊卡后卡片 _id 是出库单 id，计划查不到就按单处理。
   if (!plan) return await markOneOrderExported(me, id, e);
   if (plan.status !== 'approved') return fail('该计划尚未批准');
+  { const rg = await revGate(me, 'markPlanExported', e, plan); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
   // 司机信息按「行」落：一辆车拉两个规格就是两行同车同司机，两辆车分拉就是两行不同司机。
   // 提货申请单上车号/司机/电话/证件号本来就是逐行列的，挂在单头上表达不了多车。
   // e.rows = [{ truck, driver, driverPhone, driverIdNo }]，下标与计划行一一对应。
@@ -6057,7 +6244,7 @@ async function actMarkPlanExported(me, e) {
           + (plan.reviewBy ? '　' + lblAny(plan.reviewBy, '', plan.customerName) + ' 批准' : '')));
       }
       if (newLogs.length) upd.logs = _.push(newLogs);
-      await db.collection(ORDERS).doc(plan.orderId).update({ data: upd });
+      await db.collection(ORDERS).doc(plan.orderId).update({ data: withRev(upd) });
     }
   }
   const pu = { exported: true, exportBy: me.name };
@@ -6072,16 +6259,16 @@ async function actMarkPlanExported(me, e) {
   // 首次导出才记时间线、才通知闻喜库——原来再点一次「导出」也会再推一遍闻喜库。
   let first = false;
   if (plan.exported !== true) {
-    const r1 = await db.collection(PLANS).where({ _id: id, exported: _.neq(true) }).update({ data: pu });
+    const r1 = await db.collection(PLANS).where({ _id: id, exported: _.neq(true) }).update({ data: withRev(pu) });
     first = !!(r1 && r1.stats && r1.stats.updated);
   }
-  if (!first) await db.collection(PLANS).doc(id).update({ data: { exportBy: me.name } });
+  if (!first) await db.collection(PLANS).doc(id).update({ data: { rev: _.inc(1), exportBy: me.name } });
   // 单车计划：出库单在 plan.orderId 上，导出即通知闻喜库
   if (plan.orderId && first) {
     const oc = await db.collection(ORDERS).doc(String(plan.orderId)).get().catch(function (err) { if (docAbsentErr(err)) return null; throw err; });
     if (oc && oc.data) {
       if (oc.data.exported !== true) {
-        await db.collection(ORDERS).doc(String(plan.orderId)).update({ data: { exported: true, exportBy: me.name, exportTime: db.serverDate() } });
+        await db.collection(ORDERS).doc(String(plan.orderId)).update({ data: { rev: _.inc(1), exported: true, exportBy: me.name, exportTime: db.serverDate() } });
       }
       await notifyWenxiExported(me, Object.assign({}, oc.data, { exported: true }));
     }
@@ -6097,10 +6284,10 @@ async function actMarkSaleInvoice(me, e) {
   if (!id) return fail('缺少单据标识');
   const cur = await db.collection(ORDERS).doc(id).get().catch(() => null);
   const o = cur && cur.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (o.voided) return fail('该单据已作废');
   if (o.mode !== 'out' && o.mode !== 'direct') return fail('只有销售单或直发单可以标销项发票');
-  if (!salesMayEdit(me, o)) return fail(NOT_YOURS);
+  if (!salesMayEdit(me, o)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   const on = e.on !== false;
   const no = String(e.no || '').trim();
   // 封账单的开票记录跟着闭环：不许取消、不许换成别的票号
@@ -6108,7 +6295,7 @@ async function actMarkSaleInvoice(me, e) {
   // 封账 + 已开票，票号对不上（含空）一律拒绝
   if (settleFrozen(o) && o.saleInvoiceStatus === 'invoiced' && (!on || no !== String(o.saleInvoiceNo || ''))) return fail(FROZEN_MSG);
   await db.collection(ORDERS).doc(id).update({
-    data: {
+    data: { rev: _.inc(1),
       saleInvoiceStatus: on ? 'invoiced' : 'none',
       saleInvoiceNo: on ? no : '',
       saleInvoiceDate: on ? beijingToday() : '',
@@ -6194,7 +6381,7 @@ async function actMarkSaleInvoiceBatch(me, e) {
     // 封账单跟单张那条路同口径：已开票就不许再改票号、开票日和票面金额（2026-09-18 审查：这条路原来一道都没有）
     if (settleFrozen(ord) && ord.saleInvoiceStatus === 'invoiced') { conflict.push(ord.code || id); continue; }
     await db.collection(ORDERS).doc(id).update({
-      data: {
+      data: { rev: _.inc(1),
         saleInvoiceStatus: 'invoiced',
         saleInvoiceNo: no,
         saleInvoiceDate: date,
@@ -6242,10 +6429,10 @@ async function actSettleSale(me, e) {
     const out = await db.runTransaction(async tx => {
       const cur = await tx.collection(ORDERS).doc(id).get();
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.voided) throw { _fail: '该单据已作废' };
       if (order.mode !== 'out' && order.mode !== 'direct') throw { _fail: '只有销售提货单或直发单可以回填结算价' };
-      if (!salesMayEdit(me, order)) throw { _fail: NOT_YOURS };
+      if (!salesMayEdit(me, order)) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.saleSettleStatus === 'settled') {
         throw { _fail: settleFrozen(order) ? FROZEN_MSG : '本单结算价已回填过，要改请在单据详情申请修改（负责人批准后重新回填）' };
       }
@@ -6301,7 +6488,7 @@ async function actSettleSale(me, e) {
         '结算价 ' + priceNote + '，较报价合计 ' + (diffAmount >= 0 ? '+' : '') + diffAmount + ' 元'
         + (e.settleNo ? '，结算单号 ' + String(e.settleNo).trim() : ''))]);
       await tx.collection(ORDERS).doc(id).update({
-        data: {
+        data: { rev: _.inc(1),
           items: items,
           totalSale: totalSale,
           saleQuoteTotal: quotedSale,
@@ -6393,12 +6580,12 @@ async function actSettleSaleBatch(me, e) {
     });
     try {
       const one = await db.runTransaction(async function (tx) {
-        const cur = await tx.collection(ORDERS).doc(id).get();
+        const cur = await tx.collection(ORDERS).doc(id).get().catch(function () { return null; });   // 2026-09-24 C7 批 E4：取不到（事务里会抛）按不存在回同一句，不落「回填失败」
         const order = cur && cur.data;
-        if (!order) throw { _fail: '单据不存在' };
+        if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
+        if (!salesMayEdit(me, order)) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4（同 d241 通扫那三处）：先判归属再说状态，别人的和不存在的同一句
         if (order.voided) throw { _fail: '已作废' };
         if (order.mode !== 'out' && order.mode !== 'direct') throw { _fail: '不是销售提货单或直发单' };
-        if (!salesMayEdit(me, order)) throw { _fail: '非本人单据' };
         if (order.saleSettleStatus === 'settled') throw { _fail: '已回填过' };
         // 批量回填也走同一道卡口——只在 issueSaleBill 上设卡等于留了两扇后门（直发没有库房盖章单，不卡）
         const wbMsg = order.mode === 'direct' ? '' : wbBlocked(order);
@@ -6433,7 +6620,7 @@ async function actSettleSaleBatch(me, e) {
           + (diffAmount >= 0 ? '+' : '') + diffAmount + ' 元'
           + (settleNo ? '，定价单号 ' + settleNo : ''))]);
         await tx.collection(ORDERS).doc(id).update({
-          data: {
+          data: { rev: _.inc(1),
             items: items, totalSale: totalSale, saleQuoteTotal: quotedSale,
             saleDiffAmount: diffAmount, saleSettlePrice: avg,
             saleSettleNo: settleNo, saleSettleDate: settleDate,
@@ -6570,7 +6757,8 @@ function foldActualIntoItems(order, bills) {
         wFix.push((k ? k + ' ' : '') + String(it.spec || '') + ' ' + oldW.toFixed(3) + '→' + nw.toFixed(3));
       }
       it.weight = nw;
-      if (tot.p[String(it.spec || '')] > 0) it.pieces = Math.round(pEach[j]);
+      if (isCoilRow(it)) it.pieces = 0;   // 2026-09-24 待办 D23（口径审查 1）：盘螺按过磅吨，明细件数清 0（合计为 0 也要改），不再出「64 件 · 24.860 吨」
+      else if (tot.p[String(it.spec || '')] > 0) it.pieces = Math.round(pEach[j]);
       const pr = Number(it.salePrice || 0);
       if (pr > 0) it.saleAmount = Number((nw * pr).toFixed(2));
     });
@@ -6708,7 +6896,7 @@ async function keeperAudience() {
 const OD_DAY = 86400000, OD_MAX = 30;
 async function odAudience(role, kind, doc) {
   if (role === 'sales') return doc.salesOpenid ? [{ openid: String(doc.salesOpenid) }] : await activeUsersOfRole('sales');   // 认领池：所有业务经理
-  if (role === 'boss') return await bossSigners('', docUnit(doc));
+  if (role === 'boss') return kind === 'custstock' ? await informSigners() : await bossSigners('', docUnit(doc));   // 2026-09-24 §119-3：客户存货超时提醒同升级——只推公司领导（没有就运维），不推分公司领导
   if (role === 'keeper') return await keeperAudience();
   if (role === 'guest') return [{ openid: String(doc.customerOpenid || doc._openid || '') }].filter(function (x) { return x.openid; });
   if (['wenxi', 'purchase', 'admin'].indexOf(role) >= 0) return await activeUsersOfRole(role);
@@ -6753,7 +6941,8 @@ async function overdueSweep(nowOverride) {
       upd.odRemind = st.code; upd.odRemindAt = new Date(); reminded++; sent++;
     }
     if (esc && sent < OD_MAX) {
-      const bosses = await bossSigners('', docUnit(doc)), admins = await activeUsersOfRole('admin');
+      // 2026-09-24 隔离返修单 6（D9）：客户存货超时升级一律不推分公司领导——只推公司领导（没有就运维）+ 运维
+      const bosses = kind === 'custstock' ? await informSigners() : await bossSigners('', docUnit(doc)), admins = await activeUsersOfRole('admin');
       await sendApproveNotice(bosses.concat(admins), { orderCode: code, result: '超时升级', page: odPage(kind, doc),
         title: ((st.roleName || '') + '处 ' + st.label + ' 已停 ' + days + ' 天').slice(0, 20) }).catch(function () {});
       upd.odEscalate = st.code; upd.odEscalateAt = new Date(); escalated++; sent++;
@@ -6842,7 +7031,8 @@ async function vehicleTrips(me, k, sinceYmd) {
       photos: [((wx && wx.head) || [])[0] || cm.head || '', ((wx && wx.tail) || [])[0] || cm.tail || '', ((wx && wx.stamp) || [])[0] || ''].filter(Boolean) });   // 车头 / 车尾 / 盖章单各一张
   });
   // 客户存货的车：库管 / 运维 / 公司领导看全部，客户看本公司
-  if ((allScope && role !== 'purchase') || role === 'guest') {
+  // 2026-09-24 隔离复核 §119-2（D9，审核定）：客户存货趟次只给库管、运维（和客户本人公司）；领导（公司、分公司）一律不给——qVehicle、qTruckHint 都经这里
+  if ((allScope && role !== 'purchase' && role !== 'boss') || role === 'guest') {
     if (role === 'guest') await loadCoIds(me);
     // I8 返修 2：客户按单据 companyKey
     const cj = await db.collection(CUST_STOCK_JOBS).where(role === 'guest' ? coDocWhere(me, 'customerOpenid') : {}).limit(1000).get().catch(function () { return { data: [] }; });
@@ -6918,7 +7108,7 @@ function wxTruckRows(order, truck) {
     }
     at[sp] = out.length;
     out.push({
-      spec: sp, grade: String(it.grade || ''),
+      spec: sp, grade: String(it.grade || ''), cat: String(it.cat || ''),   // 2026-09-24 待办 D23：带上品类，判盘螺先认它
       pieces: pc, weight: Number(w.toFixed(3)),
       driver: String(it.driver || order.driver || ''), driverPhone: String(it.driverPhone || order.driverPhone || '')
     });
@@ -6963,7 +7153,7 @@ async function notifyWenxiExported(me, order) {
   // 只在还没进入闻喜库流程（空）或本来就待上传时置 pending；已传齐待确认 / 待复核 / 已完成的，重复导出不回退、不重推
   if (!order || (order.wxStatus && order.wxStatus !== 'pending')) return;
   try {
-    await db.collection(ORDERS).doc(String(order._id)).update({ data: { wxStatus: 'pending' } });
+    await db.collection(ORDERS).doc(String(order._id)).update({ data: { rev: _.inc(1), wxStatus: 'pending' } });
   } catch (err) { console.error('置 wxStatus 失败', err && err.message); }
   if (order.wxStatus === 'pending') return;   // 已经通知过
   try {
@@ -7005,7 +7195,8 @@ async function actQCustHeld(me) {
   if (!isActive(me)) return fail('账号未启用');
   if (['keeper', 'boss', 'admin', 'purchase'].indexOf(me.role) < 0) return fail('当前岗位看不了仓库占用');
   let rows = [];
-  for (let skip = 0; skip < 50000; skip += 1000) {   // 全部客户合起来可能过千行，分页取
+  // 2026-09-24 隔离返修单 6（D9）：客户存货归公司领导——分公司领导不给（不读台账，按空算）
+  for (let skip = 0; skip < 50000 && !(me.role === 'boss' && unitScope(me)); skip += 1000) {   // 全部客户合起来可能过千行，分页取
     const pg = await db.collection(CUST_STOCK_LEDGER).skip(skip).limit(1000).get().catch(function () { return { data: [] }; });
     rows = rows.concat(pg.data || []);
     if ((pg.data || []).length < 1000) break;
@@ -7023,9 +7214,11 @@ async function custBalance(me) {
 async function custAvailable(me) {
   const balance = await custBalance(me);
   const r = await db.collection(CUST_STOCK_JOBS).where(_.and([coDocWhere(me, 'customerOpenid'), { direction: 'out',
-    status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm']) }])).limit(500).get().catch(function () { return { data: [] }; });
+    status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) }])).limit(500).get().catch(function () { return { data: [] }; });
   const reserved = [];
-  (r.data || []).forEach(function (j) { (j.actualRows && j.actualRows.length ? j.actualRows : j.rows || []).forEach(function (x) { reserved.push({ direction: 'out', spec: x.spec, weight: x.weight, pieces: x.pieces }); }); });
+  // 2026-09-24 第 1-2 批 D8 2-6（审核定）：异常期间占用不释放——按它的原状态（prevState）算，原状态在三态里照占（货可能已在路上，宁可少算可用）；已取消不占
+  const HOLD = ['keeper_export', 'wenxi_pending', 'keeper_confirm'];
+  (r.data || []).filter(function (j) { return j.status !== 'exception' || HOLD.indexOf(String(j.prevState || '')) >= 0; }).forEach(function (j) { (j.actualRows && j.actualRows.length ? j.actualRows : j.rows || []).forEach(function (x) { reserved.push({ direction: 'out', spec: x.spec, weight: x.weight, pieces: x.pieces }); }); });
   const held = CUST.balanceFromLedger(reserved);
   Object.keys(held).forEach(function (spec) {
     const x = held[spec];
@@ -7044,7 +7237,7 @@ function custGuestJob(j) {
   // 设计预审（C9 补）：取当前有效版——最后一份没被替换 / 作废的（现在上传是整组替换只有一份；F7 补拍留版本后仍取最新有效那份）
   const wb = curWxBill(j.wenxiBills) || {};
   const fids = function (a) { return (Array.isArray(a) ? a : []).map(String).slice(0, 12); };
-  return { _id: String(j._id), code: String(j.code || ''), status: String(j.status || ''),
+  return { _id: String(j._id), code: String(j.code || ''), status: String(j.status || ''), rev: Number(j.rev || 0),   // 2026-09-24 第 1-2 批 F12 2-3
     direction: String(j.direction || ''), company: String(j.company || ''), date: String(j.date || ''),
     photos: { head: fids(wb.head), tail: fids(wb.tail) },
     // 2026-09-24 个人信息出口 #13 + §四 选 B（审核定）：客户只拿打码号，下次提交预填时服务端按车牌代填全号（fillMaskedDrivers）
@@ -7061,6 +7254,7 @@ async function actCustStockList(me) {
   else r = await db.collection(CUST_STOCK_JOBS).orderBy('createTime', 'desc').limit(500).get();
   const balance = me.role === 'guest' ? await custAvailable(me) : null;   // 2026-09-23 待办 5.1：客户看到的「可用」与提交校验同一口径（已扣正在办理的出库）
   const jobs = (r.data || []).map(function (j) { return dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me), acts: actsOf(me, 'custstock', j) })); });   // 2026-09-23 待办 3.2；acts 3.4
+  if (me.role !== 'guest') jobs.forEach(function (j) { j.plateNote = plateNoteOf(j, r.data || []); });   // 2026-09-24 C11：库管卡片上的车辆提醒（客户分支走白名单，不带）
   // 2026-09-23 待办 3.3（审核定）：客户分支**白名单**下发（custGuestJob，详情页 qCustStockDoc 同一份）
   if (me.role === 'guest') return done({ jobs: jobs.map(custGuestJob), balance: balance });
   // 2026-09-23 返修 7（隔离审查员 · 按单位隔开铁律）：分公司领导只看本单位的——客户存货单没有单位，按老单口径归公司领导，分公司领导一张都看不到；
@@ -7083,17 +7277,63 @@ async function actQCustStockDoc(me, e) {
   const c = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = c && c.data;
   // 2026-09-23 隔离返修（审核）：客户、分公司领导——不存在和不是自己的，一律同一句「无权限或不存在」
-  const NOPE = (me.role === 'guest' || me.role === 'boss') ? '无权限或不存在' : '';
+  const NOPE = NOPE_MSG;   // 2026-09-24 E4：所有岗位同一句
   if (!j) return fail(NOPE || '业务不存在');
   if (me.role === 'guest') { await loadCoIds(me); if (!coDocOk(me, j, 'customerOpenid')) return fail('无权限或不存在'); }   // I8
   if (me.role === 'boss' && (unitScope(me) || !inUnit(me, j))) return fail('无权限或不存在');   // 返修 7：不在本单位的单，回统一话术（不说存在不存在）；2026-09-24 D9：分公司领导按单号直查也一律拦
+  // 2026-09-24 隔离返修单 6（D9）：公司领导按单号直查——只放行待审批的入库、和他审批过的；其余同一句
+  if (me.role === 'boss' && !((j.status === 'pending_approval' && j.direction === 'in') || (j.reviewByOpenid ? String(j.reviewByOpenid) === String(me._openid || '') : (j.reviewBy && j.reviewBy === me.name)))) return fail('无权限或不存在');
+  await claimSt('custstock', j, me);   // 2026-09-24 C7 1.1
   const out = dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me) }));
   if (me.role === 'guest') return done({ job: custGuestJob(out) });
   // 内部岗：操作记录经办过 custname（客户显示公司名）
   // 2026-09-24 设计第六批 ②：note 下发前打码，只有库管 / 运维点了「显示」（showPii）给原文
   const rawCs = e.showPii === true && PII.canFullPii(me, j, 'custstock');   // 个人信息出口 #15：同一个判定
   out.logs = (j.logs || []).map(function (l) { return Object.assign({}, l, { by: lblAny(l.by, l.byRole, j.company), note: rawCs ? l.note : PII.maskText(l.note) }); });   // 2026-09-23 待办 1.10（D13）
+  // 2026-09-24 C2 批 1-2（C11，审核定只提醒不拦）：同车牌上一张客户存货单是别家的——库管 / 领导 / 运维看得到一行提醒（客户白名单不带）
+  if (me.role !== 'guest' && j.truck) {
+    const pq = await db.collection(CUST_STOCK_JOBS).where({ truck: String(j.truck) }).limit(100).get().catch(function () { return { data: [] }; });
+    out.plateNote = plateNoteOf(j, pq.data || []);
+  }
   return done({ job: PII.piiScrub(me, out, { kind: 'custstock', rawNotes: rawCs }) });
+}
+// 2026-09-24 C2 批 1-1（路由表 §一-⑥ C）：通知 / 深链 / 意图进详情之前先问这一句——先核身份、再核权限和当前有效版本；
+// 只回 { ok, reason, currentId, parent }，**不回单据内容**（页面拿到 ok 才去调 qPlanDoc / qOrderDoc / qCustStockDoc / qSettleDoc）。
+// 无权和不存在回同一个 reason「无权限或不存在」。改了重提生成新单的（客户存货 redoOf）回 currentId = 新那张。parent = 这一类单在这个岗位的父列表（逻辑页）
+const BIZ_PARENT = {
+  plan: { guest: '/pages/myplan/index', sales: '/pages/salesplan/index', boss: '/pages/planapprove/index', admin: '/pages/planapprove/index', keeper: '/pages/planexport/index', purchase: '/pages/list/index' },
+  order: { keeper: '/pages/planexport/index', sales: '/pages/list/index', boss: '/pages/list/index', admin: '/pages/list/index', purchase: '/pages/list/index' },
+  cs: { guest: '/pages/custstock/index', keeper: '/pages/custstock/index', boss: '/pages/custstock/index', admin: '/pages/custstock/index' },
+  settle: { sales: '/pages/list/index', boss: '/pages/list/index', admin: '/pages/list/index', purchase: '/pages/settle/index', keeper: '/pages/list/index' }
+};
+async function actResolveBiz(me, e) {
+  const t = String((e && e.bizType) || ''), id = String((e && e.bizId) || '').trim();
+  const parent = (BIZ_PARENT[t] || {})[me && me.role] || '';
+  const no = function () { return done({ ok: false, reason: NOPE_MSG, currentId: '', parent: parent }); };   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (!isActive(me) || !id || !BIZ_PARENT[t] || !parent) return no();
+  let cur = id;
+  if (t === 'cs') {   // 改了重提：旧那张的 id 进来，落到重提后的那张（redoOf 指回旧的）
+    for (let hop = 0; hop < 5; hop++) {
+      const nx = await db.collection(CUST_STOCK_JOBS).where({ redoOf: cur }).limit(1).get().catch(function () { return { data: [] }; });
+      const n = ((nx && nx.data) || [])[0];
+      if (!n) break; cur = String(n._id);
+    }
+  }
+  const probe = t === 'plan' ? await actQPlanDoc(me, { id: cur }) : t === 'order' ? await actQOrderDoc(me, { id: cur })
+    : t === 'cs' ? await actQCustStockDoc(me, { id: cur }) : await actQSettleDoc(me, { no: cur });
+  if (!probe || !probe.ok) return no();
+  return done({ ok: true, reason: '', currentId: cur, parent: parent });
+}
+// C11：这辆车「上一张」客户存货单（按提交时间最近、不含本单、早于本单）的公司和本单不同 → 「这辆车上次给 {公司全称} 拉过（MM-DD）」；同公司或没有上一张 → 空
+function plateNoteOf(j, list) {
+  const k = plateKey(j.truck), t0 = new Date(j.createTime || 0).getTime() || Date.now();
+  const prev = (list || []).filter(function (x) { return x && String(x._id) !== String(j._id) && plateKey(x.truck) === k && (new Date(x.createTime || 0).getTime() || 0) <= t0; })
+    .sort(function (a, b) { return (new Date(b.createTime || 0).getTime() || 0) - (new Date(a.createTime || 0).getTime() || 0); })[0];
+  if (!prev) return '';
+  const ka = docCoKey(prev) || legacyCoKey(prev), kb = docCoKey(j) || legacyCoKey(j);
+  if (!ka || ka === kb) return '';
+  const md = String(prev.date || '').slice(5, 10) || (prev.createTime ? new Date((new Date(prev.createTime).getTime() || 0) + 8 * 3600e3).toISOString().slice(5, 10) : '');
+  return '这辆车上次给 ' + String(prev.company || prev.customerName || ka) + ' 拉过' + (md ? '（' + md + '）' : '');
 }
 // 2026-09-23 F2（Codex 容错方案）：客户存货提交**幂等 + 并发占位**——两部手机同时提、网络抖动重复点，不双建、不双占。
 //  · 幂等：前端每张表单一个 reqId；同一 reqId 已建过的，直接回那一单（again:true），不再建第二张；
@@ -7215,7 +7455,7 @@ async function actSubmitCustStockInner(me, e, reqId) {
     const oc = await db.collection(CUST_STOCK_JOBS).doc(String(e.redoOf)).get().catch(function () { return null; });
     redo = oc && oc.data;
     const mine = redo && coDocOk(me, redo, 'customerOpenid');   // I8
-    if (!redo || !mine || redo.status !== 'rejected' || redo.currentRole !== 'guest') return fail('那张被驳回的申请已处理或不存在，请直接新提');
+    if (!redo || !mine || redo.status !== 'rejected' || redo.redoneCode) return fail('那张被驳回的申请已处理或不存在，请直接新提');
   }
   const code = await custStockCode(direction);
   const data = {
@@ -7223,17 +7463,17 @@ async function actSubmitCustStockInner(me, e, reqId) {
     companyKey: coKeyOf(me),   // 2026-09-23 I8 根治：提交当时的公司
     ownerType: 'customer', ownerKey: me._openid, warehouse: '闻喜库',
     code: code, direction: direction, date: beijingToday(), status: CUST.initialStatus(direction),
-    currentRole: direction === 'in' ? 'boss' : 'keeper', nextNode: direction === 'in' ? '领导审批' : '库管导出通知单',
+    /* 2026-09-24 C7 4-3：新写的客户存货不再写 currentRole / nextNode（统一看 st，老数据留着不删） */
     truck: truck, driver: String(e.driver || '').trim(), driverPhone: String(e.driverPhone || '').trim(),
     rows: rows, actualRows: [], wenxiBills: [], exported: false, ledgered: false,
     logs: [logOf(me, direction === 'in' ? '提交客户存货入库' : '提交客户存货出库', truck)], createTime: db.serverDate()
   };
   if (redo) data.redoOf = String(redo._id);
   if (reqId) data.reqId = reqId;   // F2：幂等键
-  const r = await db.collection(CUST_STOCK_JOBS).add({ data: data });
+  const r = await db.collection(CUST_STOCK_JOBS).add({ data: newRev(data) });
   // 被驳回那张：不再等客户动手（现货页「要改了重提」的琥珀点随之消，返修 F2），留痕指向新单；状态仍是「已驳回」，不改历史
-  if (redo) await db.collection(CUST_STOCK_JOBS).doc(String(redo._id)).update({ data: {
-    currentRole: '', nextNode: '已改了重提（' + code + '）', redoneCode: code, logs: _.push([logOf(me, '改了重提', code)]) } }).catch(function () {});
+  if (redo) await db.collection(CUST_STOCK_JOBS).doc(String(redo._id)).update({ data: { rev: _.inc(1),
+    redoneCode: code, /* 2026-09-24 C7 4-3：新写的客户存货不再写 currentRole / nextNode（统一看 st，老数据留着不删） */ logs: _.push([logOf(me, '改了重提', code)]) } }).catch(function () {});
   try {
     // 2026-09-23 待办 1.7：客户存货没有业务经理，归「公司领导」范围——入库审批只推公司领导
     // 2026-09-23 返修（审核 · 隔离）：没有公司领导时兜底发运维，不再落到「全部领导」（分公司领导看不到这张单，推给他只是泄露）
@@ -7244,17 +7484,18 @@ async function actSubmitCustStockInner(me, e, reqId) {
 }
 async function actReviewCustStock(me, e) {
   if (!isActive(me) || (!isBoss(me) && me.role !== 'admin')) return fail('仅领导或运维可审批客户存货入库');
+  // 2026-09-24 隔离返修单 1：客户存货归公司领导（1.7 U9）——分公司领导在读单之前就拒，同一句；不再看单上有没有 orgUnit
+  if (me.role === 'boss' && unitScope(me)) return fail(NOPE_MSG);
   const id = String(e.id || ''), pass = e.pass !== false, note = String(e.note || '').trim();
   const c = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = c && c.data;
   if (!j || j.direction !== 'in' || j.status !== 'pending_approval') return fail('该申请已处理或不存在');
-  if (!inUnit(me, j)) return fail(NOT_UNIT);   // 2026-09-23 待办 1.7：客户存货归公司领导范围
   // 2026-09-23 返修 Q1：驳回必须写原因——客户看得到，才知道改什么（原来页面驳回不传原因，客户点进去什么都没有）
   if (!pass && note.length < 2) return fail('驳回请写一句原因（客户会看到）');
   const upd = pass
-    ? { status: 'keeper_export', currentRole: 'keeper', nextNode: '库管导出入库通知单', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewTime: db.serverDate(), logs: _.push([logOf(me, '批准入库', note)]) }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
-    : { status: 'rejected', currentRole: 'guest', nextNode: '客户修改后重提', reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(), logs: _.push([logOf(me, '驳回', note)]) };   // 2026-09-23 待办 4.5：客户存货每一步都记一笔（C 方案十二节：原来只有提交记了）   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'pending_approval' }).update({ data: upd });
+    ? { status: CUST.transition(j.direction, j.status, 'approve'), reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewTime: db.serverDate(), logs: _.push([logOf(me, '批准入库', note)]) }   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+    : { status: CUST.transition(j.direction, j.status, 'reject'), reviewBy: me.name, reviewByOpenid: String(me._openid || ''), reviewNote: note, reviewTime: db.serverDate(), logs: _.push([logOf(me, '驳回', note)]) };   // 2026-09-23 待办 4.5：客户存货每一步都记一笔（C 方案十二节：原来只有提交记了）   // 2026-09-23 待办 1.11 返修：另存经办人账号（本月经手按账号数）
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'pending_approval' }).update({ data: withRev(upd) });
   if (!r.stats.updated) return fail('该申请已处理');
   try {
     const who = pass ? await keeperAudience() : await custNoticeTo(j, j.customerOpenid);   // I8：人已换公司的不发他
@@ -7269,9 +7510,10 @@ async function actExportCustStock(me, e) {
   const j = c && c.data;
   if (!j || j.status !== 'keeper_export') return fail('当前状态不能导出通知单');
   if (j.noticeGenerated !== true || !j.noticeFileID) return fail('请先成功生成并打开通知单，再转给闻喜库');
+  { const rg = await revGate(me, 'exportCustStock', e, j); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4
   const next = CUST.transition(j.direction, j.status, 'export');
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'keeper_export' }).update({ data: {
-    status: next, currentRole: 'wenxi', nextNode: '闻喜库现场核实', exported: true,
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'keeper_export' }).update({ data: { rev: _.inc(1),
+    status: next, exported: true, /* 2026-09-24 C7 4-3：新写的客户存货不再写 currentRole / nextNode（统一看 st，老数据留着不删） */
     exportBy: me.name, exportTime: db.serverDate(), noticeType: j.direction === 'in' ? '入库通知单' : '提货通知单',
     logs: _.push([logOf(me, '导出' + (j.direction === 'in' ? '入库' : '提货') + '通知单转闻喜库', '')])   // 2026-09-23 待办 4.5：客户存货每一步都记一笔（C 方案十二节：原来只有提交记了）
   } });
@@ -7279,17 +7521,87 @@ async function actExportCustStock(me, e) {
   try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '待核实', title: (CN.whoLabel('', 'guest', j.company) + ' 客户存货' + (j.direction === 'in' ? '入库' : '出库')).slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
   return done({ id: id, code: j.code, noticeType: j.direction === 'in' ? '入库通知单' : '提货通知单' });
 }
+// 2026-09-24 第 1-2 批 D8 2-7：客户（本公司）撤还没导出给闻喜库的单（待审批、待库管导出）；原因必填；别家、不存在同一句
+async function actCancelCustStock(me, e) {
+  if (!isActive(me) || me.role !== 'guest') return fail('客户存货由客户自己撤单');
+  const id = String(e.id || ''), reason = String(e.reason || '').trim().slice(0, 100);
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j || !coDocOk(me, j, 'customerOpenid')) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (!reason) return fail('撤单请写一句原因');
+  let next;
+  try { next = CUST.transition(j.direction, j.status, 'cancel'); } catch (err) { return fail(j.status === 'wenxi_pending' || j.status === 'keeper_confirm' ? '已转闻喜库，不能直接撤单' : '当前状态不能撤单'); }
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
+    status: next, cancelBy: String(me.name || ''), cancelByOpenid: String(me._openid || ''), cancelReason: reason, cancelTime: db.serverDate(),
+    logs: _.push([logOf(me, '撤单', reason)]) } });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: id, code: j.code, status: next });
+}
+// D8 2-8：库管标异常 / 解除（第 4 批 C8 共用这一对，那边再加「退回补充」和必填说明）。标时记 prevState；异常期间不能确认入账；解除回 prevState
+async function actMarkCustException(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('异常由库管标记');
+  const id = String(e.id || ''), kind = String(e.kind || '').trim().slice(0, 20), note = String(e.note || '').trim().slice(0, 100);
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  let next;
+  try { next = CUST.transition(j.direction, j.status, 'markException'); } catch (err) { return fail('当前状态不能标异常'); }
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
+    status: next, prevState: j.status, exKind: kind, exNote: note, exBy: String(me.name || ''), exByOpenid: String(me._openid || ''), exTime: db.serverDate(),
+    logs: _.push([logOf(me, '标异常', [kind, note].filter(Boolean).join('：'))]) } });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: id, code: j.code, status: next });
+}
+async function actClearCustException(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('异常由库管解除');
+  const id = String(e.id || ''), note = String(e.note || '').trim().slice(0, 100);
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  let next;
+  try { next = CUST.transition(j.direction, j.status, 'resolve', j.prevState); } catch (err) { return fail('这张单不在异常状态'); }
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'exception' }).update({ data: { rev: _.inc(1),
+    status: next, prevState: '', exClearBy: String(me.name || ''), exClearTime: db.serverDate(),
+    logs: _.push([logOf(me, '解除异常', note)]) } });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: id, code: j.code, status: next });
+}
 // 2026-09-24 审核（设计第 4 批预审，C9 一起改）：闻喜库上传客户存货原来整组覆盖 wenxiBills:[rec]，上一版照片记录直接没了。
 // 改成追加：旧版留着标作废（superseded + 作废时刻、谁传了新版、原因），新版标当前有效（current、第几版 ver）。
 // 读的一律取「当前有效版」：最后一份没被作废的（老数据没有标记字段的，按最后一条读）
 function curWxBill(bills) { return (Array.isArray(bills) ? bills : []).filter(function (x) { return x && !x.superseded && !x.voided; }).pop() || null; }
 function curWxVer(bills) { const a = Array.isArray(bills) ? bills : []; const b = curWxBill(a); return b ? (Number(b.ver) || (a.lastIndexOf(b) + 1)) : 0; }
+// 2026-09-24 待办 D23 · 用户原话（闻喜库冻结的例外）：「盘螺 6 闻喜库核对时，要用吨，不是件。盘螺是过磅」——
+// 按品类判（规格含「盘螺」，同 catOf），不再按「计划有没有件数」：盘螺一律填过磅吨数，实发吨数 = 过磅吨数；高线不在这次指令里，照旧（没件数按吨）
+function isCoilSpec(spec) { return String(spec || '').indexOf('盘螺') >= 0; }
+// 2026-09-24 待办 D23（口径审查 4）：先认行上的 cat 字段（计划 / 订单行有 cat:'盘螺'），没有 cat 再看规格文字——防裸「Φ6」被当件数行
+function isCoilRow(r) { return r && r.cat ? String(r.cat) === '盘螺' : isCoilSpec(r && r.spec); }
+// 闻喜库报的过磅吨数：e.weights[{spec, weight}]，同规格多行累加；三位小数
+// 2026-09-24 隔离返修单 4：只认 number，或非空、能转成数字的字符串（'9.86' 收）；''、null、false、[] 这类一律算没填（原来 Number('') 成了 0）
+function coilWeightNum(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : NaN;
+  if (typeof v === 'string' && v.trim() !== '') { const n = Number(v.trim()); return isFinite(n) ? n : NaN; }
+  return NaN;
+}
+const COIL_MAX_T = 60;   // 单行、单车过磅合计上限（同客户存货那道「一车超 60 吨」闸）——录入防呆，超了拒
+const COIL_OVER_MSG = '单车过磅超过 60 吨，请核对';
+function coilWeightsOf(e) {
+  const m = {};
+  (Array.isArray(e && e.weights) ? e.weights : []).forEach(function (r) {
+    const sp = String((r && r.spec) || '').trim(), w = coilWeightNum(r && r.weight);
+    if (sp && isFinite(w) && w >= 0) m[sp] = Number(((m[sp] || 0) + w).toFixed(3));
+  });
+  return m;
+}
+function coilOnly(m, rows) { const o = {}; (rows || []).forEach(function (r) { if (isCoilRow(r) && m[r.spec] !== undefined) o[r.spec] = m[r.spec]; }); return o; }   // 只算盘螺行（别的规格带了 weights 不认、也不计）
+function coilOver(m) { const ks = Object.keys(m || {}); return ks.some(function (k) { return m[k] > COIL_MAX_T; }) || ks.reduce(function (s, k) { return s + m[k]; }, 0) > COIL_MAX_T; }
 function custWxTaskOf(j) {
   const b = curWxBill(j.wenxiBills);   // 设计预审（C9 同一问题）：闻喜库任务也取当前有效版
   return { _id: 'cs_' + j._id, sourceType: 'customer_stock', code: j.code, party: CN.whoLabel('', 'guest', j.company),   // 2026-09-23 待办 1.8：闻喜库只看到公司名，不带客户姓名
     taskLabel: j.direction === 'in' ? '客户存货入库' : '客户存货出库', date: j.date, exportTime: j.exportTime,
     wxStatus: j.status === 'completed' ? 'done' : (j.status === 'keeper_confirm' ? 'kconfirm' : 'pending'), locked: j.status === 'completed',
-    trucks: [{ truck: j.truck, rows: j.rows || [], done: !!b, mismatch: b ? !!b.mismatch : false, bill: b ? b.bill : [], stamp: b ? b.stamp : [], head: b ? b.head : [], tail: b ? b.tail : [], by: b ? b.by : '', at: b ? b.at : null }] };
+    // 2026-09-24 第 1-2 批 D6 2-10：车行带司机、电话（全号，闻喜库能拨）；证件号本批不出（D5 收集以后同一位置补出、打码）
+    trucks: [{ truck: j.truck, driver: String(j.driver || ''), driverPhone: String(j.driverPhone || ''), rows: j.rows || [], done: !!b, mismatch: b ? !!b.mismatch : false, bill: b ? b.bill : [], stamp: b ? b.stamp : [], head: b ? b.head : [], tail: b ? b.tail : [], by: b ? b.by : '', at: b ? b.at : null }] };
 }
 async function actUploadCustStockWenxi(me, e) {
   const id = String(e.id || '').replace(/^cs_/, '');
@@ -7301,7 +7613,17 @@ async function actUploadCustStockWenxi(me, e) {
   if (!j || j.status !== 'wenxi_pending') return fail('任务已处理或尚未发到闻喜库');
   const pcs = {};
   (Array.isArray(e.pieces) ? e.pieces : []).forEach(function (x) { pcs[String(x.spec || '')] = Math.max(0, Math.round(Number(x.pieces) || 0)); });
+  // 盘螺按吨（用户原话，同出库单那条）：过磅吨数 e.weights；旧前端没传的回退申请吨数，新前端没填的拒
+  const wts = coilWeightsOf(e);
+  if (coilOver(coilOnly(wts, j.rows))) return fail(COIL_OVER_MSG);   // 返修单 4（只算盘螺行）
+  const noW = (j.rows || []).filter(function (r) { return isCoilRow(r) && !Object.prototype.hasOwnProperty.call(wts, r.spec); }).map(function (r) { return r.spec; });
+  if (noW.length && Number(e && e._fv) >= 2) return fail('以下规格未填过磅吨数：' + noW.join('、'));   // D23：明填 0 允许，只拒空着
+  const oldCoil = noW.length > 0;
   const actual = (j.rows || []).map(function (r) {
+    if (isCoilRow(r)) {   // 件数不记（记 0），吨数 = 过磅数；旧前端没带的按申请吨
+      const got = Object.prototype.hasOwnProperty.call(wts, r.spec);
+      return { spec: r.spec, cat: '盘螺', pieces: 0, weight: got ? wts[r.spec] : Number(Number(r.weight || 0).toFixed(3)), weightSrc: got ? 'weigh' : 'plan' };   // 2026-09-24 待办 D23
+    }
     const p = pcs[r.spec];
     if (p === undefined) return null;
     const w = Number(r.pieces || 0) > 0 ? Number((Number(r.weight || 0) * p / Number(r.pieces)).toFixed(3)) : Number(r.weight || 0);
@@ -7312,6 +7634,12 @@ async function actUploadCustStockWenxi(me, e) {
   // 现在逐规格比申请件数和现场件数，不一致就记在单上（mismatch + 差异明细）；库管确认时说明选填，不写照现场数入账，可事后补写（actNoteCustMismatch）
   const diffs = [];
   (j.rows || []).forEach(function (r) {
+    if (isCoilRow(r)) {   // 盘螺比吨
+      const gotW = Object.prototype.hasOwnProperty.call(wts, r.spec);
+      const pw = Number(Number(r.weight || 0).toFixed(3)), aw = gotW ? wts[r.spec] : pw;
+      if (gotW && Math.abs(aw - pw) > 0.0005) diffs.push({ spec: r.spec, planW: pw, actW: aw, text: r.spec + '：申请 ' + pw.toFixed(3) + ' 吨 → 过磅 ' + aw.toFixed(3) + ' 吨' });
+      return;
+    }
     const plan = Math.max(0, Math.round(Number(r.pieces) || 0)), act = pcs[r.spec];
     if (act !== plan) diffs.push({ spec: r.spec, plan: plan, act: act, text: r.spec + ' 申请 ' + plan + ' 件 → 现场 ' + act + ' 件' });
   });
@@ -7319,16 +7647,17 @@ async function actUploadCustStockWenxi(me, e) {
   // 2026-09-23 隔离返修：上传人记 openid（闻喜库「已完成」按人隔离认它）
   const prev = Array.isArray(j.wenxiBills) ? j.wenxiBills : [];
   const rec = Object.assign({ truck: j.truck, rows: actual, by: me.name, byOpenid: String(me._openid || ''), at: new Date(), mismatch: mismatch, diffs: diffs.map(function (d) { return d.text; }),
-    current: true, ver: prev.length + 1 }, files);
+    current: true, ver: prev.length + 1,
+    note: String(e.note || '').trim().slice(0, 60) }, files);   // 2026-09-24 第 1-2 批 D10 2-11：闻喜库「异常说明」，选填、截到 60 字不拒；存在这一版上，不当状态原因（见 stampAfter）
   // 追加不覆盖：旧版一条不删，还没标作废的标上（谁传了新版、什么时候、原因）；带 status 条件写——两次同时到只有一次成，仍只有 1 条当前有效
   const bills = prev.map(function (b, i) {
     if (!b || b.superseded) return b;
     return Object.assign({}, b, { current: false, ver: Number(b.ver) || (i + 1), superseded: true, supersededAt: new Date(), supersededBy: me.name, supersededWhy: '重传（第 ' + rec.ver + ' 版）' });
   }).concat([rec]);
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: {
-    status: CUST.transition(j.direction, j.status, 'upload'), currentRole: 'keeper', nextNode: '库管确认', actualRows: actual, wenxiBills: bills, wxUploadBy: me.name, wxUploadTime: db.serverDate(),
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: { rev: _.inc(1),
+    status: CUST.transition(j.direction, j.status, 'upload'), actualRows: actual, wenxiBills: bills, wxUploadBy: me.name, wxUploadTime: db.serverDate(),
     mismatch: mismatch, mismatchText: diffs.map(function (d) { return d.text; }).join('；'),   // F1
-    logs: _.push([logOf(me, mismatch ? '现场核实并上传资料（与申请不一致）' : '现场核实并上传资料', actual.map(function (x) { return x.spec + ' ' + x.pieces + ' 件'; }).join('、') + (mismatch ? '　不一致：' + diffs.map(function (d) { return d.text; }).join('；') : ''))])   // 2026-09-23 待办 4.5；F1
+    logs: _.push([logOf(me, mismatch ? '现场核实并上传资料（与申请不一致）' : '现场核实并上传资料', actual.map(function (x) { return isCoilRow(x) ? x.spec + ' 过磅 ' + Number(x.weight || 0).toFixed(3) + ' 吨' : x.spec + ' ' + x.pieces + ' 件'; }).join('、') + (oldCoil ? '　旧版未报过磅，按计划吨记' : '') + (mismatch ? '　不一致：' + diffs.map(function (d) { return d.text; }).join('；') : ''))])   // 2026-09-23 待办 4.5；F1
   } });
   if (!r.stats.updated) return fail('任务已处理');
   try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '待确认', title: (CN.whoLabel(j.customerName, 'guest', j.company) + ' 现场资料已传').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
@@ -7340,16 +7669,17 @@ async function actFixCustZone(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('库区由库管改');
   const id = String(e.id || '');
   const zone = String(e.zone || '').trim().slice(0, 20);
-  if (!id) return fail('业务不存在');
+  if (!id) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (!zone) return fail('写一下放在哪个库区');
   const g = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = g && g.data;
-  if (!j) return fail('业务不存在');
+  if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (j.direction !== 'in') return fail('只有入库业务有库区');
   if (!(j.status === 'completed' && j.ledgered === true)) return fail('只有已入账的入库才能改库区（确认入账时填就行）');
+  { const rg = await revGate(me, 'fixCustZone', e, j); if (rg) return rg; }   // 2026-09-24 第 1-2 批 F12 2-4（审核定：算抢先类，照 d248）
   const from = String(j.zone || '');
   if (from === zone) return fail('库区没变');
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'completed' }).update({ data: { zone: zone,
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'completed' }).update({ data: { rev: _.inc(1), zone: zone,
     logs: _.push([logOf(me, '库区更正', (from || '未填') + ' → ' + zone)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   await db.collection(CUST_STOCK_LEDGER).add({ data: {
@@ -7365,15 +7695,15 @@ async function actNoteCustMismatch(me, e) {
   const id = String(e.id || '');
   if (typeof e.note !== 'string') return fail('写一句说明');   // 返修 6：{} 之类不是字符串的拦掉
   const note = e.note.trim().slice(0, 120);
-  if (!id) return fail('业务不存在');
+  if (!id) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (note.length < 2) return fail('写一句说明');
   const g = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = g && g.data;
-  if (!j) return fail('业务不存在');
+  if (!j) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (!(j.status === 'completed' && j.mismatch === true && !j.confirmNote)) return fail('只有已入账、现场与申请不一致、还没写说明的才能补写');
   // 返修 2 / 5：两个库管同时补写——写入条件带「说明还空着」，后到的改到 0 条，不盖先写的、不重复记 logs
   const r = await db.collection(CUST_STOCK_JOBS).where(_.and([{ _id: id, status: 'completed', mismatch: true },
-    _.or([{ confirmNote: _.exists(false) }, { confirmNote: '' }])])).update({ data: { confirmNote: note,
+    _.or([{ confirmNote: _.exists(false) }, { confirmNote: '' }])])).update({ data: { rev: _.inc(1), confirmNote: note,
     logs: _.push([logOf(me, '补写现场不一致说明', note)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   return done({ id: id });
@@ -7381,7 +7711,7 @@ async function actNoteCustMismatch(me, e) {
 async function actConfirmCustStock(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail('客户存货由库管确认');
   const id = String(e.id || '');
-  if (!id) return fail('业务不存在');
+  if (!id) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   // 2026-09-23 待办 1.4：出账时的余额按公司算（事务外先把这家公司的账号集合取好）
   const pre = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const cids = pre && pre.data ? await coIdsOfOpenid(pre.data.customerOpenid) : [];
@@ -7391,8 +7721,13 @@ async function actConfirmCustStock(me, e) {
       // 原来一路冒到外层，人看到的是一串英文报错。取不到就按「业务不存在」回话。
       const c = await tx.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
       const j = c && c.data;
-      if (!j) throw { _fail: '业务不存在' };
+      if (!j) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (j.status === 'completed' && j.ledgered === true) return { already: true, job: j };
+      // 2026-09-24 C7 批 2-12（Codex《完整操作逻辑与人为容错方案》§三：回话照这张单真实的当前状态）：已驳回说已驳回；
+      // 已取消等第 1-2 批 D8 建好一起加；已完成未入账待 Codex 定，暂照旧
+      if (j.status === 'rejected') throw { _fail: '这张单已驳回' };
+      if (j.status === 'canceled') throw { _fail: '这张单已取消' };   // 2026-09-24 第 1-2 批 D8（C7 2-12 留的那句）
+      if (j.status === 'exception') throw { _fail: '这张单有异常，核清后再确认' };
       if (j.status !== 'keeper_confirm') throw { _fail: '现场资料尚未传齐' };
       // 2026-09-23 F1（Codex 容错方案）：确认入账以闻喜库现场数（actualRows）为准。传了 rows 且和现场数不一样——必须写改的原因，
       // 改前改后记进记录，原来的现场数留在 wenxiBills 里不动（防误传、防越权改数）；和现场一样的 rows 视同没传
@@ -7433,10 +7768,10 @@ async function actConfirmCustStock(me, e) {
         rows.map(function (x) { return x.spec + ' ' + Number(x.weight || 0).toFixed(3) + ' 吨'; }).join('、') + (zone ? '　库区 ' + zone : '')
           + (j.mismatch === true ? (note ? '　现场不一致说明：' + note.slice(0, 80) : '　现场与申请不一致（库管未写说明）') : '')   // F1
           + (overridden ? '　改了现场数（原因：' + why.slice(0, 60) + '）现场 ' + wxRows.map(function (x) { return x.spec + ' ' + x.pieces + ' 件'; }).join('、') + ' → 确认 ' + rows.map(function (x) { return x.spec + ' ' + x.pieces + ' 件'; }).join('、') : ''));
-      await tx.collection(CUST_STOCK_JOBS).doc(id).update({ data: Object.assign({ status: 'completed', currentRole: '', nextNode: '已完成', ledgered: true, confirmBy: me.name, confirmTime: db.serverDate(), actualRows: rows, logs: _.push([cLog]), zone: zone,
+      await tx.collection(CUST_STOCK_JOBS).doc(id).update({ data: withRev(Object.assign({ status: 'completed', ledgered: true, confirmBy: me.name, confirmTime: db.serverDate(), actualRows: rows, logs: _.push([cLog]), zone: zone,
         confirmedOnVer: curWxVer(j.wenxiBills),   // 2026-09-24 §九 9-6：确认时依据的是第几版现场资料（F7 confirmedOn 前置）
         confirmNote: j.mismatch === true ? note.slice(0, 120) : '', rowsOverridden: overridden, overrideReason: overridden ? why.slice(0, 120) : '' },   // F1
-        over > 0.0005 ? { overdrawW: over } : {}) });
+        over > 0.0005 ? { overdrawW: over } : {})) });
       return { already: false, job: j, over: over, mismatch: j.mismatch === true };
     });
     // 2026-09-23 F1 返修（审核）：现场与申请不一致照实入账后，事后知会领导（同 K1 超出可用的受众）
@@ -7512,15 +7847,15 @@ async function actApplyRetake(me, e) {
   if (reason.length < 2) return fail('请写一句为什么要重传');
   const c = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = c && c.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (o.voided) return fail('该单据已作废');
-  if (!wenxiMay(o)) return fail('单据不存在');
+  if (!wenxiMay(o)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (retakeTrucksOf(o).indexOf(truck) < 0) return fail('车号不在这张单上');
   if (o.saleSettleStatus === 'settled') return fail('这单已开销售结算单，凭证要改请联系业务经理先撤销结算');
   if (o.wbConfirmed !== true) return fail('这车凭证还没锁，直接在上传里补传或更换就行');
   const had = (Array.isArray(o.retakes) ? o.retakes : []).filter(function (x) { return x && x.truck === truck && x.status === 'pending'; });
   if (had.length) return fail('这车已经提过重传申请，等库管处理');
-  await db.collection(ORDERS).doc(id).update({ data: {
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
     retakes: _.push([{ truck: truck, reason: reason, status: 'pending', by: me.name, at: new Date() }]),
     logs: _.push([logOf(me, '申请重传凭证', truck + '：' + reason)])
   } });
@@ -7539,11 +7874,11 @@ async function actCancelRetake(me, e) {
   const id = String(e.id || ''), truck = String(e.truck || '').trim();
   const c = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = c && c.data;
-  if (!o || !wenxiMay(o)) return fail('单据不存在');
+  if (!o || !wenxiMay(o)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   const list = (Array.isArray(o.retakes) ? o.retakes : []).map(function (x) {
     return (x && x.truck === truck && x.status === 'pending') ? Object.assign({}, x, { status: 'canceled', at: new Date() }) : x;
   });
-  await db.collection(ORDERS).doc(id).update({ data: { retakes: list,
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1), retakes: list,
     logs: _.push([logOf(me, '撤回重传申请', truck)]) } });
   return done({ id: id, truck: truck });
 }
@@ -7562,7 +7897,7 @@ async function actReviewRetake(me, e) {
   if (!agree && note.length < 2) return fail('不同意也要说一句为什么，闻喜库会看到');
   const c = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = c && c.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (o.voided) return fail('该单据已作废');
   // 顺序倒不过来：已开销售结算单的，先撤结算再谈解锁（否则金额已经定案，照片一换数就对不上）
   if (o.saleSettleStatus === 'settled') return fail('本单已开销售结算单，要解锁请先撤销结算');
@@ -7580,7 +7915,7 @@ async function actReviewRetake(me, e) {
     data.wbConfirmTime = null;
     data.wxStatus = 'kconfirm';
   }
-  await db.collection(ORDERS).doc(id).update({ data: data });
+  await db.collection(ORDERS).doc(id).update({ data: withRev(data) });
   return done({ id: id, truck: truck, agreed: agree });
 }
 
@@ -7606,7 +7941,7 @@ async function actUploadWenxiBill(me, e) {
     T = await db.runTransaction(async tx => {
     const cur = await tx.collection(ORDERS).doc(id).get();
     const order = cur && cur.data;
-    if (!order) throw { _fail: '单据不存在' };
+    if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
     if (order.voided) throw { _fail: '该单据已作废' };
     if (order.mode !== 'out' || order.exported !== true) throw { _fail: '该单据尚未发给库房' };
     // 闻喜库可以补传/更换/删照片（第 6 条本就支持：同车重传整组替换），但库管确认无误或已开结算之后就锁死——
@@ -7631,9 +7966,16 @@ async function actUploadWenxiBill(me, e) {
       // 同规格多行（老前端按行报）累加，不是后一行盖前一行
       if (sp && pc >= 0) actBySpec[sp] = (actBySpec[sp] || 0) + pc;
     });
-    const noPc = planRows.filter(function (r) { return actBySpec[r.spec] === undefined; }).map(function (r) { return r.spec; });
+    // 盘螺按吨（用户原话）：不要件数，要过磅吨数；旧前端没传过磅吨数的回退计划吨数（兼容），新前端（_fv）没填的拒
+    const wBySpec = coilWeightsOf(e);
+    if (coilOver(coilOnly(wBySpec, planRows))) throw { _fail: COIL_OVER_MSG };   // 返修单 4：单行 / 单车过磅合计 > 60 吨（只算盘螺行）
+    const noPc = planRows.filter(function (r) { return !isCoilRow(r) && actBySpec[r.spec] === undefined; }).map(function (r) { return r.spec; });
     if (noPc.length) throw { _fail: '以下规格未填实发件数：' + noPc.join('、') + '（缺捆也要明确填 0）' };
-    const stray = Object.keys(actBySpec).filter(function (sp) { return !planBySpec[sp]; });
+    // D23（审核定）：明填的 0 允许（整车没装盘螺时要能报，照样记差异转库管）；只有空着（缺这个键）、负数算没填
+    const noW = planRows.filter(function (r) { return isCoilRow(r) && !Object.prototype.hasOwnProperty.call(wBySpec, r.spec); }).map(function (r) { return r.spec; });
+    if (noW.length && Number(e && e._fv) >= 2) throw { _fail: '以下规格未填过磅吨数：' + noW.join('、') };
+    const oldCoil = noW.length > 0;   // 旧前端没带过磅吨数：按计划吨，记一笔
+    const stray = Object.keys(actBySpec).concat(Object.keys(wBySpec)).filter(function (sp) { return !planBySpec[sp]; });
     if (stray.length) throw { _fail: '本车计划里没有 ' + stray.join('、') + '，不该填' };
 
     // 算实发吨数 + 比对件数
@@ -7643,7 +7985,16 @@ async function actUploadWenxiBill(me, e) {
       const planPc = Number(r.pieces || 0);
       const planW = Number(r.weight || 0);
       const pc = actBySpec[r.spec];
-      // 计划没有件数（盘螺/高线按吨走）：件数不作数，实发吨数按计划吨数，库管确认时可改
+      // 盘螺：实发吨数 = 过磅吨数；和计划吨数不同照件数那样记差异、转库管核实，不拦
+      if (isCoilRow(r)) {
+        const got = Object.prototype.hasOwnProperty.call(wBySpec, r.spec);
+        const w0 = got ? wBySpec[r.spec] : Number(planW.toFixed(3));
+        // 件数一律记 0（不沿用计划件数、不写按件换算出来的假件数）；吨数来源 weightSrc：weigh 过磅 ｜ plan 旧版未报、按计划吨
+        actRows.push({ spec: r.spec, cat: '盘螺', pieces: 0, weight: w0, weightSrc: got ? 'weigh' : 'plan' });   // 2026-09-24 待办 D23
+        if (got && Math.abs(w0 - planW) > 0.0005) diffs.push(r.spec + '：计划 ' + planW.toFixed(3) + ' 吨 → 过磅 ' + w0.toFixed(3) + ' 吨');
+        return;
+      }
+      // 计划没有件数（高线按吨走）：件数不作数，实发吨数按计划吨数，库管确认时可改
       if (!(planPc > 0)) { actRows.push({ spec: r.spec, pieces: 0, weight: Number(planW.toFixed(3)) }); return; }
       const w = Number((pc * (planW / planPc)).toFixed(3));
       actRows.push({ spec: r.spec, pieces: pc, weight: w });
@@ -7699,12 +8050,13 @@ async function actUploadWenxiBill(me, e) {
     if (order.fromLock === true && order.saleSettleStatus !== 'settled') upd.date = beijingToday();
 
     const logLine = myTruck + '　实发 '
-      + actRows.map(function (r) { return r.spec + ' ' + r.pieces + ' 件/' + r.weight.toFixed(3) + ' 吨'; }).join('；')
+      + actRows.map(function (r) { return isCoilRow(r) ? r.spec + ' 过磅 ' + r.weight.toFixed(3) + ' 吨' : r.spec + ' ' + r.pieces + ' 件/' + r.weight.toFixed(3) + ' 吨'; }).join('；')
       + (truckMismatch ? '　与计划不符：' + diffs.join('、') : '　与计划一致')
+      + (oldCoil ? '　旧版未报过磅，按计划吨记' : '')
       + (allDone ? '　本单 ' + list.length + ' 车已传齐' : '　还差 ' + list.filter(function (t) { return doneTrucks.indexOf(t) < 0; }).join('、'));
     upd.logs = (order.logs || []).concat([logOf(me, '闻喜库上传提货凭证', logLine)]);
 
-    await tx.collection(ORDERS).doc(id).update({ data: upd });
+    await tx.collection(ORDERS).doc(id).update({ data: withRev(upd) });
     return { order: order, myTruck: myTruck, allDone: allDone, anyMismatch: anyMismatch, truckMismatch: truckMismatch };
     });
   } catch (err) {
@@ -7735,7 +8087,7 @@ async function actKeeperConfirmBill(me, e) {
   if (!id) return fail('缺少单据标识');
   const oc = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const order = oc && oc.data;
-  if (!order) return fail('单据不存在');
+  if (!order) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (order.voided === true) return fail('单据已作废');
   if (!wbAllDone(order)) return fail('还有车的盖章单没传齐，传齐再确认');
   if (order.wbConfirmed === true) return done({ id: id, already: true });
@@ -7817,7 +8169,7 @@ async function actKeeperConfirmBill(me, e) {
     }
   }
   data.logs = _.push([logOf(me, '库管确认出库单', note)]);
-  const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true) }).update({ data: data });
+  const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true) }).update({ data: withRev(data) });
   if (!r.stats.updated) return done({ id: id, already: true });
   await planLogByOrder(id, logOf(me, '库管确认出库单', '实发核对无误，可开结算')).catch(function () {});
   // 事后知会领导：让他知道并能追，而不是卡在那儿等他批（2026-09-18 口径）
@@ -7867,7 +8219,7 @@ async function actUploadWarehouseBill(me, e) {
     const out = await db.runTransaction(async tx => {
       const cur = await tx.collection(ORDERS).doc(id).get();
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.voided) throw { _fail: '该单据已作废' };
       if (order.mode !== 'out') throw { _fail: '只有销售提货单有库房出库单（直发不进库，凭证是建龙发货单与磅单）' };
       // 已开销售结算单的走「仅存档」：只补存盖章单这张凭证，一个吨数都不回写。
@@ -8062,7 +8414,7 @@ async function actUploadWarehouseBill(me, e) {
         upd.totalPieces = totalPieces;
         if (totalSale > 0) upd.totalSale = totalSale;
       }
-      await tx.collection(ORDERS).doc(id).update({ data: upd });
+      await tx.collection(ORDERS).doc(id).update({ data: withRev(upd) });
       const after = Object.assign({}, order, { warehouseBills: bills });
       return { id: id, totalWeight: totalWeight, wFix: wFix, edits: edits,
                billNo: wb.billNo, archiveOnly: archiveOnly || (partial && !nowDone),
@@ -8088,7 +8440,12 @@ async function actIssueSaleBill(me, e) {
   if (!isActive(me)) return fail('账号未启用');
   if (!isSales(me)) return fail('销售结算单由业务经理开');
   const id = String(e.id || '');
-  if (!id) return fail('缺少单据标识');
+  if (!id) return fail(NOPE_MSG);
+  { // 2026-09-24 C7 批 E4（设计 d241 通扫）：先取单判范围（不是他名下的、不存在的同一句），过了再校验明细；事务里照旧再判一次
+    const g0 = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
+    const o0 = g0 && g0.data;
+    if (!o0 || !salesMayEdit(me, o0)) return fail(NOPE_MSG);
+  }
   const map = {};
   let nRow = 0;
   (Array.isArray(e.rows) ? e.rows : []).forEach(function (r) {
@@ -8104,11 +8461,11 @@ async function actIssueSaleBill(me, e) {
     const out = await db.runTransaction(async tx => {
       const cur = await tx.collection(ORDERS).doc(id).get();
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.voided) throw { _fail: '该单据已作废' };
       // 2026-09-11：直发（建龙直接发客户）也要开销售结算单。原来只认 out，直发批下来整条销售链走不通。
       if (order.mode !== 'out' && order.mode !== 'direct') throw { _fail: '只有销售提货单或直发单可以开销售结算单' };
-      if (!salesMayEdit(me, order)) throw { _fail: NOT_YOURS };
+      if (!salesMayEdit(me, order)) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.saleSettleStatus === 'settled') {
         throw { _fail: settleFrozen(order) ? FROZEN_MSG : '本单已开过销售结算单（' + (order.saleSettleNo || '') + '），要改请在单据详情申请修改' };
       }
@@ -8189,7 +8546,7 @@ async function actIssueSaleBill(me, e) {
           + (wFix.length ? '。按实发数订正吨数：' + wFix.join('、') + '（件数未动，如需一并改请走改单申请）'
                          : ''))]);
       await tx.collection(ORDERS).doc(id).update({
-        data: {
+        data: { rev: _.inc(1),
           items: items,
           totalWeight: totalWeight,
           totalSale: totalSale,
@@ -8230,9 +8587,11 @@ async function actUnsettleSale(me, e) {
   if (!id) return fail('缺少单据标识');
   try {
     const out = await db.runTransaction(async tx => {
-      const cur = await tx.collection(ORDERS).doc(id).get();
+      const cur = await tx.collection(ORDERS).doc(id).get().catch(function () { return null; });   // 2026-09-24：不存在的 id 原来抛成「撤销失败」，现在落到下面同一句
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      // 2026-09-24 审核（越权 ②）：分公司领导原来能撤别单位的销售结算——加单位范围，别单位的 / 不存在的同一句「无权限或不存在」
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4（补漏）：所有岗位同一句
+      if (!inUnit(me, order)) throw { _fail: NOPE_MSG };
       // 这两道守卫原来漏了，而同文件里 settleSale 和 actUnsettleOrder 都有（2026-08-30 补）
       if (order.voided === true) throw { _fail: '该单据已作废' };
       if (order.mode !== 'out' && order.mode !== 'direct') throw { _fail: '只有销售提货单或直发单有销售结算可撤销' };
@@ -8253,12 +8612,12 @@ async function actUnsettleSale(me, e) {
       const logs = (order.logs || []).concat([logOf(me, '撤销销售结算',
         '结算价退回出库报价，金额回到 ' + totalSale + ' 元')]);
       await tx.collection(ORDERS).doc(id).update({
-        data: {
+        data: { rev: _.inc(1),
           items: items, totalSale: totalSale,
           saleSettleStatus: 'none', saleSettlePrice: 0, saleSettleNo: '',
           saleSettleDate: '', saleDiffAmount: 0, saleQuoteTotal: 0,
           // 销项发票开在结算金额上，结算撤了核销也得撤（与改单批准那条同一份口径）
-          saleInvoiceStatus: 'none', saleInvoiceNo: '', saleInvoiceDate: '',
+          saleInvoiceStatus: 'none', saleInvoiceNo: '', saleInvoiceDate: '', saleInvoiceTotal: 0,   // 2026-09-24 审核：价税合计一并清（原来留着，销项发票台账还按它算）
           logs: logs
         }
       });
@@ -8308,7 +8667,7 @@ async function actUnsettleOrder(me, e) {
     await db.runTransaction(async tx => {
       const cur = await tx.collection(ORDERS).doc(id).get();
       const order = cur && cur.data;
-      if (!order) throw { _fail: '单据不存在' };
+      if (!order) throw { _fail: NOPE_MSG };   // 2026-09-24 C7 批 E4：无权与不存在同一句
       if (order.voided === true) throw { _fail: '该单已作废，无需撤销结算' };
       if (settleFrozen(order)) throw { _fail: FROZEN_MSG };   // 马超 2026-09-11 锁死线
       const items = (order.items || []).map(it => {
@@ -8324,7 +8683,7 @@ async function actUnsettleOrder(me, e) {
       });
       const logs = (order.logs || []).concat([logOf(me, '撤销采购结算', '结算已撤销，金额回到按当日指导价暂估')]);
       await tx.collection(ORDERS).doc(id).update({
-        data: { items: items, totalCost: 0, settleStatus: 'none', invoiceStatus: 'none', logs: logs }
+        data: { rev: _.inc(1), items: items, totalCost: 0, settleStatus: 'none', invoiceStatus: 'none', logs: logs }
       });
     });
     return done({ id: id });
@@ -8719,7 +9078,7 @@ async function actQTodo(me, e) {
   // 业务经理只算归自己的单和计划；客户提的（认领池）保留给所有业务经理（09-09 第 20 条）
   if (salesScope(me)) {
     orders = orders.filter(function (o) { return ownsSales(me, o); });
-    plans = plans.filter(function (p) { return p.status === 'customer_submitted' || ownsSales(me, p); });
+    plans = plans.filter(function (p) { return (p.status === 'customer_submitted' && !p.salesOpenid) || ownsSales(me, p); });   // 2026-09-24 隔离审查第二轮：认领池只算「未指定业务经理」的，指定给别人的不进待办（客户全称、计划号、吨数都不给）
   }
   // 2026-09-23 待办 1.7：分公司/科室领导的待办只算本单位的单和计划
   if (unitScope(me)) {
@@ -8839,12 +9198,38 @@ async function actQTodo(me, e) {
   });
 }
 
+// 2026-09-24 经营报告「批次价格涨跌」（规格-周报批次价格涨跌 §五、§六；审核定 A）：只给公司领导和运维——
+// 批次成本是公司整本库存的进价，按单位切不开；分公司领导、业务经理、物采、库管、客户、闻喜库一律「无权限或不存在」。
+// 算法是 price.js 的 batchLots（小程序 / 云函数逐字同一份，AI 以后答「某批赚多少」用同一个函数）。出库单号按对外单号（提货单号）显示
+function mayBatchPnl(me) { return !!me && (me.role === 'admin' || (me.role === 'boss' && !unitScope(me))); }
+async function actQBatchPnl(me, e) {
+  // pii-whitelist: 只下发单号、日期、吨、成本 / 售价 / 指导价，不带客户、司机、电话、经办人
+  if (!isActive(me)) return fail('账号未启用');
+  if (!mayBatchPnl(me)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  const ymd = x => (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '')) ? String(x) : '');
+  const today = beijingToday();
+  const end = ymd(e && e.end) || today, start = ymd(e && e.start) || end;
+  const all = !!(e && e.all === true);
+  const [orders, raw] = await Promise.all([getAllOrders(buildOrderWhere({ dateTo: end }), 'date', 'asc'), getAllPricesRaw()]);
+  const prices = PRICE.expandPrices(raw);
+  const cur = PRICE.batchLots(orders, prices, { start: start, end: end, all: all, today: today });
+  const shown = {};
+  orders.forEach(function (o) { if (o && o.code) shown[o.code] = showCode(o); });
+  cur.specs.forEach(function (sp) {
+    sp.lots.forEach(function (L) { L.outs.forEach(function (y) { y.code = shown[y.code] || y.code; }); });
+    sp.unmatched.forEach(function (u) { u.code = shown[u.code] || u.code; });
+  });
+  let prev = null;
+  const ps = ymd(e && e.pStart), pe = ymd(e && e.pEnd);
+  if (!all && ps && pe) prev = PRICE.batchLots(orders, prices, { start: ps, end: pe, today: today }).sum;
+  return done({ specs: cur.specs, sum: cur.sum, prev: prev, start: start, end: end, all: all });
+}
 async function actQTrace(me, e) {
   // pii-whitelist: 操作记录只拿来数人，不下发 note
   if (!isActive(me)) return fail('账号未启用');
-  if (!isBoss(me)) return fail('人员工作量仅领导可看');
+  if (!isBoss(me)) return fail(NOPE_MSG);   // 2026-09-24 E4 / E5 V-1：不指路
   // 2026-09-23 返修 I4：工作量按全公司统计（谁经手了哪些单，跨单位），分公司 / 科室领导不给——审核给的两个选项里取「只给公司领导」
-  if (unitScope(me)) return fail('人员工作量按全公司统计，请公司领导查看');
+  if (unitScope(me)) return fail(NOPE_MSG);   // 2026-09-24 E4 / E5 V-2：不指路
   const start = String(e.start || '').slice(0, 10);
   const end = String(e.end || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
@@ -8934,7 +9319,7 @@ async function actQTrace(me, e) {
   try {
     const ol = await db.collection(OPLOGS)
       .where({ ymd: _.gte(start).and(_.lte(end)) }).limit(1000).get();
-    (ol.data || []).forEach(function (l) { bump(l.by, l.byRole, l.act); });
+    (ol.data || []).filter(function (l) { return l.kind !== 'seenRevMissing'; }).forEach(function (l) { bump(l.by, l.byRole, l.act); });   // 2026-09-24 第 1-2 批 F12：过渡期「没带所见版本」日志是系统审计，不算人经手
   } catch (err) { /* 集合还没建，当没有 */ }
 
   const people = Object.keys(bag).map(function (k) {
@@ -9180,7 +9565,7 @@ async function actQStock(me, e) {
     specAgg: agg.list || [], monAgg: mon.list || [], saleAgg: sale.list || [],
     missTotal: miss.total || 0, pendTotal: pend.total || 0, unbilledTotal: unbilled.total || 0,
     // 「最近 5 车」是原始单据，跟 qOrders 同一道边界，下发前过 scrubOrder
-    trend: trend, recent: scopeOrdersFor(me, rec.data || []).map(function (o) { return PII.piiScrub(me, scrubOrder(me, o)); }),   // 个人信息出口 #2
+    trend: trend, recent: scopeOrdersFor(me, (rec.data || []).filter(function (o) { return me.role !== 'sales' || o.mode === 'in' || ownsSales(me, o); })).map(function (o) { const x = Object.assign({}, PII.piiScrub(me, scrubOrder(me, o))); delete x.salesOpenid; return x; }),   // 2026-09-24 设计预跑 #208（清单 39）：业务经理只留自己名下的出库 / 直发（入库照给）   // 2026-09-24 隔离复核：最近 5 车一律不下发 salesOpenid   // 个人信息出口 #2
     scopeTag: OU.scopeTag(me)   // 2026-09-23 待办 1.7（呈现规格）：分公司领导的范围小标（公司领导、其他岗位为空）
   });
 }
@@ -9619,9 +10004,9 @@ async function actCarMedia(me, e) {
       return fail(order.mode === 'in' ? '入库单的车辆照片由库管或物采上传' : '出库单的车辆照片由库管或业务经理上传');
     }
   }
-  if (!order) return fail('单据不存在');
+  if (!order) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (order.voided) return fail('该单据已作废');
-  if (!salesMayEdit(me, order)) return fail(NOT_YOURS);
+  if (!salesMayEdit(me, order)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
 
   // 车号归位到本单的某个口子；单车单没传车号时自动落到那唯一一辆（同 uploadWarehouseBill 的处理）。
   const trucks = wbTrucksOf(order);
@@ -9653,7 +10038,7 @@ async function actCarMedia(me, e) {
   }
 
   cm[key] = one;
-  await db.collection(ORDERS).doc(id).update({ data: { carMedia: cm } });
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1), carMedia: cm } });
   const note = order.code + '　' + key + '　'
     + (op === 'addTracks' ? '物流轨迹+' + files.length
       : (op === 'removeTrack' ? '删轨迹'
@@ -9668,10 +10053,11 @@ async function actQOrderDoc(me, e) {
   const id = String(e.id || '');
   if (!id) return fail('缺少单据标识');
   const r = await db.collection(ORDERS).doc(id).get().catch(() => ({ data: null }));
-  if (!r || !r.data) return fail('单据不存在');
+  if (!r || !r.data) return fail(nopeFor(me, '单据不存在'));   // 2026-09-24 隔离返修单 3：分公司领导（客户）不存在的同一句
   // IDOR 兜底：凭 id 取任意单据前先认岗位与归属，别让「流水列表锁了、详情接口开着」。
   // 库管、业务经理两头看，物采只看进货（同 qFlow），其余不看。
-  if (!canSeeOrder(me, r.data)) return fail('无权查看该单据');
+  if (!canSeeOrder(me, r.data)) return fail(nopeFor(me, '无权查看该单据'));
+  await claimSt('order', r.data, me);   // 2026-09-24 C7 1.1
   // 盖章单按车留口子：把「这单几辆车、还差哪几辆」一并给前端，
   // 让详情页能列出 N 个上传位，而不是传完一张就把入口关了。
   const o = withShowCode(scrubOrder(me, r.data));   // 业务经理连自己单子的采购成本也擦掉
@@ -9691,7 +10077,8 @@ async function actQOrderDoc(me, e) {
   // 2026-09-23 待办 1.10（D13）；09-24 设计第六批 ②：note 默认打码；个人信息出口 #5：showPii 只对能看这单全号的（canFullPii）生效，字段也过 piiScrub
   const rawO = e.showPii === true && PII.canFullPii(me, o);
   labelDoc(o, rawO);
-  return done({ order: PII.piiScrub(me, o, { rawNotes: rawO }) });
+  // 2026-09-24 C2 批 1-3（C10 10-4）：这张单这个人能做的动作（权限表，同 tableGate），页面按它出「申请修改 / 作废」
+  return done({ order: Object.assign(PII.piiScrub(me, o, { rawNotes: rawO }), { acts: actsOf(me, 'order', o) }) });
 }
 // 某单是否有待审批的申请（详情页提示用）
 async function actQPendingReq(me, e) {
@@ -9701,8 +10088,10 @@ async function actQPendingReq(me, e) {
   if (!id) return fail('缺少单据标识');
   // 看得见这张单才看得见它的申请（申请里带申请人姓名和原因）。2026-09-18 角色隔离
   const ro = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
-  if (!ro || !ro.data) return done(null);
-  if (!canSeeOrder(me, ro.data) || (salesScope(me) && !ownsSales(me, ro.data))) return fail('无权查看该单据');
+  // 2026-09-24 审核（E4 全站统一）：别人的单和不存在的同一句，业务经理不例外
+  if (!ro || !ro.data) return fail(NOPE_MSG);
+  if (!canSeeOrder(me, ro.data) || (salesScope(me) && !ownsSales(me, ro.data))) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  await claimSt('order', ro.data, me);   // 2026-09-24 C7 1.1
   const r = await db.collection(REQUESTS)
     .where({ orderId: id, status: 'pending' }).limit(1).get().catch(() => ({ data: [] }));
   const q = (r.data || [])[0] || null;
@@ -9755,11 +10144,11 @@ async function actWaiveWb(me, e) {
   if (why.length < 2) return fail('写一句为什么放行（这一单以后都会显示这句话）');
   const cur = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = cur && cur.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   if (o.voided === true) return fail('该单据已作废');
   if (o.mode !== 'out') return fail('只有销售提货单有库房出库单');
   if (o.wbRequired !== true) return fail('这一单本来就不要求盖章出库单，不用放行');
-  await db.collection(ORDERS).doc(id).update({ data: {
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
     // 只动这道卡口本身：吨数、金额、saleSettleStatus、wxStatus、items 一个字不改
     wbRequired: false,
     wbWaived: true, wbWaivedBy: me.name, wbWaivedAt: new Date(), wbWaivedWhy: why,
@@ -9775,9 +10164,10 @@ async function actUnwaiveWb(me, e) {
   if (!id) return fail('缺少单据标识');
   const cur = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = cur && cur.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (unitScope(me) && !inUnit(me, o)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4（设计 d241 通扫）：先判范围再判状态——别单位的和不存在的同一句
   if (o.wbWaived !== true) return fail('这一单没有放行过，不用撤销');
-  await db.collection(ORDERS).doc(id).update({ data: {
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
     wbRequired: true, wbWaived: false, wbUnwaiveBy: me.name, wbUnwaiveAt: new Date(),
     logs: _.push([logOf(me, '撤销放行：重新要求盖章出库单', String(e.why || ''))])
   } });
@@ -9810,7 +10200,7 @@ async function actSealTodo(me, e) {
     if (!o) { skip.push({ id: id, why: '单据不存在' }); continue; }
     if (o.voided === true) { skip.push({ id: id, code: o.code || '', why: '已作废，本来就不在待办里' }); continue; }
     if (o.todoSealed === true) { skip.push({ id: id, code: o.code || '', why: '已经关过了' }); continue; }
-    await db.collection(ORDERS).doc(id).update({ data: {
+    await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
       todoSealed: true, todoSealedBy: me.name, todoSealedAt: now, todoSealedWhy: why,
       logs: _.push([logOf(me, '封账关闭（不再出现在待办里）', why)])
     } });
@@ -9827,9 +10217,10 @@ async function actUnsealTodo(me, e) {
   if (!id) return fail('缺少单据标识');
   const cur = await db.collection(ORDERS).doc(id).get().catch(function () { return null; });
   const o = cur && cur.data;
-  if (!o) return fail('单据不存在');
+  if (!o) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (unitScope(me) && !inUnit(me, o)) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4（设计 d241 通扫）：先判范围再判状态——别单位的和不存在的同一句
   if (o.todoSealed !== true) return fail('这张单没有被封账关闭，不用打开');
-  await db.collection(ORDERS).doc(id).update({ data: {
+  await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
     todoSealed: false, todoReopenBy: me.name, todoReopenAt: new Date(),
     logs: _.push([logOf(me, '重新打开（放回待办）', String(e.why || ''))])
   } });
@@ -10185,7 +10576,10 @@ async function actFixOrderRows(me, e) {
         [logOf(me, '按凭证订正单据',
         (p.why ? '依据 ' + p.why + '　' : '')
         + real.map(c => (c.row ? c.row + '行' : '单头') + ' ' + c.field + '：' + c.from + '→' + c.to).join('；'))]));
-      await db.collection(ORDERS).doc(o._id).update({ data: upd });
+      await db.collection(ORDERS).doc(o._id).update({ data: withRev(upd) });
+      // 2026-09-24 E5 O-1：真写才记（试跑不记）——单号、改前 / 改后的行
+      const bf = {}, af = {}; real.forEach(function (c) { const k = (c.row ? c.row + '行 ' : '') + c.field; bf[k] = c.from; af[k] = c.to; });
+      await oplog(me, '单据订正', showCode(o) + (p.why ? '　依据 ' + p.why : ''), { code: showCode(o), before: bf, after: af });
       if ((p.newCode || p.newTicketNo) && p.syncPlanCodes) {
         try {
           var planW = Array.isArray(o.orderIds) ? { orderIds: String(o._id) } : { orderId: String(o._id) };
@@ -10205,7 +10599,7 @@ async function actFixOrderRows(me, e) {
             }
             if (Object.keys(pUpd).length) {
               pUpd.logs = _.push([logOf(me, '订正同步单号到计划', renameLog.join('；'))]);
-              await db.collection(PLANS).doc(thePlan._id).update({ data: pUpd });
+              await db.collection(PLANS).doc(thePlan._id).update({ data: withRev(pUpd) });
             }
           }
         } catch (planErr) { console.error('plan codes sync failed', planErr); }
@@ -10474,9 +10868,11 @@ async function actRelinkPlan(me, e) {
   }
   planUpdate.logs = _.push([logEntry]);
 
-  await db.collection(PLANS).doc(String(plan._id)).update({ data: planUpdate });
-  await db.collection(ORDERS).doc(targetId).update({ data: { logs: _.push([logEntry]) } }).catch(function () {});
+  await db.collection(PLANS).doc(String(plan._id)).update({ data: withRev(planUpdate) });
+  await db.collection(ORDERS).doc(targetId).update({ data: { rev: _.inc(1), logs: _.push([logEntry]) } }).catch(function () {});
 
+  // 2026-09-24 E5 O-2：真写记一条（计划号、原挂单、新挂单）；试跑上面已 return，不记
+  await oplog(me, '计划重挂', planCode + '：' + orphanIds.join(',') + ' → ' + showCode(targetOrder), { code: planCode, before: { orderIds: orphanIds }, after: { orderId: targetId, code: showCode(targetOrder) } });
   report.msg = '重挂完成';
   report.written = true;
   return done(report);
@@ -10519,8 +10915,9 @@ async function actFixJH003(me) {
   var planUpdate = { orderId: targetId, codes: [FIX003.ticketNo], logs: _.push([logEntry]) };
   // planOrderIds 优先读 orderIds：老计划若带着指向孤儿的 orderIds，不一起换掉，自检第 8 组还会列它
   if (Array.isArray(plan.orderIds) && plan.orderIds.length) planUpdate.orderIds = [targetId];
-  await db.collection(PLANS).doc(String(plan._id)).update({ data: planUpdate });
-  await db.collection(ORDERS).doc(targetId).update({ data: { logs: _.push([logEntry]) } });
+  await db.collection(PLANS).doc(String(plan._id)).update({ data: withRev(planUpdate) });
+  await db.collection(ORDERS).doc(targetId).update({ data: { rev: _.inc(1), logs: _.push([logEntry]) } });
+  await oplog(me, '确定性修复 JH-003', logEntry.detail, { code: FIX003.plan, before: { orderIds: curIds }, after: { orderId: targetId } });   // 2026-09-24 E5 O-3
   return done({ plan: FIX003.plan, target: targetId, targetCode: FIX003.ticketNo, orphanIds: curIds, msg: '修复完成' });
 }
 
@@ -10861,8 +11258,12 @@ exports.main = async (event) => {
     // 2026-09-23 待办 3.4（审核同意留到 3.4）：服务端直接读权限状态表拦——岗位 + 范围（单位 / 名下 / 本人 / 会签）。
     // 状态那一维仍由各动作自己判（它们要分「已处理，别重复点」的幂等回话）。表和各动作原有的闸一致由 d153 逐格核；
     // 这里是第二道：以后谁改了某个动作漏了闸，表还拦着。
+    // 2026-09-24 隔离复核 h_r2（混单号）：同时带 id 和 planId 却指向两张不同的单——权限表按 id 判、动作按 planId 办，等于绕过；直接拒，同一句
+    if (event && event.id && event.planId && String(event.id) !== String(event.planId)) return fail(NOPE_MSG);
     const __gate = await tableGate(me, action, event);
     if (__gate) return __gate;
+    // 2026-09-24 隔离复核（审核）：全公司口径的读（READS 里 kind:'report'）按表再拦一道，不在表里的岗位 / 分公司领导同一句
+    if (PT.READS[action] && PT.READS[action].kind === 'report' && !PT.readOk(me, action, null)) return fail(NOPE_MSG);
     // 2026-09-24 F11：写动作带了 reqId → 同键同摘要回原结果、不同摘要拒；qReqResult 查自己那次提交的结果
     if (action === 'qReqResult') return await actQReqResult(me, event);
     if (!isReadAction(action)) {
@@ -10871,6 +11272,11 @@ exports.main = async (event) => {
     }
     // 2026-09-23 待办 3.2：动作跑完、成功了，再给变了状态的单据补记状态七项（stampAfter）；补记失败不影响本次结果
     __rc = { rid: (__rq && __rq.id) || '', cols: {}, t0: __t0 };
+    // 2026-09-24 E5 3.1：运维的写动作（含顶班业务动作）在这里统一记审计——先拍改前
+    if (me.role === 'admin' && !isReadAction(action) && AUD_SKIP.indexOf(action) < 0) {
+      const tg = audTarget(action, event);
+      __rc.aud = { inner: [], tg: tg, before: tg ? await audSnap(tg) : null };
+    }
     const __res = await REQ_CTX.run(__rc, () => (async function () { switch (action) {
       case 'qGuestStock':    return await actGuestStock(me);
       case 'qGuestQuotes':   return await actGuestQuotes(me, event);
@@ -10890,6 +11296,7 @@ exports.main = async (event) => {
       case 'qLastIn':        return await actQLastIn(me);
       case 'qOrderDoc':      return await actQOrderDoc(me, event);
       case 'qTrace':         return await actQTrace(me, event);
+      case 'qBatchPnl':      return await actQBatchPnl(me, event);   // 2026-09-24 经营报告批次价格涨跌
       case 'qTodo':          return await actQTodo(me, event);
       case 'qMonthStats':    return await actQMonthStats(me);   // 2026-09-23 待办 1.11 G6
       case 'qBinder':        return await actQBinder(me, event);
@@ -10904,6 +11311,9 @@ exports.main = async (event) => {
       case 'reviewCustStock': return await actReviewCustStock(me, event);
       case 'exportCustStock': return await actExportCustStock(me, event);
       case 'confirmCustStock': return await actConfirmCustStock(me, event);
+      case 'cancelCustStock':  return await actCancelCustStock(me, event);   // 2026-09-24 第 1-2 批 D8
+      case 'markCustException': return await actMarkCustException(me, event);
+      case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修
       case 'noteCustMismatch': return await actNoteCustMismatch(me, event);   // 2026-09-23 F1 返修：事后补写说明
       case 'qWenxiStock':    return await actQWenxiStock(me);
@@ -10955,6 +11365,7 @@ exports.main = async (event) => {
       case 'submitPlan':     return await actSubmitPlan(me, event);
       case 'myPlans':        return await actMyPlans(me);
       case 'qPlanDoc':       return await actQPlanDoc(me, event);   // 2026-09-23 待办 3.3
+      case 'resolveBiz':     return await actResolveBiz(me, event);   // 2026-09-24 C2 批 1-1
       case 'qSettleDoc':     return await actQSettleDoc(me, event);   // 2026-09-23 待办 3.3 第四类
       case 'qCustStockDoc':  return await actQCustStockDoc(me, event);   // 2026-09-23 待办 3.3 第五类
       case 'qReconExceptions': return await actQReconExceptions(me);   // 2026-09-23 待办 4.3
@@ -10987,6 +11398,7 @@ exports.main = async (event) => {
       default:               return fail('未知操作 ' + action);
     } })());
     if (__res && __res.ok && STATE_HOOK[action]) await stampAfter(action, event, __res, me);
+    if (__rc.aud) await audWrite(me, action, event, __res, __rc.aud);   // 2026-09-24 E5：恰好一条（被拒的也记）
     await reqEnd(__rq, __res, null, __rc);   // F11：先写完成标记，再落本次结果（完成标记写不上就进 catch 记 error）
     return __res;
   } catch (err) {

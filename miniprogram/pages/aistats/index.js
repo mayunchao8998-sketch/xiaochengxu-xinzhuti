@@ -34,7 +34,7 @@ Page({
     const r = getRole();
     if (r !== 'boss' && r !== 'admin') {
       wx.showToast({ title: '仅领导和运维可看', icon: 'none' });
-      wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/stock/index' }) });
+      wx.navigateBack({ fail: () => require('../../utils/go.js').goHome() });   // 2026-09-24 C13-3：回不去按岗位回第一个页签，不写死看板（客户、闻喜库没有看板）
       return;
     }
     this.setData({ admin: r === 'admin' });

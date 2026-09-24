@@ -37,7 +37,8 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'ut
   ok((await acts('o-b', { action: 'qPlans', status: 'pending' }, 'pp')).join() === 'reviewPlan', '公司领导看待审批：审批');
   ok((await acts('o-k', { action: 'qPlans', status: 'pending' }, 'pp')).length === 0, '库管看待审批：没有动作');
   ok((await acts('o-k', { action: 'qPlans', status: 'approved' }, 'pa')).join() === 'markPlanExported', '库管看已批未导：导出提货单');
-  ok((await acts('o-s', { action: 'qPlans', status: 'approved' }, 'o1', 'orderActs')).join() === 'issueSaleBill', '业务经理本人名下、库管已确认：开销售结算单（已出单的计划按出库单一条一条列）');
+  // 2026-09-24 C2 批 1-3（C10 10-4）：出库单上「申请修改」也进了表——本人名下的单同时有这一项
+  ok((await acts('o-s', { action: 'qPlans', status: 'approved' }, 'o1', 'orderActs')).join() === 'issueSaleBill,applyRequest', '业务经理本人名下、库管已确认：开销售结算单 + 申请修改（已出单的计划按出库单一条一条列）');
   ok((await acts('o-s2', { action: 'qPlans', status: 'approved' }, 'o1', 'orderActs')) === null || (await acts('o-s2', { action: 'qPlans', status: 'approved' }, 'o1', 'orderActs')).length === 0, '别的业务经理：没有开结算');
   const cj = await call('o-b', { action: 'custStockList' });
   ok((cj.data.jobs.find(j => j._id === 'cs_1').acts || []).join() === 'reviewCustStock', '领导看客户存货待审批：审批入库');
@@ -48,9 +49,9 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'ut
   let r = await call('o-p', { action: 'reviewPlan', id: 'pp', pass: true });
   ok(!r.ok && /你的岗位不能「审批计划」（由领导、运维做）/.test(r.msg || ''), '物采审批计划：表拦（' + r.msg + '）');
   r = await call('o-bT', { action: 'reviewPlan', id: 'pp', pass: true });
-  ok(!r.ok && /不归你所在的单位/.test(r.msg || ''), '天津分公司领导审批电商的计划：表按单位拦');
+  ok(!r.ok && r.msg === '无权限或不存在', '天津分公司领导审批电商的计划：表按单位拦（2026-09-24 返修单 3：同一句「无权限或不存在」）');
   r = await call('o-s2', { action: 'issueSaleBill', id: 'o1', rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] });
-  ok(!r.ok && /其他业务经理/.test(r.msg || ''), '别的业务经理开结算：表按名下拦');
+  ok(!r.ok && r.msg === '无权限或不存在', '别的业务经理开结算：表按名下拦'); /* 2026-09-24 C7 批 E4 对齐：无权与不存在一律「无权限或不存在」（NOT_YOURS / NOT_UNIT 已撤） */
   r = await call('o-s', { action: 'qPlans', status: 'pending' });
   ok(r.ok, '不在表里的动作不受影响');
 

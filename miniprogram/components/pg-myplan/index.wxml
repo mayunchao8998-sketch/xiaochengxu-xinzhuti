@@ -1,0 +1,78 @@
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入我的计划…" />
+  <!-- 走查 R4：运维预览时的出口 -->
+  <view class="note" wx:if="{{previewing}}" bindtap="exitPreview">正在以客户视角预览 · 点此退出预览</view>
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 2026-09-23 待办 1.11 G7（规格-我的页用户卡与业务工具 §六）：客户版工牌卡 + 面板，替换 1.4 公司卡 + 顶部三格（组件与「我的」页共用）。
+       卡身 → 账号资料；主账号的员工管理挪到面板底一行（审核已同意）；累计吨数 3 位小数、千分位。 -->
+  <usercard name="{{meName}}" role-text="{{co ? (co.isOwner ? '主账号' : '员工') : '客户'}}" org="{{co ? co.company : meCompany}}" phone="{{maskPhone}}"
+            title="我的计划" stats="{{cardStats}}" bind:tapcard="goProfile">
+    <view slot="foot" class="u2-slot">
+      <view class="u2-row" wx:if="{{co && co.isOwner}}" bindtap="openStaff">
+        <view class="u2-dot" wx:if="{{co.pendingCount}}"></view>
+        <view class="u2-rt">员工 {{co.count}} 人{{co.pendingCount ? ' · ' + co.pendingCount + ' 人申请加入' : ''}}</view><text class="u2-go">›</text>
+      </view>
+    </view>
+  </usercard>
+
+  <!-- 走查 H23：计划越提越多，加「进行中 / 已完成」分段，一屏不再几十条 -->
+  <view class="mp-seg">
+    <view class="mp-s {{seg === 'live' ? 'on' : ''}}" data-s="live" bindtap="pickSeg">进行中{{cntLive ? ' ' + cntLive : ''}}</view>
+    <view class="mp-s {{seg === 'done' ? 'on' : ''}}" data-s="done" bindtap="pickSeg">已完成</view>
+  </view>
+
+  <view class="mp-empty" wx:if="{{error}}" bindtap="retry">{{error === '系统维护中，稍后再试' ? error : '没加载出来，点此重试'}}</view><!-- 2026-09-24 审核 B：维护开关关着时照实说维护 -->
+  <emptydraw show="{{!loading && !error && !shown.length}}" text="{{seg === 'done' ? '还没有已完成的计划' : '没有进行中的计划'}}" />
+
+  <!-- 2026-09-23 待办 C1（规格-C1 §三 表）：卡只留摘要 + 状态；锁货的留「去提货」（与详情钉底栏同一个函数 utils/planActs.js）；
+       撤回 / 申请撤回 / 撤回申请 / 改了重提挪进详情里办。点卡身 = 进详情（车辆、件数在详情里看），不再在卡上展开 -->
+  <view class="mp-card" wx:for="{{shown}}" wx:key="_id" data-id="{{item._id}}" bindtap="openFullDoc">
+    <view class="mp-row1">
+      <text class="mp-code">{{item.code}}</text>
+      <text class="mp-pill mp-{{item.tone}}">{{item.stText}}</text>
+    </view>
+    <view class="mp-meta"><text class="mp-mt">{{item.submitText}}<text wx:if="{{item.note}}"> · {{item.note}}</text></text><text class="mp-w">{{item.w}} 吨</text></view>
+    <nodecard steps="{{item.chain}}" action="{{item.action}}" bind:action="onCardAction" />
+    <!-- 客户动线错位①：节点链只亮灯，补一句"下一步/你要不要动"的人话。
+         依据：微信官方《设计指南》2.1「告诉用户当前在哪、如何往下」；C 端状态时间线惯例。 -->
+    <view class="mp-next" wx:if="{{item.nextText}}">{{item.nextText}}</view>
+    <!-- 错位⑤：卡住时的"找谁"出口（退回/锁价到期/已结算）。依据：官方 2.3「杜绝用户莫名其妙又无处可去」。 -->
+    <view class="mp-call" wx:if="{{item.canCall && item.needHelp}}"
+          data-ph="{{item.salesPhone}}" catchtap="callSales">联系业务经理{{item.salesName ? ' · ' + item.salesName : ''}}<text class="mp-callarr">›</text></view>
+    <!-- 锁价档（2026-09-20 N1）：「满 3 天未提货自动退回」旁边就给「去提货」（C1 返修：四处同一个叫法，d123 ④）。四项不齐时压灰、不挂 catchtap（服务端那道拦一条没减） -->
+    <view class="mp-acts" wx:if="{{item.canLockAct}}">
+      <view class="mp-btn ghost" data-id="{{item._id}}" catchtap="goLockFill">补司机车牌</view>
+      <view class="mp-btn {{busyId === item._id ? 'off' : ''}}" wx:if="{{item.lockReady}}" data-id="{{item._id}}" catchtap="issuePickupHere">去提货</view>
+      <view class="mp-btn off" wx:else>补齐司机才能出单</view>
+    </view>
+    <view class="mp-acts" wx:elif="{{item.canCancel}}">
+      <view class="mp-btn ghost" data-id="{{item._id}}" catchtap="goEdit">去修改</view>
+    </view>
+    <view class="mp-pending" wx:if="{{item.withdrawReq}}">撤回申请待审批{{item.withdrawReq.by ? ' · ' + item.withdrawReq.by : ''}}</view>
+    <view class="mp-note" wx:if="{{item.settledNoWithdraw}}">已开结算，如需撤回请联系业务经理</view>
+    <view class="fulldoc" data-id="{{item._id}}" catchtap="openFullDoc">看详情 ›</view>
+  </view>
+
+  <view class="mp-logout" bindtap="logout">退出登录</view>
+
+  <!-- 2026-09-23 待办 1.4 K3：员工管理，本页半屏（申请在上、已加入在下，同意 / 拒绝 / 移除就地办）。手机号一律打码；不设权限开关（员工权限同主账号） -->
+  <sheet show="{{staffOpen}}" title="员工管理" has-foot="{{false}}" bind:close="closeStaff">
+    <view class="st-h" wx:if="{{staff.applicants.length}}">申请加入（{{staff.applicants.length}}）</view>
+    <view class="st-row" wx:for="{{staff.applicants}}" wx:key="_id">
+      <view class="st-l"><text class="st-n">{{item.name}}</text><text class="st-m">{{item.phone}}{{item.atText ? '  ' + item.atText + ' 申请' : ''}}</text></view>
+      <view class="st-a">
+        <view class="mp-btn ghost st-b" data-id="{{item._id}}" data-n="{{item.name}}" bindtap="rejectJoin">拒绝</view>
+        <view class="mp-btn st-b" data-id="{{item._id}}" bindtap="passJoin">同意</view>
+      </view>
+    </view>
+    <view class="st-h">已加入（{{staff.members.length}}）</view>
+    <view class="st-row" wx:for="{{staff.members}}" wx:key="_id">
+      <view class="st-l"><text class="st-n">{{item.name}}</text><text class="st-m">{{item.owner ? '主账号' + (item.me ? '（你）' : '') : item.phone + (item.atText ? '  ' + item.atText + ' 加入' : '')}}</text></view>
+      <view class="st-x" wx:if="{{!item.owner}}" data-id="{{item._id}}" data-n="{{item.name}}" bindtap="removeStaff">移除</view>
+    </view>
+  </sheet>
+
+
+  <oksign id="ok" />
+</view>

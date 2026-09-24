@@ -129,9 +129,9 @@ function seed(planStatus) {
   const dtW = R('pages/detail/index.wxml'), dtJ = R('pages/detail/index.js');
   // 2026-09-23 待办 C1：撤回 / 申请撤回 / 撤回申请 / 不同意撤回挪进计划详情钉底栏（按 acts），动作在 utils/planActs.js——改查新家
   const paU = R('utils/planActs.js');
-  ok(/key: 'applyWd', label: '申请撤回'/.test(dtJ) && /call\('applyPlanWithdraw'/.test(paU), '客户：确认之后详情里出「申请撤回」');
-  ok(/key: 'cancelMine', label: '撤回'/.test(dtJ) && /call\('cancelMyPlan'/.test(paU) && /action: 'cancelMyPlan', [^\n]*states: \['to_submit'\]/.test(R('utils/permtable.js')), '确认前仍是直接撤，两种态分开（权限表 to_submit 一行、申请撤回另一行）');
-  ok(/撤回申请待审批/.test(dtW) && /key: 'cancelWd', label: '撤回申请'/.test(dtJ) && /call\('cancelRequest'/.test(paU), '待审时显示状态并能撤回这条申请');
+  ok(/key: 'applyWd', label: '申请撤回'/.test(dtJ) && /(call|submitFlow)\('applyPlanWithdraw'/.test(paU), '客户：确认之后详情里出「申请撤回」');
+  ok(/key: 'cancelMine', label: '撤回'/.test(dtJ) && /(call|submitFlow)\('cancelMyPlan'/.test(paU) && /action: 'cancelMyPlan', [^\n]*states: \['to_submit'\]/.test(R('utils/permtable.js')), '确认前仍是直接撤，两种态分开（权限表 to_submit 一行、申请撤回另一行）');
+  ok(/撤回申请待审批/.test(dtW) && /key: 'cancelWd', label: '撤回申请'/.test(dtJ) && /(call|submitFlow)\('cancelRequest'/.test(paU), '待审时显示状态并能撤回这条申请');
   ok(/已开结算，如需撤回请联系业务经理/.test(mpW), '已开结算的说清找谁');
   ok(/withdraws/.test(paW) && /passWithdraw/.test(paJ) && /key: 'denyWd', label: '不同意'/.test(dtJ), '审批页：撤回申请是一张卡能批；不同意（要写原因）在详情里');
   ok(/已出提货申请单，批准撤回后提货申请单同时作废/.test(paW), '已出提货单的有警示（库房那时可能在备货）');

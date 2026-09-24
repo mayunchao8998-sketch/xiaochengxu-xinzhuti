@@ -155,7 +155,7 @@ function seed() {
   ok(/whyLocked\(/.test(rgJ) && /业务经理/.test(rgJ) && /运维/.test(rgJ),
      '资料页：点锁定字段说清找谁改（公司→业务经理、岗位→运维）');
   ok(/重新验证手机号/.test(rgW) && /不能手填/.test(rgW), '资料页：手机号走微信重验');
-  ok(/applyProfile/.test(rgJ) && /等领导批准后姓名才会改/.test(rgJ), '资料页：改姓名走申请，说明白批前不生效');
+  ok(/applyProfile/.test(rgJ) && /已提交，等领导批准/.test(rgJ) && !/等领导批准后姓名才会改/.test(rgJ), '资料页：改姓名走申请，成功只说状态「已提交，等领导批准」（2026-09-24 F11 话术⑤：解释句删）');
 
   console.log(bad === 0 ? '\n✅ d94 全部通过' : ('\n❌ d94 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

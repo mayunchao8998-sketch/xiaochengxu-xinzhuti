@@ -1,5 +1,6 @@
 // 启动欢迎页：亮一下品牌，同时在后台判断这个人注册了没有
 const { fetchMe, signedIn, needPhone } = require('../../utils/user.js');
+const { call } = require('../../utils/api.js');   // 2026-09-24 C2 意图入口：问 resolveBiz 父列表
 const { setRole, tabsOf, isTabBarPage, ROLE_NAME } = require('../../utils/role.js');
 
 Page({
@@ -8,7 +9,19 @@ Page({
   //       不用再来回问四轮。**不写字段名**，写人话。
   data: { go: false, netErr: false, msg: '', hint: '', diag: '', decided: false },
 
-  onLoad() { this.enter(); },
+  // 2026-09-24 C2 意图入口（施工单 welcome 行；路由表 §一-⑥）：通知 / 深链 / 二维码带来的对象先记成本机一次性意图，
+  // 等身份核准后再落父列表、开详情。外部带来的 intentId 一律不认（intent.fromQuery 只按业务标识重建）。
+  onLoad(q) { this.intentIn(q); this.enter(); },
+  intentIn(q) {
+    q = q || {};
+    let src = q;
+    if (q.scene) {   // 二维码：scene 是 k=v&k=v 编过码的一串
+      src = {};
+      String(decodeURIComponent(q.scene)).split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0) src[kv.slice(0, i)] = kv.slice(i + 1); });
+    }
+    const IT = require('../../utils/intent.js'), b = IT.fromQuery(src);
+    if (b) IT.make({ bizType: b.bizType, bizId: b.bizId, from: String(src.from || (q.scene ? 'qr' : 'link')) });
+  },
 
   enter() {
     const t0 = Date.now();
@@ -54,6 +67,7 @@ Page({
         wx.setStorageSync('operator_name', me.name || '');
         const role = me.role || 'keeper';
         setRole(role);
+        if (this.routeIntent(role)) return;   // 2026-09-24 C2：有意图的先落父列表、再开那一单
         // 客户走独立现货页（非 tab），其余角色进各自第一个页签
         if (role === 'guest') { this.nav('reLaunch', require('../../utils/slot.js').slotOf('/pages/customer/index', 'guest')); return; }   // 2026-09-24 C2：客户现货落在 stock 槽
         if (role === 'wenxi') { this.nav('reLaunch', '/pages/wxtask/index'); return; }
@@ -65,6 +79,8 @@ Page({
         else this.nav('reLaunch', first);
         return;
       }
+      // 2026-09-24 C2 2-1：退出登录 = 旧身份的本机意图全清
+      if (me && me.loggedOut === true) { require('../../utils/intent.js').clearAll(); require('../../utils/submitFlow.js').clearFlow(); }   // 2026-09-24 隔离复核：提交编号一并清
       // 已启用但手机号没补验：直接去注册页验证，不绕落地页
       if (needPhone(me)) { this.nav('reLaunch', '/pages/register/index'); return; }
       if (me === undefined) {
@@ -79,6 +95,37 @@ Page({
     }, wait);
   },
 
+  // 2026-09-24 C2 意图入口：本机有没取走的意图 → 问服务端 resolveBiz 父列表是哪个（只回能不能看 + 父列表，不回单据内容）→
+  // 父页是页签：switchTab 到它的槽；父页不是页签（custstock、approve）：先 switchTab 到「我的」再 navigateTo 父列表；
+  // 父页是还没落成槽内模块的逻辑页：reLaunch 原页 —— 然后 navigateTo 详情，详情页自己 take 意图、再核一次权（无权出「这一单你看不到」）。
+  // 意图刚过期、重建不了 → reLaunch 详情出「这次定位已失效」+「重试」「去所属列表」，不静默回第一个页签。
+  // 闻喜库不定位（路由表 §3.6）：清掉意图照常进 wxtask。问 resolveBiz 断网：落本岗第一个页签再开详情，详情出「网络不通」+ 重试。
+  routeIntent(role) {
+    const IT = require('../../utils/intent.js');
+    if (role === 'wenxi') { IT.clearAll(); return false; }
+    const ex0 = IT.lastExpired(), it = IT.peek(), ex1 = IT.lastExpired();
+    if (!it) {
+      if (ex1 && ex1 !== ex0) { this.nav('reLaunch', '/pages/detail/index?from=welcome'); return true; }
+      return false;
+    }
+    const land = parent => {
+      const S = require('../../utils/slot.js');
+      const p = parent ? S.slotOf(parent, role) : (tabsOf(role)[0] || {}).path || '/pages/mine/index';
+      const from = String(parent || p).split('/').filter(Boolean)[1] || 'welcome';
+      const G = require('../../utils/go.js');   // C13-6：走 go.js（失败有话、栈满 redirectTo），不 fail → reLaunch
+      const det = () => G.go('navigateTo', '/pages/detail/index?from=' + from, { what: '这一单', hard: true });
+      if (isTabBarPage(p)) this.nav('switchTab', p, det);
+      else if (p === '/pages/custstock/index' || p === '/pages/approve/index') {
+        // 2026-09-24 C2 口径审核 4：客户没有「我的」页签——客户的存货单先落他的首页签（现货，stock 槽），再进「我的存货」
+        const base = role === 'guest' ? S.slotOf('/pages/customer/index', 'guest') : '/pages/mine/index';
+        this.nav('switchTab', base, () => G.go('navigateTo', p, { what: '所属列表', ok: det }));   // 审核 09-24：第二次跳转等前一次 success 再跳
+      }   // 审核 09-24：第二次跳转等前一次 success 再跳（连跳可能被微信拒）
+      else this.nav('reLaunch', p, det);
+    };
+    call('resolveBiz', { bizType: it.bizType, bizId: it.bizId }).then(r => land((r && r.parent) || ''), () => land(''));
+    return true;
+  },
+
   // ★ 2026-09-20 加 fail 兜底。启动页这四处跳转**每一处失败都是白屏**：
   // 判定做完、动画停了，跳不过去就再没有下一帧，人盯着一张静止的塔等着。
   // （2026-09-11 杨晓锋那次「卡在启动画面」正是这个形状 —— 那次是 switchTab 静默失败。）
@@ -86,10 +133,11 @@ Page({
   // 落地页也跳不过去才弹话——到那一步已经不是页面的问题了。
   // **不置 netErr**：那一屏写的是「网络连接失败 · 点屏幕重试」，而这既不是网络的事，
   // 也不是点一下能好的事 —— 说错原因、再给一条走不通的出路，比不说还糟。
-  nav(fn, url) {
+  nav(fn, url, ok) {
     const self = this;
     wx[fn]({
       url: url,
+      success: function () { if (ok) ok(); },   // 2026-09-24 C2 意图入口：落到父列表之后接着开详情
       fail: function (err) {
         console.error('[welcome] ' + fn + ' 失败', url, err);
         if (url === '/pages/browse/index') {

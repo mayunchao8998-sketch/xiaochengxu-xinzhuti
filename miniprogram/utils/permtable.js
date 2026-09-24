@@ -15,11 +15,12 @@
 //   signer —— 在会签名单里的领导（申请发起时快照）
 //   co    —— 客户按公司（同公司员工权限同主账号，待办 1.4）；非客户同 self（C1）
 //   mine  —— 业务经理名下或本人提的；其他岗位同 self（C1）
+//   top   —— 只公司领导（所属单位「公司领导」或没填）；分公司领导不行，不看单据（2026-09-24 隔离返修单 1，客户存货归公司领导）
 const ST = require('./state12.js');
 
 const RULES = [
   // ---- 客户存货（customer_stock_jobs）----
-  { kind: 'custstock', action: 'reviewCustStock',  label: '审批入库',     states: ['pending_approval'], roles: { boss: 'unit', admin: 'any' } },
+  { kind: 'custstock', action: 'reviewCustStock',  label: '审批入库',     states: ['pending_approval'], roles: { boss: 'top', admin: 'any' } },   // 2026-09-24 隔离返修单 1：客户存货归公司领导，分公司领导不给（不看单上 orgUnit）
   { kind: 'custstock', action: 'exportCustStock',  label: '转闻喜库',     states: ['keeper_export'],    roles: { keeper: 'any', admin: 'any' } },
   { kind: 'custstock', action: 'uploadWenxiBill',  label: '传现场资料',   states: ['wenxi_pending'],    roles: { wenxi: 'any', admin: 'any' } },
   { kind: 'custstock', action: 'confirmCustStock', label: '确认入账',     states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },
@@ -47,6 +48,9 @@ const RULES = [
   { kind: 'order', action: 'keeperConfirmBill', label: '确认实发',     states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },
   { kind: 'order', action: 'issueSaleBill',     label: '开销售结算单', states: ['settle_pending'],   roles: { sales: 'own', admin: 'any' } },
   // 2026-09-23 待办 3.3 第二类（审核定）：核实到货是状态以外的一个标记（verified），用 when 补判；服务端对出库单同样拒
+  // 2026-09-24 C2 批 1-3（C10 10-4）：出入库单「申请修改 / 作废 / 改吨数价格」进表——前端按 qOrderDoc 回的 acts 出按钮，和服务端 tableGate 同一个判定；
+  // 入库单归库管 / 物采 / 运维，出库直发单归业务经理（自己名下）/ 库管 / 运维（when applyByMode）；作废的单只能申请恢复（状态 canceled 也在内）
+  { kind: 'order', action: 'applyRequest',      label: '申请修改',     states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'purchase_settle', 'completed', 'canceled'], roles: { sales: 'own', keeper: 'any', purchase: 'any', admin: 'any' }, when: 'applyByMode' },
   { kind: 'order', action: 'verifyOrder',       label: '核实到货',     states: ['purchase_settle', 'completed'], roles: { keeper: 'any', admin: 'any' }, when: 'inUnverified' },
   // ---- 申请（requests）----
   { kind: 'request', action: 'reviewRequest',   label: '审批申请',     states: ['pending_approval'], roles: { boss: 'signer', admin: 'any' } },
@@ -60,11 +64,15 @@ const WHEN = {
   noWithdrawReq: function (doc) { return !!doc && doc.withdrawPending !== true && !doc.withdrawReq && doc.saleSettled !== true; },
   isLocked: function (doc) { return !!doc && doc.status === 'locked'; },
   csInbound: function (doc) { return !!doc && doc.direction === 'in'; },   // 5.4：改库区只对入库
-  csMismatchNoNote: function (doc) { return !!doc && doc.mismatch === true && !doc.confirmNote; }   // F1 返修
+  csMismatchNoNote: function (doc) { return !!doc && doc.mismatch === true && !doc.confirmNote; },   // F1 返修
+  // C10 10-4：物采只管入库单，业务经理只管出库 / 直发单（同 api actApplyRequest 的岗位 × 单据类型闸）
+  applyByMode: function (doc, me) { if (!doc) return false; const r = me && me.role; return r === 'purchase' ? doc.mode === 'in' : (r === 'sales' ? doc.mode !== 'in' : true); }
 };
 function ids(me) { return [me && me._openid, me && me.oldOpenid, me && me.uid].filter(Boolean).map(String); }
 function scopeOk(scope, me, kind, doc) {
   if (scope === 'any') return true;
+  // 2026-09-24 隔离返修单 1：top —— 只公司领导（所属单位是「公司领导」或没填），分公司领导一律不行；不看单据
+  if (scope === 'top') { const mt = String((me && me.orgUnit) || ''); return !mt || mt === '公司领导'; }
   if (scope === 'unit') {   // 2026-09-23 待办 1.7：同 api unitScope / inUnit
     const mu = String((me && me.orgUnit) || '');
     if (!mu || mu === '公司领导') return true;
@@ -97,7 +105,7 @@ function can(me, kind, doc, action, ctx) {
   if (!scope) return false;
   const st = ST.of(kind, doc, ctx);
   if (!st || r.states.indexOf(st.code) < 0) return false;
-  if (r.when && !(WHEN[r.when] && WHEN[r.when](doc))) return false;
+  if (r.when && !(WHEN[r.when] && WHEN[r.when](doc, me))) return false;
   return scopeOk(scope, me, kind, doc);
 }
 // 这张单当前这个人能做哪些（页面按钮用）
@@ -126,7 +134,10 @@ function userActOk(me, action, target) {
 }
 // 2026-09-24 隔离返修 8（审核）：只读汇总类接口的范围也登记在这张表（服务端按它筛、d153 按它测）。
 // qSaleInvoiceDone：已回填销项发票——业务经理本人名下（own）、领导按单位（unit）、运维全部；库管、物采不在表里＝看不到
-const READS = { qSaleInvoiceDone: { kind: 'order', roles: { sales: 'own', boss: 'unit', admin: 'any' } } };
+const READS = { qSaleInvoiceDone: { kind: 'order', roles: { sales: 'own', boss: 'unit', admin: 'any' } },
+  // 2026-09-24 隔离复核（审核）：经营报告里全公司口径的两块，只公司领导（没填单位的老领导同）和运维——服务端分发处按表再拦一道
+  qBatchPnl: { kind: 'report', roles: { boss: 'top', admin: 'any' } },
+  qTrace: { kind: 'report', roles: { boss: 'top', admin: 'any' } } };
 function readRoleOk(me, action) { return !!(me && READS[action] && READS[action].roles[me.role]); }
 function readOk(me, action, doc) {
   const r = READS[action]; const sc = me && r && r.roles[me.role];

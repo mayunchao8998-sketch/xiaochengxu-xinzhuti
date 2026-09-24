@@ -1,0 +1,138 @@
+@import "/app.wxss";
+/* 业务经理 · 计划页 — 液态玻璃版（2026-09-10 UI 线）*/
+
+/* 底部留白必须盖过那颗浮动按钮，否则最后一张卡被压在底下（2026-09-11 马超截图指出）。
+   算法：按钮 bottom:140rpx + 自身高约 80rpx（30rpx 字 + 上下各 22rpx 内距）= 顶边距底 220rpx，
+   原来只留 200rpx，正好差 20rpx。留到 280rpx，再给一段呼吸。 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(320rpx + env(safe-area-inset-bottom));
+  background:transparent; }
+
+/* ── 板块标题 ── */
+.sec{ margin-bottom:32rpx; }
+.sec-hd{ font-size:24rpx; color:var(--gray2,#8C867C); font-weight:400;   /* 走查 C34：卡片外小标题 */
+  padding:0 8rpx 16rpx; display:flex; align-items:baseline; }
+.live-n{ display:inline-block; min-width:28rpx; height:28rpx; line-height:28rpx;
+  text-align:center; font-size:22rpx; color:var(--card,#FFFDFA);
+  background:var(--red,#B24A38); border-radius:14rpx; padding:0 8rpx; /* GRID-OK 胶囊内距 */
+  margin-left:10rpx; vertical-align:middle; }
+
+/* ── 玻璃卡片 ── */
+.card{
+  position:relative; border-radius:40rpx; padding:32rpx 32rpx; margin-bottom:24rpx; animation:rise .30s cubic-bezier(.05,.7,.1,1) both;
+  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）；走查 X1：循环卡片不用毛玻璃，低端安卓滚动掉帧 */
+  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
+  border:none;
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+/* 驳回：左侧红条 */
+.card.rejected::before{ content:''; position:absolute; left:0; top:24rpx; bottom:24rpx;
+  width:6rpx; border-radius:0 3rpx 3rpx 0; background:var(--red,#B24A38); }
+/* 赊销：右侧琥珀条 */
+.card.credit::after{ content:''; position:absolute; right:0; top:24rpx; bottom:24rpx;
+  width:6rpx; border-radius:3rpx 0 0 3rpx; background:var(--warnfg,#96601F); }
+
+.card:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ── 卡片头部 ── */
+.card-top{ display:flex; align-items:flex-start; gap:16rpx; }   /* 走查 V13 */
+.cname{ font-size:30rpx; font-weight:600; color:var(--ink,#1F1E1D); flex:1;
+  min-width:0; white-space:normal; overflow:visible; text-overflow:clip; }   /* 走查 V13：客户名不截断，项目部要看得到 */
+.ctag{ font-size:22rpx; color:var(--warnfg,#96601F); font-weight:500;
+  background:rgba(150,96,31,.08); padding:3rpx 12rpx; /* GRID-OK 胶囊内距 */ border-radius:6rpx;
+  flex-shrink:0; line-height:1.4; }
+.ctime{ font-size:22rpx; color:var(--gray,#766F65); flex-shrink:0; }   /* 走查 W7 */
+
+/* ── 摘要行 ── */
+.card-sum{ font-size:24rpx; color:var(--gray,#766F65); margin-top:8rpx; }
+
+/* ── 驳回原因 ── */
+.rej-note{ font-size:24rpx; color:var(--red,#B24A38); margin-top:8rpx;
+  padding:8rpx 16rpx; line-height:1.5;
+  background:rgba(178,74,56,.06); border-radius:12rpx; }
+
+/* ── 展开明细 ── */
+.card-detail{ margin-top:16rpx; border-top:1rpx solid rgba(120,110,96,.12); padding-top:16rpx; }
+.row-hd, .row{ display:flex; font-size:24rpx; padding:6rpx 0; }
+.row-hd{ color:var(--gray2,#8C867C); }
+.row{ color:var(--ink2,#3D3A35); }
+.rh-spec, .r-spec{ flex:2; }
+.rh-grade, .r-grade{ flex:1; }
+.rh-w, .r-w{ flex:1; text-align:right; }
+.rh-q, .r-q{ flex:1; text-align:right; color:var(--gray,#766F65); }
+
+/* ── 池子操作按钮 ── */
+.card-acts{ display:flex; margin-top:16rpx; }
+/* 走查 X7：iOS 14.5 以下 flex gap 不生效，间距改用外边距（gap 和外边距叠加会变成双倍，所以去掉 gap） */
+.card-acts > view + view{ margin-left:16rpx; }
+.btn-claim{
+  flex:1; height:92rpx; line-height:92rpx; text-align:center; font-size:30rpx; font-weight:500;   /* 走查 C30：卡片内按钮档 92 / 46 / 30 */
+  color:var(--card,#FFFDFA); border-radius:46rpx;
+  background:var(--in,#436E4D);
+  box-shadow:0 2rpx 8rpx rgba(67,110,77,.25); }
+.btn-reject{
+  flex:0 0 auto; height:92rpx; line-height:92rpx; text-align:center; font-size:30rpx;
+  color:var(--red,#B24A38); padding:0 40rpx; border-radius:46rpx;
+  font-weight:500;
+  /* 次按钮档（2026-09-20 定，全项目四处同一配方）。
+     为什么要有这一档：`.pbtn` 基类今天换成浅灰之后，**次按钮反而比主按钮还亮**，压淡压成了更亮。
+     而四处原来各写各的（四种白、三种描边、两种粗细）—— 不是四个人做错了，是没有这一档，各造一个。
+     白高光整条撤掉：那是「玻璃的壁厚」，L3 不用玻璃，壁厚就没出处。描边统一 1rpx。
+     **分界**：有描边 = 能点，无描边 = 能填。尺寸一律照 C30 原样不动。 */
+  /* ★ 红描边去掉、**红字保留**：规矩 3「语义色只用于状态标和数字」——
+     「驳回」这个意思由红字承担就够了，边框再红一圈是同一件事说两遍，
+     而且那是它在四处里长得不一样的原因。 */
+  background:rgba(118,112,104,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16), 0 1rpx 3rpx rgba(70,60,50,.06); }
+.btn-claim:active, .btn-reject:active{ transform:scale(.96); transition:transform .1s; }
+.btn-claim.busy, .btn-reject.busy{ opacity:.45; pointer-events:none; }
+
+/* ── 底部录入入口 ── */
+.bottom-entry{
+  position:fixed; left:40rpx; right:40rpx; bottom:calc(180rpx + env(safe-area-inset-bottom)); /* 悬浮底栏之上（iOS 27 ①） */
+  text-align:center; font-size:30rpx; font-weight:500; color:var(--ink,#1F1E1D); padding:22rpx 0; /* GRID-OK 胶囊内距 */ border-radius:999rpx;
+  /* iOS 27 ① 浮层液态玻璃（2026-09-17 设计交接）*/
+  /* 走查 X5：厚玻璃，正文从下面滚过不压字 */
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);
+  border:none;
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), inset 4rpx 5rpx 2rpx -2rpx rgba(255,255,255,1), inset -3rpx -5rpx 2rpx -2rpx rgba(255,255,255,.85), inset 0 0 32rpx 4rpx rgba(255,255,255,.30), 0 0 0 1rpx rgba(60,50,40,.12), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16);
+}
+.bottom-entry:active{ transform:scale(.98); transition:transform .1s; }
+
+/* ── 空态 ── */
+.empty{ text-align:center; color:var(--gray,#766F65);   /* 走查 W10 */ font-size:26rpx; padding:60rpx 0; }
+
+/* ── 入场动画 ── */
+@keyframes rise{from{opacity:0;transform:translateY(16rpx)}to{opacity:1;transform:translateY(0)}}
+.sec:nth-child(1) .card:nth-child(2){ animation-delay:.05s; }
+.sec:nth-child(1) .card:nth-child(3){ animation-delay:.1s; }
+.sec:nth-child(2) .card:nth-child(2){ animation-delay:.08s; }
+.sec:nth-child(2) .card:nth-child(3){ animation-delay:.13s; }
+.sec:nth-child(2) .card:nth-child(4){ animation-delay:.18s; }
+
+/* ── 「录入」入口卡（2026-09-20 入口按角色重排）───────────────────────────
+   照 `add` 的 .menucard 那一套做：一行一个入口、标题 + 一句说明 + `›`。
+   这两处是真跳走（去 outimport / add），所以 `›` 留着（跳转总则第 4 条）。
+   热区整行 ≥88rpx（规矩 9），按压有反馈。 */
+.entrycard{ padding:8rpx 32rpx; }
+.erow{ position:relative; padding:28rpx 0; border-bottom:1rpx solid var(--line); }
+.erow:last-child{ border-bottom:none; }
+.erow:active{ opacity:.7; }
+.et{ font-size:30rpx; font-weight:600; color:var(--numink); padding-right:48rpx; }
+.earr{ position:absolute; right:0; top:50%; transform:translateY(-50%);
+  font-size:30rpx; color:var(--faint); }
+
+/* 节点链下面那句「在等谁」。22rpx 必须用 --gray（规矩 4：对比度 ≥4.5），不用 --gray2 */
+.next-line{ margin-top:12rpx; font-size:22rpx; line-height:1.6; color:var(--gray,#766F65); }
+
+/* 2026-09-23 待办 3.3 §六之二：卡片最底「查看完整单据 ›」——右对齐、24rpx 灰、整行热区 ≥ 88rpx；四页同一个样子 */
+.fulldoc{ min-height:88rpx; display:flex; align-items:center; justify-content:flex-end; font-size:24rpx; color:var(--gray,#8C867C); }
+.fulldoc:active{ opacity:.6; }
+
+/* 2026-09-23 待办 C1：客户计划卡只留摘要 + 一颗高频动作 + 看详情（同审批列表卡 planapproveC1 的行式） */
+.c1done{ display:flex; align-items:center; font-size:28rpx; font-weight:600; color:var(--ink); padding:12rpx 0 4rpx; }
+.c1dot{ width:14rpx; height:14rpx; border-radius:50%; background:var(--in); margin-right:14rpx; }
+.c1act{ display:flex; align-items:center; justify-content:space-between; margin-top:16rpx; }
+.c1go{ font-size:28rpx; color:var(--ink2); padding:16rpx 0; }
+.c1claim{ flex:0 0 280rpx; }

@@ -655,3 +655,9 @@
 
 /* 2026-09-23 F1 返修：「库管未写说明 · 补写说明 ›」 */
 .cs-addnote{ display:flex; align-items:center; min-height:88rpx; font-size:26rpx; color:var(--ink2); font-weight:600; }   /* 渲染复核三批 1：单独一块可点区，热区 ≥ 88rpx */
+/* 2026-09-24 C2 批门槛：「这一单你看不到」「这次定位已失效」——灰底一块，沿用 .btns / .btn */
+.gate-msg { margin: 120rpx 40rpx 0; padding: 48rpx 32rpx; border-radius: 28rpx; background: rgba(118,112,104,.10); text-align: center; }
+.gate-t { font-size: 32rpx; color: var(--ink2, #3a3530); margin-bottom: 32rpx; }
+
+/* 2026-09-24 C11：车辆提醒琥珀一行 */
+.platenote{ font-size:24rpx; color:var(--warnfg); }

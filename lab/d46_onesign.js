@@ -91,7 +91,7 @@ const lastLog = () => {
   id = await apply();
   S.users.push({ _id: 'u-b3', _openid: 'o-b3', name: '新领导', role: 'boss', status: 'active' });
   r = await call('o-b3', { action: 'reviewRequest', id: id, pass: true });
-  ok(r.ok === false && /会签名单/.test(r.msg || ''), '不在名单的领导被拒：' + r.msg);
+  ok(r.ok === false && r.msg === '无权限或不存在', '不在名单的领导被拒：' + r.msg);   /* 2026-09-24 C7 批 E4（口径审核员）：tableGate 读单后一律「无权限或不存在」 */
   // 名单里两位都不再是 boss
   S.users.forEach(u => { if (u._id === 'u-b1' || u._id === 'u-b2') u.role = 'keeper'; });
   r = await call('o-b1', { action: 'reviewRequest', id: id, pass: true });

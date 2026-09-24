@@ -1,0 +1,10 @@
+.x-wxnav{background:#F2F0EC}
+.x-edge{display:none}
+.x-sbar{background:#F2F0EC;z-index:54}
+.x-scroll .page{min-height:776px}
+.x-phone .sjh-sc{opacity:0!important}.x-phone .sjh-s1{opacity:1!important}
+body{padding:12px!important;margin:0;background:#000!important}
+.x-rolehd,.x-cap,.x-intro{display:none!important}
+.x-row{margin:0!important;justify-content:flex-start!important;display:block!important}
+.x-row>div{margin:0 0 40px!important}
+*{animation:none!important;transition:none!important}

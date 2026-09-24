@@ -57,7 +57,7 @@ const planEv = (x) => Object.assign({ action: 'submitPlan', projectName: 'P', ad
   const pl = r.data && (r.data.id || r.data._id);
   ok(r.ok && P(pl), '李杰提计划：' + (r.msg || ''));
   r = await call('o-s2', { action: 'applyPlanChange', planId: pl, type: 'void', reason: '我来作废' });
-  ok(!r.ok && /其他业务经理/.test(r.msg), 'B1 姚旭升不能替李杰的计划发起作废：' + r.msg);
+  ok(!r.ok && r.msg === '无权限或不存在', 'B1 姚旭升不能替李杰的计划发起作废：' + r.msg); /* 2026-09-24 C7 批 E4 对齐：无权与不存在一律「无权限或不存在」（NOT_YOURS / NOT_UNIT 已撤） */
   r = await call('o-s', { action: 'applyPlanChange', planId: pl, type: 'edit', reason: '改号改名', changes: { head: { schemeCode: 'HACK-1', projectName: 'P2' } } });
   const rq = S.requests.find(x => x.planId === pl);
   ok(r.ok && rq && !JSON.stringify(rq).includes('HACK-1'), 'B8 系统计划号不许经修改申请改');
@@ -209,7 +209,8 @@ const planEv = (x) => Object.assign({ action: 'submitPlan', projectName: 'P', ad
   const task = ((tk.data && (tk.data.tasks || tk.data)) || []).find(x => x._id === 'out6');
   const rows6 = task && task.trucks[0].rows;
   ok(rows6 && rows6.length === 2 && rows6[0].pieces === 10 && Math.abs(rows6[0].weight - 20) < 1e-6, 'S4 闻喜库看到的同规格两行合成一行：10 件 / 20 吨');
-  const up = pcs => call('o-w', { action: 'uploadWenxiBill', id: 'out6', truck: '晋M6', bill: ['a'], stamp: ['b'], head: ['c'], tail: ['d'], pieces: pcs });
+  // 2026-09-24 用户原话「盘螺是过磅」：盘螺那行新前端报过磅吨数（这里照计划 6 吨报，不影响下面几条件数断言）
+  const up = pcs => call('o-w', { action: 'uploadWenxiBill', id: 'out6', truck: '晋M6', bill: ['a'], stamp: ['b'], head: ['c'], tail: ['d'], pieces: pcs, weights: [{ spec: '盘螺Φ8', weight: 6 }] });
   r = await up([{ spec: 'Φ12×9000', pieces: 10 }, { spec: '盘螺Φ8', pieces: 0 }]);
   let o6 = O('out6');
   const w6 = o6.items.map(i => i.weight);

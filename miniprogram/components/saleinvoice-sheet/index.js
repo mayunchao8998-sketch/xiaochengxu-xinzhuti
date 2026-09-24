@@ -4,6 +4,7 @@
 //   —— 用户在哪个页触发就在哪个页弹，一次跳转都不用（审核 2026-09-19 定：不并进 settle，做成组件）。
 // 身份从宿主 properties 传进来（can-write=业务经理），组件不自己再查一遍角色。
 const { call, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const AI = require('../../utils/ai.js');
 const fmtMoney = require('../../utils/fmt.js').money;
 const money = v => fmtMoney(Number(v) || 0);   // 识别不出的数照旧显示 0.00
@@ -118,9 +119,12 @@ Component({
 
     fail(err) {
       wx.hideLoading();
-      const msg = String((err && (err.errMsg || err.message)) || err);
-      console.error('销项发票识别失败', msg);   // 原始错误只打日志，不糊到用户脸上
-      this.setData({ busy: false, error: '没能识别这份发票（服务暂不可用或文件格式不对）。可换一张更清晰的照片，或把这句连同刚才的文件发管理员。' });
+      const msg = String((err && (err.message || err.errMsg)) || err);
+      console.error('销项发票失败', msg);   // 原始错误只打日志
+      // 2026-09-24 F11 话术②（审核定）：服务端业务原话照显示；结果未明说「还没确认是否提交上」；只有部署类错才说「服务暂不可用」
+      const isSetup = /FUNCTION_NOT_FOUND|-404011|collection not exists|not found|cloud\.callFunction:fail/i.test(msg);
+      const isBiz = !isSetup && /[\u4e00-\u9fa5]/.test(msg) && msg.length <= 80;
+      this.setData({ busy: false, error: err && err.unknown ? '还没确认是否提交上' : (isBiz ? msg : '服务暂不可用，请稍后再试或联系管理员') });
     },
 
     onParsed(res) {
@@ -207,7 +211,7 @@ Component({
           if (!m.confirm) return;
           this.setData({ busy: true });
           wx.showLoading({ title: '回填中', mask: true });
-          call('markSaleInvoiceBatch', { ids: ids, no: iv.no, date: iv.date, amount: iv.inc })
+          submitFlow('markSaleInvoiceBatch', { ids: ids, no: iv.no, date: iv.date, amount: iv.inc })
             .then(d => {
               wx.hideLoading();
               this.setData({ busy: false, step: 'done', doneN: ((d && d.n) || 0) + ((d && d.same) || 0), doneNo: iv.no });

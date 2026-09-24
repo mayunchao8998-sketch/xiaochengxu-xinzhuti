@@ -3,6 +3,7 @@ const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静
 const { getRole, setRole, setPreview, ROLE_NAME, ROLE_DESC, tabsOf, canVisit,
         isPurchase, isSales, todoArg } = require('../../utils/role.js');
 const { call, askNotice, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7（桩里没有 modal 时退回系统弹窗）
 const { specShort } = require('../../utils/specs.js');
 const { loadPriced, fundUsed } = require('../../utils/price.js');
@@ -187,7 +188,7 @@ Page({
   // 滑动后若一直没点，标记要自己过期：否则滑一下切卡（不产生 tap），
   auditDupCode() {
     wx.showLoading({ title: '扫描全量单据…' });
-    call('auditDupCode').then(d => {
+    submitFlow('auditDupCode').then(d => {
       wx.hideLoading();
       var lines = [];
       var cs = d && d.counters;
@@ -292,13 +293,13 @@ Page({
     modal({ title: '重挂试跑', content: desc, confirmText: '试跑', cancelText: '取消', success: function (res) {
       if (!res.confirm) return;
       wx.showLoading({ title: '试跑中…' });
-      call('relinkPlan', { plan: first.planCode, target: first.relink.targetId }).then(function (d) {
+      submitFlow('relinkPlan', { plan: first.planCode, target: first.relink.targetId }).then(function (d) {
         wx.hideLoading();
         var info = '试跑通过\n客户：' + d.match.party + '\n日期：' + d.match.planDate + '→' + d.match.orderDate + '\n吨数：' + d.match.weight + '\n规格：' + d.match.specs + '\n\n确认执行写入？';
         modal({ title: '确认重挂', content: info, confirmText: '执行', cancelText: '取消', success: function (r2) {
           if (!r2.confirm) return;
           wx.showLoading({ title: '写入中…' });
-          call('relinkPlan', { plan: first.planCode, target: first.relink.targetId, apply: 'RELINK-GO' }).then(function () {
+          submitFlow('relinkPlan', { plan: first.planCode, target: first.relink.targetId, apply: 'RELINK-GO' }).then(function () {
             wx.hideLoading();
             alert('重挂完成，重新运行自检');
             self.auditDupCode();
@@ -324,7 +325,7 @@ Page({
     const why = String(d.sealWhy || '').trim();
     if (why.length < 2) { this.setData({ sealErr: '写一句为什么关掉（半年后翻账要靠它）' }); return; }
     this.setData({ sealBusy: true, sealErr: '' });
-    call('sealTodo', { ids: d.sealRows.map(x => x.id), why: why })
+    submitFlow('sealTodo', { ids: d.sealRows.map(x => x.id), why: why })
       .then(r => {
         const n = ((r && r.done) || []).length;
         this.setData({ sealBusy: false, sealOpen: false });
@@ -398,6 +399,7 @@ Page({
       // 且没处切回来——每次进「我的」把本机视角对回服务端认的岗位。
       if (!admin && me && me.role && getRole() !== me.role) {
         setPreview(false);
+        require('../../utils/intent.js').clearAll(); require('../../utils/submitFlow.js').clearFlow();   // 2026-09-24 C2 2-1：换身份视角，旧身份的本机意图、提交编号全清（路由表 §3.7）
         setRole(me.role);
         // 改成客户要立刻送去现货页：客户没有任何页签（tabsOf('guest') 返回空数组），
         // 只 refresh 的话页签栏整条变空白，人还停在「我的」这个 tab 页上，一个出口都没有。
@@ -409,7 +411,7 @@ Page({
       if (admin && me && me.phoneVerified !== true && !getApp()._phoneAsked) {
         getApp()._phoneAsked = true;
         modal({
-          title: '验证手机号', content: '为保证一人一号，建议用微信验证本人手机号。',
+          title: '验证手机号', content: '用微信验证本人手机号。',   // 2026-09-24 灰字复扫：删理由
           confirmText: '去验证', cancelText: '稍后',
           success: m => { if (m.confirm) go('navigateTo', '/pages/register/index', { what: '注册页', hard: true }); }
         });
@@ -499,7 +501,11 @@ Page({
   goSettle() { go('navigateTo', '/pages/settle/index', { what: '结算页', hard: true }); },
   // 提货页一页两半：库管一半（核对/补车/导提货申请单/传盖章单），
   // 业务经理一半（定价开单 + 四种导出）。业务经理没有「提货」页签，从这儿进。
-  goSaleBill() { go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true })   /* 提货页 2026-09-18 起是 tabBar 页，navigateTo 会直接失败 */; },
+  goSaleBill() {
+    // 2026-09-24 C2 R12（地图 G10）：业务经理进非页签工具页 pickup-tool（返回落回「我的」）；库管的「提货」是自己的页签，照旧 switchTab
+    if (getRole() === 'sales') { go('navigateTo', '/pages/pickup-tool/index?from=mine', { what: '提货开单页', hard: true }); return; }
+    go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
+  },
   // 出库定价已并入原盈亏测算那一页，路径是 profit
   goQuote() { go('navigateTo', '/pages/profit/index', { what: '出库定价' }); },
   goClimit() { go('navigateTo', '/pages/climit/index', { what: '预付额度页', hard: true }); },
@@ -602,7 +608,7 @@ Page({
   // 走查 G20：最近入库行点进单据详情
   openInbound(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) go('navigateTo', '/pages/detail/index?id=' + id, { what: '单据详情', hard: true });
+    if (id) go('navigateTo', '/pages/detail/index?id=' + id + '&from=mine', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   pickRole(e) {
@@ -623,6 +629,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         setRole(r);
+        require('../../utils/intent.js').clearAll(); require('../../utils/submitFlow.js').clearFlow();   // 2026-09-24 C2 2-1：进 / 退出预览都清本机意图、提交编号（路由表 §3.7）
         // 打上预览标记，app.js 才知道这是运维在有意预览、不该被纠正回 admin
         setPreview(r !== 'admin');
         this.setData(Object.assign({

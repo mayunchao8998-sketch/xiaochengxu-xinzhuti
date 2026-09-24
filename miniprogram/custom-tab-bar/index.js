@@ -43,7 +43,7 @@ Component({
       this.data.stacked = pages.length > 1;
       // 「问AI」圆的开关同理：等 AI.on() 那个异步回来再显示，底栏会从 40rpx 滑到 172rpx，
       // 首帧之后「跳一下」。用上一次记住的开关先画，异步回来再纠正。
-      this.data.aiShow = AI.onCached() && !!(list.length && (cur === list[0].path || cur === '/pages/stock/index')) && getRole() !== 'wenxi';
+      this.data.aiShow = AI.onCached() && !!(list.length && (lcur === list[0].path || lcur === '/pages/stock/index')) && getRole() !== 'wenxi';   // 2026-09-24 C2 口径审核 1：按逻辑页认（领导审批挂在 planexport 槽）
     } catch (e) { /* 首帧兜底：画不出来就走原来的 attached 那条路 */ }
   },
 
@@ -72,7 +72,7 @@ Component({
       // 首页 = 本岗位第一个页签（闻喜库只有提货任务一页）；首次按最终状态直接画，之后切换才播过渡
       // 「问AI」放在各岗位的看板上（马超 2026-09-17）：本岗位第一个页签 + 看板页签（领导的首页是审批，看板也要有）；闻喜库不放
       const role = getRole();
-      const home = role !== 'wenxi' && !!(list.length && (cur === list[0].path || cur === '/pages/stock/index'));
+      const home = role !== 'wenxi' && !!(list.length && (lcur === list[0].path || lcur === '/pages/stock/index'));   // 2026-09-24 C2 口径审核 1：按逻辑页认
       AI.on().then(on => {
         this.setData({ aiShow: !!(on && home) });
         if (!this.data.aiAnim) setTimeout(() => this.setData({ aiAnim: true }), 60);
@@ -112,10 +112,20 @@ Component({
       }).catch(() => this.setData({ todo: 0, todoApprove: 0 }));
     },
 
-    goAi() { wx.navigateTo({ url: '/pages/aiask/index' }); },
+    goAi() { require('../utils/go.js').go('navigateTo', '/pages/aiask/index', { what: '问 AI' }); },   // 2026-09-24 C13-6：走 go.js（失败有话、栈满 redirectTo）
 
     onTap(e) {
       const i = e.currentTarget.dataset.i;
+      const t = this.data.list[i];
+      if (!t) return;
+      // 2026-09-24 第 1-2 批 F4：切页签前先问当前页 canLeave()（有没存的改动它会弹「保存草稿 / 放弃」，选完再切；返回 false 就先不切）
+      if (i !== this.data.selected) {
+        let cur = null; try { const ps = getCurrentPages(); cur = ps[ps.length - 1]; } catch (err) {}
+        if (cur && typeof cur.canLeave === 'function' && cur.canLeave(() => this._tabGo(i)) === false) return;
+      }
+      this._tabGo(i);
+    },
+    _tabGo(i) {
       const t = this.data.list[i];
       if (!t) return;
       // 已选中的点一下刷新当前页

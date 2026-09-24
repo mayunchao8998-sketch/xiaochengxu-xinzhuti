@@ -2,7 +2,7 @@
 // 只在上面叠 iOS 27 三层做法（ios27.css）。
 const fs = require('fs');
 const path = require('path');
-const MP = path.resolve(__dirname, '../../../miniprogram');   // 项目内相对路径（2026-09-18 从 scratchpad 搬进项目时改）
+const MP = process.env.MP_ROOT || path.resolve(__dirname, '../../../miniprogram');   // 2026-09-24 设计：可指到快照目录出「改前」帧   // 项目内相对路径（2026-09-18 从 scratchpad 搬进项目时改）
 const OUT = process.argv[2];
 const K = 402 / 750;
 

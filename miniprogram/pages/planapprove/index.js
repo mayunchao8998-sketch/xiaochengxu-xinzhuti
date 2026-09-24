@@ -53,7 +53,7 @@ function fmtPlan(p, prices, day, hold) {
   const rows = (p.rows || []).map(dispRow);
   const badN = badNOf(rows);
   return {
-    _id: p._id, schemeCode: p.schemeCode || '（无编号）',
+    _id: p._id, rev: p.rev, schemeCode: p.schemeCode || '（无编号）',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
     customerName: CUSTN.custOf(p),
     // 提交人＝库管（代客户录入的人），与客户方联系人是两个人，之前只显示了后者，
     // 领导看不出这单是谁报上来的
@@ -125,6 +125,7 @@ Page({
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=planapprove', { what: '单据详情', hard: true });
   },
   onLoad(q) {
+    wx.setNavigationBarTitle({ title: '审批' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     require('../../utils/todolocate.js').locateFromQuery('planapprove', q);
     // 2026-09-23 待办 1.7 U4/U5：分公司领导的空态写「{单位}暂无待审批」
     try { this.setData({ scopeTag: require('../../utils/orgunits.js').scopeTag(require('../../utils/user.js').peekMe()) }); } catch (e) {}
@@ -188,7 +189,7 @@ Page({
         return r && r.kind === 'plan' && r.type === 'withdraw' && r.status === 'pending';
       }).map(function (r) {
         return {
-          _id: r._id, code: r.planCode || r.orderCode || '（无编号）', planId: r.planId || '',   // 2026-09-23 待办 C1：卡身进详情
+          _id: r._id, rev: r.rev, code: r.planCode || r.orderCode || '（无编号）', planId: r.planId || '',   // 2026-09-23 待办 C1：卡身进详情
           byName: r.byLabel || r.byName || '', byRole: r.byRole === 'guest' ? '客户' : (r.byRole === 'sales' ? '业务经理' : ''),   // 2026-09-23 待办 1.8
           t: stamp(r.createTime), reason: r.reason || '',
           diffs: r.diffs || [],
@@ -201,7 +202,7 @@ Page({
         .sort((a, b) => String(b.reviewTime || '') < String(a.reviewTime || '') ? -1 : 1)
         .slice(0, 10)
         .map(p => ({
-          _id: p._id, schemeCode: p.schemeCode || '（无编号）',
+          _id: p._id, rev: p.rev, schemeCode: p.schemeCode || '（无编号）',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
           customerName: CUSTN.custOf(p),
           ok: p.status === 'approved' || p.status === 'locked',
           // 同理：slice(5,10) 切的是 UTC 日期，晚上八点以后办的事会记成前一天

@@ -30,6 +30,7 @@ const STATES = {
   exception:        '异常'
 };
 const ORDER = Object.keys(STATES);
+// 2026-09-24 审核（设计预审 E1）：库里认不出的状态落 unknown（不在 13 态里），不冒充「异常」——异常是业务上确认过的一态，认不出是数据问题，找运维
 
 function mk(code, role, next, label) {
   return { code: code, label: label || STATES[code], role: role || '', next: next || '',
@@ -70,7 +71,7 @@ function ofPlan(p) {
     case 'locked':             return mk('approved', 'guest', '库管导出提货单', '已批准（锁货待提）');
     case 'rejected':           return mk('rejected', p.salesOpenid ? 'sales' : 'guest', '改了重提后重新审批');
     case 'canceled':           return mk('canceled');
-    default:                   return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(p.status || '空') + '）');
+    default:                   return mk('unknown', 'admin', '状态认不出，找运维', '状态未知（' + String(p.status || '空') + '）');
   }
 }
 
@@ -82,11 +83,11 @@ function ofRequest(q) {
     case 'approved': return mk('completed');
     case 'rejected': return mk('rejected', '', '按驳回原因改了重提后重新审批');
     case 'canceled': return mk('canceled');
-    default:         return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(q.status || '空') + '）');
+    default:         return mk('unknown', 'admin', '状态认不出，找运维', '状态未知（' + String(q.status || '空') + '）');
   }
 }
 
-// 客户存货（customer_stock_jobs.status 本来就接近统一态；currentRole / nextNode 以单据上存的为准）
+// 客户存货（customer_stock_jobs.status 本来就接近统一态）。2026-09-24 C7 4-4 / E1：等谁、下一步一律按 status 现算，不读单据上的旧字段 currentRole / nextNode
 const CS = { pending_approval: 'pending_approval', keeper_export: 'keeper_export', wenxi_pending: 'wenxi_pending',
   keeper_confirm: 'keeper_confirm', completed: 'completed', rejected: 'rejected',
   // 2026-09-24 C6（审核：最急的 4 处之②）：撤单、异常的存货单原来落到「异常（canceled）」——认成 state12 的「已取消」「异常」
@@ -97,9 +98,10 @@ const CS_ROLE = { pending_approval: 'boss', keeper_export: 'keeper', wenxi_pendi
 function ofCustStock(j) {
   if (!j) return null;
   const code = CS[j.status];
-  if (!code) return mk('exception', 'admin', '状态认不出，找运维', '异常（' + String(j.status || '空') + '）');
+  if (!code) return mk('unknown', 'admin', '状态认不出，找运维', '状态未知（' + String(j.status || '空') + '）');
   // 2026-09-23 待办 3.3 第五类（同返修 F6）：next 是下一环。单据上的 nextNode 写的是「当前这一步」，不拿来当下一步
-  const role = j.currentRole !== undefined ? j.currentRole : (CS_ROLE[j.status] || '');
+  // 2026-09-24 C7 4-4：只按 status 算（老单带着旧 currentRole 的「等谁」不再算错）；驳回后已改了重提的（redoneCode）不再等客户
+  const role = (j.status === 'rejected' && j.redoneCode) ? '' : (CS_ROLE[j.status] || '');
   return mk(code, role, role ? (CS_NEXT[j.status] || '') : '');
 }
 
@@ -111,4 +113,25 @@ function of(kind, doc, ctx) {
   return null;
 }
 
-module.exports = { STATES: STATES, ORDER: ORDER, of: of };
+// 2026-09-24 E1 §1.1 附加标记：和主状态并排显示的小签（详情横幅、列表小签都读它）。按表叠加；除「异常」外不改主状态。
+// 回 [{ key, label }]；「库存不够」只给领导 / 运维（me 带岗位）
+function flags(kind, doc, me) {
+  if (!doc) return [];
+  const out = [], add = (k, l) => out.push({ key: k, label: l });
+  const role = (me && me.role) || '';
+  if (doc.status === 'exception' || doc.exception === true) add('exception', '异常');
+  if (doc.mismatch === true) add('mismatch', '现场不一致');
+  if (doc.diffOpen === true) add('diff', '差异待处置');
+  if (doc.pendingReq || doc.hasPendingReq === true) add('editReq', '修改申请待审批');
+  if (doc.wdReq) add('withdrawReq', '撤回申请待审批');
+  if (doc.stockShort === true && (role === 'boss' || role === 'admin')) add('short', '库存不够');
+  if (kind === 'plan' && doc.status === 'locked' && (doc.lockExpired === true || (doc.lockAt && Date.now() - new Date(doc.lockAt).getTime() >= 3 * 86400000))) add('lock3d', '锁货满 3 天');
+  if (doc.wbWaived === true) add('waived', '已放行');
+  if (doc.todoSealed === true) add('sealed', '封账');
+  if (doc.lastEdit && doc.lastEdit.checked === false) add('editCheck', '改单待核对');
+  if (Number(doc.overdrawW || 0) > 0) add('overdraw', '超出可用');
+  if (doc.retakeReq && doc.retakeReq.status === 'pending') add('retake', '重拍');
+  return out;
+}
+
+module.exports = { STATES: STATES, ORDER: ORDER, of: of, flags: flags };

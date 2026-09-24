@@ -102,5 +102,38 @@ function tonsPieces(spec, tons) {
 // 合法的 40 吨计划到提货页被标超载。要改限重只改这一处。
 const MAX_CAR_TONS = 40;
 
+// 2026-09-24 AI 开放（规格-AI开放 §七-1）：人话里的规格简写认成标准名，不靠模型猜。
+// 「25×9」「25*9」「25-9」「25 的 9 米」「Φ25 9米」「Φ25×9000」→ Φ25×9000；「12×12」→ Φ12×12000；「盘螺 8」「8 的盘螺」→ 盘螺Φ8。
+// 对不上不瞎猜：只说直径、两种长度都有 → specAsk 回 { ask: '是Φ12×9000还是Φ12×12000？' }（inStock 给了在库规格就先按在库的缩）；认不出 → { spec: '' }。
+// resolveSpec 只回标准名字符串（认不出 / 要问的回 ''）
+function resolveSpec(text, inStock) { return specAsk(text, inStock).spec || ''; }
+function specAsk(text, inStock) {
+  const raw = String(text || '').trim();
+  if (!raw) return { spec: '' };
+  const n0 = normSpec(raw);
+  for (let i = 0; i < SPEC_NAMES.length; i++) if (normSpec(SPEC_NAMES[i]) === n0) return { spec: SPEC_NAMES[i] };
+  const t = raw.replace(/[！-～]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  const cat = /盘螺/.test(t) ? '盘螺' : (/高线|线材/.test(t) ? '高线' : '');
+  const nums = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  if (!nums.length) return { spec: '' };
+  const dia = nums[0];
+  if (cat) {
+    const nm = cat + 'Φ' + dia;
+    return SPEC_NAMES.indexOf(nm) >= 0 ? { spec: nm } : { spec: '' };
+  }
+  let len = nums.length >= 2 ? nums[1] : 0;
+  if (len >= 1000) len = len / 1000;
+  const cands = SPECS.filter(function (x) { return x.cat === '螺纹钢' && Math.abs(x.kgm) > 0 && Number((x.name.match(/Φ(\d+)/) || [])[1]) === dia; });
+  if (len) { const hit = cands.filter(function (x) { return x.len === len; })[0]; return hit ? { spec: hit.name } : { spec: '' }; }
+  if (!cands.length) {
+    const other = SPEC_NAMES.filter(function (x) { return /^(盘螺|高线)Φ/.test(x) && Number((x.match(/Φ(\d+)/) || [])[1]) === dia; });
+    return other.length === 1 ? { spec: other[0] } : (other.length > 1 ? { ask: '是' + other.join('还是') + '？' } : { spec: '' });
+  }
+  if (cands.length === 1) return { spec: cands[0].name };
+  const ns = inStock && inStock.length ? cands.filter(function (x) { return inStock.map(normSpec).indexOf(normSpec(x.name)) >= 0; }) : [];
+  if (ns.length === 1) return { spec: ns[0].name };
+  return { ask: '是' + cands.map(function (x) { return x.name; }).join('还是') + '？' };   // 2026-09-24 审核：反问句不带空格，和上面盘螺 / 高线那句一个写法
+}
+
 module.exports = {
-  MAX_CAR_TONS, SPECS, SPEC_NAMES, normSpec, specShort, PIECE, pieceTons, tonsPieces };
+  MAX_CAR_TONS, SPECS, SPEC_NAMES, normSpec, specShort, PIECE, pieceTons, tonsPieces, resolveSpec, specAsk };

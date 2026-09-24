@@ -252,7 +252,8 @@ module.exports = {
   getWXContext: () => ({ OPENID: STORE.__openid, APPID: (STORE.__appid || 'wxlab'), UNIONID:'' }),
   callFunction: async () => ({ result:{} }),
   // 导出类云函数最后会把文件传云存储；演练只关心生成的内容，给个假 fileID 就行
-  uploadFile: async (o) => ({ fileID: 'cloud://lab/' + String((o && o.cloudPath) || 'f.xlsx'), statusCode: 200 }),
+  // 2026-09-24：记下传上去的内容（STORE.__uploads），演练要看导出的 Word 里有哪几节
+  uploadFile: async (o) => { try { (STORE.__uploads = STORE.__uploads || []).push({ path: String((o && o.cloudPath) || ''), content: o && o.fileContent }); } catch (e) {} return { fileID: 'cloud://lab/' + String((o && o.cloudPath) || 'f.xlsx'), statusCode: 200 }; },
   downloadFile: async () => ({ fileContent: Buffer.alloc(0) }),
   deleteFile: async () => ({ fileList: [] }),
   getTempFileURL: async (o) => ({ fileList: ((o && o.fileList) || []).map(f => ({ fileID: f, tempFileURL: 'https://lab/' + f })) }),

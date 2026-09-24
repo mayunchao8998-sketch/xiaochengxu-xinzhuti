@@ -80,6 +80,7 @@ Page({
   onUnload() { live.stop(this._live); this._live = null; },
 
   onShow() {
+    wx.setNavigationBarTitle({ title: '结算' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     if (!this.data.lockDayText) this.setData({ lockDayText: lockDayText() });
     var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh();
     if (this.data._firstShow) { this.setData({ pin: 'pagein', _firstShow: false }); }
@@ -262,7 +263,7 @@ Page({
 
 
   goDetail2(e) {
-    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id, { what: '单据详情', hard: true });
+    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id + '&from=settle', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // 预结算：所有向建龙采购的单据（入库 + 直发），按发货当日指导价算跟建龙结算的钱
@@ -482,7 +483,7 @@ Page({
       amount: g.amount,
       items: g.rows.map(r => ({ spec: r.spec, weight: Number(r.qty) }))   // r.spec 已在 fmt 里补过品类前缀
     };
-    go('switchTab', '/pages/add/index', { what: '入库页', hard: true });
+    go('navigateTo', '/pages/add-tool/index?from=settle', { what: '入库页', hard: true });   // 2026-09-24 C2 R12（地图 G9 / G10）：入库不是物采的页签——进非页签工具页，返回落回来
   },
 
   apply() {

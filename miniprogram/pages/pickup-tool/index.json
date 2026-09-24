@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "提货",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "exportsign": "/components/exportsign/index",
+    "oksign": "/components/oksign/index",
+    "emptydraw": "/components/emptydraw/index",
+    "brandload": "/components/brandload/index",
+    "todobar": "/components/todobar/index"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "component": true,
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "brandload": "/components/brandload/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "ai-note": "/components/ai-note/index"
+  }
+}

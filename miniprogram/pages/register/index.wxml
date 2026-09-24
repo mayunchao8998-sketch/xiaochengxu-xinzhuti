@@ -45,8 +45,8 @@
       </block>
 
       <block wx:if="{{me.status !== 'active' && me.status !== 'rejected' && me.status !== 'retired' && me.status !== 'removed' && me.status !== 'canceled' && me.companyRole !== 'staff'}}">
-        <!-- 规格③C：待审这一态原来只有一个「刷新」，人不知道要等多久、也不知道催谁 -->
-        <view class="std">注册信息已提交，等领导审批。一般当天处理；着急可以直接联系公司领导。</view>
+        <!-- 规格③C：待审这一态原来只有一个「刷新」。2026-09-24 灰字复扫 #220：后半（多久处理、着急找谁那句）删，原「留」作废，只说状态 -->
+        <view class="std">注册信息已提交，等领导审批。</view>
         <button class="go" open-type="requestSubscribe" wx:if="{{!subOn}}" bindtap="subApprove">通过后提醒我</button>
         <view class="std sub-on" wx:else>审批有结果会发消息提醒你</view>
         <button class="go ghost" bindtap="refresh">刷新</button>
@@ -86,6 +86,9 @@
          · 岗位   —— 不能改。自己给自己换岗就是自己给自己发权限。
        后两条这里只读，服务端 applyProfile 也直接拒——两道都要有。 -->
   <block wx:if="{{!loading && editMode && me && !netErr}}">
+    <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条 -->
+    <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清掉</text></view>
+    <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清掉</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
     <view class="card">
       <view class="field">
         <text class="k">姓名</text>
@@ -218,7 +221,7 @@
     </view>
 
     <view class="card" wx:if="{{role === 'sales' || role === 'purchase' || role === 'keeper' || role === 'boss'}}">
-      <view class="field" bindtap="whyLocked" data-what="internal">
+      <view class="field"><!-- 2026-09-24 灰字复扫 #220：点了不再弹解释，bindtap 撤掉（字段已灰色「不可改」） -->
         <text class="k">公司全称</text>
         <!-- 2026-09-23 待办 1.5 K7：锁定行加「不可改」，和编辑态一致 -->
         <view class="v">{{internalCompany}}<text class="lockmark"> 不可改</text></view>

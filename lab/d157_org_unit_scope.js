@@ -75,15 +75,16 @@ function seed() {
 
   console.log('\n② 批：只批本单位的；公司领导批全部');
   r = await call('o-bE', { action: 'reviewPlan', id: 'pJ', pass: false, note: '越权' });
-  ok(!r.ok && /不归你所在的单位/.test(r.msg) && S.plans.find(p => p._id === 'pJ').status === 'pending', '电商领导批天津的计划：拒');
+  // 2026-09-24 隔离返修单 3：分公司领导碰别单位的单，同一句「无权限或不存在」（不再说「不归你所在的单位」）
+  ok(!r.ok && r.msg === '无权限或不存在' && S.plans.find(p => p._id === 'pJ').status === 'pending', '电商领导批天津的计划：拒「无权限或不存在」');
   r = await call('o-bE', { action: 'reviewPlan', id: 'pE', pass: false, note: '本单位驳回' });
   ok(r.ok, '电商领导批本单位的计划：能');
   r = await call('o-bTop', { action: 'reviewPlan', id: 'pJ', pass: false, note: '公司领导驳回' });
   ok(r.ok, '公司领导批天津的计划：能');
   r = await call('o-bE', { action: 'reviewRequest', id: 'qJ', pass: false, note: 'x' });
-  ok(!r.ok && /不归你所在的单位/.test(r.msg), '电商领导批天津的申请：拒');
+  ok(!r.ok && r.msg === '无权限或不存在', '电商领导批天津的申请：拒「无权限或不存在」');
   r = await call('o-bE', { action: 'reviewCustStock', id: 'cs1', pass: true });
-  ok(!r.ok && /不归你所在的单位/.test(r.msg), '客户存货归公司领导范围：分公司领导批不了');
+  ok(!r.ok && r.msg === '无权限或不存在', '客户存货归公司领导范围：分公司领导批不了（读单前就拒，同一句）');
   r = await call('o-bTop', { action: 'reviewCustStock', id: 'cs1', pass: true });
   ok(r.ok, '公司领导批客户存货：能');
 
@@ -111,7 +112,7 @@ function seed() {
   console.log('\n④ 导出、AI 同一套');
   as('o-bE');
   r = await ex.main({ type: 'salebill', orderId: 'oJ' });
-  ok(!r.ok && /不归你所在的单位/.test(r.msg || ''), '电商领导导天津单的销售结算单：拒');
+  ok(!r.ok && r.msg === '无权限或不存在', '电商领导导天津单的销售结算单：拒「无权限或不存在」');
   const ao = await aiData.scopedOrders({ role: 'boss', orgUnit: E, _openid: 'o-bE' });
   ok(ao.map(o => o._id).sort().join() === 'oE', 'AI 取数：电商领导只有本单位的单');
   const at = await aiData.scopedOrders({ role: 'boss', orgUnit: '公司领导', _openid: 'o-bTop' });

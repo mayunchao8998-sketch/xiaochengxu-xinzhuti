@@ -31,6 +31,7 @@ function run(curRoute, go, role) {
       tabsOf: () => [{ path: '/pages/settle/index' }, { path: '/pages/list/index' }]
     };
     if (/todolocate/.test(id)) return { dropLocate: () => {} };
+    if (/go(\.js)?$/.test(id)) return { goTab: p => calls.push(['goTab', p]) };   // 2026-09-24 C2 口径审核 2：本岗自己的页签走 go.goTab
     return {};
   };
   const m = { exports: {} };

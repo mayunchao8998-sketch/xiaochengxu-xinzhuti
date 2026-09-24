@@ -144,7 +144,8 @@ const job = (id, extra) => Object.assign({ _id: id, code: 'KC-' + id, direction:
   ok(!r.ok && r.msg === '无权限或不存在', '★ 分公司领导查任意单：「无权限或不存在」');
   S.users.push({ _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' });
   r = await call('o-b', { action: 'custStockList' });
-  ok(r.ok && r.data.jobs.length > 0, '公司领导照旧全看');
+  // 2026-09-24 D9（1.7 U9，审核插件）：公司领导只列待他审批的入库，其余不列
+  ok(r.ok && r.data.jobs.every(j => j.status === 'pending_approval' && j.direction === 'in') && r.data.jobs.length === S.customer_stock_jobs.filter(j => j.status === 'pending_approval' && j.direction === 'in').length, '公司领导：只列待审批的入库（D9，' + r.data.jobs.length + ' 张）');
   r = await call('o-k', { action: 'custStockList' });
   ok(r.ok && r.data.jobs.length > 0, '库管照旧全看');
   const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');

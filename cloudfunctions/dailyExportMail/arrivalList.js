@@ -51,7 +51,8 @@ function arrivalSheet(orders, noticeNo) {
     (o.items || []).forEach((it, k) => {
       i++; wSum += Number(it.weight || 0);
       rows.push([i, ORG, catOf(it.spec), it.grade || '', it.spec || '',
-        Number(it.pieces || 0), n3(it.weight), o.truck || '', k === 0 ? require('./pii.js').maskText(o.remark || '') : '']);   // 2026-09-24 个人信息出口 #37
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight), o.truck || '', k === 0 ? require('./pii.js').maskText(o.remark || '') : '']);   // 2026-09-24 个人信息出口 #37
     });
   });
   const head = [['到货通知单'], ['闻喜县承岳商贸有限公司：'], [intro]];

@@ -36,7 +36,7 @@ ok(/data-k="projectName"/.test(w) && /data-k="address"/.test(w), '项目名称 +
 
 console.log('\n④ 红线：AI 不许自己提交，服务端校验一条不减');
 ok(/bindtap="onDraftSubmit"/.test(w), '提交是他点的');
-ok(/call\('submitPlan'/.test(js), '走现有 submitPlan，不新造服务端口');
+ok(/(call|submitFlow)\('submitPlan'/.test(js), '走现有 submitPlan，不新造服务端口');
 ok(!/submitPlan/.test(as), 'AI 那头只给草稿，不碰提交');
 const sub = (js.match(/onDraftSubmit\(e\)[\s\S]*?\n  \},/) || [''])[0];
 ok(!/force|skip|bypass/i.test(sub), '前端没有任何绕过服务端校验的开关');

@@ -130,7 +130,11 @@ function setRole(r) {
 
 // 运维「我的 → 切换页签视图」用的预览标记。
 const PKEY = 'role_preview';
-function setPreview(on) { if (on) wx.setStorageSync(PKEY, 1); else wx.removeStorageSync(PKEY); }
+function setPreview(on) {
+  if (on) wx.setStorageSync(PKEY, 1); else wx.removeStorageSync(PKEY);
+  // 2026-09-24 设计预跑 #208（清单 43）：切预览 / 退预览清提交编号、本机意图（晚 require，免得和 api.js 绕成环）
+  try { require('./submitFlow.js').clearFlow(); require('./intent.js').clearAll(); } catch (e) {}
+}
 function isPreview() { return !!wx.getStorageSync(PKEY); }
 // 取待办时带上正在看的岗位：运维切了视角，服务端按这个岗位分「我的待办」；没切就不带（服务端只对运维认它）
 function todoArg() { return isPreview() ? { as: getRole() } : {}; }

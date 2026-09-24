@@ -58,14 +58,14 @@ const flush = () => new Promise(res => setTimeout(res, 40));
   ok(pg.data.stRow.label === '已完成' && !pg.data.stPri, '② 已完成，无主按钮');
   ok(pg.data.settle.rows[0].diff === '+1,171.35' && pg.data.settle.rows[2].diff === '', '⑤ 逐单对账：较报价差额逐单列（没差的不写）');
   pg.openSettleOrder({ currentTarget: { dataset: { id: 'o2' } } });
-  ok(navs[0] === '/pages/detail/index?id=o2', '点一行进那张单的详情');
+  ok(navs[0] === '/pages/detail/index?id=o2&from=detail'   /* 2026-09-24 C13-2 带 from= */, '点一行进那张单的详情');
 
   console.log('\n③ 从单据点回结算单');
   const pg2 = mkPage('pages/detail/index.js', { me: me, modal() {}, alert() {},
     call: async (a, d) => { as('o-s'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; } });
   pg2.onLoad({ id: 'o1' }); pg2.onShow(); await flush(); await flush();
   pg2.openSettle();
-  ok(navs[1] === '/pages/detail/index?settle=' + encodeURIComponent('XS-202609-007'), '单据上「结算单号 ›」点进这张结算单');
+  ok(navs[1] === '/pages/detail/index?settle=' + encodeURIComponent('XS-202609-007') + '&from=detail'   /* 2026-09-24 C13-2 */, '单据上「结算单号 ›」点进这张结算单');
   const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.wxml'), 'utf8');
   const sv0 = W.slice(W.indexOf('<view class="page" wx:if="{{ready && settle && !o}}">'));
   const sv = sv0.slice(0, sv0.indexOf('<view class="page"', 10) > 0 ? sv0.indexOf('<view class="page"', 10) : sv0.length);   // 只看结算单版这一段

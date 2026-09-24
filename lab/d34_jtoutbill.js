@@ -140,7 +140,8 @@ S.orders = [ORDER];
   ok(Math.abs(cell(sb, 'M11') - cell(ws, 'M11')) < 0.005, '两张单含税合计相同：' + cell(sb, 'M11') + ' / ' + cell(ws, 'M11'));
 
   // 产物落盘，人眼再看一遍
-  const OUT = require('path').resolve(__dirname, '../..') + '/厂边库/99-临时/演习产物-建投格式出库单.xlsx';
+  // 2026-09-24（审核）：演练产物不许写进正式厂边库目录——落 lab/_产物/
+  const OUT = require('path').join(__dirname, '_产物', '演习产物-建投格式出库单.xlsx'); require('fs').mkdirSync(require('path').dirname(OUT), { recursive: true });
   await exFn.main({ type: 'jtoutbill', orderId: 'o-hxc' });
   XLSX.writeFile(CAP, OUT);
   console.log('\n演习产物已落盘：' + OUT);

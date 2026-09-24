@@ -212,7 +212,8 @@ const mk = m => (m || []).map(x => x.s.r + ',' + x.s.c + '-' + x.e.r + ',' + x.e
 chk('合并区域', mk(ws['!merges']), mk(ref['!merges']));
 
 // 落一份演习产物，好用 Excel 亲眼看
-const OUT = require('path').resolve(__dirname, '../..') + '/厂边库/99-临时/演习产物-提货申请单.xlsx';
+// 2026-09-24（审核）：演练产物不许写进正式厂边库目录——落 lab/_产物/
+const OUT = require('path').join(__dirname, '_产物', '演习产物-提货申请单.xlsx'); require('fs').mkdirSync(require('path').dirname(OUT), { recursive: true });
 XLSX.writeFile(CAP, OUT);
 log('\n演习产物已落盘：' + OUT);
 log('\n' + (FAIL ? '❌ 演习不通过，' + FAIL + ' 项对不上' : '✅ 演习全部通过'));

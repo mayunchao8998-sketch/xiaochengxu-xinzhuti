@@ -102,9 +102,9 @@ const upload = (who, id, pcs) => call(who, { action: 'uploadWenxiBill', id: 'cs_
   const outRows = S.customer_stock_ledger.filter(x => x.jobId === outId).length;
   ok(twice.every(x => x.ok) && outRows === 1, '同时点两下确认：只记一笔（' + outRows + ' 条）');
   r = await call('o-k', { action: 'confirmCustStock', id: 'no-such-job' });
-  ok(!r.ok && r.msg === '业务不存在', '不存在的单：回「业务不存在」，不冒英文报错：' + r.msg);
+  ok(!r.ok && r.msg === '无权限或不存在', '不存在的单：回「无权限或不存在」，不冒英文报错：' + r.msg); /* 2026-09-24 C7 批 E4 对齐：无权与不存在一律「无权限或不存在」（NOT_YOURS / NOT_UNIT 已撤） */
   r = await call('o-k', { action: 'confirmCustStock', id: '' });
-  ok(!r.ok && r.msg === '业务不存在', '空单号同样：' + r.msg);
+  ok(!r.ok && r.msg === '无权限或不存在', '空单号同样：' + r.msg);
 
   console.log('\n③ 闻喜库同时传两辆车，互不覆盖');
   // ★ 边界：演练桩里的事务是串行执行的，Promise.all 验的是「两次写合起来不丢」，不是真的抢锁。

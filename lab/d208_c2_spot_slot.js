@@ -16,8 +16,8 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'ut
   console.log('\n① slot');
   const SL = require('../miniprogram/utils/slot.js');
   ok(SL.slotOf('/pages/customer/index', 'guest') === '/pages/stock/index' && SL.logicalOf('pages/stock/index', 'guest') === '/pages/customer/index', '客户：现货 ↔ stock 槽');
-  ok(SL.logicalOf('/pages/stock/index', 'keeper') === '/pages/stock/index' && SL.slotOf('/pages/plan/index', 'guest') === '/pages/plan/index', '内部岗 stock 就是看板；客户「提计划」还没落地 → 原页');
-  ok(SL.slotOf('/pages/planapprove/index', 'boss') === '/pages/planapprove/index', '领导「审批」还没落地 → 原页（外观、走法都不变）');
+  ok(SL.logicalOf('/pages/stock/index', 'keeper') === '/pages/stock/index' && SL.slotOf('/pages/plan/index', 'guest') === '/pages/add/index', '内部岗 stock 就是看板；客户「提计划」已落地 → add 槽（2026-09-24 C2 3-7 开 LIVE）');
+  ok(SL.slotOf('/pages/planapprove/index', 'boss') === '/pages/planexport/index', '领导「审批」已落地 → planexport 槽（外观不变，走法改 switchTab；2026-09-24 C2 3-7）');
 
   console.log('\n② / ③ 客户冷启动');
   const calls = []; let meResolve;
@@ -65,7 +65,7 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'ut
   tb.onTap({ currentTarget: { dataset: { i: 0 } } });
   ok(nav[nav.length - 1] === 'switchTab:/pages/stock/index', '★ 点「现货」：switchTab 到 stock 槽，不再 reLaunch 清栈（' + nav[nav.length - 1] + '）');
   tb.onTap({ currentTarget: { dataset: { i: 1 } } });
-  ok(nav[nav.length - 1] === 'reLaunch:/pages/plan/index', '点「提计划」（还没落地）：照旧（' + nav[nav.length - 1] + '）');
+  ok(nav[nav.length - 1] === 'switchTab:/pages/add/index', '点「提计划」（已落地）：switchTab 到 add 槽（' + nav[nav.length - 1] + '；2026-09-24 C2 3-7）');
 
   console.log('\n⑥ 守卫 / 落地点 / 模板（静态）');
   const APP = R('app.js');

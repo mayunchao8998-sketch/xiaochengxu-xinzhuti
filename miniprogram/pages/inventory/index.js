@@ -1,6 +1,7 @@
 // 库存：按 库房 → 规格 看结存，已核实与待核实分开算，点规格看批次
 // 结存一律从单据现算，不存单独的库存表——存了就会和流水对不上
 const { call, dropCache, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { okSize } = require('../../utils/filesize.js');   // 选文件后、上传前的大小闸
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7（桩里没有 modal 时退回系统弹窗）
@@ -657,7 +658,7 @@ Page({
           cloudPath: 'verify/' + id + '-' + Date.now() + '.jpg',
           filePath: f.tempFilePath
         })
-        .then(r => call('verifyOrder', { id: id, photo: r.fileID }))
+        .then(r => submitFlow('verifyOrder', { id: id, photo: r.fileID }))
         .then(() => {
           wx.hideLoading();
           this.okSign('已核实');
@@ -699,7 +700,7 @@ Page({
             wx.showLoading({ title: '入账中', mask: true });
             // 带上规格和重量：idx 是页面 build 时算的下标，随快照停在屏幕上。
             // 期间若有改单审批落地重排了明细，只按下标写会把成本贴到另一个规格上。
-            call('settleItem', { id: d.id, idx: Number(d.idx), price: price,
+            submitFlow('settleItem', { id: d.id, idx: Number(d.idx), price: price,
                                  spec: d.spec, weight: Number(d.orig) })
               .then(() => {
                 wx.hideLoading();
@@ -715,6 +716,6 @@ Page({
   },
 
   goDetail(e) {
-    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id, { what: '单据详情', hard: true });
+    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id + '&from=inventory', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   }
 });

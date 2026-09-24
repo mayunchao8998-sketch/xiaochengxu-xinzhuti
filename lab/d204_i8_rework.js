@@ -55,6 +55,10 @@ function seed() {
   S.plans.push({ _id: 'PA2', _openid: 'o-a2', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-A2', status: 'customer_submitted', rows: [], createTime: new Date() });
   let r = await call('o-bb', { action: 'removeUser', id: 'u-a2' });
   ok(!r.ok && S.users.some(u => u._id === 'u-a2'), '★ 6 分公司领导删人：拒（' + r.msg + '）');
+  // 2026-09-24 审核插件（§3.0）：计划还待确认——先拒；驳回后（不算在途）再删，名下仍有单 → 改成已移除
+  r = await call('o-bt', { action: 'removeUser', id: 'u-a2' });
+  ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg), '★ 名下有在途计划：删人被拒（' + r.msg + '）');
+  S.plans.find(p => p._id === 'PA2').status = 'rejected';
   r = await call('o-bt', { action: 'removeUser', id: 'u-a2' });
   const a2 = S.users.find(u => u._id === 'u-a2');
   ok(r.ok && a2 && a2.status === 'removed' && r.data.softRemoved, '★ 1 名下有单的：不物理删，改成已移除（账号还在）');
@@ -135,10 +139,15 @@ function seed() {
   S.plans.push({ _id: 'PS3', _openid: 'o-s3', byRole: 'sales', companyKey: INTERNAL, customerName: A, schemeCode: 'SH-S3', status: 'pending', rows: [], createTime: new Date(), trucks: [], truckNo: '晋A11111', driver: '老张', driverPhone: '13811112222', driverIdNo: '110101199001011234' },
     { _id: 'PS3old', _openid: 'o-s3', byRole: 'sales', customerName: A, schemeCode: 'SH-S3OLD', status: 'pending', rows: [], createTime: new Date() },
     { _id: 'PA1', _openid: 'o-a1', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-A1', status: 'customer_submitted', rows: [], createTime: new Date(), truckNo: '晋A22222', driver: '老李', driverPhone: '13833334444', driverIdNo: '110101199001015678' });
+  // 2026-09-24 设计 d251：换岗位先查在途——两张计划还待审批，先拒；置成已取消（不算在途、仍是名下的单）再核 I8 那两条，之后还原
+  r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'keeper', orgUnit: '华东分公司' });
+  ok(!r.ok && /名下还有进行中的单子/.test(r.msg), '★ 换岗位、名下有在途计划：先按在途拒（' + r.msg + '）');
+  S.plans.filter(p => p._openid === 'o-s3').forEach(p => { p.status = 'canceled'; });
   r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'guest', company: '山西丙新公司有限公司' });
   ok(!r.ok && /业务记录/.test(r.msg), '★ setUserRole 业务经理（名下有单）改客户：拒（' + r.msg + '）');
   r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'keeper', orgUnit: '华东分公司' });
   ok(r.ok, '　改成内部别的岗：不拦（口径 2，走 F10）');
+  S.plans.filter(p => p._openid === 'o-s3').forEach(p => { p.status = 'pending'; });   // 下面几条要它们还在待审批（造数还原）
   Object.assign(S.users.find(u => u._id === 'u-s3'), { role: 'guest', company: A, companyKey: A, companyRole: 'staff' });   // 模拟老版本已经改成 A 的客户
   r = await call('o-a1', { action: 'myPlans' });
   const codes = ((r.data || [])).map(p => p.schemeCode);

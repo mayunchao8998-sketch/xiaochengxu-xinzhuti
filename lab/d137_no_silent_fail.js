@@ -97,18 +97,12 @@ const plJ = NC('pages/plan/index.js');
 // 本页 _actHost 的 busy 用原来那个 submitting + 带 mask 转圈，planActs 进门看 isBusy，成功 finish / 失败 failed 都 busy('') 放掉
 const PAJ = NC('utils/planActs.js');
 const hostSeg = plJ.slice(plJ.indexOf('  _actHost() {'), plJ.indexOf('  _actHost() {') + 500);
-[['issuePickup', 'issuePickup', '去提货'], ['cancelMine', 'cancelMine', '客户撤回计划']].forEach(function (x) {
+// 2026-09-24 C10（审核定 ②）：计划「申请作废」并进「申请撤回」，走 planActs.applyWithdraw（同一套 busy 守卫 / mask 转圈 / 两头放掉）
+[['issuePickup', 'issuePickup', '去提货'], ['cancelMine', 'cancelMine', '客户撤回计划'], ['applyWithdraw', 'applyWithdraw', '申请撤回（原「申请作废」并入）']].forEach(function (x) {
   const fn = PAJ.slice(PAJ.indexOf('function ' + x[1] + '(p, host) {'), PAJ.indexOf('\n}\n', PAJ.indexOf('function ' + x[1] + '(p, host) {')));
   ok(new RegExp('PA\\.' + x[0] + '\\(p, this\\._actHost\\(\\)\\)').test(plJ) && /if \(!p \|\| host\.isBusy\(\)\) return;/.test(fn) && /isBusy: \(\) => !!this\.data\.submitting/.test(hostSeg), '★ ' + x[2] + '：有 busy 守卫（planActs 进门看本页 submitting）');
   ok(/busy: id => \{ this\.setData\(\{ submitting: !!id \}\); if \(id\) wx\.showLoading\(\{ title: '[^']+', mask: true \}\)/.test(hostSeg), '★ ' + x[2] + '：有带 mask 的转圈（_actHost）');
   ok(/host\.busy\(p\._id\)/.test(fn) && (/finish\(host/.test(fn) || /host\.busy\(''\)/.test(fn)) && /function finish\(host, text\) \{ host\.busy\(''\)/.test(PAJ) && /function failed\(host, title\) \{ return function \(err\) \{ host\.busy\(''\)/.test(PAJ), '★ ' + x[2] + '：成功/失败两头都把守卫放掉');
-});
-[['applyPlanChange', '申请作废']].forEach(function (x) {
-  const i = plJ.indexOf("call('" + x[0] + "'");
-  const seg = i > 0 ? plJ.slice(Math.max(0, i - 400), i + 400) : '';
-  ok(/if \(this\.data\.submitting\) return;/.test(seg), '★ ' + x[1] + '：有 busy 守卫（不可逆的动作，点两次就是两份）');
-  ok(/showLoading\(\{ title: '[^']+', mask: true \}\)/.test(seg), '★ ' + x[1] + '：有带 mask 的转圈（不挡住他就还能再点）');
-  ok((seg.match(/submitting: false/g) || []).length >= 2, '★ ' + x[1] + '：成功/失败两头都把守卫放掉');
 });
 // O12：不同意重传，成功原来悄无声息
 const pxJ3 = NC('pages/planexport/index.js');

@@ -58,7 +58,8 @@ function openSheet(page, o) {
   ok(modal && String(modal.confirmText).length <= 4 && String(modal.cancelText || '').length <= 4, '弹窗按钮不超 4 字（真机限制）');
   modal && modal.success && modal.success({ confirm: true });
   // 2026-09-18 提货页成了 tabBar 页：switchTab 带不了参数，定位单号改走本地钥匙 planexportFocus
-  ok(nav === '/pages/planexport/index', '跳到计划单页　得 ' + nav);
+  // 2026-09-24 C2 口径审核 2（R12）：业务经理的「提货」不是页签——进非页签工具页 pickup-tool（带 from=list，返回落回流水），不 switchTab 别人的页签
+  ok(nav === '/pages/pickup-tool/index?from=list', '跳到提货开单工具页（非页签，带 from=list）　得 ' + nav);
   ok(store.planexportFocus === 'o22', '要定位的单号落在本地　得 ' + store.planexportFocus);
 
   console.log('\n══ ② 库管点：只提示，不跳 ══');
@@ -88,14 +89,15 @@ function openSheet(page, o) {
       : [],
     loadPriced: async () => ({ orders: [], prices: [] })
   };
-  const pe = mkPage('pages/planexport/index.js', peHandlers);
+  // 2026-09-24 C2 R12：业务经理的提货开单进非页签工具页 pickup-tool（同一份 planexport 逻辑）；planexport 槽对业务经理挂的是「计划」模块
+  const pe = mkPage('pages/pickup-tool/index.js', peHandlers);
   pe.selectComponent = pe.selectComponent || function () { return null; };
   scrolled = ''; toast = '';
   pe.onLoad({ oid: 'o22' });
   try { pe.onShow(); } catch (e) { /* live.start 等桩缺的不管 */ }
   for (let i = 0; i < 5; i++) await tick();
   ok(scrolled === '#pc-o22', '滚到 #pc-o22　得 ' + (scrolled || '（没滚）'));
-  const pe2 = mkPage('pages/planexport/index.js', peHandlers);
+  const pe2 = mkPage('pages/pickup-tool/index.js', peHandlers);
   pe2.selectComponent = pe2.selectComponent || function () { return null; };
   scrolled = ''; toast = '';
   pe2.onLoad({ oid: 'nope' });

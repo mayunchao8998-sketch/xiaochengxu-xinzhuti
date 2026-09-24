@@ -122,6 +122,13 @@ function seed() {
   ok(names.join(',') === '姚旭升,杨晓锋,马超', '退役名单：' + names.join(','));
 
   // 3c. 真执行
+  // 2026-09-24 审核插件（§3.0）：有人名下有在途单 → 整批拒、一个都不退；这里先核这一条，再把在途单清掉走原来的退役
+  const busy53 = (r.data.blocked || []).length;
+  if (busy53) {
+    r = await call('o-admin', { action: 'retireUsers', key: 'RETIRE-GO' });
+    ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg) && S.users.filter(u => u.status === 'active').length === 5, '★ 名下有在途单：整批拒（' + r.msg + '），一个都没退');
+  }
+  S.plans = []; S.orders = []; S.customer_stock_jobs = []; S.requests = [];
   r = await call('o-admin', { action: 'retireUsers', key: 'RETIRE-GO' });
   ok(r.ok && r.data.retired === 3, '真执行退役 3 人');
   ok(S.users.filter(u => u.status === 'active').length === 2, '剩余 active 只有运维+闻喜库');

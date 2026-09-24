@@ -11,6 +11,7 @@ function carMiss(cars) {
 }
 module.exports = { carMiss: carMiss };
 </wxs>
+<block wx:if="{{!modKey}}"><!--SLOTHOST 2026-09-24 C2：本岗原页（提货：库管）；别岗挂文末的槽内模块（utils/slothost.js）-->
 <view class="page {{pin}}">
   <brandload show="{{loading}}" tip="正在载入待导出…" />
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
@@ -24,6 +25,9 @@ module.exports = { carMiss: carMiss };
        批次是一件件独立的事，他要的就是一件一张卡。回退，别再改。 -->
   <!-- 待办卡定位：n>1 时列表已筛成只剩这几笔，顶部吸顶一条来源说明 + 唯一出口「看全部」（2026-09-19） -->
   <todobar wx:if="{{locN > 1}}" n="{{locN}}" bind:all="locAll" />
+  <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：没保存的车辆那几格接回来了——恢复条；「清掉」不二次确认，3 秒内可撤销 -->
+  <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清掉</text></view>
+  <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清掉</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
 
   <!-- 已锁·待提（锁货锁价）：款到已锁、还没出提货单；≥3 天逾期必须出货。出提货单后转入下面正常提货流程。 -->
   <!-- 待办卡定位：命中那笔外层包一层 .todofocus-wrap（柔光在包裹层 ::after，避开卡自带 ::after 撞车，2026-09-19 aa审核 定）；未命中时 class 为空、只是个中性 block 包裹。 -->
@@ -354,3 +358,6 @@ module.exports = { carMiss: carMiss };
 <!-- 2026-09-18：这一页注册进 app.json 的 tabBar.list 了，页签条由框架自动注入，
      手动这条要撤，否则两条叠一起。同理 onShow 里不用再 selectComponent('#tabbar')，
      改用 getTabBar()（和 stock/list/mine 那几个 tabBar 页一个写法）。 -->
+</block><!--SLOTHOST-->
+<pg-approve id="mod" wx:if="{{modKey === 'approve'}}" /><!--SLOTHOST-->
+<pg-salesplan id="mod" wx:if="{{modKey === 'salesplan'}}" /><!--SLOTHOST-->

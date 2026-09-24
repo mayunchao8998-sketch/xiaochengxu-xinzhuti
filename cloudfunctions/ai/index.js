@@ -459,22 +459,24 @@ async function envForRisk() {
   const [os, ps, cfg] = await Promise.all([data.orders(), data.prices(), data.config()]);
   return { os, ps, stock: core.stockBySpec(os, ps, today()), fundLimit: data.fundLimitOf(cfg), fundUsed: core.fundUsed(os, ps) };
 }
+// 2026-09-24 C7 批 E4（审核派，设计 preflight 扫 ai 查出）：不存在、别家、别人名下、别单位——一律「无权限或不存在」，拿别人的计划号试不出存不存在
+const NOPE_MSG = '无权限或不存在';
 async function actApproveRisk(me, e, ctx) {
   const id = String(e.planId || '');
   const r0 = id ? await db().collection('plans').doc(id).get().catch(() => null) : null;
   const plan = r0 && r0.data;
-  if (!plan) return fail('计划不存在');
+  if (!plan) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
   const boss = me.role === 'boss' || me.role === 'admin';
   // 2026-09-23 返修 I7：客户按公司（员工同主账号，me._coIds 入口算好）；原来只认本人提交
   // 2026-09-23 I8 根治（同 api coDocOk）：单上有 companyKey 的只认它，老单照旧按提交人
   // 2026-09-24 I8 返修 3：老单按人认时排除内部岗建的（同 api coDocOk / data.guestPlansFrom）
   // 2026-09-24 隔离返修（r95_hash）：哨兵对象（业务经理录的）和 # 打头的 key 显式排除
-  if (me.role === 'guest' && ((plan.companyKey && typeof plan.companyKey === 'object') || String(me._coKey || me.companyKey || '').charAt(0) === '#')) return fail('无权操作');
+  if (me.role === 'guest' && ((plan.companyKey && typeof plan.companyKey === 'object') || String(me._coKey || me.companyKey || '').charAt(0) === '#')) return fail(NOPE_MSG);
   if (me.role === 'guest' && (plan.companyKey ? plan.companyKey !== String(me._coKey || me.companyKey || '')
-    : (['sales', 'boss', 'keeper', 'admin', 'purchase', 'wenxi'].indexOf(String(plan.byRole || '')) >= 0 || (me._coIds || [me._openid]).indexOf(String(plan._openid || '')) < 0))) return fail('无权操作');
-  if (me.role === 'sales' && !ownsPlan(me, plan)) return fail('无权操作');
+    : (['sales', 'boss', 'keeper', 'admin', 'purchase', 'wenxi'].indexOf(String(plan.byRole || '')) >= 0 || (me._coIds || [me._openid]).indexOf(String(plan._openid || '')) < 0))) return fail(NOPE_MSG);   // 2026-09-24 C7 批 E4：无权与不存在同一句
+  if (me.role === 'sales' && !ownsPlan(me, plan)) return fail(NOPE_MSG);
   // 2026-09-23 返修 I6：分公司 / 科室领导只看本单位计划的风险（保本价、客户欠款这些钱的事）
-  if (me.role === 'boss' && data.unitScope(me) && String(plan.orgUnit || '公司领导') !== data.unitScope(me)) return fail('这张计划不归你所在的单位');
+  if (me.role === 'boss' && data.unitScope(me) && String(plan.orgUnit || '公司领导') !== data.unitScope(me)) return fail(NOPE_MSG);
   const rec = await riskFor(plan, await envForRisk(), ctx);
   // 风险内容（保本价、客户欠款、资金占用）只给领导/运维；客户、业务经理触发只回「已排队」
   return done(boss ? { hits: rec.hits, text: rec.text } : { queued: true });
@@ -643,7 +645,8 @@ async function actQDaily(me, e) {
   const d = r && r.data;
   if (!d) return done(null);
   const base = { day: d.day, aiOk: d.aiOk, at: d.doneAt || d.at || null };
-  if (me.role === 'guest') return done(cfg.guestEnabled ? Object.assign(base, { market: d.market, bands: d.bands.map(b => ({ spec: b.spec, last: b.last, chg5: b.chg5, trend: b.trend })) }) : null);
+  // 2026-09-24 审核（越权 ③，09-19 口径「客户只给涨跌、不给绝对价」）：客户那一路 bands 不带 last（最新挂牌价绝对值），只给涨跌额 chg5 和方向 trend
+  if (me.role === 'guest') return done(cfg.guestEnabled ? Object.assign(base, { bands: d.bands.map(b => ({ spec: b.spec, chg5: b.chg5, trend: b.trend })) }) : null);   // 2026-09-24 审核定：客户不下发 market（AI 写的行情解读，文字里可能带绝对价、控制不住）；看行情走行情页的涨跌
   const pick = {
     boss: ['digest', 'weekInsight', 'monthInsight', 'bands', 'bandNote', 'advices', 'scenario', 'scenarioNote', 'fund', 'alerts', 'todo', 'oldest', 'batchNote', 'market'],
     admin: ['digest', 'weekInsight', 'monthInsight', 'bands', 'bandNote', 'advices', 'scenario', 'scenarioNote', 'fund', 'alerts', 'todo', 'oldest', 'batchNote', 'market'],
@@ -658,7 +661,34 @@ async function actQDaily(me, e) {
   const unit = data.unitScope(me);
   const UNIT_OK = ['bands', 'bandNote', 'advices', 'fund', 'oldest', 'batchNote', 'market'];
   (unit ? pick.filter(k => UNIT_OK.indexOf(k) >= 0) : pick).forEach(k => { base[k] = d[k]; });
-  if (unit) base.unitNote = '综述和周月研判是全公司口径，' + unit + '的经营数在看板和经营报告里看';
+  // 2026-09-24 隔离复核 Q1：库管不看钱——压库最久只留 spec / bal / age（avg、even、noPriceW 能反推成本）
+  if (me.role === 'keeper' && Array.isArray(base.oldest)) base.oldest = base.oldest.map(x => ({ spec: x.spec, bal: x.bal, age: x.age }));
+  // 2026-09-24 隔离复核 Q3：参考报价的近期成交按本人范围重算（业务经理名下、分公司领导本单位）；样本不足 3 笔不出 recentAvg，只出按指导价的区间
+  if (Array.isArray(base.advices) && (me.role === 'sales' || unit)) {
+    try {
+      const mine = await data.scopedOrders(me), ps0 = await data.prices(), t0 = today();
+      base.advices = base.advices.map(a => {
+        const hist = core.dealHistory(mine.filter(o => me.role !== 'sales' || data.ownSales(me, o)), a.spec, '', 10);
+        const x = { spec: a.spec, bal: a.bal, age: a.age, even: a.even, flags: (a.flags || []).filter(f => !/成交/.test(f)) };
+        if (hist.all.length >= 3) {
+          const avg = core.r2(hist.all.slice(0, 5).reduce((s0, h) => s0 + h.price, 0) / Math.min(5, hist.all.length));
+          return Object.assign(x, { recentAvg: avg, recentN: Math.min(5, hist.all.length), low: core.r10(Math.max(a.even || 0, avg - 20)), high: core.r10(avg + 30) });
+        }
+        const g = require('./price.js').priceOf(ps0, a.spec, t0);
+        return Object.assign(x, g > 0 ? { low: core.r10(g), high: core.r10(g + 60), basis: '指导价' } : { low: 0, high: 0 });
+      });
+    } catch (e5) { base.advices = []; }
+  }
+  // 2026-09-24 AI 开放 §六-6：不再指页，按单位另算一份给他（本单位待审批计划、本周经营数）
+  if (unit) {
+    try {
+      const os = await data.scopedOrders(me), ps = await data.prices(), pl = await data.scopedPlans(me);
+      const t0 = today(), dow = (new Date(t0 + 'T00:00:00Z').getUTCDay() + 6) % 7, a = core.ymdAdd(t0, -dow);
+      const r = core.bizWindow(os, ps, a, t0, null, await data.orders());   // Q9：成本按全公司加权均价
+      const pend = pl.filter(p => p.status === 'pending').length;
+      base.unitNote = unit + '本周销售 ' + (r.saleW || 0).toFixed(3) + ' 吨、' + ((r.sale || 0) / 10000).toFixed(3) + ' 万元，毛利 ' + ((r.gross || 0) / 10000).toFixed(3) + ' 万元；待审批计划 ' + pend + ' 张。';
+    } catch (e4) { base.unitNote = unit + '本周经营数暂时没算出来。'; }
+  }
   return done(base);
 }
 
@@ -814,7 +844,14 @@ async function actAssistant(me, e, ctx) {
     }
     const safe = {};
     Object.keys(def.parameters.properties || {}).forEach(k => { if (a[k] !== undefined) safe[k] = a[k]; });
-    if ((name === 'getBizSummary' || name === 'getMySales') && (safe.start || safe.end)) { safe.period = 'custom'; }
+    // 2026-09-24 AI 开放 §七：规格简写、人话日期在入口统一归一（不在每个工具里各写一份，不靠模型）
+    ['start', 'end', 'from', 'to', 'date'].forEach(k => { if (safe[k] !== undefined) { const d = asst.normDate(safe[k], today()); if (d) safe[k] = d; else delete safe[k]; } });
+    if (safe.spec) {
+      const rs = require('./specs.js').specAsk(String(safe.spec));
+      if (rs.ask) { outs.push({ tool: name, result: { text: rs.ask }, args: safe }); return { text: rs.ask, table: [] }; }
+      safe.spec = rs.spec || safe.spec;
+    }
+    if ((name === 'getBizSummary' || name === 'getMySales' || name === 'getMyProfit') && (safe.start || safe.end)) { safe.period = 'custom'; }
     const r = await asst.answer(me, def.intent, safe, today(), env);
     if (r.draft) draft = r.draft;
     outs.push({ tool: name, result: r, args: safe });
@@ -833,28 +870,66 @@ async function actAssistant(me, e, ctx) {
   ctx.intent = outs.map(o => o.tool).join(',') || 'chat';
   // 2026-09-23 待办 4.8（L2）审计：每次工具调用记下查的是谁的数据（参数原样，截短）——「谁查了谁」靠它
   ctx.toolArgs = outs.map(o => ({ tool: o.tool, denied: !!o.denied, args: o.args ? JSON.parse(JSON.stringify(o.args, (k, v) => (typeof v === 'string' ? v.slice(0, 60) : v))) : {} }));
-  // 核验只认工具结果和本轮问题：history 是前端传的，里面的「助手回答」可以伪造，不能当数据来源
+  // 2026-09-24 AI 开放 §七-9：问句带完整车牌、模型没查趟次的，程序先查一次（先答数，链接照给）
+  const plates = (String(q || '').toUpperCase().replace(/[\s·.．]/g, '').match(/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-Z][A-Z0-9]{5,6}/g) || []).slice(0, 2);
+  let tripText = '';
+  if (plates.length && allowed.indexOf('getVehicleTrips') >= 0 && !outs.some(o => o.tool === 'getVehicleTrips')) {
+    const tr = await runTool('getVehicleTrips', { truck: plates[0] });
+    tripText = (tr && tr.text) || '';
+  }
+  // 核验只认工具结果、本轮问题和**用户**上一轮说过的话（history 里的助手句可以伪造，不认；用户句伪造了也只是让 AI 复述用户自己的话）
   const sources = outs.map(o => o.result).concat([q]);
+  const userTexts = history.filter(m => m.role === 'user').map(m => m.content);
   // 调了工具：回答里的数必须在工具结果里。
   // 没调工具时分两种（2026-09-18 马超：「AI 功能不要太局限」）：
   //   · 问的是本公司的数（库存、我的计划、本月毛利、应收…）→ 不许凭空报数，照旧拦；
   //   · 问的是行情、常识、办公、日常 → 放行。以前一律拦，导致「螺纹现在大概 3300 元」这种正常回答
   //     被换成「这个问题需要查系统里的数据，请换个问法」，问什么都答不上来。
   const ASKS_OURS = /库存|在库|结存|我的|我们|名下|本周|本月|今天|今日|昨天|计划|提货|出库|入库|客户|应收|回款|开票|发票|额度|预付|毛利|利润|成本|到货|台账|流水|单号|这单|那单/;
-  const bad = outs.length ? asst.unverifiedNumbers(res.text, sources)
-    : (ASKS_OURS.test(String(q)) ? asst.bizNumbersWithoutTools(res.text) : []);
+  // 2026-09-24 AI 开放 §五：行情分流——问句讲外部行情的，行情那几句的数按外部行情处理（R5 靠提示词：只许区间、带「这是我的了解」），不当本公司数拦
+  const MARKET = /行情|市场|太原|唐山|期货|铁矿|焦炭|焦煤|废钢/;
+  const oursPart = t => (MARKET.test(String(q)) ? String(t).split(/(?<=[。！？\n])/).filter(x => !MARKET.test(x) || ASKS_OURS.test(x.replace(/这是我的了解|我的了解/g, ''))).join('') : String(t));
+  const guest = me.role === 'guest';
+  // 第三轮 ④：客户唯一许可的运算——两个工具回的涨跌额相加
+  const chgs = guest ? outs.map(o => o.result && o.result.data && o.result.data.chg).filter(x => typeof x === 'number') : [];
+  const check = t => (outs.length ? asst.unverifiedNumbers(oursPart(t), sources, [], { noArith: guest, q: q, sumOnly: chgs })
+    : (ASKS_OURS.test(String(q)) && !MARKET.test(String(q)) ? asst.bizNumbersWithoutTools(t) : []));
+  let bad = check(res.text);
   const last = outs.filter(o => o.result && o.result.table).pop();
   let text = asst.stripSelfName(res.text, q), verified = true;
   if (bad.length) {
-    // 模型说了工具结果里没有的数：不采用它的话，改用最后一个工具的程序结论
-    verified = false;
+    // 2026-09-24 AI 开放 §五「拦下以后」：不再整段换成不相干的程序结论——先让模型只用工具里的数重答一次；还不对，只把没核准的那几个数改成「—」
     ctx.unverified = bad;
-    text = last ? last.result.text : '这个数我没核准，不敢报给您。到对应页面能看到准数，或者换句话再问一次。';
+    try {
+      const res2 = await llm.chatTools({ system: asst.agentSystem(me), history, user: q + '\n（只用工具结果里的数，或由它们一步算出的和、差、百分比、均价；自己算的写出算式。）', tools, runTool, maxSteps: 4, temperature: 0.2 });
+      ctx.calls.push({ provider: res2.provider, model: res2.model, ms: res2.ms, tokens: res2.usage.total_tokens, retry: true });
+      const bad2 = check(res2.text);
+      const has2 = /\d/.test(String(res2.text || ''));   // 重答里一个数都没有（「好的。」这种）不算答了，不拿它顶原话
+      if (!bad2.length && has2) { text = asst.stripSelfName(res2.text, q); bad = []; }
+      else if (bad2.length && has2) { text = asst.stripSelfName(res2.text, q); bad = bad2; }
+    } catch (e3) { /* 重答失败：按原话处理 */ }
+    if (bad.length) {
+      verified = false;
+      ctx.unverified = bad;
+      // 审核 09-24：有程序结论的，模型句里带被拦数的整句删、只留程序结论（不打架）；没有的，全被拦的句删、部分被拦的改「—」
+      const lastT = outs.filter(o => o.result && o.result.text).pop();
+      const kept = asst.blankNumbers(text, bad, lastT ? lastT.result.text : '');
+      text = lastT ? (lastT.result.text + (kept && kept.indexOf(lastT.result.text) < 0 ? '\n' + kept : '')) : kept;
+      if (!text) text = '这个数我没核准，先不报。';
+    }
+  }
+  if (tripText && text.indexOf(tripText) < 0) text = tripText + '\n' + text;
+  // 2026-09-24 隔离复核 Q5（审核定）：客户岗服务端兜底——回答里 ≥1000 且紧跟「元 / 元/吨」的数，不在客户工具结果里的一律改「—」（防用户报个锚点价、再让 AI 加减拼出绝对价）
+  // 第三轮 ②（审核定，放宽）：客户岗不管调没调工具——归一后所有 ≥100 的数，不在本轮客户工具结果里（或两个涨跌额之和）的一律改「—」，不看单位
+  //（块、每吨、RMB、圆、千元、拆成两句都算）。年份（20xx 年 / 日期）、车牌单号里的数字不算
+  if (guest) {
+    const before = text;
+    text = asst.guestScrub(text, outs.map(o => o.result || {}), [].concat.apply([], chgs.map((a, i) => chgs.filter((b, j) => i !== j).map(b => a + b))));   // 收口轮：逻辑挪进 assistant.guestScrub（可单测）
+    if ((text.match(/—/g) || []).length > (before.match(/—/g) || []).length || text.length < before.length * 0.8) {   /* 真改了（出了「—」或删了句）才算，换写法不算 */ verified = false; ctx.unverified = (ctx.unverified || []).concat(['guest-abs']); }
   }
   ctx.refused = outs.some(o => o.denied);
   // 2026-09-23 待办 5.3：问的是某辆车（问句里有完整车牌），回答下面给「查看这辆车 ›」——AI 给东西不指路（§0.4），
   // 车辆页按提问人自己的范围取趟次，这里不多给任何数据
-  const plates = (String(q || '').toUpperCase().replace(/[\s·.．]/g, '').match(/[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼][A-Z][A-Z0-9]{5,6}/g) || []).slice(0, 2);
   const links = me.role === 'wenxi' ? [] : plates.map(p => ({ text: '查看这辆车 ' + p, url: '/pages/vehicle/index?truck=' + encodeURIComponent(p) }));
   return done({ intent: ctx.intent, text, table: last ? last.result.table : [], draft, needConfirm: !!draft, verified,
     steps: outs.map(o => ({ tool: o.tool, denied: !!o.denied })), quicks: quicksFor(me.role), links });

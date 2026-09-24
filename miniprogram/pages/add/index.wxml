@@ -1,4 +1,5 @@
 <!-- 2026-09-23 待办 1.13 F3 入库入口：menucard → mcards，色块直接落在底上、液态玻璃、白描边图标（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<block wx:if="{{!modKey}}"><!--SLOTHOST 2026-09-24 C2：本岗原页（入库：库管、运维）；别岗挂文末的槽内模块（utils/slothost.js）-->
 <view class="page {{pin}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
@@ -144,6 +145,9 @@
   </block>
 
   <block wx:if="{{showForm}}">
+  <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条（同提计划页） -->
+  <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清掉</text></view>
+  <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清掉</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
   <view class="card">
     <!-- 销售渠道 / 回款方式 / 交货地区 三行同构：标签一条轴、段控右边界一条轴、行高一致。
          原来渠道段控整宽贴页边、回款段控被标签推右、交货地区在卡里，三种排法三条左轴。 -->
@@ -368,3 +372,6 @@
 <verify-sheet show="{{vfOpen}}" list="{{vfList}}" bind:close="closeVerify" bind:done="onVerifyDone" />
 
 <lookup-sheet show="{{lkOpen}}" bind:close="closeLookup" />
+</block><!--SLOTHOST-->
+<pg-plan id="mod" wx:if="{{modKey === 'plan'}}" /><!--SLOTHOST-->
+<pg-settle id="mod" wx:if="{{modKey === 'settle'}}" /><!--SLOTHOST-->

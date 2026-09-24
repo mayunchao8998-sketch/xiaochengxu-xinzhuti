@@ -9,7 +9,7 @@ const exp = load('cloudfunctions/export/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 const call = async (openid, ev) => { as(openid); return await api.main(ev); };
-const snap = o => JSON.stringify(Object.assign({}, o, { logs: undefined }));
+const snap = o => JSON.stringify(Object.assign({}, o, { logs: undefined, rev: undefined }));   // 2026-09-24 第 1-2 批 F12：rev 是版本号（每次写 +1），不算单据内容
 
 function seed(sealed) {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });

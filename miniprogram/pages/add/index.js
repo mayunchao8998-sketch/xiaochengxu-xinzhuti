@@ -3,7 +3,8 @@ const { SPEC_NAMES, pieceTons, specShort } = require('../../utils/specs.js');
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { MAX_PHOTOS } = require('../../utils/config.js');
 const { fetchMe, getName } = require('../../utils/user.js');
-const { call, modal } = require('../../utils/api.js');
+const { call, modal, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { today, nowTime, monthRange } = require('../../utils/fmt.js');
 const { FREIGHT } = require('../../utils/freight.js');
 const { priceOf, millOf, normSpec, fetchPricesFor, loadPriced, lineCost } = require('../../utils/price.js');
@@ -34,14 +35,19 @@ function blankItem() {
 }
 
 const draft = require('../../utils/draft.js');   // 切出去再回来，填过的别丢（2026-09-18 用户反馈）
+const DB = require('../../utils/draftbar.js');   // 2026-09-24 第 1-2 批 F4：恢复条、清掉撤销、离开提醒（同提计划页）
 const STV = require('../../utils/stview.js');   // 2026-09-24 C6
 const TONE_SC = { amber: 'pending', green: 'done', red: 'pending', gray: 'void' };   // st 的档 → 本页原有的三种颜色
 
-Page({
+// 2026-09-24 C2 外壳（施工单 3-2 / 3-4 / 3-6，审核同意本岗保留原页、别岗挂模块）：slothost 按本机岗位此刻这个槽代表的逻辑页挂模块，本岗照原页跑
+const slothost = require('../../utils/slothost.js');
+const HOST = ['/pages/add/index', {'/pages/plan/index': 'plan', '/pages/settle/index': 'settle'}];
+Page(slothost({
   data: {
     // 全局动效字段，由 app.js 的 Page 包装统一喂（utils/motion.js）：
     // gx/gy = 光斑跟手机倾斜的位移（L7）；pin = 切页签的进页转场（T1）
     gx: 0, gy: 0, pin: '',
+    draftBar: '', undoBar: false,   // 2026-09-24 第 1-2 批 F4：「接着填 · HH:MM 存的」/「已清掉 · 撤销」
 
     mode: 'in',
     m: MODES.in,
@@ -131,9 +137,11 @@ Page({
   onUnload() { this.saveDraft(); live.stop(this._live); this._live = null; },
 
   onShow() {
+    wx.setNavigationBarTitle({ title: '入库' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     if (this.data.maxDate !== today()) this.setData({ maxDate: today() });   // 走查 G24
     if (this.data._firstShow) { this.setData({ pin: 'pagein', _firstShow: false }); }
     // 被微信回收后重进：接回上次填到一半的单（只接一次）
+    if (!this.__db) DB.attach(this, 'add', this._draftKeys, { after: () => this.calc() });   // 2026-09-24 第 1-2 批 F4：第一次进页时的样子就是「空白表单」
     if (!this._restored) { this._restored = true; draft.ready(() => this.restoreDraft()); }   // 返修 4：身份取到再恢复（冷启动不读别人的）
     if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
     const cIn = isKeeper(), cOut = isSales();
@@ -151,7 +159,7 @@ Page({
       patch.mode = 'in';
       patch.m = MODES.in;
     }
-    this.setData(patch);
+    DB.quiet(this, patch);   // 2026-09-24 第 1-2 批 F4：按岗位定的默认（方向等）不算动手改
     this.loadBoot();
     this.setData({ recentParties: wx.getStorageSync('recentParties') || [] });
     live.stop(this._live);
@@ -201,7 +209,7 @@ Page({
     } else if (!this.data.dateTouched) {
       // add 是 tabBar 常驻页，data 里的 date: today() 是模块加载时算死的。
       // app 跨天不关，用户没手动选过日期时，默认日期会停在旧的一天 → 单据日期写错。
-      this.setData({ date: today() });
+      DB.quiet(this, { date: today() });   // 2026-09-24 第 1-2 批 F4：跨天换默认日期不算动手改
     }
   },
 
@@ -229,9 +237,10 @@ Page({
     // add 是页签页、多数情况无栈可回，会落到 reLaunch——但只要栈里上一层是 settle 就省一次清栈。零风险、严格 ≥ 原来。
     const ps = getCurrentPages();
     const prev = ps.length > 1 ? ps[ps.length - 2] : null;
-    if (prev && prev.route === 'pages/settle/index') wx.navigateBack();
-    // 2026-09-23 待办 2.1：结算页是子页面（09-10 从页签移出），栈里没有就 navigateTo 打开——不清栈，返回能回到这里
-    else go('navigateTo', '/pages/settle/index', { what: '结算页', hard: true });
+    // 2026-09-24 C2 口径审核 3：上一页按逻辑页认（物采的「结算」挂在 add 槽里，物理路由是 pages/add/index）；认不出也先 navigateBack，回不去再按页签进结算
+    const SL = require('../../utils/slot.js'), R0 = require('../../utils/role.js');
+    if (prev && SL.logicalOf('/' + prev.route, R0.getRole()) === '/pages/settle/index') wx.navigateBack();
+    else wx.navigateBack({ fail: () => require('../../utils/go.js').goTab('/pages/settle/index') });
   },
 
   // 草稿（2026-09-18）：小程序被微信回收后重进，把填到一半的单接回来。只留手填项，不留图片和列表
@@ -244,12 +253,21 @@ Page({
     const typed = its.some(function (x) { return x && (x.spec || Number(x.weight) > 0 || Number(x.pieces) > 0); });
     if (!typed && !d.truck && !d.ticketNo) return;   // 什么都没填就别存
     draft.save('add', d);
+    DB.saved(this);
   },
+  // 2026-09-24 第 1-2 批 F4 3-2：草稿那几项一变 → 停 1 秒自动存（onHide / onUnload 照旧兜底）
+  _draftEdit() {
+    if (this._dt) clearTimeout(this._dt);
+    this._dt = setTimeout(this.saveDraft.bind(this), 1000);
+    DB.edit(this);
+  },
+  draftClear() { DB.clear(this); },
+  undoClear() { DB.undo(this); },
+  canLeave(done) { return DB.canLeave(this, done); },
   restoreDraft() {
     const d = draft.load('add');
     if (!d) return;
-    this.setData(d, () => { this.calc(); });
-    wx.showToast({ title: '已恢复上次填的内容', icon: 'none' });
+    DB.show(this, d);   // 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：照样恢复，表单顶出恢复条，不弹 toast
   },
 
   clearPrefill() {
@@ -262,6 +280,8 @@ Page({
       items: [blankItem()], totalWeight: '0.000', totalPieces: 0, totalSale: '0.00'
     }, () => this.calc());
     draft.clear('add');
+    if (this._dt) { clearTimeout(this._dt); this._dt = null; }   // 2026-09-24 第 1-2 批 F4
+    DB.saved(this);
   },
 
   onWarehouse(e) {
@@ -420,7 +440,7 @@ Page({
   },
 
   goPlanSubmit() {
-    go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true });
+    go('navigateTo', '/pages/plan/index?from=' + this._fromKey(), { what: '提计划页', hard: true });   // 2026-09-24 C2 口径审核 5；第二轮：工具页里是 from=add-tool
   },
   // 直发录入（马超 2026-09-11：直发让业务经理做，不需要出入库，直接计入数据）
   goDirect() {
@@ -432,7 +452,11 @@ Page({
     this.setData({ directOpen: false, projectName: '', address: '' });
     this.clearPrefill();
   },
+  // 2026-09-24 C2 口径审核第二轮：本页逻辑也跑在工具页 add-tool 里——返回落点按实际所在页带
+  _fromKey() { return /add-tool/.test(String(this.route || this.__route__ || '')) ? 'add-tool' : 'add'; },
   goPlanExport() {
+    // 2026-09-24 C2 口径审核第二轮（同 list:585）：业务经理的「提货」不是页签——进工具页 pickup-tool；库管照旧 switchTab
+    if (require('../../utils/role.js').getRole() === 'sales') { go('navigateTo', '/pages/pickup-tool/index?from=' + this._fromKey(), { what: '提货开单页', hard: true }); return; }
     go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true })   /* 提货页 2026-09-18 起是 tabBar 页，navigateTo 会直接失败 */;
   },
   // 到货通知单：本页就地开弹层（2026-09-20 起内容在 components/arrival-sheet，同一件事只有一个界面）。
@@ -455,7 +479,7 @@ Page({
   },
   // 计划池：客户提的、等业务经理认领的（进计划页顶上那张卡）
   goPlanPool() {
-    go('navigateTo', '/pages/plan/index?pool=1', { what: '提计划页', hard: true });
+    go('navigateTo', '/pages/plan/index?pool=1&from=' + this._fromKey(), { what: '提计划页', hard: true });   // 2026-09-24 C2 口径审核 5；第二轮：工具页里是 from=add-tool
   },
   // 待导出计划数（红点）。取不到一律当 0，绝不影响建单页本身。
   // 首次进页的全量加载走 qPageBoot（09-10 性能优化）
@@ -872,7 +896,7 @@ Page({
 
     // 单据编号、合计、登记人一律由云函数算，前端只交实物数据
     this.uploadAll()
-      .then(fileIDs => call('addOrder', {
+      .then(fileIDs => submitFlow('addOrder', {
         order: {
           mode: d.mode,
           channel: d.channel,
@@ -934,7 +958,9 @@ Page({
         const isSetup = /storage|bucket|collection not exists|not exist|database|permission denied|FUNCTION_NOT_FOUND/i.test(msg);
         // 服务端自己给的业务提示（「库存不够」「这个规格没价」这类）照常显示，那是要人去处理的
         const isBiz = !isSetup && /[\u4e00-\u9fa5]/.test(msg) && msg.length <= 60;
-        const tip = isBiz ? msg : '服务暂不可用，请稍后再试或联系管理员。刚填的内容还在，不用重填。';
+        const tip = isBiz ? msg : '服务暂不可用，请稍后再试或联系管理员。填的内容都还在';   // 2026-09-24 灰字复扫 #220：后半统一成「填的内容都还在」
+        // 2026-09-24 F11：结果未明不叫「提交失败」
+        if (err && err.unknown) { alert('', err, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）③：走 api.alert 表单类
         modal({ title: '提交失败', content: tip, showCancel: false });
       });
   },
@@ -951,4 +977,4 @@ Page({
       }).then(r => r.fileID);
     }));
   }
-});
+}, HOST[0], HOST[1]));

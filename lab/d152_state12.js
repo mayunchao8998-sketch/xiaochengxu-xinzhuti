@@ -44,7 +44,10 @@ is('plan', { status: 'locked' }, { code: 'approved', role: 'guest' }, null, '锁
 is('plan', { status: 'rejected', salesOpenid: 'o-s' }, { code: 'rejected', role: 'sales' }, null, '驳回，业务经理录的回业务经理');
 is('plan', { status: 'rejected' }, { code: 'rejected', role: 'guest' }, null, '驳回，客户提的回客户');
 is('plan', { status: 'canceled' }, { code: 'canceled' }, null, '作废');
-is('plan', { status: '乱写的' }, { code: 'exception', role: 'admin' }, null, '认不出的状态 → 异常，不猜');
+// 2026-09-24 审核（设计预审 E1）：认不出的状态落 unknown，不冒充「异常」（异常是业务上确认过的一态）
+is('plan', { status: '乱写的' }, { code: 'unknown', role: 'admin', label: '状态未知（乱写的）' }, null, '认不出的状态 → unknown「状态未知」，不猜、不冒充异常');
+is('request', { status: '乱写的' }, { code: 'unknown', role: 'admin' }, null, '　申请同样');
+is('custstock', { status: '乱写的' }, { code: 'unknown', role: 'admin' }, null, '　客户存货同样');
 
 console.log('\n④ 申请、客户存货');
 is('request', { status: 'pending' }, { code: 'pending_approval', role: 'boss' }, null, '申请待审');

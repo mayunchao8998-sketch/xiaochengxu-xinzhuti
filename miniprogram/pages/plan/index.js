@@ -3,6 +3,7 @@
 // 选规格（下拉自带米数）→ 填件数（吨数按件重自动算，不碰吨数）→ 填单价；每车 车牌+司机三项全必填。
 // 2026-09-06 真机反馈补：车牌 = 省份下拉 + 车牌号（按大陆规则校验，不许乱填）；每车最多 40 吨（09-09 由 38 改）；车数不限。
 const { call, dropCache, alert, askNotice, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 2026-09-23 待办 C4
 const PA = require('../../utils/planActs.js');   // 2026-09-23 C1 返修：计划动作全项目一份（详情钉底栏同一个函数）
 const { FREIGHT } = require('../../utils/freight.js');
@@ -13,6 +14,7 @@ const live = require('../../utils/live.js');
 const kbd = require('../../utils/kbd.js');   // 2026-09-23 返修 B2：键盘弹起浮条让位（高度事件 + 输入框焦点两路）
 const AI = require('../../utils/ai.js');
 const draft = require('../../utils/draft.js');   // 切出去再回来，填过的别丢（2026-09-18 用户反馈）
+const DB = require('../../utils/draftbar.js');   // 2026-09-24 第 1-2 批 F4：恢复条、清掉撤销、离开提醒
 const { takeLocate } = require('../../utils/todolocate.js');
 const AI_DRAFT_TTL = 30 * 60 * 1000;   // 助手草稿 30 分钟内有效
 
@@ -123,7 +125,8 @@ Page({
     channel: 'external', planDate: '',
     payProofs: [], payUploading: false,   // 客户提交时的银行流水照片（只上传给业务经理看款到，不识别）
     inbox: [], focusCode: '',
-    okDone: false, doneCode: '', doneText: ''
+    okDone: false, doneCode: '', doneText: '',
+    draftBar: '', undoBar: false   // 2026-09-24 第 1-2 批 F4：「接着填 · HH:MM 存的，N 车」/「已清掉 · 撤销」
   },
 
   okSign(text) {
@@ -139,7 +142,17 @@ Page({
     // 正在改已有计划时不存：那是从库里读出来的，不是手填的草稿
     if (this.data.editPlanId) return;
     draft.save('plan', draft.pick(this.data, this._draftKeys));
+    DB.saved(this);   // 2026-09-24 第 1-2 批 F4：存好了，关原生返回提醒
   },
+  // 2026-09-24 第 1-2 批 F4 3-2：草稿那几项一变（draft.watch）→ 停 1 秒自动存；onHide / onUnload 的立即存照旧兜底
+  _draftEdit() {
+    if (this._dt) clearTimeout(this._dt);
+    this._dt = setTimeout(this.saveDraft.bind(this), 1000);
+    DB.edit(this);
+  },
+  draftClear() { DB.clear(this); },   // 「清掉」：不二次确认，3 秒内可撤销
+  undoClear() { DB.undo(this); },
+  canLeave(done) { return DB.canLeave(this, done); },   // 切页签前底栏来问
   restoreDraft() {
     const d = draft.load('plan');
     if (!d || !d.cars || !d.cars.length) return;
@@ -150,14 +163,14 @@ Page({
     // 这里把这个键从草稿里摘掉、根本不写进去，而不是"先写错再改回来"——
     // 后者会闪一帧（车辆信息那块的 wx:if 跟着 lockMode 走，:67），而且多一条时序要维护。
     if (this._lockFromEntry) delete d.lockMode;
-    this.setData(d, () => { this.calcSum(); });
-    wx.showToast({ title: '已恢复上次填的内容', icon: 'none' });
+    DB.show(this, d);   // 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：照样恢复，表单顶出恢复条，不弹 toast
   },
 
   // 2026-09-23 返修 B2：没挂焦点事件的输入框用这两个
   kbFocus() { kbd.focus(this); },
   kbBlur() { kbd.blur(this); },
   onLoad(options) {
+    wx.setNavigationBarTitle({ title: '提计划' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     require('../../utils/todolocate.js').locateFromQuery('plan', options);   // 2026-09-23 待办 2.3：服务通知 ?locate=单号 直达那一张
     // 键盘弹起时藏起底部浮层（照 pages/detail:114-118 那套，不新造）。
     // **这一页必须有**：车牌/司机/电话/证件号/件数/吨数/单价/项目名/地址全是输入框，
@@ -180,6 +193,8 @@ Page({
       : null;
     // 2026-09-23 待办 C1：从计划详情钉底栏进来（填报价再报 / 改了重提）——办完 navigateBack 回到那张详情（详情 onShow 就地刷新）
     this._backToDoc = !!(options && options.from === 'detail');
+    // 2026-09-24 第 1-2 批 F4：入口参数按进来以后的样子就是「空白表单」（清掉回到它）；草稿那几项一变就走 _draftEdit
+    DB.attach(this, 'plan', this._draftKeys, { count: d => ((d.cars || []).length || 1) + ' 车', after: () => this.calcSum() });
   },
   // 2026-09-23 待办 C1：办完回详情；不是从详情来的照旧留在本页。
   // 对勾交给详情页描（它 onShow 取走 docOk）——这里不 setTimeout 等动画（preflight【二十二】不许延时跳页）
@@ -192,10 +207,19 @@ Page({
   },
 
   onShow() {
+    // 2026-09-24 C13-5（审核定）：「我的计划」改单 / 补司机、客户现货锁货从页签进，要改哪张挂在 app.globalData.planEdit，读完即清
+    try {
+      const pe = getApp().globalData.planEdit;
+      if (pe) {
+        getApp().globalData.planEdit = null;
+        if (pe.id) this._editWant = { id: String(pe.id), mode: (pe.mode === 'lockfill' || pe.mode === 'mine' || pe.mode === 'resubmit' || pe.mode === 'confirm') ? pe.mode : 'change' };
+        if (pe.lock) { DB.quiet(this, { lockMode: true }); this._lockFromEntry = true; }   // 2026-09-24 第 1-2 批 F4：入口定的，不算动手改
+      }
+    } catch (e) {}
     var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh();
     // isSalesRole：客户计划池（确认/驳回）只有业务经理和运维能操作（服务端 confirmPlan/rejectCustomerPlan 同口径）
-    this.setData({ isStaff: getRole() !== 'guest', isSalesRole: getRole() === 'sales' || getRole() === 'admin',
-                   planDate: this.data.planDate || todayYMD() });
+    DB.quiet(this, { isStaff: getRole() !== 'guest', isSalesRole: getRole() === 'sales' || getRole() === 'admin',
+                   planDate: this.data.planDate || todayYMD() });   // 2026-09-24 第 1-2 批 F4：进页默认日期不算动手改（不收恢复条）
     this.loadMru();
     this.loadSalesNames();
     this.loadSuggest();
@@ -328,7 +352,7 @@ Page({
       this.setData({
         loading: false, error: false,
         plans: (list || []).map(p => ({
-          _id: p._id,
+          _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
           schemeCode: p.schemeCode || '（无编号）',
           st: p.status, stText: STV.label(p.st), dot: TONE_DOT[STV.tone(p.st)] || 'da',
           canChange: p.status === 'pending' || p.status === 'approved' || p.status === 'customer_submitted' || p.status === 'locked',
@@ -406,11 +430,13 @@ Page({
       return;
     }
     if (!(p.status === 'pending' || p.status === 'approved')) return;
+    // 2026-09-24 C10（审核定 ②）：计划的「申请作废」和「申请撤回」是同一件事（取消这张计划）——合成一个，按钮叫「申请撤回」，
+    // 走已进权限表的 applyPlanWithdraw（utils/planActs.js，详情页钉底栏同一个函数）。出入库单的「申请作废」另算
     wx.showActionSheet({
-      itemList: ['申请修改', '申请作废'],
+      itemList: ['申请修改', '申请撤回'],
       success: r => {
         if (r.tapIndex === 0) this.startEdit(p, 'change');
-        else if (r.tapIndex === 1) this.askVoid(p);
+        else if (r.tapIndex === 1) PA.applyWithdraw(p, this._actHost());
       }
     });
   },
@@ -425,7 +451,7 @@ Page({
       }
       if (this._fromPool) { this._fromPool = false; if (!(list || []).length) wx.showToast({ title: '暂无待确认的客户计划', icon: 'none' }); wx.pageScrollTo({ scrollTop: 0, duration: 0 }); }
       this.setData({ inbox: (list || []).map(p => ({
-        _id: p._id, schemeCode: p.schemeCode || '（无编号）', customerName: p.customerName || '',
+        _id: p._id, rev: p.rev, schemeCode: p.schemeCode || '（无编号）', customerName: p.customerName || '',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
         w: Number(p.totalWeight || 0).toFixed(3),
         payProof: Array.isArray(p.payProof) ? p.payProof : [],
         meta: (p.channel === 'internal' ? '对内保供' : '对外销售') + ' · ' + dayOf(p.createTime) + ' 提交'
@@ -467,18 +493,6 @@ Page({
       }
     }, opt || {}));
   },
-  askVoid(p) {
-    this.askReason('申请作废 ' + (p.schemeCode || '该计划'), reason => {
-      // 2026-09-20 同 O9：作废申请提两份，领导那边就要处理两次。
-      if (this.data.submitting) return;
-      this.setData({ submitting: true });
-      wx.showLoading({ title: '提交中', mask: true });
-      askNotice().then(() => call('applyPlanChange', { planId: p._id, type: 'void', reason: reason }))
-        .then(() => { wx.hideLoading(); this.setData({ submitting: false }); this.okSign('作废申请已提交，等待领导审批'); this.loadPlans(); })
-        .catch(err => { wx.hideLoading(); this.setData({ submitting: false }); alert('提交失败', err); });
-    });
-  },
-
   // ═══ 录入模式 ═══
   setMode(e) {
     const m = e.currentTarget.dataset.m;
@@ -877,7 +891,9 @@ Page({
   },
   cancelEdit() {
     draft.clear('plan');   // 提交成功或主动取消，草稿就没用了
-    this.setData({
+    if (this._dt) { clearTimeout(this._dt); this._dt = null; }   // 2026-09-24 第 1-2 批 F4：还没落地的自动存也作废
+    DB.saved(this);
+    DB.quiet(this, {   // 2026-09-24 第 1-2 批 F4：重置不算动手改（不再触发自动存）
       // 提交成功后都走这里收尾：submitting 必须一起放掉，否则按钮一直「提交中…」，
       // 客户提第二张、业务经理在计划池接着确认下一张都点不动（2026-09-17 点击演练抓到）
       submitting: false,
@@ -1049,25 +1065,26 @@ Page({
     this.setData({ submitting: true, perr: '', stockErr: '' });
 
     if (this.data.editPlanId && this.data.editMode === 'lockfill') {
-      call('fillLockTrucks', { planId: this.data.editPlanId, trucks: trucks }).then(() => {
+      submitFlow('fillLockTrucks', { planId: this.data.editPlanId, trucks: trucks }).then(() => {
         this.cancelEdit(); this.okSign('司机已补齐，可以去提货了'); this.loadPlans();
       }).catch(err => { this.setData({ submitting: false }); alert('保存失败', err); });
       return;
     }
     if (this.data.editPlanId && this.data.editMode === 'resubmit') {   // 2026-09-23 返修 B4 追加
-      askNotice().then(() => call('resubmitPlan', Object.assign({ planId: this.data.editPlanId }, payload))).then(() => {
+      askNotice().then(() => submitFlow('resubmitPlan', Object.assign({ planId: this.data.editPlanId }, payload))).then(() => {
         this.cancelEdit(); if (!this.backToDoc('已重新提交')) { this.okSign('已重新提交'); this.loadPlans(); }
       }).catch(err => { if (!onStockErr(err)) alert('重提失败', err); });
       return;
     }
     if (this.data.editPlanId && this.data.editMode === 'mine') {
-      call('updateMyPlan', Object.assign({ planId: this.data.editPlanId }, payload)).then(() => {
-        this.cancelEdit(); this.okSign('已修改'); this.loadPlans();
+      const code0 = this.data.editCode;
+      submitFlow('updateMyPlan', Object.assign({ planId: this.data.editPlanId }, payload)).then(res => {
+        this.cancelEdit(); this.okSign(require('../../utils/stview.js').doneLine('已修改', (res && res.schemeCode) || code0, 'plan', { status: (res && res.status) || 'customer_submitted' })); this.loadPlans();   // 2026-09-24 F11 话术（设计复核 202，审核定）④
       }).catch(err => { if (!onStockErr(err)) alert('修改失败', err); });
       return;
     }
     if (this.data.editPlanId && this.data.editMode === 'confirm') {
-      askNotice().then(() => call('confirmPlan', Object.assign({ planId: this.data.editPlanId }, payload))).then(() => {
+      askNotice().then(() => submitFlow('confirmPlan', Object.assign({ planId: this.data.editPlanId }, payload))).then(() => {
         this.rememberMgr(this.data.salesManager);
         this.cancelEdit(); if (!this.backToDoc('已提交领导审批')) { this.okSign('已提交领导审批'); this.loadPlans(); this.loadInbox(); }
       }).catch(err => { if (!onStockErr(err)) alert('提交失败', err); });
@@ -1085,13 +1102,13 @@ Page({
                   channel: payload.channel, planDate: payload.planDate },
           trucks: payload.trucks
         };
-        askNotice().then(() => call('applyPlanChange', { planId: this.data.editPlanId, type: 'edit', reason: reason, changes: changes }))
+        askNotice().then(() => submitFlow('applyPlanChange', { planId: this.data.editPlanId, type: 'edit', reason: reason, changes: changes }))
           .then(() => { this.cancelEdit(); this.okSign('修改申请已提交，等待领导审批'); this.loadPlans(); })
           .catch(err => { if (!onStockErr(err)) alert('提交失败', err); });
       });
       return;
     }
-    askNotice().then(() => call('submitPlan', payload)).then(res => {
+    askNotice().then(() => submitFlow('submitPlan', payload)).then(res => {
       this.rememberMgr(this.data.salesManager);
       this._doneSnap = {
         customerName: this.data.customerName, projectName: this.data.projectName,
@@ -1106,7 +1123,7 @@ Page({
         okDone: true,
         doneCode: (res && res.schemeCode) || '',
         doneId: (res && res.id) || '',   // 2026-09-23 待办 C4：完成卡「看这一单」直达这张计划的详情
-        doneText: this.data.isStaff ? '已提交，等领导审批；批了自动生效，在「我的计划」里能看到进度' : '已提交，业务经理确认后进入审批；在「我的计划」里能看到进度'
+        doneText: this.data.isStaff ? '已提交，等领导审批' : '已提交，等业务经理确认'   // 2026-09-24 F11 话术⑤：说明句删掉，只留状态句
       });
       this.loadPlans();
     }).catch(err => { if (!onStockErr(err) && !this.noCompany(err)) alert('提交失败', err); });

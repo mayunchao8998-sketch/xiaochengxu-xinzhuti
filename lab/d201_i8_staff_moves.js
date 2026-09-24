@@ -65,8 +65,13 @@ function seed() {
   S.plans.push({ _id: 'P-A2', _openid: 'o-a2', byRole: 'guest', customerName: JIA, schemeCode: 'SH-A2', status: 'customer_submitted', rows: [], totalWeight: 1, createTime: new Date() });
 
   console.log('\n② 主账号移除 a2 → a2 同一微信注册加入乙公司');
+  // 2026-09-24 审核插件（§3.0）：a2 名下那张计划还待确认——先拒；取消后再移除（名下仍有单，I8 那几条照测）
+  r = await call('o-a1', { action: 'removeCompanyStaff', id: 'u-a2' });
+  ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg), '★ a2 名下有在途计划：移除被拒（' + r.msg + '）');
+  S.plans.filter(p => p._openid === 'o-a2').forEach(p => { p.status = 'canceled'; });
   r = await call('o-a1', { action: 'removeCompanyStaff', id: 'u-a2' });
   ok(r.ok && S.users.find(u => u._id === 'u-a2').status === 'removed', '甲主账号移除 a2');
+  S.plans.filter(p => p._openid === 'o-a2').forEach(p => { p.status = 'customer_submitted'; });   // 下面几条隔离断言要这张单还在「待确认」（造数还原）
   r = await reg('o-a2', '13900001234', YI, { join: true });
   ok(!r.ok && /业务记录/.test(r.msg || ''), '★ 止血：名下有单、要换到别家公司 → 拒（' + (r.ok ? '放行了' : r.msg) + '）');
   ok(S.users.find(u => u._id === 'u-a2').companyKey === JIA, '账号的公司没被改');
@@ -143,7 +148,8 @@ function seed() {
   console.log('    ' + out.rep.summary.join('\n    '));
   const MS = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/migrateCompanyKey0923/index.js'), 'utf8');
   ok(/var apply = key === GO;/.test(MS) && /if \(apply\) \{/.test(MS) && /if \(cloud\.getWXContext\(\)\.OPENID\) return/.test(MS), '迁移默认只读（dry-run），真写要口令；小程序里调不动');
-  ok(/where\(_\.and\(\[\{ _id: x\.id \}, _\.or\(\[\{ companyKey: _\.exists\(false\) \}, \{ companyKey: '' \}\]\)\]\)\)/.test(MS), '真写是条件写：已有 companyKey 的不覆盖');
+  // 2026-09-24 隔离返修单 8：companyKey 为 null 也算没有（条件里加一路）
+  ok(/where\(_\.and\(\[\{ _id: x\.id \}, _\.or\(\[\{ companyKey: _\.exists\(false\) \}, \{ companyKey: '' \}, \{ companyKey: null \}\]\)\]\)\)/.test(MS), '真写是条件写：已有 companyKey 的不覆盖（没有 / 空串 / null 才写）');
 
   console.log(bad ? ('\n❌ d201 有 ' + bad + ' 处不对') : '\n✅ d201 全部通过');
   process.exit(bad ? 1 : 0);

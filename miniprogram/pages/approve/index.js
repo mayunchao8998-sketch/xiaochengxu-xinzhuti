@@ -3,6 +3,7 @@
 const { fetchMe, isBoss } = require('../../utils/user.js');
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { call, dropCache, alert, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const RA = require('../../utils/reqActs.js');   // 2026-09-23 待办 C1：改单申请的批准 / 驳回全项目一份（单据详情同一个函数）
 const { stamp, groupPhone, maskText, piiField, piiVal } = require('../../utils/fmt.js');
 const { ROLE_NAME, getRole } = require('../../utils/role.js');
@@ -141,7 +142,7 @@ Page({
       const signed = r.signed || [];
       const iSigned = !!meOid && signed.some(s => s.openid === meOid);
       return {
-        _id: r._id,
+        _id: r._id, rev: r.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
         orderId: r.orderId,
         // 计划类申请（kind:'plan'，2026-09-05）：编号显示计划编号，类型前面带「计划」二字
         // 资料修改（2026-09-18 规格②）：申请挂在账号上，没有单号，标题写本人姓名
@@ -182,7 +183,9 @@ Page({
   },
 
   goPlanApprove() {
-    go('navigateTo', '/pages/planapprove/index', { what: '计划审批页', hard: true });
+    // 2026-09-24 C2 口径审核第二轮：运维页签里没有「审批」，goTab 会 reLaunch 清栈——运维 navigateTo 进审批页，领导照旧按页签进
+    if (require('../../utils/role.js').getRole() === 'admin') { go('navigateTo', '/pages/planapprove/index?from=approve', { what: '审批页', hard: true }); return; }
+    require('../../utils/go.js').goTab('/pages/planapprove/index');   // 2026-09-24 C2（存疑定，地图 R11）：「审批」是领导自己的页签——按页签进（挂在 planexport 槽）
   },
 
   switchTab(e) {
@@ -240,7 +243,7 @@ Page({
     // 驳回的计划没有生成提货单，id 是空的，跳过去只会是一张空详情
     const id = e.currentTarget.dataset.id;
     if (!id) return;
-    go('navigateTo', '/pages/detail/index?id=' + id, { what: '单据详情', hard: true });
+    go('navigateTo', '/pages/detail/index?id=' + id + '&from=approve', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // ---- 改角色 ----
@@ -281,7 +284,7 @@ Page({
           success: m => {
             if (!m.confirm) return;
             wx.showLoading({ title: '处理中', mask: true });
-            call('setUserRole', { id: u._id, role: target.key })
+            submitFlow('setUserRole', { id: u._id, role: target.key })
               .then(() => { wx.hideLoading(); wx.showToast({ title: '已改为' + target.name, icon: 'none' }); this.load(); })
               .catch(err => { wx.hideLoading(); alert('操作失败', err); });
           }
@@ -301,7 +304,7 @@ Page({
   },
   _doSetRole(u, target, extra) {
     wx.showLoading({ title: '处理中', mask: true });
-    call('setUserRole', Object.assign({ id: u._id, role: target.key }, extra || {}))
+    submitFlow('setUserRole', Object.assign({ id: u._id, role: target.key }, extra || {}))
       .then(() => { wx.hideLoading(); wx.showToast({ title: '已改为' + target.name, icon: 'none' }); this.load(); })
       .catch(err => { wx.hideLoading(); alert('操作失败', err); });
   },
@@ -323,7 +326,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '处理中', mask: true });
-        call('removeUser', { id: u._id })
+        submitFlow('removeUser', { id: u._id })
           .then(() => { wx.hideLoading(); wx.showToast({ title: '已删除', icon: 'none' }); this.load(); })
           .catch(err => { wx.hideLoading(); alert('操作失败', err); });
       }
@@ -345,7 +348,7 @@ Page({
         // 前端先挡一道，省得白跑一趟云函数；服务端那道才算数
         if (pwd.length < 6) { wx.showToast({ title: '新密码至少 6 位', icon: 'none' }); return; }
         wx.showLoading({ title: '处理中', mask: true });
-        call('resetPwd', { id: u._id, pwd: pwd })
+        submitFlow('resetPwd', { id: u._id, pwd: pwd })
           .then(() => {
             wx.hideLoading();
             wx.showToast({ title: '修改成功', icon: 'none' });
@@ -388,7 +391,7 @@ Page({
         const note = String((m.content === undefined ? '' : m.content) || '').trim();
         if (!pass && note.length < 2) { wx.showToast({ title: '请写明驳回原因', icon: 'none' }); return; }
         wx.showLoading({ title: '处理中', mask: true });
-        call('reviewUser', { id: u._id, pass: pass, note: note })
+        submitFlow('reviewUser', { id: u._id, pass: pass, note: note })
           .then(() => { wx.hideLoading(); this.okSign((pass ? '已批准' : '已驳回') + ' · 已转到已处理'); this.load(); })   // 走查 C7 / C19；2026-09-23 审核定：办完当场移出「待审」并说一句
           .catch(err => { wx.hideLoading(); alert('操作失败', err); });
       }

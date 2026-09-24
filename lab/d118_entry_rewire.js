@@ -57,7 +57,7 @@ ok(/iic-price/.test(impCard) && /\.iic-price\{/.test(seS), '图标复用已定�
 ok(/wx:if="\{\{isPurchase\}\}"/.test(impCard), '只给物采');
 ok(/goImport\(\)/.test(R('pages/add/index.js')), 'add 上那行「一键导入」继续留着（两边并存一版，确认新路通了再撤）');
 // 同屏两个入口的说明必须互斥（官方 1.1：避免与决策无关的干扰）——旧说明写着一件 add 根本不做的事
-const inCard = ((seW.match(/<navigator[^>]*pages\/add\/index[\s\S]*?<\/navigator>/) || [''])[0]).replace(/<!--[\s\S]*?-->/g, '');   // 注释里可以引旧文案说明为什么改，看的是渲染出来的字
+const inCard = ((seW.match(/<navigator[^>]*pages\/add(-tool)?\/index[\s\S]*?<\/navigator>/) || [''])[0])   /* 2026-09-24 C2 R12：入库卡进 add-tool */.replace(/<!--[\s\S]*?-->/g, '');   // 注释里可以引旧文案说明为什么改，看的是渲染出来的字
 ok(inCard && !/一键导入/.test(inCard), '「入库」卡不再说「建龙发货表一键导入」（那件事在 import，add 只做手工记一车）');
 ok(!/到货核实，一车一车登记入库/.test(inCard), '入口卡说明 1.16 删（D72）'); // 2026-09-23 待办 1.16（用户定「提示语全部删掉」，清单 docs/清单-删除提示语）：这句删了——与本条旧「留」判定冲突，已报审核裁
 

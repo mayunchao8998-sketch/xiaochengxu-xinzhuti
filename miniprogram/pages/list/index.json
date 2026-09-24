@@ -2,8 +2,9 @@
   "usingComponents": {
     "emptydraw": "/components/emptydraw/index",
     "brandload": "/components/brandload/index",
-    "oksign": "/components/oksign/index"
+    "oksign": "/components/oksign/index",
+    "pg-myplan": "/components/pg-myplan/index"
   },
-  "navigationBarTitleText": "出入库流水",
+  "navigationBarTitleText": "",
   "enablePullDownRefresh": true
 }

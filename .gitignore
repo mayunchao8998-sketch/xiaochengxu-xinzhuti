@@ -14,3 +14,5 @@ project.private.config.json
 .claude/settings.local.json
 *.bak-*
 __pycache__/
+*.bak
+lab/_产物/

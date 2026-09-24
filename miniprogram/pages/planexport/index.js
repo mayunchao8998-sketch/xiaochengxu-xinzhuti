@@ -4,6 +4,7 @@
 // 一页装两个岗是有意的：这两步前后脚发生，共用同一张计划的抬头和明细，拆成两页要各查一遍、
 // 各渲染一遍，反而更容易两边对不上。
 const { call, dropCache, alert, askNotice, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const PA = require('../../utils/planActs.js');   // 2026-09-23 C1 返修：去提货全项目一份
 // askNotice：一次性订阅，谁要收通知谁得先点过「允许」，点一次够一条。库管/业务经理在这页每做一个动作就顺手攒一条额度（2026-09-09 第 1/4 条）。
 const { exportXls } = require('../../utils/xls.js');
@@ -16,6 +17,8 @@ const { isKeeper, isSales } = require('../../utils/role.js');
 const WAIVE_WHY = '盖章出库单上传故障，已核实实物出库';
 const { saveGroups } = require('../../utils/savephotos.js');
 const live = require('../../utils/live.js');   // 别的手机确认/批准/导出了，这页自己重取（2026-09-09 第 21 条）
+const draft = require('../../utils/draft.js');   // 2026-09-24 第 1-2 批 F4（审核 09-24 定纳入）：补司机车牌那块（15 个输入）接草稿
+const { hhmm } = require('../../utils/draftbar.js');
 const { takeLocate } = require('../../utils/todolocate.js');   // 待办卡定位（2026-09-19）
 const CUSTN = require('../../utils/custname.js');   // 2026-09-23 待办 1.8：客户只显示公司名，全项目一份
 
@@ -228,7 +231,7 @@ function fmtLock(p) {
   const days = Math.max(0, Math.floor((Date.now() - ms) / 86400000));
   const w = Number(p.totalWeight || 0);
   return {
-    _id: String(p._id), code: p.schemeCode || '（无编号）',
+    _id: String(p._id), rev: p.rev, code: p.schemeCode || '（无编号）',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
     customerName: CUSTN.custOf(p),
     w: w.toFixed(3),
     specs: (p.rows || []).map(function (r) { return specShort(String(r.spec || '')); }).join('、'),
@@ -274,7 +277,7 @@ function prefillCars(p) {
 
 function fmtPlan(p) {
   return {
-    _id: p._id, orderId: p.orderId || '',
+    _id: p._id, rev: p.rev, orderId: p.orderId || '',   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
     // 2026-09-23 待办 3.4：三颗动作按钮取自服务端给的 acts（权限状态表）——导出看计划、转业务 / 开结算看那张出库单
     canExport: (p.acts || []).indexOf('markPlanExported') >= 0, canConfirmBill: (p.orderActs || []).indexOf('keeperConfirmBill') >= 0,
     canSale: (p.orderActs || []).indexOf('issueSaleBill') >= 0,
@@ -371,8 +374,12 @@ function fmtPlan(p) {
 
 const { go } = require('../../utils/go.js');   // 2026-09-23 待办 3.3：跳转兜底（全项目一份）
 
-Page({
+// 2026-09-24 C2 外壳（施工单 3-2 / 3-4 / 3-6，审核同意本岗保留原页、别岗挂模块）：slothost 按本机岗位此刻这个槽代表的逻辑页挂模块，本岗照原页跑
+const slothost = require('../../utils/slothost.js');
+const HOST = ['/pages/planexport/index', {'/pages/planapprove/index': 'approve', '/pages/salesplan/index': 'salesplan'}];
+Page(slothost({
   data: {
+    draftBar: '', undoBar: false,   // 2026-09-24 第 1-2 批 F4：「接着填 · HH:MM 存的，N 张」/「已清掉 · 撤销」
     capTons: TRUCK_CAP,   // 文案里的单车上限也取常量，别在 wxml 里写字面量（2026-09-18）
     // 全局动效字段，由 app.js 的 Page 包装统一喂（utils/motion.js）：
     // gx/gy = 光斑跟手机倾斜的位移（L7）
@@ -410,6 +417,7 @@ Page({
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=planexport', { what: '单据详情', hard: true });
   },
   onLoad(opts) {
+    wx.setNavigationBarTitle({ title: '提货' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     this._focusOid = (opts && opts.oid) || '';
     require('../../utils/todolocate.js').locateFromQuery('planexport', opts);   // 2026-09-23 待办 2.3：服务通知直达那一张
   },
@@ -453,8 +461,8 @@ Page({
     live.stop(this._live);
     this._live = live.start(() => this.load());
   },
-  onHide() { live.stop(this._live); this._live = null; },
-  onUnload() { live.stop(this._live); this._live = null; },
+  onHide() { this.saveDraft(); live.stop(this._live); this._live = null; },   // 2026-09-24 第 1-2 批 F4：切出去存草稿
+  onUnload() { this.saveDraft(); live.stop(this._live); this._live = null; },
   onPullDownRefresh() { dropCache(); this.load(() => wx.stopPullDownRefresh()); },
 
   retry() { this.load(); },
@@ -471,6 +479,18 @@ Page({
       const oldE = {}, oldL = {};
       (this.data.list || []).forEach(p => { oldE[p._id] = p; });
       (this.data.lockedList || []).forEach(p => { oldL[p._id] = p; });
+      // 2026-09-24 第 1-2 批 F4：第一次取到列表时，把上次没保存的车辆那几格接回来（走上面同一套「有改动的卡保留本地」），顶上出恢复条
+      if (!this._pkRestored) {
+        this._pkRestored = true;
+        const pk = draft.load('pickup');
+        let n = 0;
+        if (pk) {
+          Object.keys(pk.E || {}).forEach(id => { if ((list || []).some(x => x._id === id)) { dirty['E' + id] = true; oldE[id] = Object.assign({}, oldE[id] || {}, pk.E[id]); n++; } });
+          Object.keys(pk.L || {}).forEach(id => { if ((lockedRaw || []).some(x => x._id === id)) { dirty['L' + id] = true; oldL[id] = Object.assign({}, oldL[id] || {}, pk.L[id]); n++; } });
+          this._dirty = dirty;
+        }
+        if (n) this.setData({ draftBar: '接着填 · ' + hhmm(draft.savedAt('pickup')) + ' 存的，' + n + ' 张', undoBar: false });
+      }
       const all = (list || []).map(fmtPlan).map(p => (dirty['E' + p._id] && oldE[p._id]) ? Object.assign({}, p, { cars: oldE[p._id].cars, rows: oldE[p._id].rows }) : p);
       if (!Object.keys(dirty).some(k => k.charAt(0) === 'E')) this._pasted = {};
       this.setData({ lockedList: (lockedRaw || []).map(fmtLock).map(p => (dirty['L' + p._id] && oldL[p._id]) ? Object.assign({}, p, { trucks: oldL[p._id].trucks }) : p) });
@@ -525,8 +545,41 @@ Page({
     if (!p) return;
     this._dirty = this._dirty || {};
     this._dirty[kind + p._id] = true;
+    // 2026-09-24 第 1-2 批 F4：动手改了——收起恢复条，停 1 秒存草稿
+    if (this.data.draftBar) this.setData({ draftBar: '' });
+    if (this._dt) clearTimeout(this._dt);
+    this._dt = setTimeout(this.saveDraft.bind(this), 1000);
   },
-  _clearDirty(kind, id) { if (this._dirty) delete this._dirty[kind + id]; },
+  _clearDirty(kind, id) { if (this._dirty) delete this._dirty[kind + id]; this.saveDraft(); },   // 保存成功：这张卡从草稿里拿掉
+  // 2026-09-24 第 1-2 批 F4：只存还没保存的那几张卡的车辆那几格（提货卡 cars / rows，锁价卡 trucks）；一张都没有就删草稿
+  saveDraft() {
+    const dirty = this._dirty || {}, out = { E: {}, L: {} };
+    let n = 0;
+    (this.data.list || []).forEach(p => { if (dirty['E' + p._id]) { out.E[p._id] = { cars: p.cars, rows: p.rows }; n++; } });
+    (this.data.lockedList || []).forEach(p => { if (dirty['L' + p._id]) { out.L[p._id] = { trucks: p.trucks }; n++; } });
+    if (n) draft.save('pickup', out); else draft.clear('pickup');
+  },
+  // 「清掉」：没保存的改动全丢，按服务端重取；不二次确认，3 秒内可撤销
+  draftClear() {
+    if (this._dt) { clearTimeout(this._dt); this._dt = null; }
+    this._pkSnap = draft.load('pickup');
+    draft.clear('pickup');
+    this._dirty = {};
+    this.setData({ draftBar: '', undoBar: true });
+    if (this._undoT) clearTimeout(this._undoT);
+    this._undoT = setTimeout(() => { this._pkSnap = null; this._undoT = null; this.setData({ undoBar: false }); }, 3000);
+    this.load();
+  },
+  undoClear() {
+    if (!this._pkSnap) return;
+    if (this._undoT) { clearTimeout(this._undoT); this._undoT = null; }
+    draft.save('pickup', this._pkSnap); this._pkSnap = null;
+    this._pkRestored = false;   // 下一次取列表时按草稿接回
+    this.setData({ undoBar: false });
+    this.load();
+  },
+  // 切页签：没保存的车辆那几格先存成草稿再走（回来接着填），不拦
+  canLeave() { this.saveDraft(); return true; },
 
   // 锁价单补司机（业务经理）：改一格存一格，点保存再交服务端 fillLockTrucks
   // 2026-09-23 返修 B1（用户真机报：锁价补司机输不进去，得输一栏保存一次）：
@@ -566,7 +619,7 @@ Page({
     const trucks = (p.trucks || []).map(t => Object.assign({}, t, { truckNo: String(t.truckNo || '').trim(), driver: String(t.driver || '').trim(),
       driverPhone: String(t.driverPhone || '').trim(), driverIdNo: String(t.driverIdNo || '').trim() }));
     this.setData({ busyId: p._id });
-    call('fillLockTrucks', { planId: p._id, trucks: trucks }).then(d => {
+    submitFlow('fillLockTrucks', { planId: p._id, trucks: trucks }).then(d => {
       this.setData({ busyId: '' });
       this._clearDirty('L', p._id);   // 保存成功：以服务端为准
       const miss = (d && d.missing) || [];
@@ -596,9 +649,10 @@ Page({
         if (!m.confirm) return;
         this.setData({ busyId: id });
         wx.showLoading({ title: '处理中', mask: true });
-        askNotice().then(() => call('keeperConfirmBill', { id: id })).then(() => {
+        const it0 = (this.data.list || []).filter(x => x && x._id === id)[0] || {};
+        askNotice().then(() => submitFlow('keeperConfirmBill', { id: id })).then(() => {
           wx.hideLoading(); this.setData({ busyId: '' });
-          this.okSign('已确认');
+          this.okSign(require('../../utils/stview.js').doneLine('已确认', it0.code || it0.schemeCode || '', 'order', { mode: 'out', exported: true, wbConfirmed: true }));   // 2026-09-24 F11 话术（设计复核 202，审核定）④
           this.load();
         }).catch(err => { wx.hideLoading(); this.setData({ busyId: '' }); alert('确认失败', err); });
       }
@@ -740,7 +794,7 @@ Page({
     });
     if (!rows.some(r => r.truck || r.driver || r.driverPhone || r.driverIdNo)) { wx.showToast({ title: '请填写车辆信息', icon: 'none' }); return; }
     this.setData({ busyId: p._id });
-    askNotice().then(() => call('savePlanTrucks', { id: p._id, rows: rows }))
+    askNotice().then(() => submitFlow('savePlanTrucks', { id: p._id, rows: rows }))
       .then(() => { this.setData({ busyId: '' }); this._clearDirty('E', p._id); this.okSign('司机信息已保存'); this.load(); })
       .catch(err => { this.setData({ busyId: '' }); alert('保存失败', err); });
   },
@@ -784,7 +838,7 @@ Page({
         return { truck: c.truck, driver: c.driver, driverPhone: c.driverPhone, driverIdNo: c.driverIdNo };
       });
       this.setData({ busyId: p._id });
-      askNotice().then(() => call('markPlanExported', { id: p._id, rows: rows }))
+      askNotice().then(() => submitFlow('markPlanExported', { id: p._id, rows: rows, seenRev: p.rev }))   // 2026-09-24 第 1-2 批 F12：回传所见版本
         .then(() => {
           this.setData({ busyId: '' });
           this._clearDirty('E', p._id);
@@ -838,14 +892,14 @@ Page({
         const why = String(m.content || '').trim();
         if (why.length < 2) { wx.showToast({ title: '写一句为什么放行', icon: 'none' }); return; }
         wx.showLoading({ title: '处理中', mask: true });
-        call('waiveWb', { id: p.orderId, why: why })
+        submitFlow('waiveWb', { id: p.orderId, why: why })
           .then(() => {
             wx.hideLoading();
             dropCache();
             wx.showToast({ title: '已放行', icon: 'success' });
             that.load();     // 原地刷新这一页，卡自己变成「待销售结算」（带放行标记）
           })
-          .catch(err => { wx.hideLoading(); modal({ title: '没能放行', content: String((err && err.message) || err), showCancel: false }); });
+          .catch(err => { wx.hideLoading(); alert('没能放行', err); });
       }
     });
   },
@@ -966,7 +1020,7 @@ Page({
         const note = String((m.content === undefined ? '' : m.content) || '').trim();
         this.setData({ busyId: id });
         wx.showLoading({ title: '处理中', mask: true });
-        call('reviewRetake', truck ? { id: id, truck: truck, agree: true, note: note } : { id: id, agree: true, note: note })
+        submitFlow('reviewRetake', truck ? { id: id, truck: truck, agree: true, note: note } : { id: id, agree: true, note: note })
           .then(() => { wx.hideLoading(); this.setData({ busyId: '' }); dropCache(); this.load(); this.okSign('已撤销确认'); })
           .catch(err => { wx.hideLoading(); this.setData({ busyId: '' }); alert('没能撤销', err); });
       }
@@ -990,7 +1044,7 @@ Page({
         wx.showLoading({ title: '处理中', mask: true });
         // 2026-09-20 补回执：成功原来**悄无声息**（只 load 一下），那一行从列表上消失了，
         // 而他不知道是提交成功了、还是页面自己刷没了。同页 undoConfirm 那支有 okSign，这里跟上。
-        call('reviewRetake', { id: id, truck: truck, agree: false, note: note })
+        submitFlow('reviewRetake', { id: id, truck: truck, agree: false, note: note })
           .then(() => { wx.hideLoading(); this.setData({ busyId: '' }); dropCache(); this.load(); this.okSign('已回复闻喜库'); })
           .catch(err => { wx.hideLoading(); this.setData({ busyId: '' }); alert('没能提交', err); });
       }
@@ -1105,7 +1159,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ wbBusy: true });
         wx.showLoading({ title: '上传中', mask: true });
-        call('uploadWarehouseBill', {
+        submitFlow('uploadWarehouseBill', {
           id: p.orderId, files: [this.data.wbFile],
           billNo: this.data.wbNo, shipDate: this.data.wbDate, truck: this.data.wbTruck,
           ocr: this._ocr || [], rows: rows
@@ -1226,7 +1280,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ salePdfBusy: true });
         wx.showLoading({ title: '开单中', mask: true });
-        askNotice().then(() => call('issueSaleBill', SB.payload(p.orderId, rows))).then(res => {
+        askNotice().then(() => submitFlow('issueSaleBill', SB.payload(p.orderId, rows))).then(res => {
           wx.hideLoading();
           this.setData({ salePdfBusy: false, saleOpen: '' });
           this.load();
@@ -1252,4 +1306,4 @@ Page({
     const from = e.currentTarget.dataset.list === 'done' ? this.data.doneList : this.data.list;
     return from[i];
   }
-});
+}, HOST[0], HOST[1]));

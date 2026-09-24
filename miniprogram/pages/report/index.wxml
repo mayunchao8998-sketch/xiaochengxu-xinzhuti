@@ -132,6 +132,45 @@
       </view>
     </view>
 
+    <!-- 三点五 · 批次价格涨跌（2026-09-24，规格-周报批次价格涨跌；只公司领导、运维；预览 ui-preview/20260924-预览-周报批次价格涨跌.png） -->
+    <view class="card" wx:if="{{bpOn}}">
+      <view class="sec bpsec"><view class="sico s3"></view><text>批次价格涨跌</text><text class="bptag">先进先出分摊</text></view>
+      <view class="bpbar">
+        <view class="bpseg">
+          <view class="bps {{!bpAll ? 'on' : ''}}" data-all="0" bindtap="bpSeg">本期批次</view>
+          <view class="bps {{bpAll ? 'on' : ''}}" data-all="1" bindtap="bpSeg">全部在库</view>
+        </view>
+        <view class="bpx" bindtap="exportBatchXls" wx:if="{{bp && !bp.empty}}">导出 Excel</view>
+      </view>
+      <view class="bpsum">
+        <view class="bpk"><view class="bpv">{{bp ? bp.n : '—'}}<text class="bpu" wx:if="{{bp}}"> 批</text></view><view class="bpl">{{bpAll ? '在库批次' : '本期涉及'}}<text wx:if="{{bp && bp.dN}}"> · {{bp.dN}}</text></view></view>
+        <view class="bpk"><view class="bpv" wx:if="{{bp}}"><text class="up">赚 {{bp.earn}}</text><text class="bpdot"> · </text><text class="dn">亏 {{bp.lose}}</text></view><view class="bpv" wx:else>—</view><view class="bpl">按批</view></view>
+        <view class="bpk"><view class="bpv {{bp ? bp.gCls : ''}}">{{bp ? bp.guide : '—'}}</view><view class="bpl">指导价入→出</view></view>
+      </view>
+      <view class="bperr" wx:if="{{bpErr}}" bindtap="bpRetry">没加载出来，点此重试</view>
+      <block wx:if="{{bp && !bpErr}}">
+        <view class="bpgrp" wx:for="{{bp.specs}}" wx:for-item="sp" wx:key="spec">
+          <view class="bph">{{sp.spec}}<text class="bphn"> {{sp.n}} 批</text></view>
+          <view class="bpbars">
+            <view class="bpcol" wx:for="{{sp.bars}}" wx:for-item="b" wx:key="d" wx:for-index="bi">
+              <view class="bpbarv {{b.cls}}" style="height:{{b.h}}rpx"></view>
+              <view class="bpbl {{b.cls === 'pos' ? 'up' : (b.cls === 'neg' ? 'dn' : '')}}">{{b.lbl}}</view>
+              <view class="bpbd">{{b.d}}</view>
+            </view>
+          </view>
+          <view class="bplot" wx:for="{{sp.lots}}" wx:for-item="L" wx:key="k" data-k="{{L.k}}" bindtap="bpToggle">
+            <view class="bpr1"><text class="bpin">{{L.inDate}} 入</text><text class="bpcode">{{L.code}}</text><text>{{L.inW}} 吨</text><text class="bpcost">成本 {{L.cost}}<text class="bpest" wx:if="{{L.est}}">估</text></text></view>
+            <view class="bpr2">指导价 {{L.g0}} → <text wx:if="{{L.gToday}}">今日 </text>{{L.gLast}}<text class="{{L.gCls}}" wx:if="{{L.gChg}}"> {{L.gChg}}</text></view>
+            <block wx:if="{{bpOpen === L.k}}">
+              <view class="bpout" wx:for="{{L.outs}}" wx:for-item="y" wx:key="d" wx:for-index="yi"><text>{{y.d}} 出</text><text>{{y.w}} 吨</text><text>售 {{y.sale}}</text><text class="bpg">指导 {{y.g}}</text><text class="{{y.hiCls}}">{{y.hi}}</text></view>
+            </block>
+            <view class="bpr3"><text class="bpleft">已出 {{L.outW}} · 剩 {{L.left}} 吨</text><text class="bpgp {{L.gpCls}}" wx:if="{{L.sold}}">每吨 {{L.gpTon}} · 合计 {{L.gpSum}}</text><text class="bpgp" wx:else>未出库</text></view>
+          </view>
+          <view class="bpum" wx:for="{{sp.um}}" wx:for-item="u" wx:key="code"><text class="dn">未对上批次</text><text>{{u.d}} 出</text><text>{{u.w}} 吨</text><text>售 {{u.sale}}</text></view>
+        </view>
+      </block>
+    </view>
+
     <!-- 四 · 库存与周转 -->
     <view class="card">
       <view class="sec"><view class="sico s4"></view><text>库存与周转</text></view>

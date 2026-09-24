@@ -32,7 +32,7 @@ const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10
   ok(br.ok && !br.data.digest && !br.data.weekInsight && !br.data.monthInsight && !br.data.scenario && !br.data.alerts && !br.data.todo, '电商分公司领导：不给全公司口径的综述 / 研判 / 情景 / 巡检 / 待办汇总');
   ok(!/120 万|天津/.test(raw), '返回里查不到全公司销售额、别单位的名字');
   ok(br.data.bands && br.data.advices && br.data.fund && br.data.oldest && br.data.market, '行情、出库建议、资金额度、最老库存照给（全公司口径本来就不隔）');
-  ok(/电商分公司的经营数在看板和经营报告里看/.test(br.data.unitNote || ''), '给一句去哪看本单位的数');
+  ok(/^电商分公司本周销售/.test(br.data.unitNote || '') && !/看板|经营报告里看/.test(br.data.unitNote || ''), '按本单位另算一句（本周销售、待审批计划），不指页（2026-09-24 AI 开放 §六-6）');
   console.log(bad ? ('\n❌ d174 有 ' + bad + ' 处不对') : '\n✅ d174 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

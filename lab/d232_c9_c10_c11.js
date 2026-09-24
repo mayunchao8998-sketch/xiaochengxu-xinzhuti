@@ -29,8 +29,10 @@ function seed() {
   const kj = (r.data && (r.data.job || r.data)) || {};
   const kb = (kj.wenxiBills || [])[0] || {};
   ok(r.ok && kb.bill && kb.stamp && kb.head && kb.tail, '9-1 库管：单据、章面、车头、车尾四组都在');
+  // 2026-09-24 隔离返修单 6（D9）：公司领导直查只放行待审批入库和他审批过的——这张记他批过
+  S.customer_stock_jobs[0].reviewByOpenid = 'o-b';
   as('o-b'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
-  ok(r.ok && (((r.data.job || r.data).wenxiBills || [])[0] || {}).stamp, '9-3 领导：四组（内部）');
+  ok(r.ok && (((r.data.job || r.data).wenxiBills || [])[0] || {}).stamp, '9-3 领导（他批过的这张）：四组（内部）');
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
   const gj = (r.data && (r.data.job || r.data)) || {};
   const raw = JSON.stringify(r.data || {});
@@ -120,6 +122,21 @@ function seed() {
   ok(!r.ok && r.msg === '无权限或不存在', '　查不存在的：同一句');
   as('o-k'); r = await api.main({ action: 'custStockList' });
   ok(r.ok && (r.data.jobs || []).length === 4, '　库管照旧看全部');
+
+  console.log('\n五、C10（部分）计划「申请作废」并进「申请撤回」；跳转栈满清栈');
+  {
+    const PJ = R('pages/plan/index.js');
+    ok(/itemList: \['申请修改', '申请撤回'\]/.test(PJ) && /PA\.applyWithdraw\(p, this\._actHost\(\)\)/.test(PJ) && !/申请作废|askVoid/.test(PJ.replace(/\/\/[^\n]*/g, '')), '★ 10-5 / 10-6 计划 ActionSheet：「申请修改」「申请撤回」，没有「申请作废」（撤回走 applyPlanWithdraw 同一个函数）');
+    const G = require('../miniprogram/utils/go.js');
+    const calls = []; const sv = { nt: global.wx.navigateTo, rt: global.wx.redirectTo };
+    global.wx.navigateTo = o2 => { calls.push('nav'); o2.fail && o2.fail({ errMsg: 'navigateTo:fail webview count limit exceed' }); };
+    global.wx.redirectTo = o2 => { calls.push('redirectTo:' + o2.url); };
+    G.go('navigateTo', '/pages/detail/index?plan=P1', { what: '单据详情', hard: true });
+    global.wx.navigateTo = sv.nt; global.wx.redirectTo = sv.rt;
+    ok(calls.join(',') === 'nav,redirectTo:/pages/detail/index?plan=P1', '页面栈满 navigateTo 失败：redirectTo 同一页（审核定，不用 reLaunch，和 R10 冲突）（' + calls.join(',') + '）');
+    const MJ = R('pages/myplan/index.js');
+    ok(!/wx\.navigateTo\(|wx\.reLaunch\(/.test(MJ.replace(/\/\/[^\n]*/g, '')), 'myplan 不再直接 navigateTo / reLaunch，一律走 go.js');
+  }
 
   console.log(bad ? ('\n❌ d232 有 ' + bad + ' 处不对') : '\n✅ d232 全部通过');
   process.exit(bad ? 1 : 0);

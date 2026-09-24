@@ -4,6 +4,7 @@
 const { isSales } = require('../../utils/role.js');
 const { okSize } = require('../../utils/filesize.js');   // 选文件后、上传前的大小闸
 const { call, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const AI = require('../../utils/ai.js');
 
 // 走查 W6：金额格式统一走 fmt.money（手写千分位，负号 U+2212）
@@ -128,9 +129,12 @@ Page({
 
   fail(err) {
     wx.hideLoading();
-    const msg = String((err && (err.errMsg || err.message)) || err);
-    console.error('销项发票识别失败', msg);   // 走查 L22：原始错误只打日志
-    this.setData({ busy: false, error: '服务暂不可用，请稍后再试或联系管理员' });
+    const msg = String((err && (err.message || err.errMsg)) || err);
+    console.error('销项发票失败', msg);   // 原始错误只打日志
+    // 2026-09-24 F11 话术②（审核定）：服务端业务原话照显示；结果未明说「还没确认是否提交上」；只有部署类错才说「服务暂不可用」
+    const isSetup = /FUNCTION_NOT_FOUND|-404011|collection not exists|not found|cloud\.callFunction:fail/i.test(msg);
+    const isBiz = !isSetup && /[\u4e00-\u9fa5]/.test(msg) && msg.length <= 80;
+    this.setData({ busy: false, error: err && err.unknown ? '还没确认是否提交上' : (isBiz ? msg : '服务暂不可用，请稍后再试或联系管理员') });
   },
 
   onParsed(res) {
@@ -220,7 +224,7 @@ Page({
         if (!m.confirm) return;
         this.setData({ busy: true });
         wx.showLoading({ title: '回填中', mask: true });
-        call('markSaleInvoiceBatch', { ids: ids, no: iv.no, date: iv.date, amount: iv.inc })
+        submitFlow('markSaleInvoiceBatch', { ids: ids, no: iv.no, date: iv.date, amount: iv.inc })
           .then(d => {
             wx.hideLoading();
             // 同票号同日期再回填一次，服务端记进 same 不记进 n；两个加起来才是「这张票记到了几张单上」

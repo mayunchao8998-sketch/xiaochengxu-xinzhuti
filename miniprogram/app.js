@@ -134,6 +134,7 @@ var GUARD = { _at: 0 };
             const allow = R.tabsOf(me.role).map(function (t) { return t.path.replace(/^\//, ''); });
             if (me.role && !preview && me.role !== R.getRole()) {
               R.setRole(me.role);
+              try { require('./utils/submitFlow.js').clearFlow(); require('./utils/intent.js').clearAll(); } catch (e3) {}   // 2026-09-24 设计预跑 #208（清单 43）：身份变了，旧身份的提交编号、本机意图全清
               // 角色一变，页签集合就变了。不刷的话屏幕上还是旧的那几个，
               // 而且人可能正站在新角色没有的页上（库管被改成领导，人还在结算页），
               // 底部高亮会错位到第 0 个，人还能接着填单。

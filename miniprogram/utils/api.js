@@ -18,7 +18,7 @@ const SLOW_READS = {
 };
 function ttlOf(a) { return SLOW_READS[a] === 1 ? SLOW_TTL : READ_TTL; }
 // 名字不以 q/list 开头、但确实是只读的几个
-const EXTRA_READS = { pendingUsers: 1, activeUsers: 1, getConfig: 1, myPlans: 1 };
+const EXTRA_READS = { pendingUsers: 1, activeUsers: 1, getConfig: 1, myPlans: 1, resolveBiz: 1 };
 const memo = {};
 function isRead(a) { return /^(q[A-Z]|list[A-Z])/.test(a) || EXTRA_READS[a] === 1; }
 function keyOf(action, data) { return action + '|' + JSON.stringify(data || {}); }
@@ -60,7 +60,7 @@ function newReqId() {
   });
 }
 // 查询不走缓存的（F11：确认提交结果要拿当下的）
-const NO_MEMO = { qReqResult: 1 };
+const NO_MEMO = { qReqResult: 1, resolveBiz: 1 };   // resolveBiz：C2 进详情前核权，权限可能刚变，不缓存
 // 结果未明（F11）：请求可能已经到了服务端、单子可能已经建了——不许说成「失败」。
 // 网络层失败、云函数执行出错（cloud.callFunction:fail 且不是 -404011 没部署）、服务端回「上一次还在处理」都算
 function unknownErr(reqId) {
@@ -187,9 +187,10 @@ function modal(opt) {
   return wx.showModal(o);
 }
 // 统一的报错弹窗，省得每处都写一遍
-function alert(title, err) {
-  // 2026-09-24 F11（审核）：结果未明不许叫「提交失败」——各页传什么标题，碰到 unknown 一律换成「还没确认是否提交上」（三态接完之前的兜底）
-  if (err && err.unknown) { modal({ title: '还没确认是否提交上', content: '', showCancel: false }); return; }
+function alert(title, err, opt) {
+  // 2026-09-24 F11（审核）：结果未明不许叫「提交失败」——各页传什么标题，碰到 unknown 一律换成「还没确认是否提交上」。
+  // 表单类（有输入要保留的）传 { form: true }，内容带「填的内容都还在」；按钮类不带（审核定，一处定全站）
+  if (err && err.unknown) { modal({ title: '还没确认是否提交上', content: opt && opt.form ? '填的内容都还在' : '', showCancel: false }); return; }
   modal({
     title: title,
     content: String((err && err.message) || err),

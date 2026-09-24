@@ -57,6 +57,23 @@ function seed() {
   as('o-bb'); r = await api.main({ action: 'removeUser', id: 'u-k' });
   ok(!r.ok && r.msg !== MSG, '0-d 分公司领导删人：照原权限拒（' + r.msg + '）');
 
+  console.log('\n设计 d251：换岗位 / 批准改单位也查在途');
+  seed();
+  S.users.push(U('B', 'boss', { orgUnit: '公司领导' }));
+  as('o-a'); r = await api.main({ action: 'setUserRole', id: 'u-sA', role: 'keeper', orgUnit: '电商分公司' });
+  ok(!r.ok && r.msg === MSG && Uo('sA').role === 'sales', '★ 换岗位、名下有在途计划：拒，岗位没改');
+  as('o-a'); r = await api.main({ action: 'setUserRole', id: 'u-sD', role: 'keeper', orgUnit: '电商分公司' });
+  ok(r.ok && Uo('sD').role === 'keeper', '　没在途：照换');
+  const u0 = Uo('k2').orgUnit;
+  as('o-k2'); r = await api.main({ action: 'applyOrgProfile', orgUnit: u0 === '电商分公司' ? '物资贸易总部' : '电商分公司' });
+  const rq = S.requests.find(q => q.kind === 'profile' && q._openid === 'o-k2');
+  ok(r.ok && rq, '　库管乙提改单位申请（' + (r.msg || '已提交') + '）');
+  as('o-B'); r = await api.main({ action: 'reviewRequest', id: rq && rq._id, pass: true });
+  ok(!r.ok && r.msg === MSG && Uo('k2').orgUnit === u0, '★ 批准时改单位、名下还有待批的改单申请：拒，单位没改（正在批的这条资料申请本身不算在途）');
+  S.requests = S.requests.filter(q => q._id !== 'R1');
+  as('o-B'); r = await api.main({ action: 'reviewRequest', id: rq && rq._id, pass: true });
+  ok(r.ok && Uo('k2').orgUnit !== u0, '　在途清掉以后：照批（' + (r.msg || 'ok') + '）');
+
   console.log('\n批量退役');
   seed();
   as('o-a'); r = await api.main({ action: 'retireUsers' });

@@ -1,0 +1,528 @@
+@import "/app.wxss";
+/* 需用计划(客户)。样式沿用系统：暖灰白渐变底、玻璃卡、中性近黑、色只在状态点。 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(440rpx + env(safe-area-inset-bottom));
+  /* 340→440（2026-09-20，设计实测）：浮条**实高 189rpx**（不是先前估的 150–180），离底 180rpx，
+     顶离屏底 369rpx > 340 —— 滚到底最后一行被压掉约 29rpx。我方送货多一行运费还要 +42rpx。
+     440 = 离底 180 + 实高 189 + 运费行 42 + 呼吸 24，取整。
+     env(safe-area-inset-bottom) 在「离底」和「留白」两头各算一次，是抵消的，不重复加。 */
+  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
+}
+
+.card{ position:relative; border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
+}
+
+.sec{ font-size:26rpx; font-weight:500; color:var(--gray); }
+
+/* 按钮：浅玻璃药丸 */
+.pbtn{ margin-top:32rpx; text-align:center; font-size:30rpx; font-weight:500; color:var(--numink);
+  padding:0; height:92rpx; line-height:92rpx; border-radius:46rpx;   /* 走查 C30：卡片内按钮档 92 / 46 / 30 */
+  background:rgba(118,112,104,.10);
+  box-shadow:0 4rpx 12rpx rgba(70,60,50,.08); }
+.pbtn:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.pbtn.off{ opacity:.45; pointer-events:none; }   /* 走查 C32 */
+/* 单车 / 多车（C-05 ①）。这是**二选一**，不是一主一次——
+   所以两颗平权、并排、等宽，不用 C-03 那个 .sub 降级。
+   上下叠会读成「先看第一个，不行再看第二个」，那是错的引导。
+   并排靠 inline-block + 各占一半，不加包裹层（结构归代码线）。 */
+/* 两个入口叠在一起（C-03 ①）。不并排：「手工加一行 · 选规格填件数」十四个字，
+   30rpx 在半幅里放不下，并排就得砍文案，而文案不是视觉线能动的。
+   改成**分主次**——两条路一深一浅，一眼看得出该走哪条：
+   业务经理主路径是导 Excel，客户主路径是手工加一行（顶上那句 sec 文案本来就是这么分的）。
+   次级只是压淡一档，不是禁用：仍然是同一颗按钮，只是不抢。 */
+.pbtn.sub{ font-size:30rpx; font-weight:500; color:var(--ink2); margin-top:16rpx;   /* 400→500：次按钮档统一字重；主按钮是 600，500 仍读得出是次级 */
+  /* 字号不降档（28rpx 不在八档里，降到 26rpx 又太小按不着）。
+     主次靠明度、重量和底色分，不靠字号——字号是信息层级，不是主次。 */
+  /* 次按钮档（2026-09-20 定，全项目四处同一配方）。
+     为什么要有这一档：`.pbtn` 基类今天换成浅灰之后，**次按钮反而比主按钮还亮**，压淡压成了更亮。
+     而四处原来各写各的（四种白、三种描边、两种粗细）—— 不是四个人做错了，是没有这一档，各造一个。
+     白高光整条撤掉：那是「玻璃的壁厚」，L3 不用玻璃，壁厚就没出处。描边统一 1rpx。
+     **分界**：有描边 = 能点，无描边 = 能填。尺寸一律照 C30 原样不动。 */
+  background:rgba(118,112,104,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16), 0 1rpx 3rpx rgba(70,60,50,.06); }
+/* 这句提示在客户视角下有 40 多字，居中排三行、末行只剩两个字（渲染量抓到的孤字，§13.35）。
+   左右各收 32rpx 把折行点提前，三行的字数拉平。
+   **这只是兜底**：§13.35 说了优先改文案，而文案不是视觉线能动的——
+   已在《待办-给代码线.md》提了一条，建议把那句砍短。 */
+.phint{ font-size:24rpx; color:var(--gray2); text-align:center; margin-top:16rpx;
+  padding:0 32rpx; line-height:1.7; }
+/* 修改态里那个「放弃」（C-02 ②）：它混在一句灰提示中间，不给样式就是一段普通灰字，
+   谁也看不出能点。给直发蓝当链接色——全 app 可点文字都是这个色（司机电话、去补价）。
+   24rpx 不进规矩 18 的射程，而且它是两个字的动作词，不是整句提示。 */
+.pgive{ color:var(--direct); font-weight:500; }
+.pgive:active{ opacity:.6; }
+
+/* 行 */
+.prow{ display:flex; align-items:flex-start; justify-content:space-between; padding:24rpx 0;
+  border-bottom:1rpx solid var(--line); }
+.prow:last-of-type{ border-bottom:none; }
+/* 可点的行要看得出能点（C-02 ①）。整行 bindtap，但只有 canChange 的行点了有反应，
+   所以提示挂在 .can 上，不挂在 .prow 上——不该按的也给按压反馈，那是骗人（M11）。
+   提示用一个 › 而不是加边框：这一列本来就是「点进去看详情」的行，
+   全 app 的 .arrow / .mr-nav 都是这个符号，库管认得，不新造一种。
+   用 ::after 画，不往 wxml 里塞节点。 */
+.prow.can{ position:relative; padding-right:32rpx; }
+.prow.can::after{ content:'›'; position:absolute; right:0; top:24rpx;
+  font-size:34rpx; line-height:1; color:var(--faint); }
+.prow.can:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.pl{ flex:1; min-width:0; }
+.pname{ font-size:30rpx; font-weight:600; color:var(--numink); }   /* 走查 X9 */
+.pmeta{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
+.pr{ text-align:right; flex-shrink:0; padding-left:24rpx; }
+.pw{ font-size:30rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; white-space:nowrap; }
+.pw.dim{ color:var(--faint); font-weight:400; }
+.pu{ font-size:24rpx; color:var(--gray2); font-weight:400; letter-spacing:0; margin-left:4rpx; }
+.pdel{ font-size:24rpx; color:var(--gray2); margin-top:16rpx; }
+
+/* 补齐控件行 */
+.pfix{ display:flex; align-items:center; margin-top:16rpx; }
+.pfixk{ font-size:26rpx; color:var(--numink); font-weight:500; margin-right:24rpx; }
+.pfixw{ font-size:26rpx; color:var(--numink); width:160rpx; padding:8rpx 16rpx; border-radius:16rpx;
+  background:rgba(118,112,104,.10); }   /* iOS 27 第 1 条：输入框归 L3，浅灰不玻璃 */
+.pfix.staffrow{ margin-top:24rpx; padding-top:24rpx; border-top:1rpx solid var(--line); }
+.pfixk.lbl{ color:var(--gray); font-weight:400; flex-shrink:0; }   /* 走查 W16 */
+.pfixw.wide{ flex:1; width:auto; min-width:0; }
+/* 状态灯 */
+.dot{ display:inline-block; width:12rpx; height:12rpx; border-radius:50%; margin-right:16rpx;
+  vertical-align:2rpx; }
+.dot.dg{ background:#436E4D; box-shadow:0 0 8rpx rgba(67,110,77,.45); }
+.dot.da{ background:#96601F; box-shadow:0 0 8rpx rgba(150,96,31,.45); }
+.dot.dr{ background:#B24A38; box-shadow:0 0 8rpx rgba(178,74,56,.45); }
+/* 已作废（C-02 ③）。**不给红**：红是「有事要你处理」的颜色（被驳回、超卖、缺价），
+   作废是这条已经结束了，没人再需要动它。给红等于让一条死掉的记录比活着的还显眼。
+   用最淡的一档中性色，灯还在（看得出有状态），但不再喊人。
+   功能线那边把 canceled 的 item.dot 从 'dr' 换成 'dv' 就生效；换之前 dr 也不会坏。 */
+.dot.dv{ background:var(--faint); box-shadow:none; }
+
+.perr{
+  position:relative;
+  overflow:hidden;
+  font-size:24rpx;
+  color:var(--ink2);
+  margin-top:16rpx;
+  line-height:1.6;
+  padding:16rpx 24rpx 16rpx 24rpx;
+  border-radius:16rpx;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.perr::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:16rpx 0 0 16rpx; }
+.ptip{ text-align:center; color:var(--gray2); font-size:26rpx; padding:32rpx 0; }
+
+/* 卡片进场已收进 app.wxss 的 T4 入场编排（逐张升起、按 nth-child 递增延时），这里不再各写一份。 */
+
+/* 主按钮：wxml 里一直挂着 .main，但从来没写过规则 —— 「提交审批」「确认无误·导出出库单」
+   这两个页面最主要的动作，看上去跟次级按钮一模一样。补上墨色实底，与出入库页提交按钮同源。 */
+.pbtn.main{ color:#F5F1EA; font-weight:600;
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 1rpx rgba(255,255,255,.42),
+             inset 2rpx 3rpx 9rpx rgba(150,215,255,.20),
+             inset -3rpx -2rpx 9rpx rgba(255,190,220,.16),
+             inset 0 0 0 1rpx rgba(255,255,255,.18),
+             0 2rpx 7rpx rgba(42,37,28,.14); }
+
+.qph{ color:var(--faint); font-weight:400; }
+
+/* 提货方式：原来写死自提，我方送货的运费从头到尾没进过账 */
+/* ★ iOS 27 第 5 条：分段控件要有**轨道**，否则两个字飘在卡上，看不出「这是一组二选一」。
+   形状照 pages/list 的 .seg / .seg .s.on（选中块实白 + 一层薄影），
+   **但轨道用浅灰不用那份厚玻璃** —— list 那条是页级吸顶控件（L1 浮层），
+   这一条在卡里面，属 L3；把 L1 的玻璃搬进卡里，正是第 1 条要治的「卡中卡」。
+   （规格表里两种写法并存，取了浅灰那版，理由见 docs/改动文件清单-20260918.md 第 19 节。） */
+.dseg{ flex:0 0 auto; display:flex; margin-left:auto;
+  background:rgba(118,112,104,.12); border-radius:999rpx; padding:4rpx; }
+.dbb{ font-size:24rpx; color:var(--gray); padding:8rpx 24rpx; border-radius:999rpx; margin-left:0; }
+.dbb.on{ color:var(--numink); font-weight:600;
+  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（同 list .seg .s.on） */;
+  box-shadow:0 3rpx 10rpx rgba(60,50,40,.12); }
+/* ★ iOS 27 第 4 条：**只读的不该有框**。有框＝看着能点/能填，而它是纯显示；
+   他会去点它、点不动，然后以为页面卡了。去底去框，只留文字右对齐。 */
+.pfixv{ flex:1; text-align:right; font-size:26rpx; color:var(--numink);
+  padding:8rpx 0;
+  background:none; box-shadow:none; }
+.pfixv.dim{ color:var(--gray); }   /* 走查 W10 */
+
+/* 合计：填完价立刻看得到这一单多少钱，报错价当场就能发现 */
+.ptally2{ display:flex; align-items:baseline; margin-top:24rpx; padding-top:24rpx;
+  border-top:1rpx solid var(--line); font-size:24rpx; color:var(--gray); }
+.pta{ margin-left:auto; font-size:30rpx; font-weight:600; color:var(--numink); }
+.ptaz{ margin-left:auto; font-size:22rpx; color:var(--gray); }
+
+/* ── 业务经理 · 最近用过的名字（2026-08-30 加）─────────────────
+   做成一排小纸片：暖白渐变纸面 + 一层浅投影 + 顶缘高光，
+   跟「最近单据」的撕历日期块同一套做工，不是扁平色块。 */
+.mru{ display:flex; flex-wrap:wrap; gap:16rpx; margin:24rpx 0 0 128rpx; }
+.mruc{ position:relative; font-size:24rpx; color:var(--ink2); padding:8rpx 24rpx; border-radius:12rpx;
+  background:linear-gradient(180deg,#FFFEFC 0%,#F6F2EA 100%);
+  box-shadow:0 4rpx 10rpx rgba(70,60,50,.11), 0 1rpx 2rpx rgba(70,60,50,.07),
+             inset 0 1rpx 0 rgba(255,255,255,.96), inset 0 -2rpx 0 rgba(255,255,255,.7),
+             inset 0 0 0 1rpx rgba(60,50,40,.07); }
+/* 走查 R1：这排小胶囊是「这单几辆车」，原来热区只有 52rpx，并排挨着容易点到隔壁，
+   选错车数整张计划的车辆数就不对。用伪元素把点击区上下各撑开到 88rpx（同 browse 的 .lglink::after 写法）。 */
+.mruc::after{ content:''; position:absolute; top:-18rpx; bottom:-18rpx; left:-8rpx; right:-8rpx; }
+.mruc.on{ color:var(--numink); font-weight:500;
+  box-shadow:inset 0 0 0 2rpx rgba(150,96,31,.28), 0 2rpx 6rpx rgba(70,60,50,.10); }
+.mrul{ font-size:22rpx; color:var(--gray); margin:16rpx 0 0 128rpx; }
+/* 「共几车」的数字 chip 复用 .mru/.mruc（C-05 ②）。
+   但 .mru 自带 margin-left:128rpx——那是为了跟「业务经理」那行的输入框左边对齐，
+   在这儿没有标签要对，128rpx 的缩进就成了没来由的一道台阶。就地归零。
+   chip 本身放大一档：这是要用手指点的选项，不是最近用过的提示。 */
+.mru.cnt{ margin:24rpx 0 0; gap:24rpx; }
+/* 车辆卡里的司机/车牌备选：不缩进，一条一行（设计 09-17 K2） */
+.mru.drv{ margin:16rpx 0 0; gap:12rpx; flex-direction:column; }
+.mru.drv .mruc{ padding:16rpx 24rpx; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mru.cnt .mruc{ font-size:30rpx; font-weight:500; padding:16rpx 40rpx; border-radius:16rpx; }
+/* 车数不再封 8 辆，chip 下面多了「或输入」一行（C-05补 另）。
+   把它跟 chip 左对齐——chip 是 0 缩进，这行的 .pfixk.lbl 也就不能再吃 128rpx 的老缩进。 */
+.mru.cnt + .pfix{ margin-top:24rpx; }
+.mru.cnt + .pfix .pfixw{ width:220rpx; font-size:30rpx; padding:16rpx 24rpx; }
+
+/* 回款方式的拨杆样式在 app.wxss（计划页、出入库页、清单导入页三处共用，
+   只留一份定义，免得三处各改各的、手感走样）。这里只留本页的行距。 */
+/* .payrow 用 app.wxss 里那份（一模一样），页面不再重复定义——重复定义就是下次改错一处的种子 */
+/* 「对外销售一律先款后货」这句用 .paytip，但 .paytip 的底是淡琥珀——
+   那套底色当初是给「赊销」写的：**要人看见的是风险**。
+   先款后货恰恰是没有风险的那一支，给它琥珀底等于把「一切正常」画成警告。
+   拨杆那半没问题：`.lever.r .lv.on` 的琥珀落在「对内保供」上，那一支才是可以赊的。
+   所以只把这条提示改中性，拨杆一个字不动。 */
+.paytip.calm{ color:var(--gray);
+  background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.16));
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.10); }
+
+/* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
+   按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
+.dbb:active,.mruc:active,.pdel:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ═══════════ 多车录入（2026-09-05，功能线交来的需求）═══════════ */
+
+/* 库存闸退回来的那条话。红只在左边这道 3rpx 竖标上，整句是深中性字（规矩 18）——
+   整块染红是最刺眼的做法，而这条话人是要读完的，不是扫一眼的 */
+.stopbar{
+  position:relative;
+  overflow:hidden;
+  margin:0 0 24rpx;
+  padding:24rpx 24rpx 24rpx 32rpx;
+  border-radius:20rpx;
+  font-size:24rpx;
+  line-height:1.6;
+  color:var(--ink2);
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.08);
+}
+.stopbar::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
+  background:var(--red); border-radius:20rpx 0 0 20rpx; }
+/* 被点名的那一行：只有规格名和吨数转红，其余不动 */
+.pname.short, .pw.short{ color:var(--red); }
+
+/* 一辆车一块。左边一根竖线把这一块串起来 —— 跟「待导出」那边同一条线的语言。
+   线和节点用 ::before/::after 画，不加节点 */
+/* 一车一卡（C-05 ③）。原来 .cbk 是一条**时间线**（左边一道竖线 + 一个圆点），
+   那是「多车录入」当附属块时的做法。现在一辆车就是一张独立的卡，是这一页的主单位，
+   时间线反而把几张卡串成了一串，读起来是一件事的几个步骤，不是几辆各自要填齐的车。
+   改成内嵌小卡：轻玻璃、不叠 backdrop-filter（§2 内嵌小模块），
+   圆角 28rpx（比外层 44rpx 小一档，同心关系），卡与卡之间 24rpx。 */
+/* ★ 撤底（2026-09-20）：这块灰底里又套着同值浅灰的 .cbin/.pfixk/.numfld ——
+   三层浅色压一层，正是用户说的「卡片有重叠」。换成一圈细描边：
+   **分组还在**（一辆车＝一块，这点比 .cbgoods 更要紧，多车计划要靠它分车），层数少一层。
+   已知代价（设计已写进规格、审核批过）：两车以上分组够不够，预览稿看不准，**进真机清单验**。 */
+.cbk{ position:relative; margin-top:24rpx;
+  background:none;
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16); }
+.cbh{ display:flex; align-items:center; gap:16rpx; margin-bottom:16rpx; }
+.cbno{ font-size:26rpx; color:var(--gray); font-weight:600; }
+.cbdel{ position:relative; margin-left:auto; font-size:22rpx; color:var(--gray); }
+.cbg{ display:flex; margin-bottom:16rpx; }   /* 走查 X7：间距改外边距，见下 */
+.cbin{
+  flex:1;
+  min-width:0;
+  height:72rpx;
+  padding:0 24rpx;
+  border-radius:16rpx;
+  font-size:26rpx;
+  color:var(--numink);
+  box-sizing:border-box;
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.10);
+}
+.cbph{ color:var(--faint); }
+/* 车牌省份下拉（C-05补 ③）。它是个 picker 不是输入框，得让人一眼看出「这里是选的」：
+   底比输入框实一点、右边一个 ›、宽度只留一个字加箭头。
+   跟全 app 其它 picker（提货方式、交货地区）同一个符号，不新造。 */
+.cbin.cbprov{ flex:0 0 148rpx; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.52));
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.14), inset 0 1rpx 0 rgba(255,255,255,.9); }
+.cbprov-v{ font-size:30rpx; font-weight:600; color:var(--numink); letter-spacing:2rpx; }
+/* 「这辆车装的货」（C-05 ③）：卡中卡再往里一层，用最淡的一档底把它跟上面四个必填分开。
+   不再加边框——第三层还画框，一张卡里就有三圈线了（§2 描边框是网页做法）。 */
+/* ★ 2026-09-20 iOS 27 第 1 条「压平 L3」：这一层整块底撤掉，换一条分隔线。
+   用户原话「这个页面卡片有重叠，很丑」——不是错觉，是真的三层：
+   玻璃卡(L2) → 浅灰块(.cbgoods) → 里面四个白玻璃块(.pfixk/.numfld/.addspec)。
+   里面那几个改成浅灰之后，外面再套一层浅灰就是灰上加灰，所以这一层只留一条线。
+   层级从「卡 → 灰块 → 白块」三层压回「卡 → 控件」两层。依据 skill §1：L2 和 L3 之间没有第四层。 */
+.cbgoods{ margin-top:24rpx; border-radius:0;
+  background:none; box-shadow:none;
+  border-top:1rpx solid var(--line); }
+/* 单价那格的 placeholder 从「谈定的单价」改回「单价」（占位符只写这一格要填什么，
+   别把说明塞进框里——框里那行字会被他当成已经填好的值）。说明挪到这一行灰字上。 */
+.cbtip{ font-size:22rpx; color:var(--gray); line-height:1.5; padding:0 0 12rpx; }
+
+/* 一条货拆两行（C-05补 ①）。原来五个字段挤一行，件数被压成一条缝——
+   真机上根本点不准。现在：上行 选规格 + 删，下行 件数 · 吨数 · 报价 三个等宽输入组。
+   一行三格，每格约 172rpx，数字用 34rpx（§19「正文大」/ Apple body 17px），
+   整格高 96rpx 以上——Apple HIG 最小点按 44pt，WeUI 表单行同量级。 */
+.cbrow{ padding-bottom:16rpx; }
+.cbrow:last-of-type{ margin-bottom:0; padding-bottom:0; border-bottom:none; }
+.cbrow-top{ display:flex; align-items:center; gap:16rpx; }
+.cbrow-top .pick{ flex:1; min-width:0; }
+.cbrow-top .pfixk{ display:block; font-size:30rpx; font-weight:500; margin-right:0;
+  padding:24rpx 24rpx; border-radius:16rpx; background:rgba(118,112,104,.10);   /* iOS 27 第 1 条：L3 用浅灰，不用玻璃 */
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cbrow-top .pfixk.short{ color:var(--red); }
+.cbrow-top .pdel{ flex:0 0 auto; margin-top:0; font-size:26rpx; padding:0 8rpx; }
+.cbrow-bot{ display:flex; }   /* 走查 X7 */
+
+/* 一个输入组 = 大数字在上、小单位在下。三格长得一样，只有「吨数」那格是绿的。 */
+.numfld{ flex:1 1 0; min-width:0; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center;
+  padding:16rpx 24rpx; border-radius:18rpx;   /* 左右 24：框字距那道闸门要求框内左右 ≥24rpx */
+  background:rgba(118,112,104,.10); }   /* iOS 27 第 1 条：同上，白玻璃 → 浅灰 */
+.numin{ width:100%; height:48rpx; text-align:center;
+  font-size:34rpx; font-weight:600; color:var(--numink); }
+.numunit{ font-size:22rpx; color:var(--gray); margin-top:4rpx; }
+
+/* 吨数是**算出来的**，不是填的（C-05补 ②）。原来只显示一个「—」，
+   人看见的是一个没用的空框，所以才会问「那个灰框是啥」。
+   现在里面写着「吨数」和值（没填件数时是「自动」两个字，不是破折号），
+   底和边换成入库绿的极淡玻璃、字用入库绿、去掉输入框那种内凹压痕。
+   对标 WeUI Form 的 disabled 态、Ant Design Mobile 的只读字段。
+   绿在这儿不是「好」的意思，是「这是系统给的」——全 app 入库绿一直是「确定的」那一支。
+   column-reverse：DOM 是 numk 在前，但视觉上要跟旁边两格一样「值在上、标在下」。 */
+.numfld.auto{ flex-direction:column-reverse;
+  background:linear-gradient(180deg, rgba(67,110,77,.10), rgba(67,110,77,.05));
+  box-shadow:inset 0 0 0 1rpx rgba(67,110,77,.18); }
+.numfld.auto .numv{ font-size:34rpx; font-weight:600; color:var(--in); line-height:48rpx; }
+.numfld.auto .numk{ font-size:22rpx; color:rgba(67,110,77,.72); margin-top:4rpx; }
+.numfld.auto.short{ background:linear-gradient(180deg, rgba(178,74,56,.10), rgba(178,74,56,.05));
+  box-shadow:inset 0 0 0 1rpx rgba(178,74,56,.20); }
+.numfld.auto.short .numv{ color:var(--red); }
+.numfld.auto.short .numk{ color:rgba(178,74,56,.72); }
+
+/* 再加一个规格：WeUI uploader 那种虚线框是网页做法，压在玻璃背板上是一块补丁（§7.6）。
+   换成一条淡玻璃行 + 直发蓝字——蓝是全 app 可点文字的颜色。 */
+.addspec{ margin-top:16rpx; text-align:center; font-size:26rpx; color:var(--direct);
+  padding:16rpx 0; border-radius:16rpx;
+  background:rgba(118,112,104,.10);                                      /* iOS 27 第 1 条：换浅灰 */
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.12); }  /* 描边保留：它是「这行可以点」的唯一提示 */
+
+.cbsum{ display:flex; justify-content:space-between; font-size:26rpx; color:var(--gray);
+  margin-top:16rpx; padding-top:16rpx; border-top:1rpx dashed var(--line); }
+.cbzero{ color:var(--warnfg); }
+/* 每车最多 38 吨（C-05补 ④）。超了是**要人回去改数**的，不是提示——
+   跟库存闸那条一样，红只落在这一句上，不给整块染色（规矩 18）。 */
+.cbover{ color:var(--red); font-weight:600; }
+
+.addcar{
+  margin-top:32rpx;
+  text-align:center;
+  padding:24rpx 0;
+  border-radius:44rpx;
+  font-size:30rpx;
+  font-weight:500;
+  color:var(--ink2);
+  /* iOS 27 ③ 控件去玻璃（2026-09-17 设计交接）*/
+  background:rgba(118,112,104,.10);
+}
+.addcar:active, .cbdel:active, .addspec:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* ── 银行流水上传（C-10，2026-09-06）：只有客户看得到 ─────────────────
+   缩略图那套照搬 wxtask 的上传格子——156rpx / 间距 16rpx 是对着
+   WeUI uploader（79px / 9px）和 Ant Design Mobile ImageUploader（80px / 12px）
+   量出来的，落在两家中间。同一个动作在两页里不能是两个尺寸。 */
+.pp-wrap{ margin-top:24rpx; padding-top:24rpx; border-top:1rpx solid var(--line); }
+.pp-hd{ display:flex; align-items:baseline; gap:16rpx; }
+/* .pfixk.lbl 定宽 96rpx 是给「车牌」这类两三个字的标签定的；
+   「银行流水」四个字在 26rpx 下要 104rpx，套那个宽度会折行（§11 #34）。 */
+.pp-hd .pfixk{ width:auto; flex-shrink:0; margin-right:0; }
+.pp-thumbs{ display:flex; flex-wrap:wrap; gap:16rpx; margin-top:24rpx; }
+.pp-tw{ position:relative; width:156rpx; height:156rpx; border-radius:16rpx; background:#EDE8E0; }   /* 走查 W32 */
+.pp-img{ width:100%; height:100%; border-radius:16rpx; display:block;
+  background:#EDE8E0;
+  box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.72), 0 1rpx 3rpx rgba(70,60,50,.10); }
+/* 删除叉：40rpx 的圆比叉本身大，是给手指留的（Apple HIG 最小 44pt 的折中） */
+.pp-x{ position:absolute; right:-8rpx; top:-8rpx;
+  width:40rpx; height:40rpx; line-height:38rpx; text-align:center;
+  font-size:26rpx; color:var(--ondark);
+  background:rgba(46,40,32,.72); border-radius:50%;
+  box-shadow:0 1rpx 3rpx rgba(30,26,20,.30); }
+.pp-add{ width:156rpx; height:156rpx; border-radius:16rpx;
+  display:flex; align-items:center; justify-content:center;
+  font-size:56rpx; font-weight:300; color:var(--gray2);
+  background:linear-gradient(180deg, rgba(120,110,96,.05), rgba(120,110,96,.09));
+  box-shadow:inset 0 0 0 2rpx rgba(120,110,96,.16), inset 0 1.2rpx .4rpx rgba(255,255,255,.70); }
+.pp-add:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.pp-add.off{ opacity:.45; pointer-events:none; }
+
+/* 业务经理「待确认」里看到的：一行小字 + 一排小图，点开预览。
+   这里图只是「有没有、几张」的凭据，不是编辑区，所以缩到 72rpx（同 wxtask 传完那档的意思）。 */
+.pp-inbox{ display:flex; align-items:center; flex-wrap:wrap; gap:16rpx; margin-top:16rpx; }
+.pp-flag{ font-size:22rpx; font-weight:500; color:var(--in); }        /* WARN-OK 「N 张」是点状态，非整句 */
+.pp-ithumb{ width:72rpx; height:72rpx; border-radius:10rpx; display:block; background:#EDE8E0;
+  box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.6), 0 1rpx 3rpx rgba(70,60,50,.12); }
+
+/* 点击热区（2026-09-17 设计交接·上线前检查）：目标不小于 44pt≈88rpx。
+   用透明 ::after 往外扩可点范围，不动 padding/margin，所以带底色的胶囊视觉大小不变。 */
+.pdel{ position:relative; }
+.pdel::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-24rpx; right:-24rpx; }
+.pgive{ position:relative; }
+.pgive::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-0; right:-0; }
+.dbb{ position:relative; }
+.dbb::after{ content:''; position:absolute; top:-16rpx; bottom:-16rpx; left:-0; right:-0; }
+
+/* 走查 X7：iOS 14.5 以下 flex gap 不生效，相邻子元素用外边距 */
+.cbg > .cbin + .cbin{ margin-left:16rpx; }
+.cbrow-bot > .numfld + .numfld{ margin-left:16rpx; }
+/* 走查 W27：移除车辆的点击区 */
+.cbdel::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+/* 走查 W32：远程图片加载失败 */
+.pp-bad{ display:flex; align-items:center; justify-content:center; text-align:center;
+  font-size:22rpx; line-height:1.3; color:var(--gray); }
+.pp-badover{ position:absolute; left:0; top:0; right:0; bottom:0; border-radius:16rpx; padding:0 8rpx; background:#EDE8E0; }
+
+/* 走查 H13/H14：只读态的值（锁货开关在改单、补司机时不可改） */
+.pfixv.ro{ font-size:30rpx; color:var(--gray); }
+
+/* 隐私（2026-09-18）：身份证是敏感信息，填写处也要出现「需经本人同意」这句 */
+/* 2026-09-23 返修：移出 .cbg 独占一行，贴在证件号框下面（原左缩进 128rpx 是在横排里对齐用的，独占一行后不要） */
+.idtip{ font-size:22rpx; color:var(--gray); }
+
+/* 走查 H18：运费行跟着合计行走，字小一号、中性色——它是说明不是主数 */
+.frline{ margin-top:-8rpx; font-size:22rpx; color:var(--gray); }
+.frline .pta{ font-size:22rpx; color:var(--ink2); font-weight:500; }
+
+/* 走查 H21：车卡下的校验提示，22rpx 红字，只提示不拦（填到一半切走很常见） */
+.cberr{ padding:4rpx 0 8rpx; font-size:22rpx; color:var(--red); }
+
+
+/* ★ 合计 + 提交提成底部浮层（2026-09-20）。L1 浮层液态玻璃，浮在页签条之上。
+   高度账：页签条 116 + 离底 40 ＝ 156，浮层本身约 150–180，所以 .page 底部留白取 340。 */
+.planbar{ position:fixed; left:32rpx; right:32rpx;
+  bottom:calc(180rpx + env(safe-area-inset-bottom)); z-index:30;
+  padding:20rpx 24rpx; border-radius:28rpx;
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));
+  backdrop-filter:blur(16px) saturate(1.6); -webkit-backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.55), 0 16rpx 44rpx -8rpx rgba(40,30,20,.16); }
+/* 键盘弹起时整条让位（同 detail 的 .kbhide，一个字不改） */
+.planbar.kbhide{ opacity:0; pointer-events:none; transition:opacity .12s; }
+/* 合计那两行：浮层里不再画分隔线 —— .ptally2 的 border-top 是**卡内**的做法，
+   搬到浮层上就成了一条平白多出来的线。 */
+.pbsum{ display:flex; align-items:baseline; font-size:24rpx; color:var(--gray); }
+.pbsum + .pbsum{ margin-top:8rpx; }
+/* ★ 2026-09-20 更正：我先前在这儿重写了一遍深绿底和阴影，理由写的是「原来那身白玻璃看不出是按钮」。
+   **那个前提是错的** —— 我看的是 `.pbtn` 基类（白玻璃），**没往下读到 `:106` 的 `.pbtn.main`
+   早就把它覆盖成深绿了**，而且带着那套五个页面共用的主按钮配方（两道冷色 inset）。
+   我那条覆盖不但多余，还把配方削成了更扁的一版。**撤掉，只留浮层里需要的外边距。**
+   记一句：**读到基类就下结论，等于只读了一半。** */
+.planbar .pbtn.main{ margin-top:16rpx; }
+
+/* 提交结果卡（照 request/index.wxss 那套三段式） */
+.pldone{ margin-top:32rpx; padding:40rpx; border-radius:44rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
+  box-shadow:0 8rpx 28rpx rgba(40,30,20,.08); }
+.pldt{ font-size:34rpx; font-weight:600; color:var(--numink); }
+.pldc{ font-weight:400; color:var(--ink2); }
+.plds{ margin-top:12rpx; font-size:24rpx; color:var(--gray); line-height:1.6; }
+.pldb.main{ margin-top:32rpx; height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx;
+  font-size:30rpx; font-weight:600; color:#FBF3EC;
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
+.pldb.main:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.pldb.sub{ margin-top:16rpx; height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx;
+  font-size:30rpx; font-weight:500; color:var(--numink);
+  background:rgba(118,112,104,.10);
+  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16), 0 1rpx 3rpx rgba(70,60,50,.06); }
+.pldb.sub:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+
+/* 2026-09-23 待办 5.3：输车号带出建议行（同存货页） */
+.thint{ display:flex; align-items:center; margin:8rpx 0 12rpx; padding:16rpx 20rpx; border-radius:16rpx; background:rgba(118,112,104,.08); font-size:24rpx; color:var(--gray); line-height:1.6; }
+.thl{ flex:1; min-width:0; }
+.thb{ display:inline-block; padding:25rpx 20rpx; margin:-25rpx -8rpx -25rpx 16rpx; font-size:26rpx; font-weight:600; color:var(--ink); }
+
+
+/* ===== 2026-09-23 待办 1.13 F1 车辆信息卡包车卡式（普查定稿片段 planF：方向稿追加段 + 定稿段）===== */
+/* ===== 普查③ 重做：车辆证卡（设计 2026-09-23） ===== */
+.cbk{ padding:0 !important; overflow:hidden; border-radius:36rpx !important; margin-bottom:32rpx !important; }
+.vc-head{ display:flex; align-items:center; padding:28rpx 28rpx 24rpx; position:relative; }
+.vc-plate{ display:flex; align-items:baseline; padding:12rpx 26rpx; border-radius:14rpx; color:#FDFBF7; font-weight:700; letter-spacing:4rpx;
+  background:linear-gradient(180deg,#3563B5,#1F4389); box-shadow:inset 0 0 0 4rpx #2A559F, inset 0 0 0 6rpx rgba(255,255,255,.85), 0 8rpx 18rpx rgba(31,67,137,.28); }
+.vc-prov{ font-size:40rpx; margin-right:10rpx; }
+.vc-body{ font-size:44rpx; font-variant-numeric:tabular-nums; }
+.vc-meta{ margin-left:24rpx; flex:1; min-width:0; display:flex; flex-direction:column; }
+.vc-no{ font-size:22rpx; letter-spacing:4rpx; }
+.vc-sub{ font-size:30rpx; font-weight:600; margin-top:4rpx; }
+.vc-doc{ margin:0 20rpx 20rpx; padding:20rpx 24rpx 16rpx; border-radius:24rpx; position:relative; }
+.vc-doct{ display:flex; justify-content:space-between; align-items:center; font-size:22rpx; letter-spacing:6rpx; margin-bottom:8rpx; }
+.vc-seal{ font-size:20rpx; letter-spacing:2rpx; padding:2rpx 10rpx; border-radius:6rpx; border:2rpx solid; transform:rotate(-6deg); }
+.vc-f{ padding:14rpx 0 10rpx; flex:1; min-width:0; }
+.vc-2{ display:flex; } .vc-2 .vc-f + .vc-f{ margin-left:24rpx; }
+.vc-k{ display:block; font-size:20rpx; letter-spacing:2rpx; margin-bottom:6rpx; }
+.vc-v{ display:flex; align-items:center; min-height:56rpx; }
+.vc-v .cbin{ flex:1; min-width:0; background:transparent !important; box-shadow:none !important; padding:0 !important; height:auto !important; font-size:32rpx !important; font-weight:600; }
+.vc-v .cbin.cbprov{ flex:0 0 auto; margin-right:12rpx; padding:4rpx 14rpx !important; border-radius:10rpx; }
+.idtip{ margin:4rpx 0 0 !important; }
+/* 货签 */
+.cbgoods{ /* 2026-09-23 1.13：这条的属性都被别处接管 */ }
+.cbrow{ position:relative; margin:0 0 16rpx !important; padding:20rpx 24rpx 18rpx 40rpx !important; border-radius:20rpx; border-bottom:none !important;
+  background:#FFFDF8; box-shadow:0 0 0 1rpx rgba(120,108,92,.16), 0 6rpx 16rpx -8rpx rgba(60,50,40,.18); }
+.cbrow::before{ content:''; position:absolute; left:14rpx; top:50%; margin-top:-8rpx; width:16rpx; height:16rpx; border-radius:50%; background:#E9E2D6; box-shadow:inset 0 1rpx 2rpx rgba(0,0,0,.18); }
+.cbrow::after{ content:''; position:absolute; left:40rpx; right:24rpx; top:84rpx; border-top:2rpx dashed rgba(120,108,92,.22); }
+.cbrow-bot{ margin-top:24rpx; }
+.cbsum{ padding:18rpx 24rpx !important; border-radius:18rpx; font-weight:600; }
+
+/* 方向 B：卡包车卡（品牌暖棕卡面 + 浅色货物面板） */
+.cbk.vB{ background:#FBF8F2 !important; box-shadow:0 0 0 1rpx rgba(120,108,92,.16), 0 20rpx 44rpx -16rpx rgba(60,50,40,.24) !important; }
+.vB .vc-head, .vB .vc-doc{ background:linear-gradient(135deg,#7A6650,#4A3E33); }
+.vB .vc-head{ padding-top:32rpx; }
+.vB .vc-doc{ margin:0 0 20rpx; border-radius:0 0 32rpx 32rpx; padding:8rpx 28rpx 24rpx; }
+.vB .vc-no{ color:rgba(253,251,247,.6); } .vB .vc-sub{ color:#FDFBF7; }
+.vB .vc-doct{ color:rgba(253,251,247,.55); } .vB .vc-seal{ color:#E9D8BC; border-color:#E9D8BC; }
+.vB .vc-k{ color:rgba(253,251,247,.55); }
+.vB .vc-v{ background:rgba(255,255,255,.12); border-radius:14rpx; padding:0 16rpx; box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.18); }
+.vB .vc-v .cbin{ color:#FDFBF7 !important; }
+.vB .vc-v .cbin.cbprov{ background:rgba(255,255,255,.18) !important; }
+.vB .idtip{ color:rgba(253,251,247,.55) !important; }
+.vB .cbsum{ background:rgba(118,112,104,.08); color:var(--ink); }
+
+/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
+.pf-wrap{ margin-bottom:32rpx; }
+.pf-wrap > .sec{ padding:8rpx 12rpx 20rpx; }
+.cbk.vB{ background:transparent !important; box-shadow:none !important; overflow:visible !important; padding:0 !important; margin-bottom:28rpx !important; }
+.vc-card{ margin-bottom:20rpx; }
+.vB .vc-head, .vB .vc-doc{ background:transparent !important; position:relative; z-index:1; }
+.vB .vc-doc{ margin:0 !important; border-radius:0 !important; }
+.vB .vc-v{ background:rgba(255,255,255,.14) !important; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.32), inset 0 0 0 1rpx rgba(255,255,255,.2) !important; }
+.cbgoods{ margin:0 !important; padding:0 !important; }
+.cbsum{ margin:4rpx 0 0 !important; background:rgba(118,112,104,.10) !important; }
+.addspec{ margin:0 0 8rpx !important; }
+.vc-card{ position:relative; overflow:hidden; border-radius:40rpx;
+  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+.vc-card::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+
+/* 走查 X1：循环里的卡不开 backdrop-filter（一屏十几张同时模糊，真机掉帧）；材质靠半透明底 + 顶边高光 + 细亮描边 + 折射光斑 */
+.vc-card, .vB .vc-v{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
+/* ==== 定稿修订（用户 09-23「输入内容弄成其他色，容易混淆」）：输入格改奶白底 + 深字，和深棕卡底、浅色标签拉开 ==== */
+.vB .vc-v{ background:#FBF6EC !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; border-radius:16rpx !important; padding:0 18rpx !important; min-height:68rpx !important;
+  box-shadow:inset 0 2rpx 4rpx rgba(60,44,30,.14), 0 1rpx 0 rgba(255,255,255,.25) !important; }
+.vB .vc-v .cbin{ color:#3A2F25 !important; }
+.vB .vc-v .cbin.cbprov{ background:#EADBC2 !important; color:#4E3F31 !important; }
+.vB .vc-v .cbprov-v{ color:#4E3F31 !important; }
+.vB .cbph{ color:#A89A88 !important; }
+.vB .vc-v.on{ box-shadow:0 0 0 3rpx #E7CFA0, 0 0 0 9rpx rgba(231,207,160,.28), inset 0 2rpx 4rpx rgba(60,44,30,.10) !important; }
+
+/* 2026-09-24 第 1-2 批 F4：草稿恢复条（灰底一条，状态 + 一个按钮） */
+.dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
+.dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
+.dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }

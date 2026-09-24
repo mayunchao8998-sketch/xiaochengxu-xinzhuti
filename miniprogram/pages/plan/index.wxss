@@ -520,3 +520,8 @@
 .vB .vc-v .cbprov-v{ color:#4E3F31 !important; }
 .vB .cbph{ color:#A89A88 !important; }
 .vB .vc-v.on{ box-shadow:0 0 0 3rpx #E7CFA0, 0 0 0 9rpx rgba(231,207,160,.28), inset 0 2rpx 4rpx rgba(60,44,30,.10) !important; }
+
+/* 2026-09-24 第 1-2 批 F4：草稿恢复条（灰底一条，状态 + 一个按钮） */
+.dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
+.dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
+.dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }

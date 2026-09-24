@@ -170,9 +170,9 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   ok(r.ok && r.data.fundLimit && !('fundLimit' in (rec(K52).data || {})) && !('batch' in (rec(K52).data || {})), '　额度批次：返回里有额度和批次，reqResults 一样不存（' + Object.keys(rec(K52).data || {}).join(',') + '）');
   const n0 = S.reqResults.length;
   as('o-boss'); await api.main({ action: 'getConfig', reqId: RID('read-1') });
-  as('o-keeper'); await api.main({ action: 'exportCustStock', reqId: RID('read-2'), id: 'x' });
+  as('o-keeper'); await api.main({ action: 'custStockList', reqId: RID('read-2') });   // 2026-09-24 第 1-2 批 F12（设计盯改）：exportCustStock 是写动作、已挪出 REQ_SKIP，读类例子换成 custStockList
   as('o-guest'); await api.main({ action: 'myPlans', reqId: RID('read-3') });
-  ok(S.reqResults.length === n0, '5-2 读类（getConfig / exportCustStock / myPlans）带 reqId：不进表');
+  ok(S.reqResults.length === n0, '5-2 读类（getConfig / custStockList / myPlans）带 reqId：不进表');
   S.plans = [Object.assign(PLAN('P5', 'pending'), { reqId: 'rX', lastReqId: 'rY', doneReqId: 'rZ' })];
   S.orders = [{ _id: 'O5', code: 'SJTH-5', mode: 'out', date: '2026-09-24', voided: false, salesOpenid: 'o-sA', orgUnit: '公司领导', items: ROWS, logs: [], reqId: 'rX', lastReqId: 'rY', doneReqId: 'rZ' }];
   S.customer_stock_jobs = [{ _id: 'cs_5', code: 'KC-5', direction: 'in', status: 'pending_approval', customerOpenid: 'o-guest', companyKey: A, company: A, truck: '晋A1', rows: [], logs: [], reqId: 'rX', lastReqId: 'rY', doneReqId: 'rZ', createTime: new Date() }];

@@ -92,7 +92,7 @@ const acts = list => (list || []).map(x => x.act);
     { diameter: 32, category: '螺纹钢', mill: 3175, net: 3550 }
   ] });
   ok(r.ok, '物采录指导价：' + (r.msg || ''));
-  const op = S.oplogs || [];
+  const op = (S.oplogs || []).filter(l => l.kind !== 'seenRevMissing');   // 2026-09-24 第 1-2 批 F12：过渡期系统审计日志不算这里的操作记录
   eq('oplogs 落了一条', op.length, 1);
   eq('动作', op[0].act, '录入指导价');
   eq('谁录的', op[0].by, '李物采');

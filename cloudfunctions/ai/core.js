@@ -236,9 +236,11 @@ function avgAsOf(live, prices, upto) {
   const a = {}; Object.keys(accW).forEach(k => { if (accW[k] > 0) a[k] = accC[k] / accW[k]; });
   return a;
 }
-function bizWindow(orders, prices, a, b, filter) {
+// 2026-09-24 隔离复核 Q9（审核定）：avgFrom 给了就用它算加权均价——分公司领导 / 业务经理的单是按范围裁过的，里面没有入库单，
+// 拿它算均价成本就是 0、毛利率 100%。进价内部共享：出库成本一律用全公司的加权均价
+function bizWindow(orders, prices, a, b, filter, avgFrom) {
   const live = (orders || []).filter(o => o && !o.voided);
-  const avg = avgAsOf(live, prices, b);
+  const avg = avgAsOf(avgFrom ? avgFrom.filter(o => o && !o.voided) : live, prices, b);
   const r = { inW: 0, inAmt: 0, outW: 0, outSale: 0, outCost: 0, dW: 0, dSale: 0, dCost: 0, estLines: 0, noAvgW: 0, byParty: {} };
   live.forEach(o => {
     const dt = String(o.date || ''); if (!dt || dt < a || dt > b) return;

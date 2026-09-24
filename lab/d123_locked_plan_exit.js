@@ -21,7 +21,7 @@ ok(/catchtap="issuePickupHere"/.test(lockBlk), '卡上有「出提货申请单�
 
 console.log('\n② 复用现成接口，不新造');
 const PAU = R('utils/planActs.js');   // 2026-09-23 待办 C1：出单动作搬进 utils/planActs.js（详情钉底栏同一个函数）
-ok(/PA\.issuePickup\(/.test(mj) && /call\('issuePickup'/.test(PAU), "出单走现成的 issuePickup（经 utils/planActs.js）");
+ok(/PA\.issuePickup\(/.test(mj) && /(call|submitFlow)\('issuePickup'/.test(PAU), "出单走现成的 issuePickup（经 utils/planActs.js）");
 ok(/mode=lockfill/.test(mj), '补司机走 plan 的 lockfill 编辑态（plan:139 已就绪）');
 ok(/fillLockTrucks/.test(pj), 'plan 那条 fillLockTrucks 还在（加近路，不是搬走）');
 ok(/itemList: \['补司机车牌', '去提货'\]/.test(pj) && /PA\.issuePickup\(p, this\._actHost\(\)\)/.test(pj), 'plan 原来那份 actionsheet 一条没删（C1 返修：叫法统一「去提货」，走 planActs 同一个函数）');
@@ -42,8 +42,9 @@ ok(/'出提货申请单', content: '锁的货和价原样转成提货申请单�
    /锁的货和价原样转成提货申请单/.test(mj) || /锁的货和价原样转成提货申请单/.test(PAU), '确认文案沿用 plan:309 那句，不另写一句');
 
 console.log('\n⑤ N2：去修改要落到那一张，不是落到列表顶部');
-ok(/goEdit\(e\)/.test(mj) && /edit=' \+ id/.test(mj), 'goEdit 带上这张单的 id（目标端 plan:139 早就能接）');
-ok(/mode=mine/.test(mj), '按客户改自己的单传 mode=mine');
+ok(/goEdit\(e\)/.test(mj) && /planEdit = id \? \{ id: id, mode: 'mine' \}/.test(mj), 'goEdit 带上这张单的 id（目标端 plan:139 早就能接）');
+ok(/mode: 'mine'/.test(mj),   // 2026-09-24 C13-5：改哪张走 globalData.planEdit，不再拼 URL
+   '按客户改自己的单传 mode=mine');
 
 console.log('\n⑥ 防重复点');
 ok(/function issuePickup\(p, host\) \{\n  if \(!p \|\| host\.isBusy\(\)\) return;/.test(PAU) && /isBusy: function \(\) \{ return !!page\.data\.busyId; \}/.test(PAU), '出单中不给再点（涉钱不可逆；planActs 的 isBusy 看页面 busyId）');

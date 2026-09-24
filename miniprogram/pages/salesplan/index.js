@@ -117,7 +117,7 @@ function shapePlan(p, openWas) {
   var rows = (p.rows || []).map(fmtRow);
   var w = rows.reduce(function (s, r) { return s + Number(r.wText); }, 0).toFixed(3);
   return {
-    _id: p._id,
+    _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
     // 走查 H24：开结算单跳到提货页要定位那张出库单，带上它的 orderId
     orderId: (Array.isArray(p.orderIds) && p.orderIds[0]) || p.orderId || '',
     code: p.code || p.schemeCode || '',
@@ -175,6 +175,7 @@ Page({
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=salesplan', { what: '单据详情', hard: true });
   },
   onLoad: function (q) {
+    wx.setNavigationBarTitle({ title: '计划' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     // 走查 ⑫-1：非页签页也自己判一次岗位（分享卡片、小程序码、手打 URL 都能绕过入口）
     if (!R.guardPage(['sales'])) return;
     require('../../utils/todolocate.js').locateFromQuery('salesplan', q);   // 2026-09-23 待办 2.3：服务通知 ?locate=单号
@@ -222,7 +223,7 @@ Page({
       var pool = poolRaw.map(function (p) {
         var rows = (p.rows || []).map(fmtRow);
         return {
-          _id: p._id,
+          _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
           raw: p,   // 认领时要把原始计划原样交回（confirmPlan 要品类/吨数/单价/车辆），显示用的 rows 不够
           code: p.schemeCode || '', schemeCode: p.schemeCode || '',   // 2026-09-23 待办 2.3：通知定位用
           customerName: CUSTN.custOf(p),
@@ -280,7 +281,7 @@ Page({
     var id = e.currentTarget.dataset.id;
     var p = this.data.pool.filter(function (x) { return x._id === id; })[0];
     if (!p) return;
-    if (p.needQuote) { go('navigateTo', '/pages/plan/index?edit=' + id + '&mode=confirm', { what: '提计划页', hard: true }); return; }
+    if (p.needQuote) { go('navigateTo', '/pages/plan/index?edit=' + id + '&mode=confirm&from=salesplan', { what: '提计划页', hard: true }); return; }   // 2026-09-24 C2 口径审核 5：带 from=
     var self = this;
     var h = PA.hostOf(this, function () {
       self.setData({ pool: self.data.pool.filter(function (x) { return x._id !== id; }) });   // 先当场拿掉，不等回读
@@ -312,7 +313,7 @@ Page({
       // 跳到待导出页（planexport）开销售结算单。走查 H24：原来跳到页顶、要自己翻找那张卡。
       // switchTab 带不了参数，用本地钥匙 planexportFocus 让目标页 onShow 滚过去定位（同 list 页那套）。
       try { if (p.orderId) wx.setStorageSync('planexportFocus', String(p.orderId)); } catch (e) {}
-      go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
+      go('navigateTo', '/pages/pickup-tool/index?from=salesplan', { what: '提货开单页', hard: true });   // 2026-09-24 C2 R12（地图 G10 / G11）：提货不是业务经理的页签——进非页签工具页 pickup-tool，返回落回来
     }
     // 2026-09-20 删：「标记已开票」那一支和 markInvoiced 整个方法都已不可达——
     // buildChain（:54-59）从 2026-09-11 审计起就不再产 action='标记已开票'（那是个点了只弹「待上线」的假按钮）。
@@ -328,9 +329,10 @@ Page({
   // 照 openDocRange 那个现成套路：先写一次性存储标记，add 的 onShow 读到就把直发表单展开。不新造模式。
   goDirect: function () {
     try { wx.setStorageSync('openDirect', 1); } catch (e) {}
-    go('switchTab', '/pages/add/index', { what: '入库页', hard: true });
+    // 2026-09-24 C2（存疑定，R9 / R12）：入库不是业务经理的页签——进非页签工具页 add-tool（同一份入库逻辑，openDirect 钥匙照样取），不 switchTab
+    go('navigateTo', '/pages/add-tool/index?from=salesplan', { what: '入库页', hard: true });
   },
   goPlan: function () {
-    go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true });
+    go('navigateTo', '/pages/plan/index?from=salesplan', { what: '提计划页', hard: true });   // 2026-09-24 C2 口径审核 5
   }
 });

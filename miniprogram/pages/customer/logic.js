@@ -1,7 +1,8 @@
 // 2026-09-24 C2（路由表-C2-v2 §一-④）：原 pages/customer/index.js 的全部逻辑搬到这里，一份两用——
 // 原页 Page(require('./logic.js')())；stock 槽里的 components/pg-spot 用 pagecomp(require(...)(), ...)。导出工厂：每次给一份新对象（app.js 会就地包 Page 选项，不能共享）
 // 客户·现货一览：各规格现货结存（吨）+ 按型号查余量，无金额/流水/客户信息
-const { call, dropCache, modal } = require('../../utils/api.js');
+const { call, dropCache, modal, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const live = require('../../utils/live.js');
 const { SPEC_NAMES, specShort } = require('../../utils/specs.js');
@@ -72,10 +73,11 @@ module.exports = function () { return {
           setTimeout(() => this._promptCompany(), 900); return;
         }
         wx.showLoading({ title: '绑定中', mask: true });
-        call('setCompany', { company }).then(() => {
+        submitFlow('setCompany', { company }).then(() => {
           wx.hideLoading(); wx.showToast({ title: '已绑定', icon: 'success' });
         }).catch(err => {
           wx.hideLoading();
+          if (err && err.unknown) { alert('', err, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）①：结果未明不说「绑定失败」
           modal({ title: '绑定失败', content: String((err && err.message) || err),
             showCancel: false, success: () => this._promptCompany() });
         });
@@ -181,11 +183,12 @@ module.exports = function () { return {
   },
 
   goPlan() {
-    go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true });
+    require('../../utils/go.js').goTab('/pages/plan/index');   // 2026-09-24 C13-4：提计划是客户的页签，按页签进（R11）
   },
 
   goLock() {
-    go('navigateTo', '/pages/plan/index?lock=1', { what: '提计划页', hard: true });
+    try { getApp().globalData.planEdit = { lock: true }; } catch (e) {}   // 2026-09-24 C13-4：锁货入口用一次性暂存参数带过去
+    require('../../utils/go.js').goTab('/pages/plan/index');
   },
 
   // 底部切换：去「我的」（已提计划流水）

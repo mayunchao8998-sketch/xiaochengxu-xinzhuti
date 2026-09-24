@@ -39,7 +39,8 @@ function mkPage(rel, handlers){
     // 于是 fetchPricesFor 静默返回空价目表，页面显示「取不到指导价」——
     // 2026-08-30 写审批盈亏的演练时踩到，查了半天以为是取价逻辑坏了。
     if (/(^|\/)(utils\/)?api(\.js)?$/.test(id)) return { call: handlers.call, dropCache(){}, callRaw: handlers.call,
-      alert: handlers.alert || function(){}, askNotice: handlers.askNotice || (async () => true),
+      // 2026-09-24 F11：照真 api.alert——结果未明一律换标题「还没确认是否提交上」（页面传什么标题都不算）
+      alert: function(t, e, o){ const f = handlers.alert || function(){}; return (e && e.unknown) ? f('还没确认是否提交上', o && o.form ? '填的内容都还在' : '') : f(t, e); },   /* 2026-09-24：表单类同真 api.alert */ askNotice: handlers.askNotice || (async () => true),
       // 09-18 走查 E7：页面改用 api.modal，桩照真实实现转给 wx.showModal
       modal: handlers.modal || function(o){ o = Object.assign({}, o); delete o.danger; delete o.ok; return wx.showModal(o); },
       // 2026-09-24 F11：submit / newReqId / queryReq 照 utils/api.js 同一套三态逻辑转给 handlers.call（真 api.js 本身由 d212 直接加载核）
@@ -50,7 +51,7 @@ function mkPage(rel, handlers){
         const rid = err.reqId;
         return Promise.resolve().then(() => handlers.call('qReqResult', { id: rid })).then(q => {
           if (q && q.found && q.code === 'ok') return { ok: true, data: q.data, again: true };
-          if (q && q.found && q.code === 'rejected') return { ok: false, msg: q.msg || '操作失败', reqId: rid };
+          if (q && q.found && (q.code === 'rejected' || q.code === 'void')) return { ok: false, msg: q.msg || '操作失败', reqId: rid };
           return { unknown: true, reqId: rid };
         }, () => ({ unknown: true, reqId: rid }));
       }) };

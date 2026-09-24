@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "usingComponents": {
+    "saleinvoice-sheet": "/components/saleinvoice-sheet/index",
+    "invoice-sheet": "/components/invoice-sheet/index",
+    "emptydraw": "/components/emptydraw/index"
+  }
+}

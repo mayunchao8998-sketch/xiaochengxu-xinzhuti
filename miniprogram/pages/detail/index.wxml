@@ -555,6 +555,19 @@
 <!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
      字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
 <brandload show="{{!ready && !error}}" tip="正在取这单的账…" />
+<!-- 2026-09-24 C2 批门槛 1 / 2：无权或查不到 →「这一单你看不到」；本机意图过期 →「这次定位已失效」（重试 / 去所属列表）。只有这一块，不出任何业务字段 -->
+<view class="gate-msg" wx:if="{{denied || expired}}">
+  <view class="gate-t">{{denied ? '这一单你看不到' : '这次定位已失效'}}</view>
+  <view class="btns">
+    <button class="btn ghost" wx:if="{{expired}}" bindtap="retryIntent">重试</button>
+    <button class="btn" bindtap="goParent">去所属列表</button>
+  </view>
+</view>
+<!-- 2026-09-24 审核定：进详情前核权问不到（断网）——不放行、不取单据，只出这一块 -->
+<view class="gate-msg" wx:elif="{{netFail}}">
+  <view class="gate-t">网络不通</view>
+  <view class="btns"><button class="btn" bindtap="retryGate">重试</button></view>
+</view>
 
 <!-- AI 校对确认层（2026-09-17）：有分歧才出现，采纳由人点 -->
 <ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="outBill" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
@@ -737,7 +750,7 @@
   </view>
   <view class="card" wx:for="{{planTrucks}}" wx:key="index">
     <view class="line carhd"><text class="k"><text class="plate" wx:if="{{item.truck}}" data-list="plan" data-ci="{{index}}" bindtap="openCar">{{item.truck}}</text><text class="plate" wx:else>车号待补</text><text class="cw">{{item.driver ? ' ' + item.driver + ' ·' : ''}} 本车 {{item.w}} 吨</text></text></view><!-- 返修 V5：车牌和司机用 .cw 隔开，同出库版 -->
-    <view class="line" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text class="k">{{r.spec}}</text><text class="v">{{r.act !== '' ? '计划 ' + r.pieces + ' 件 · 实发 ' + r.act + ' 件' : r.pieces + ' 件 · ' + r.w + ' 吨'}}</text></view>
+    <view class="line" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text class="k">{{r.spec}}</text><text class="v">{{r.coil ? (r.actW !== '' ? '计划 ' + r.w + ' 吨 · 实发 ' + r.actW + ' 吨' : r.w + ' 吨') : (r.act !== '' ? '计划 ' + r.pieces + ' 件 · 实发 ' + r.act + ' 件' : r.pieces + ' 件 · ' + r.w + ' 吨')}}</text></view>
   </view>
   <view class="card" wx:if="{{plan.orders.length > 1}}">
     <view class="line" wx:for="{{plan.orders}}" wx:key="*this" data-id="{{item}}" bindtap="openPlanOrder"><text class="k">出库单 {{index + 1}}</text><text class="v">看详情 ›</text></view>
@@ -814,10 +827,11 @@
     <view class="line"><text class="k">客户</text><text class="v">{{cs.company}}</text></view>
     <view class="line" wx:if="{{cs.date}}"><text class="k">日期</text><text class="v">{{cs.date}}</text></view>
     <view class="line" wx:if="{{cs.zone || (cs.direction === 'in' && cs.status === 'completed')}}"><text class="k">库区</text><text class="v {{cs.zone ? '' : 'vpend'}}">{{cs.zone || '未填库区'}}</text></view><!-- 2026-09-23 待办 5.4 -->
-    <view class="line {{index === cs.rows.length - 1 ? 'last' : ''}}" wx:for="{{cs.rows}}" wx:key="spec"><text class="k">{{item.spec}}</text><text class="v">{{item.ap ? '申请 ' + item.p + ' 件 · 现场 ' + item.ap + ' 件 ' + item.aw + ' 吨' : item.p + ' 件 · ' + item.w + ' 吨'}}</text></view>
+    <view class="line {{index === cs.rows.length - 1 ? 'last' : ''}}" wx:for="{{cs.rows}}" wx:key="spec"><text class="k">{{item.spec}}</text><text class="v">{{item.coil ? (item.aw ? '申请 ' + item.w + ' 吨 · ' + cs.wLabel + ' ' + item.aw + ' 吨' : item.w + ' 吨') : (item.ap ? '申请 ' + item.p + ' 件 · 现场 ' + item.ap + ' 件 ' + item.aw + ' 吨' : item.p + ' 件 · ' + item.w + ' 吨')}}</text></view>
   </view>
   <view class="card" wx:if="{{cs.truck}}">
-    <view class="line carhd last"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
+    <view class="line carhd {{cs.plateNote ? '' : 'last'}}"><text class="k"><text class="plate">{{cs.truck}}</text><text class="cw">{{cs.driver ? ' ' + cs.driver : ''}}</text></text></view>
+    <view class="line last platenote" wx:if="{{cs.plateNote}}">{{cs.plateNote}}</view><!-- 2026-09-24 C11：琥珀一行只提醒，确认按钮照亮 -->
   </view>
   <!-- 2026-09-24 C9：现场凭证（复用出库单那块的缩略图样式）。客户只见车头、车尾；内部四组；没传的格写「未上传」 -->
   <view class="card" wx:if="{{cs.photoGroups.length}}">

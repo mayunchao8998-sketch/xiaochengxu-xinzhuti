@@ -36,7 +36,7 @@ module.exports = function pagecomp(opts, logicalRoute) {
     pullDown: function () { if (typeof opts.onPullDownRefresh === 'function') call(this, 'onPullDownRefresh'); else wx.stopPullDownRefresh(); },
     reachBottom: function () { call(this, 'onReachBottom'); },
     pageScroll: function (e) { call(this, 'onPageScroll', [e]); },
-    canLeave: function () { return typeof opts.canLeave === 'function' ? opts.canLeave.call(this) : true; },
+    canLeave: function (done) { return typeof opts.canLeave === 'function' ? opts.canLeave.call(this, done) : true; },   // 2026-09-24 第 1-2 批 F4：带上「选完再走」的回调
     // —— 页面级能力的替身 ——
     getTabBar: function () { const h = hostPage(); return h && typeof h.getTabBar === 'function' ? h.getTabBar() : null; }
   });

@@ -1,0 +1,55 @@
+[冻结] f1 flow91-复核C2第3块.js g1 customer#a :: f1_b vs f1_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f2 flow91-复核C2第3块.js g1 stock#a :: f2_b vs f2_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f3 flow91-复核C2第3块.js g2 customer#p :: f3_b vs f3_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f4 flow91-复核C2第3块.js g2 stock#p :: f4_b vs f4_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f5 flow91-复核C2第3块.js g4 customer#s1 :: f5_b vs f5_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f6 flow91-复核C2第3块.js g4 stock#s1 :: f6_b vs f6_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f7 flow91-复核C2第3块.js g4 customer#s2 :: f7_b vs f7_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f8 flow91-复核C2第3块.js g4 stock#s2 :: f8_b vs f8_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f9 flow91-复核C2第3块.js g3 stock#r :: f9_b vs f9_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f10 flow91-复核C2第3块.js k1 stock#k :: f10_b vs f10_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f11 flow91-复核C2第3块.js k1 stock#k6 :: f11_b vs f11_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f12 flow9.js x stock#l :: f12_b vs f12_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f13 flow9.js x stock#e :: f13_b vs f13_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f14 flow9.js x list#l :: f14_b vs f14_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f15 flow9.js x list#e :: f15_b vs f15_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f16 flow9.js x add#l :: f16_b vs f16_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f17 flow9.js x add#e :: f17_b vs f17_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f20 flow9.js x mine#l :: f20_b vs f20_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f21 flow9.js x mine#e :: f21_b vs f21_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f22 flow9.js x customer#l :: f22_b vs f22_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f23 flow9.js x customer#e :: f23_b vs f23_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f24 flow9.js x myplan#l :: f24_b vs f24_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f25 flow9.js x myplan#e :: f25_b vs f25_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f26 flow9.js x plan#l :: f26_b vs f26_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f27 flow9.js x plan#e :: f27_b vs f27_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f28 flow9.js x planexport#l :: f28_b vs f28_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f29 flow9.js x planexport#e :: f29_b vs f29_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f30 flow9.js x planapprove#l :: f30_b vs f30_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f31 flow9.js x planapprove#e :: f31_b vs f31_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f32 flow9.js x salesplan#l :: f32_b vs f32_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f33 flow9.js x salesplan#e :: f33_b vs f33_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f34 flow9.js x wxtask#l :: f34_b vs f34_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f35 flow9.js x wxtask#e :: f35_b vs f35_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f38 flow9.js x settle#l :: f38_b vs f38_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f39 flow9.js x settle#e :: f39_b vs f39_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f80 flow80-复核第二批.js c3 planapprove :: f80_b vs f80_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f81 flow80-复核第二批.js c3 planapprove#d :: f81_b vs f81_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f84 flow80-复核第二批.js m mine#bossTop :: f84_b vs f84_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f85 flow80-复核第二批.js m mine#keeper :: f85_b vs f85_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f86 flow80-复核第二批.js m mine#purchase :: f86_b vs f86_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f87 flow80-复核第二批.js m mine#sales :: f87_b vs f87_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f88 flow80-复核第二批.js m mine#admin :: f88_b vs f88_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f91 flow80-复核第二批.js p0 plan :: f91_b vs f91_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f92 flow80-复核第二批.js p1 planexport :: f92_b vs f92_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f93 flow80-复核第二批.js p2 add :: f93_b vs f93_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f94 flow80-复核第二批.js p3 list :: f94_b vs f94_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f95 flow80-复核第二批.js p4 planapprove :: f95_b vs f95_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f97 flow80-复核第二批.js q0 settle :: f97_b vs f97_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f99 flow80-复核第二批.js q2 list :: f99_b vs f99_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+f100 flow80-复核第二批.js q3 mine :: f100_b vs f100_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f101 flow80-复核第二批.js w wxtask :: f101_b vs f101_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f110 flow89-复核第四批.js w wxtask#p :: f110_b vs f110_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f111 flow89-复核第四批.js w wxtask#d :: f111_b vs f111_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f112 flow89-复核第四批.js w wxtask#0 :: f112_b vs f112_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+帧数 54；冻结 0 差 21/21；非冻结有差 0

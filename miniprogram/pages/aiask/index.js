@@ -13,6 +13,7 @@ const { askFull, config } = require('../../utils/ai.js');
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { getRole } = require('../../utils/role.js');
 const { call } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { SPEC_NAMES, SPECS, MAX_CAR_TONS } = require('../../utils/specs.js');
 
 const TOOL_NAME = { getStock: '库存', getMyPlans: '我的计划', getBizSummary: '经营', getMySales: '我的销售', getArrivals: '到货',
@@ -437,7 +438,7 @@ Page({
     if (!String(form.address || '').trim()) { form.err = '请填写项目地点'; this._put(f.i, form); return; }
 
     form.busy = true; form.err = ''; this._put(f.i, form);
-    call('submitPlan', {
+    submitFlow('submitPlan', {
       trucks: cars, mode: 'out', delivery: 'self',
       customerName: form.staff ? String(form.customerName || '').trim() : '',
       projectName: String(form.projectName || '').trim(),
@@ -471,10 +472,10 @@ Page({
     const m = this.data.msgs.find(x => x.id === e.currentTarget.dataset.id);
     if (!m) return;
     try { wx.setStorageSync('aiPlanDraft', { at: Date.now(), draft: m.draft }); } catch (err) {}
-    const url = '/pages/plan/index?ai=1';   // 计划页只在带这个参数时读草稿
+    const url = '/pages/plan/index?ai=1&from=aiask';   // 计划页只在带这个参数时读草稿；2026-09-24 C2 口径审核补：进提计划带 from=
     // 2026-09-20：客户那一支原来是**裸的 reLaunch**（没有 fail）—— 而草稿刚存进本地，
     // 跳不过去他就停在对话页上，以为 AI 没把表给他。业务岗那一支本来就有兜底，不动。
     // 2026-09-23 待办 2.1：客户也走 navigateTo（原来 reLaunch 把对话页清掉了，返回回不到 AI）；跳不过去（栈满）再 reLaunch 兜底
-    wx.navigateTo({ url, fail: () => wx.reLaunch({ url, fail: () => wx.showToast({ title: '没能打开提计划页，请重试', icon: 'none' }) }) });
+    go('navigateTo', url, { what: '提计划页', hard: true });   // 2026-09-24 C13-7：走 go.js（栈满 redirectTo 同一页），不 fail → reLaunch 清栈（R10）
   }
 });

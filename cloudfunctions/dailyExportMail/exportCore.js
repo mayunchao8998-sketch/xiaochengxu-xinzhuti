@@ -340,7 +340,8 @@ async function sheetFlow(start, end, operator) {
         o.date || '', o.opTime || '', it.truck || o.truck || '', it.driver || o.driver || '',
         o.party || '', o.ticketNo || '',
         it.spec || '', it.grade || '', it.heat || '',
-        Number(it.pieces || 0), n3(it.weight),
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight),
         isBuy ? n2(cPriceShow) : '', isBuy ? n2(cAmt) : '',
         isSale ? n2(it.salePrice) : '', isSale ? n2(it.saleAmount) : '',
         // 凭证：入库看照片；销售出库的凭证是库房盖章出库单（按车一张，新老结构都认），
@@ -503,7 +504,8 @@ function sheetForm(kind, orders, start, end, noticeNo) {
     (o.items || []).forEach((it, k) => {
       i++; wSum += Number(it.weight || 0);
       rows.push([i, ORG, catOf(it.spec), it.grade || '', it.spec || '',
-        Number(it.pieces || 0), n3(it.weight), o.truck || '', k === 0 ? PIIX.maskText(o.remark || '') : '']);
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (String(it.spec || '').indexOf('盘螺') >= 0 ? '' : Number(it.pieces || 0)), n3(it.weight), o.truck || '', k === 0 ? PIIX.maskText(o.remark || '') : '']);
     });
   });
   // 到货通知单印上我们自己的编号 DH-…（用户 2026-09-05「注意编号」）：整批一个号，

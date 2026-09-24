@@ -8,6 +8,9 @@
       <view class="row" wx:for="{{balance}}" wx:key="spec"><text>{{item.spec}}</text><text>{{item.pieces ? item.pieces + ' 件 · ' : ''}}{{item.weight}} 吨</text></view>
     </view>
     <view class="card form">
+      <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条 -->
+      <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清掉</text></view>
+      <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清掉</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
       <!-- 2026-09-23 返修 Q1：正在改哪一张被驳回的，写明；可取消回到新提 -->
       <view class="redo" wx:if="{{redoOf}}">改的是被驳回的 {{redoCode}}，提交后那张不再等你处理<text class="redo-x" bindtap="cancelRedo">取消</text></view>
       <view class="seg"><view class="s {{direction === 'in' ? 'on' : ''}}" data-d="in" bindtap="pickDir">申请入库</view><view class="s {{direction === 'out' ? 'on' : ''}}" data-d="out" bindtap="pickDir">申请出库</view></view>
@@ -37,6 +40,7 @@
     <view class="jtop"><text class="code">{{item.code}}<text class="mism" wx:if="{{item.mismatch}}"> · 现场不一致</text></text><text class="state {{item.status === 'completed' || item.status === 'rejected' || item.status === 'canceled' ? 'done' : ''}}">{{item.statusText}}</text></view>
     <view class="meta">{{item.coLabel}}</view>
     <view class="meta">{{item.dirText}} · {{item.truck}} · {{item.totalWeight}} 吨{{item.zone ? ' · 库区 ' + item.zone : (item.direction === 'in' && item.status === 'completed' ? ' · 未填库区' : '')}}</view><!-- 2026-09-23 待办 5.4：库区 -->
+    <view class="platenote" wx:if="{{item.plateNote}}">{{item.plateNote}}</view><!-- 2026-09-24 C11：同车牌上一张是别家的，琥珀一行只提醒不拦（服务端只给库管、领导、运维；预览 20260924-预览-C11库管车辆提醒） -->
     <view class="next" wx:if="{{item.waitText}}">{{item.waitText}}</view><!-- 2026-09-23 待办 5.1：先说等谁 -->
     <view class="next" wx:if="{{item.nextText}}">下一步：{{item.nextText}}</view><!-- 2026-09-24 C9：不再读旧字段 nextNode（客户不下发），读 st.next -->
     <!-- 2026-09-23 返修 Q1（客户存货规格 §五-1）：驳回原因写在卡上；还等客户动手的给「改了重提」（带着原来的车和货回到上面表单） -->

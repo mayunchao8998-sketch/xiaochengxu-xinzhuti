@@ -15,8 +15,8 @@ const src = f => fs.readFileSync(path.join(MP, f), 'utf8').replace(/\/\/[^\n]*/g
   console.log('\n【d160】路由清理 + 通知直达');
   console.log('\n① 2.1 四处普通流程不再 reLaunch');
   ok(/go\('redirectTo', '\/pages\/salesplan\/index'/.test(src('pages/outimport/index.js')) && !/go\('reLaunch'/.test(src('pages/outimport/index.js')), 'outimport 提交后去计划列表：redirectTo（换掉已提交的表单，返回回进来前那页）');
-  ok(/go\('navigateTo', '\/pages\/settle\/index'/.test(src('pages/add/index.js')) && !/reLaunch', '\/pages\/settle/.test(src('pages/add/index.js')), 'add 回结算页：栈里没有就 navigateTo（结算页是子页面）');
-  ok(!/go\('reLaunch', url/.test(src('pages/aiask/index.js')) && /wx\.navigateTo\(\{ url, fail/.test(src('pages/aiask/index.js')), 'aiask 客户存草稿去提计划：navigateTo，返回回到对话');
+  ok(/logicalOf\('\/' \+ prev\.route[^\n]*settle\/index'\) wx\.navigateBack\(\)/.test(src('pages/add/index.js')) && /navigateBack\(\{ fail: \(\) => require\('..\/..\/utils\/go\.js'\)\.goTab\('\/pages\/settle\/index'\)/.test(src('pages/add/index.js')) && !/reLaunch', '\/pages\/settle/.test(src('pages/add/index.js')), 'add 回结算页：上一页按逻辑页认是结算就返回；回不去按页签进结算（不 reLaunch）');   /* 2026-09-24 C2 口径审核 3 对齐：结算页现在是槽里的页签 */
+  ok(!/go\('reLaunch', url/.test(src('pages/aiask/index.js')) && /go\('navigateTo', url, \{ what: '提计划页'/.test(src('pages/aiask/index.js'))   /* 2026-09-24 C13-7：走 go.js */, 'aiask 客户存草稿去提计划：navigateTo，返回回到对话');
   ok(!/_nav\('reLaunch'/.test(src('utils/todonav.js')), '待办跳自己的假页签：不再 reLaunch，能返回待办');
 
   console.log('\n② 2.3 服务通知带 ?locate=单号');

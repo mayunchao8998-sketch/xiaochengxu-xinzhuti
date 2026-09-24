@@ -120,10 +120,12 @@
 
     <!-- 实发件数：按盖章出库单逐规格填，吨数自动算；与计划不符转库管核实（2026-09-06） -->
     <view class="wt-acts">
-      <view class="wt-actrow" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="spec">
+      <!-- 2026-09-24 待办 D23：盘螺行加 class coil（只这一行的样式变） -->
+      <view class="wt-actrow {{r.coil ? 'coil' : ''}}" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="spec">
         <text class="wt-spec">{{r.disp}}</text>
-        <text class="wt-plan">{{r.byTon ? '按吨计' : '计划 ' + r.planPieces + ' 件'}}</text>
-        <input wx:if="{{!r.byTon}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="number" cursor-spacing="120" placeholder="实发件数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActPieces" />
+        <text class="wt-plan">{{r.coil ? '计划 ' + r.planW + ' 吨' : (r.byTon ? '按吨计' : '计划 ' + r.planPieces + ' 件')}}</text>
+        <input wx:if="{{r.coil}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="digit" cursor-spacing="120" placeholder="过磅吨数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActWeight" /><!-- 2026-09-24 待办 D23（用户原话：盘螺是过磅，按吨核对） -->
+        <input wx:elif="{{!r.byTon}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="number" cursor-spacing="120" placeholder="实发件数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActPieces" />
         <text wx:else class="wt-actin fixed">不用填</text>
         <text class="wt-actw">{{r.actW ? r.actW + ' 吨' : '—'}}</text>
       </view>
@@ -140,6 +142,10 @@
         </view>
         <view class="wt-add" data-k="{{g.key}}" bindtap="pick" aria-role="button" aria-label="添加照片">＋</view>
       </view>
+    </view>
+    <!-- 2026-09-24 第 1-2 批 D10（已批例外）：只客户存货任务多一栏「异常说明」，选填；出库单弹层没有 -->
+    <view class="wt-grp" wx:if="{{cur.isCs}}">
+      <input class="wt-note" maxlength="60" cursor-spacing="120" placeholder="异常说明" placeholder-class="wt-actph" value="{{cur.note}}" bindinput="onNote" />
     </view>
     </scroll-view>
     <view class="wt-sheet-act">

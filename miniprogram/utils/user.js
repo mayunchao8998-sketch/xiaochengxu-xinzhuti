@@ -73,7 +73,8 @@ function logout() {
       cache = null;
       require('./api.js').dropCache();
       SESSION_KEYS.forEach(k => { try { wx.removeStorageSync(k); } catch (e) {} });
-      try { require('./draft.js').purgeOthers(null); } catch (e) {}   // 2026-09-23 F4 先修：退出登录，本机草稿全清（下一个登录的人看不到）
+      try { require('./draft.js').purgeOthers(null); } catch (e) {}
+      try { require('./submitFlow.js').clearFlow(); require('./intent.js').clearAll(); } catch (e) {}   // 2026-09-24 隔离复核：退出登录清提交编号和本机意图   // 2026-09-23 F4 先修：退出登录，本机草稿全清（下一个登录的人看不到）
     });
 }
 

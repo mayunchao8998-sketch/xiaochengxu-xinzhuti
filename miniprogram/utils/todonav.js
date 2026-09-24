@@ -7,7 +7,7 @@
 const { isTabBarPage } = require('./role.js');
 const { dropLocate } = require('./todolocate.js');   // 待办卡定位：跳转前落单号钥匙
 const PAGE_OF = {
-  plan:        '/pages/plan/index?pool=1',                // 客户提的计划：直接进认领池
+  plan:        '/pages/plan/index?pool=1&from=todo',      // 客户提的计划：直接进认领池（2026-09-24 C2 口径审核补：带 from=）
   planexport:  '/pages/planexport/index',                 // 提货/开结算单
   planapprove: '/pages/planapprove/index',                // 计划审批
   approve:     '/pages/approve/index',                    // 改单审批 / 人员注册审批
@@ -88,7 +88,15 @@ function goTodo(go, ds) {
     if (_here(PAGE_OF[g])) return false;
     // switchTab 带不了参数：要带的先落本地，目标页 onShow 自己取（planexport 的 oid 就走这条）
     const p0 = String(PAGE_OF[g] || '').split('?')[0];
+    // 2026-09-24 C2 口径审核 2（R12）：业务经理的「提货」不是页签——开单 / 补司机 / 锁货待提进非页签工具页 pickup-tool（planexportFocus 钥匙照样取）
+    if (p0 === '/pages/planexport/index' && require('./role.js').getRole() === 'sales') {
+      const ps = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+      const fromKey = ps.length ? String(ps[ps.length - 1].route || '').split('/')[1] || 'mine' : 'mine';
+      _nav('navigateTo', '/pages/pickup-tool/index?from=' + (fromKey === 'list' ? 'list' : 'mine'), '提货开单页'); return true;
+    }
     if (p0 && isTabBarPage(p0)) { _nav('switchTab', p0, '这一页'); return true; }
+    // 2026-09-24 C2（存疑定，地图 R11）：目标是本岗自己的页签（逻辑页，可能挂在别的槽里）——按页签进，不 navigateTo
+    if (p0 && require('./role.js').tabsOf(require('./role.js').getRole()).some(t => t.path === p0)) { require('./go.js').goTab(p0); return true; }
   }
   const url = PAGE_OF[g];
   if (!url) {                                   // 没登记的 go：宁可说一声，也不能点了没反应

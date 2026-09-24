@@ -4,7 +4,8 @@ const kbd = require('../../utils/kbd.js');   // 2026-09-23 返修 B2：键盘弹
 const { SPEC_NAMES } = require('../../utils/specs.js');
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { okSize } = require('../../utils/filesize.js');   // 选文件后、上传前的大小闸
-const { call, dropCache, modal } = require('../../utils/api.js');
+const { call, dropCache, modal, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 
 function fx(n, d) { return Number(n || 0).toFixed(d === undefined ? 3 : d); }
 const { today: fmtToday } = require('../../utils/fmt.js');
@@ -211,7 +212,7 @@ Page({
     wx.showLoading({ title: '提交中', mask: true });
     dropCache();
 
-    call('submitPlan', {
+    submitFlow('submitPlan', {
       rows: planRows,
       mode: d.mode,
       channel: d.channel,
@@ -235,6 +236,7 @@ Page({
     }).catch(err => {
       wx.hideLoading();
       this.setData({ busy: false });
+      if (err && err.unknown) { alert('', err, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）③：表单类
       modal({ title: '提交失败', content: String((err && err.message) || err), showCancel: false });
     });
   },

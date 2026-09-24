@@ -52,7 +52,7 @@ const row = (w, price) => ({ cat: '螺纹钢', spec: 'Φ14×9000', pieces: 10, w
   // 5) issuePickup 出提货单 → 建单、计划转 approved
   //    09-09 晚定：锁价时免司机，出提货单前必须补齐；只有提的人/对应业务经理能操作
   r = await call('o-k', { action: 'issuePickup', id: idL });
-  ok(r.ok === false && /只有提的人/.test(r.msg || ''), '库管不能代出锁价单：' + (r.msg || ''));
+  ok(r.ok === false && r.msg === '无权限或不存在', '库管不能代出锁价单：' + (r.msg || ''));   /* 2026-09-24 C7 批 E4（口径审核员）：tableGate 读单后一律「无权限或不存在」 */
   r = await call('o-s', { action: 'issuePickup', id: idL });
   ok(r.ok === false && /先补齐司机/.test(r.msg || ''), '司机没齐不让出提货单：' + (r.msg || ''));
   r = await call('o-s', { action: 'fillLockTrucks', planId: idL, trucks: [{ truckNo: '晋A12345', driver: '张三', driverPhone: '13700000000', driverIdNo: '142729199001013917' }] });

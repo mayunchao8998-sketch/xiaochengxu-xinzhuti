@@ -5,7 +5,8 @@ const { today: fmtToday, month: cnMonth } = require('../../utils/fmt.js');
 const { exportXls } = require('../../utils/xls.js');
 const { makeSaleBillPdf } = require('../../utils/salebillpdf.js');
 const { loadPriced, lineCost, normSpec, stockRemain } = require('../../utils/price.js');
-const { call, dropCache } = require('../../utils/api.js');
+const { call, dropCache, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7（桩里没有 modal 时退回系统弹窗）
 const { getRole, isSales, isKeeper, isPurchase } = require('../../utils/role.js');
 const { takeLocate } = require('../../utils/todolocate.js');
@@ -168,7 +169,10 @@ function sheetOf(o) {
   };
 }
 
-Page({
+// 2026-09-24 C2 外壳（施工单 3-2 / 3-4 / 3-6，审核同意本岗保留原页、别岗挂模块）：slothost 按本机岗位此刻这个槽代表的逻辑页挂模块，本岗照原页跑
+const slothost = require('../../utils/slothost.js');
+const HOST = ['/pages/list/index', {'/pages/myplan/index': 'myplan'}];
+Page(slothost({
   data: {
     // 全局动效字段，由 app.js 的 Page 包装统一喂（utils/motion.js）：
     // gx/gy = 光斑跟手机倾斜的位移（L7）；pin = 切页签的进页转场（T1）
@@ -195,6 +199,7 @@ Page({
   },
 
   onLoad() {
+    wx.setNavigationBarTitle({ title: '流水' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     const d = new Date();
     const ym = monthOf(d);
     const today = fmtToday();          // 固定按北京时间，不看手机时区
@@ -517,7 +522,7 @@ Page({
   tapItem(e) {
     const id = e.currentTarget.dataset.id;
     const row = this.data.list.find(x => x._id === id);
-    if (!row || !row._raw) { go('navigateTo', '/pages/detail/index?id=' + id, { what: '单据详情', hard: true }); return; }
+    if (!row || !row._raw) { go('navigateTo', '/pages/detail/index?id=' + id + '&from=list', { what: '单据详情', hard: true }); return; }   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
     this.setData({ sheetOpen: true, sheet: sheetOf(row._raw) }); this._tabHide(true);
   },
   closeSheet() { this.setData({ sheetOpen: false }); this._tabHide(false); },
@@ -526,7 +531,7 @@ Page({
     const sh = this.data.sheet;
     if (!sh) return;
     this.setData({ sheetOpen: false }); this._tabHide(false);
-    go('navigateTo', '/pages/detail/index?id=' + sh.id, { what: '单据详情', hard: true });
+    go('navigateTo', '/pages/detail/index?id=' + sh.id + '&from=list', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // 销项发票打标（出库销售单，库管）
@@ -542,15 +547,14 @@ Page({
         // 而弹框关掉到列表刷新之间有一段空窗，他很容易再点一次。
         if (this.data.marking) return;
         this.setData({ marking: true });
-        call('markSaleInvoice', { id: sh.id, on: true, no: String(m.content || '').trim() })
+        submitFlow('markSaleInvoice', { id: sh.id, on: true, no: String(m.content || '').trim() })
           .then(() => {
             this.setData({ marking: false, sheetOpen: false }); this._tabHide(false);
             const ok = this.selectComponent('#ok');
             if (ok) ok.play('已标记' + (sh.code ? ' · ' + sh.code : '') + '，已生效'); else wx.showToast({ title: '已标记', icon: 'success' });
             this.reload();
           })
-          .catch(err => { this.setData({ marking: false });
-            modal({ title: '标记失败', content: String((err && err.message) || err), showCancel: false }); });
+          .catch(err => { this.setData({ marking: false }); alert('标记失败', err); });   // 2026-09-24 F11 话术（设计复核 202，审核定）①
       }
     });
   },
@@ -578,7 +582,9 @@ Page({
             // planexport 的 onShow 取一次就清掉。
             if (m.confirm) {
               try { wx.setStorageSync('planexportFocus', String(sh.id)); } catch (e) {}
-              go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
+              // 2026-09-24 C2 口径审核 2（R12）：业务经理的「提货」不是页签——进非页签工具页 pickup-tool（同一份提货逻辑，定位钥匙照样取）；库管照旧 switchTab
+              if (require('../../utils/role.js').getRole() === 'sales') go('navigateTo', '/pages/pickup-tool/index?from=list', { what: '提货开单页', hard: true });
+              else go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
             }
           }
         });
@@ -603,4 +609,4 @@ Page({
       }
     });
   }
-});
+}, HOST[0], HOST[1]));

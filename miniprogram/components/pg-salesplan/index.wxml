@@ -1,0 +1,125 @@
+<!-- 业务经理 · 计划页：三段式 -->
+<!-- ① 计划池（客户提交的待认领） ② 我的计划（节点卡） ③ 底部录入入口 -->
+
+<!-- 走查 R19 / C24：页面始终渲染，载入动画盖在上面，不再整页替换 -->
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入计划…" />
+  <view class="bglow"><view class="bgin"></view></view>
+
+  <!-- ─── 计划池 ─── -->
+  <view class="sec" wx:if="{{pool.length}}">
+    <view class="sec-hd">客户提交的计划 · 待你确认</view>
+
+    <view class="{{focusCode && (focusCode === item.code || focusCode === item.schemeCode) ? 'todofocus-wrap' : ''}}" wx:for="{{pool}}" wx:key="_id">
+    <!-- 2026-09-23 待办 C1（规格-C1 §三 表）：卡只留摘要 + 一颗高频动作（确认报领导，与详情钉底栏同一个函数 utils/planActs.js）+ 看详情；
+         规格明细、「退回客户」（要写原因）挪进详情里办；点卡身 = 进详情。报价没填齐的，按钮变「填报价再报」 -->
+    <view class="card {{item.credit ? 'credit' : ''}}"
+          data-id="{{item._id}}" bindtap="openFullDoc">
+      <view class="card-top">
+        <text class="cname">{{item.customerName}}</text>
+        <text class="ctag">{{item.payModeText}}</text>
+        <text class="ctime">{{item.t}}</text>
+      </view>
+      <view class="card-sum">
+        <text>{{item.code ? item.code + ' · ' : ''}}合计 {{item.w}} 吨 · {{item.rows.length}} 项</text>
+      </view>
+      <view class="c1done" wx:if="{{item.done}}"><text class="c1dot"></text>{{item.done}}</view>
+      <view class="c1act">
+        <view class="c1go" data-id="{{item._id}}" catchtap="openFullDoc">{{item.done ? '看这一单' : '看详情'}} ›</view>
+        <view class="btn-claim c1claim {{busyId === item._id ? 'busy' : ''}}" wx:if="{{item.canClaim && !item.done}}"
+              data-id="{{item._id}}" catchtap="claim">{{item.needQuote ? '填报价再报' : '确认报领导'}}</view>
+      </view>
+    </view>
+    </view>
+  </view>
+
+  <!-- ─── 我的计划 ─── -->
+  <view class="sec">
+    <view class="sec-hd">我的计划<text class="live-n" wx:if="{{mineLive}}"> {{mineLive}}</text></view>
+
+    <!-- 走查 V8：接口失败不能显示成「暂无计划」 -->
+    <view wx:if="{{error}}" class="empty" bindtap="retry">没加载出来，点此重试</view>
+    <emptydraw show="{{!loading && !mine.length && !error}}" text="暂无计划" />
+
+    <!-- 2026-09-23 待办 2.3：服务通知 / 待办定位的那一张，外包一层柔光（设计线资产，包在卡外面，不加在卡上） -->
+    <view class="{{focusCode && (focusCode === item.code || focusCode === item.schemeCode) ? 'todofocus-wrap' : ''}}" wx:for="{{mine}}" wx:key="_id">
+    <view class="card {{item.rejected ? 'rejected' : ''}} {{item.credit ? 'credit' : ''}}"
+          data-id="{{item._id}}" bindtap="toggleMine">
+
+      <view class="card-top">
+        <text class="cname">{{item.customerName}}</text>
+        <text class="ctag">{{item.payModeText}}</text>
+        <text class="ctime">{{item.t}}</text>
+      </view>
+
+      <!-- 节点卡 -->
+      <nodecard steps="{{item.chain}}" action="{{item.action}}"
+                data-id="{{item._id}}" bind:action="onCardAction" />
+      <!-- 「下一步/在等谁」一句人话。照客户 myplan 的 .mp-next 搬（同一判据、六个角色一视同仁）。
+           规矩：**只在没有按钮的那几档出现** —— 有按钮时按钮本身已经说了该干什么，再说一遍是啰嗦。
+           缺得最狠的是 `approved && !wbConfirmed`：buildChain 在这一档 action 是空字符串
+           （salesplan:56），业务经理看到的是一串灯、没有一个字告诉他在等库管排提货单。
+           依据：微信官方《设计指南》2.1 —— 原文「导航需要告诉用户，当前在哪，可以去哪，如何回去等问题」
+                 → 所以节点链只亮灯不算"告诉"，得有一句话说清当前在等谁。 -->
+      <view class="next-line" wx:if="{{item.nextText}}">{{item.nextText}}</view>
+
+      <!-- 驳回原因 -->
+      <view class="rej-note" wx:if="{{item.rejected && item.rejNote}}">
+        驳回：{{item.rejNote}}
+      </view>
+
+      <view class="card-sum">
+        <text>{{item.code}} · {{item.w}} 吨</text>
+      </view>
+
+      <!-- 展开明细 -->
+      <view class="card-detail" wx:if="{{item.open}}">
+        <view class="row-hd">
+          <text class="rh-spec">规格</text>
+          <text class="rh-grade">牌号</text>
+          <text class="rh-w">重量（吨）</text>
+          <text class="rh-q" wx:if="{{item.rows[0].quoteText}}">报价</text>
+        </view>
+        <view class="row" wx:for="{{item.rows}}" wx:for-item="r" wx:key="disp">
+          <text class="r-spec">{{r.disp}}</text>
+          <text class="r-grade">{{r.grade}}</text>
+          <text class="r-w">{{r.wText}}</text>
+          <text class="r-q" wx:if="{{r.quoteText}}">{{r.quoteText}}</text>
+        </view>
+        <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 §六之二，设计定方案②）：卡片最底一行进详情；点卡身照旧展开 -->
+        <view class="fulldoc" data-id="{{item._id}}" catchtap="openFullDoc">查看完整单据 ›</view>
+      </view>
+    </view>
+    </view>
+  </view>
+
+  <!-- ★入口按角色重排（2026-09-20 第三步）：业务经理的「出库清单导入」「直发录入」原来挂在
+       `pages/add`（出入库）上 —— `add:132-135` 的 canOutImport / canPlan 都是 isSales()，
+       而 `role.js:68` 里业务经理的页签是 看板 / 计划 / 流水 / 我的，**没有「入库」**。
+       入口挂在一个他没有页签的页上，等于按"功能实现在哪个文件"摆入口，不是按"他想干什么"。
+       归位到这一页（他的场所）。依据：微信官方《设计指南》2.1 — 原文「导航需要告诉用户，当前在哪，可以去哪」
+       → 入口放在他有页签的那一页，他才找得到。（「每个角色只看见自己那条线」是行业通行惯例，未能对实物核验。）
+       **只挪入口、不搬实现**：实现仍在 outimport / add，这里只是跳过去。
+       **`add` 上那三行先不删**，两边并存一版，确认这条路通了再撤，不留"功能没地方进"的空窗。 -->
+  <view class="sec">
+    <view class="sec-hd">录入</view>
+    <view class="card entrycard">
+      <view class="erow" bindtap="goOutImport">
+        <view class="et">出库清单导入</view>
+        <view class="earr">›</view>
+      </view>
+      <!-- 直发：不走出入库，提交即计入销售（马超 2026-09-11） -->
+      <view class="erow" bindtap="goDirect">
+        <view class="et">直发录入</view>
+        <view class="earr">›</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ─── 底部录入入口 ─── -->
+  <view class="bottom-entry" bindtap="goPlan">
+    <text>＋ 录入计划</text>
+  </view>
+
+</view>
+<oksign id="ok" />

@@ -19,6 +19,8 @@ const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 
   'updateMyPlan', 'cancelMyPlan', 'setCompany', 'fillLockTrucks', 'issuePickup',
   // 2026-09-23 待办 0.3：Codex 09-22 加的四个，核过都是客户该有的——补资料申请/查自己的申请、看自己的存货/提交存货申请
   'applyOrgProfile', 'myProfileReq', 'custStockList', 'submitCustStock',
+  'cancelCustStock',   // 2026-09-24 第 1-2 批 D8：客户撤没导出的存货单
+  'resolveBiz',   // 2026-09-24 C2 批 1-1：客户进详情前核权（只回能不能看、当前是哪张、父列表，不回内容）
   // 2026-09-23 待办 1.4：公司成员、主账号批/拒/移除员工、申请人撤回加入（主账号独有的那几个服务端再判）
   'qCompanyStaff', 'reviewCompanyJoin', 'removeCompanyStaff', 'cancelJoin',
   'qPlanDoc',   // 2026-09-23 待办 3.3：计划详情（服务端按公司判能不能看）
@@ -69,7 +71,7 @@ const ACTIONS = Array.from(new Set((src.match(/case '([a-zA-Z]+)'/g) || []).map(
 
   // 铁律四：只有领导/运维能审批、改岗、改额度
   const bossOnly = ['reviewPlan', 'reviewRequest', 'reviewUser', 'setUserRole', 'removeUser', 'retireUsers',
-    'setFundLimit', 'addFundBatch', 'delFundBatch', 'unsettleSale', 'unsettleOrder', 'fixOrderRows', 'qTrace', 'resetPwd'];
+    'setFundLimit', 'addFundBatch', 'delFundBatch', 'unsettleSale', 'unsettleOrder', 'fixOrderRows', 'qTrace', 'resetPwd', 'qBatchPnl'];   // 2026-09-24 批次价格涨跌：只公司领导 / 运维
   const leak4 = [];
   bossOnly.forEach(a => {
     if (ACTIONS.indexOf(a) < 0) return;

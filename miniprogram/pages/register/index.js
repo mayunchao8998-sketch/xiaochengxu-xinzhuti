@@ -4,7 +4,10 @@
 const { fetchMe, clearCache, setLocalName, signedIn, needPhone, login } = require('../../utils/user.js');
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { setRole } = require('../../utils/role.js');
-const { modal, askNotice, call } = require('../../utils/api.js');
+const { modal, askNotice, call, alert } = require('../../utils/api.js');   // 2026-09-24 F11：alert 认结果未明
+const draft = require('../../utils/draft.js');   // 2026-09-24 第 1-2 批 F4：账号资料 / 补资料编辑态接草稿
+const DB = require('../../utils/draftbar.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 
 // 先选岗位，再按岗位显示公司/所属单位；最终是否启用仍由领导或运维审批。
 const ROLE_PICK = [
@@ -33,6 +36,7 @@ Page({
     lastReject: '', subOn: false,
     // 规格②：账号资料编辑态（从「我的」进来，?mode=edit）
     editMode: false, orgMode: false, roleName: '', nameChanged: false, reason: '',
+    draftBar: '', undoBar: false,   // 2026-09-24 第 1-2 批 F4
     name: '', phone: '',   // 账号密码已取消（2026-09-16）：只用手机号，身份仍由微信 openid 认
     phoneVerified: false,
     phoneSig: '',          // 服务端给的核验凭据，注册时原样带回（2026-09-17）
@@ -96,8 +100,24 @@ Page({
   // 走查 L29：标题跟着状态走
   // 定时器只有一处撤，别在三个分支各写一遍（写多遍必漏一条，漏的那条会把已经好了的页面打回错误态）
   _clearLoadTimer() { if (this._loadTimer) { clearTimeout(this._loadTimer); this._loadTimer = null; } },
-  onHide() { this._clearLoadTimer(); },
-  onUnload() { this._clearLoadTimer(); },
+  onHide() { this._clearLoadTimer(); this.saveDraft(); },
+  onUnload() { this._clearLoadTimer(); this.saveDraft(); },
+  _draftKeys: ['name', 'reason', 'company', 'orgUnit', 'orgIndex'],
+  saveDraft() {   // 2026-09-24 第 1-2 批 F4：只编辑态、只存动过手的
+    if (!this.data.editMode || !this.__db || !this.__db.dirty || !this._dkey) return;
+    draft.save(this._dkey, draft.pick(this.data, this._draftKeys));
+    DB.saved(this);
+  },
+  _draftDone() { if (this._dkey) draft.clear(this._dkey); if (this._dt) { clearTimeout(this._dt); this._dt = null; } DB.saved(this); },   // 交上了，草稿没用了
+  _draftEdit() {   // 2026-09-24 第 1-2 批 F4：草稿那几项一变 → 停 1 秒自动存
+    if (this._dt) clearTimeout(this._dt);
+    this._dt = setTimeout(this.saveDraft.bind(this), 1000);
+    DB.edit(this);
+  },
+  draftClear() { DB.clear(this); },
+  undoClear() { DB.undo(this); },
+  canLeave(done) { return DB.canLeave(this, done); },
+
 
   navTitle(me) {
     const t = !me ? '人员注册' : (me.status === 'active' && me.loggedOut ? '登录' : '注册进度');
@@ -143,7 +163,7 @@ Page({
           // 编辑态：把现有资料填进表单（姓名可改、手机号走重验、公司和岗位只读）
           if (this.data.editMode) {
             wx.setNavigationBarTitle({ title: '账号资料' });
-            this.setData({
+            DB.quiet(this, {   // 2026-09-24 第 1-2 批 F4：把现有资料填进表单不算动手改
               name: me.name || '', phone: me.phone || '', phoneVerified: me.phoneVerified === true,
               company: me.company || '', role: me.role || '',
               orgUnit: me.orgUnit || '', orgIndex: Math.max(0, ORG_UNITS.indexOf(me.orgUnit || '')),
@@ -151,6 +171,12 @@ Page({
               internalRole: ['sales', 'purchase', 'keeper', 'boss'].indexOf(me.role) >= 0,   // 2026-09-23 待办 0.7 R10
               nameChanged: false, reason: ''
             });
+            // 2026-09-24 第 1-2 批 F4：现有资料就是「空白表单」（清掉回到它）；上次没交的改动接回来
+            if (!this.__db) {
+              this._dkey = 'profile' + (this.data.orgMode ? '_org' : '');
+              DB.attach(this, this._dkey, this._draftKeys, {});
+              draft.ready(() => { const dd = draft.load(this._dkey); if (dd) DB.show(this, dd); });
+            }
           }
           if (signedIn(me)) {
             setLocalName(me.name);
@@ -180,11 +206,8 @@ Page({
   // 点锁定字段才说"谁能改"（2026-09-19 d94 裁定：规则触发时说，不做常驻小字）
   whyLocked(e) {
     const what = e.currentTarget.dataset.what;
-    // 2026-09-23 待办 1.5 K7：内部四岗的公司行点了单说一句（它固定是本公司，不是客户那种「业务经理改」）
-    if (what === 'internal') {
-      modal({ title: '公司是固定的', content: '内部人员的公司一律是' + INTERNAL_COMPANY + '，不用选，也不能改。', showCancel: false, confirmText: '知道了' });
-      return;
-    }
+    // 2026-09-24 灰字复扫 #220：内部四岗公司行那句规则解释弹窗删，原「留」（09-23 待办 1.5 K7）作废；wxml 那一行的点击也撤了，这里留个兜底
+    if (what === 'internal') return;
     const msg = what === 'company'
       ? '公司名由业务经理修改。换公司等于换客户身份，名下的流水、额度、往来单位都挂在这个名字上。'
       : '岗位由运维修改。岗位决定你能看什么、能做什么，不能自己改。';
@@ -203,8 +226,9 @@ Page({
       if (internal && !me.needsOrgProfile && orgUnit === String(me.orgUnit || '')) { wx.showToast({ title: '所属单位没有改动', icon: 'none' }); return; }
       if (this.data.profReq) { wx.showToast({ title: '已有申请在审批中', icon: 'none' }); return; }
       this.setData({ saving: true });
-      call('applyOrgProfile', { company: company, orgUnit: orgUnit }).then(r => {
+      submitFlow('applyOrgProfile', { company: company, orgUnit: orgUnit }).then(r => {
         this.setData({ saving: false, profReq: { _id: (r && r.id) || '', type: 'org' } });
+        this._draftDone();   // 2026-09-24 第 1-2 批 F4
         // 2026-09-23 待办 0.7 R7：按锁不锁分两支——被锁的新注册照旧；老账号照常能用，原话「通过后才能继续使用」对他是假话
         if (me.orgProfileBlocked) {
           modal({ title: '已提交审批', content: '资料审批通过后才能继续使用小程序。', showCancel: false, confirmText: '知道了' });
@@ -212,7 +236,7 @@ Page({
           modal({ title: '已提交', content: '等领导批。审批期间照常使用。', showCancel: false, confirmText: '知道了',
             success: () => wx.navigateBack({ fail: () => go('reLaunch', '/pages/welcome/index', { what: '首页', hard: true }) }) });
         }
-      }).catch(err => { this.setData({ saving: false }); modal({ title: '没能提交', content: String((err && err.message) || err), showCancel: false }); });
+      }).catch(err => { this.setData({ saving: false }); alert('没能提交', err); });
       return;
     }
     // 有待审申请时按钮本就不亮（wxml 的 .off），这里再兜一道：
@@ -227,16 +251,17 @@ Page({
     if (name === String(me.name || '')) { wx.showToast({ title: '姓名没有改动', icon: 'none' }); return; }
     if (name.length < 2 || name.length > 10) { this.setData({ 'ferr.name': '姓名 2 到 10 个字' }); return; }
     this.setData({ saving: true });
-    call('applyProfile', { name: name, reason: String(this.data.reason || '').trim() })
+    submitFlow('applyProfile', { name: name, reason: String(this.data.reason || '').trim() })
       .then(() => {
         this.setData({ saving: false });
+        this._draftDone();   // 2026-09-24 第 1-2 批 F4
         modal({
-          title: '已提交', showCancel: false, confirmText: '知道了',
-          content: '等领导批准后姓名才会改。批之前单据上仍显示原来的名字。',
+          title: '已提交，等领导批准', showCancel: false, confirmText: '知道了',   // 2026-09-24 F11 话术⑤：状态句，不写解释
+          content: '',
           success: () => wx.navigateBack()
         });
       })
-      .catch(err => { this.setData({ saving: false }); modal({ title: '没能提交', content: String((err && err.message) || err), showCancel: false }); });
+      .catch(err => { this.setData({ saving: false }); alert('没能提交', err); });
   },
 
   pickRole(e) {
@@ -353,8 +378,8 @@ Page({
   cancelJoin() {
     modal({ title: '撤回加入申请', content: '撤回后可以改公司名重新填。', confirmText: '撤回', success: m => {
       if (!m.confirm) return;
-      call('cancelJoin').then(() => { clearCache(); wx.showToast({ title: '已撤回', icon: 'success' }); this.onShow(); })
-        .catch(err => modal({ title: '没能撤回', content: String((err && err.message) || err), showCancel: false }));
+      submitFlow('cancelJoin').then(() => { clearCache(); wx.showToast({ title: '已撤回', icon: 'success' }); this.onShow(); })
+        .catch(err => alert('没能撤回', err));
     } });
   },
   logoutHere() { require('../../utils/user.js').askLogout(); },
@@ -372,7 +397,7 @@ Page({
       this.enter();
     }).catch(err => {
       wx.hideLoading();
-      modal({ title: '登录失败', content: String((err && err.message) || err), showCancel: false });
+      alert('登录失败', err);
     });
   },
 
@@ -415,8 +440,7 @@ Page({
   // 规格③C：待审时可以订阅「审批有结果就提醒我」。用现成的审批模板，不另开一个。
   subApprove() {
     askNotice().then(okd => {
-      this.setData({ subOn: !!okd });
-      if (!okd) wx.showToast({ title: '没开通知也不影响审批，回来点刷新就行', icon: 'none' });
+      this.setData({ subOn: !!okd });   // 2026-09-24 灰字复扫 #220：原 toast「没开通知也不影响审批，回来点刷新就行」删
     });
   },
 

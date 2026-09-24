@@ -130,7 +130,7 @@
   <!-- 快捷直达卡：原三入口从 entrycard 拆为独立 imp 玻璃卡（预览 6） -->
   <!-- 入库入口（2026-09-11 马超定）：入库从物采的页签挪到这里，页签位置让给看板。
        入库是低频动作（到货才录），看板天天要看。走查 G22：入库换箱子+入箱箭头 iic-in，doc+勾留给发票对账。 -->
-  <navigator class="imp" wx:if="{{isPurchase}}" url="/pages/add/index" open-type="switchTab" hover-class="none">
+  <navigator class="imp" wx:if="{{isPurchase}}" url="/pages/add-tool/index?from=settle" hover-class="none"><!-- 2026-09-24 C2 R12：进非页签工具页 add-tool，返回落回结算 -->
     <view class="iic iic-in"></view>
     <view class="tl">
       <view class="tn">入库</view>

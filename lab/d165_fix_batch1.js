@@ -86,7 +86,7 @@ const flush = () => new Promise(res => setTimeout(res, 40));
   r = await call('o-g2', { action: 'submitCustStock', direction: 'in', truck: '晋A1', rows: [{ spec: 'Φ14×9000', pieces: 1, weight: 2.6 }], redoOf: J1._id });
   ok(!r.ok, '别家公司拿这张单号「改了重提」：拒（' + (r.msg || '') + '）');
   r = await call('o-g', { action: 'submitCustStock', direction: 'in', truck: '晋LA0447', driver: '袁艳', rows: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427 }], redoOf: J1._id });
-  ok(r.ok && J1.currentRole === '' && J1.redoneCode === r.data.code && J1.status === 'rejected', '改了重提：新单 ' + (r.data && r.data.code) + '；旧单仍是「已驳回」（不改历史），不再等客户动手');
+  ok(r.ok && J1.redoneCode === r.data.code && J1.status === 'rejected' && !require('../cloudfunctions/api/state12.js').of('custstock', J1).role,   /* 2026-09-24 C7 4-3：不再写旧字段 currentRole，「不等客户」按 state12 现算 */ '改了重提：新单 ' + (r.data && r.data.code) + '；旧单仍是「已驳回」（不改历史），不再等客户动手');
   l = await call('o-g', { action: 'custStockList' });
   ok(mineLine(l.data).dot === false, 'F2：琥珀点消了');
   r = await call('o-g', { action: 'submitCustStock', direction: 'in', truck: '晋LA0448', rows: [{ spec: 'Φ14×9000', pieces: 1, weight: 2.6 }], redoOf: J1._id });

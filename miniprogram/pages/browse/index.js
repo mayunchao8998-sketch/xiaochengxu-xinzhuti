@@ -35,16 +35,6 @@ Page({
   // ★ 我第一版在这儿自己写了色号（理由是"落地页尽量不牵别的模块"）——**preflight 第三十一条当场判红，判得对**：
   //   色值各写各的正是那条闸要挡的事，而"未登录页"根本不是免检理由（require 一个纯函数模块不发任何请求）。
   goLogin() {
-    wx.navigateTo({
-      url: '/pages/register/index',
-      fail: function (err) {
-        console.error('[browse] 打开注册页失败', err);
-        require('../../utils/api.js').modal({
-          title: '没能打开注册页',
-          content: '请退出小程序重新进入，再点一次「登录 / 注册」。还是不行就联系运维。',
-          showCancel: false, confirmText: '知道了', warn: true
-        });
-      }
-    });
+    go('navigateTo', '/pages/register/index', { what: '注册页', hard: true });   // 2026-09-24 C13-7：走 go.js（同两档提示、栈满 redirectTo）
   }
 });
