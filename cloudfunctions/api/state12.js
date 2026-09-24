@@ -138,6 +138,9 @@ function flags(kind, doc, me) {
   // 2026-09-24 第 6 批 D1：出库实取批次和建议不同、库管没写原因（可补写）；标了批次不明（等补认）——只内部（客户白名单不带这几个字段）
   if (kind === 'custstock' && doc.batchNoReason === true) add('batchNoReason', '库管未写原因');
   if (kind === 'custstock' && doc.batchUnknown === true) add('batchUnknown', '批次不明');
+  // 2026-09-24 F13：入库超送多出的那部分待处理、破损件隔离（都开了差异事项、冻结着）
+  if (kind === 'custstock' && doc.overPending) add('overPending', '超送待处理');
+  if (kind === 'custstock' && Array.isArray(doc.damaged) && doc.damaged.length) add('damaged', '破损隔离');
   if (doc.pendingReq || doc.hasPendingReq === true) add('editReq', '修改申请待审批');
   if (doc.wdReq) add('withdrawReq', '撤回申请待审批');
   if (doc.stockShort === true && (role === 'boss' || role === 'admin')) add('short', '库存不够');
