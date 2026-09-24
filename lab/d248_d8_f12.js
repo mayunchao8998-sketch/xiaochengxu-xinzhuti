@@ -94,6 +94,14 @@ const J = () => S.customer_stock_jobs[0];
   }
   delete process.env.REV_SEEN_FROM;
 
+  // 2026-09-24 云会话代码（r83 d192 查出）：老单没有 rev，前端传 seenRev: p.rev 是 undefined，序列化时整个键丢掉，服务端当成没带版本拒——新前端批不了老单。
+  // 原来 7 天过渡期把它盖住了。前端每一处回传所见版本都要 Number(…) || 0
+  const fsx = require('fs'), px = require('path');
+  const walk = d => fsx.readdirSync(d).reduce((a, f) => { const q = px.join(d, f); return fsx.statSync(q).isDirectory() ? a.concat(walk(q)) : (f.endsWith('.js') ? a.concat([q]) : a); }, []);
+  const rawSeen = walk(px.join(__dirname, '..', 'miniprogram')).reduce((a, f) => a.concat(fsx.readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l])), [])
+    .filter(x => /seenRev:(?!\s*Number\()/.test(x[2]) && !/^\s*\/\//.test(x[2])).map(x => px.relative(px.join(__dirname, '..'), x[0]) + ':' + x[1]);
+  ok(rawSeen.length === 0, 'F12 前端回传所见版本一律 Number(…) || 0（老单没 rev 按 0）（没包的：' + (rawSeen.join('、') || '无') + '）');
+
   console.log(bad ? '\n❌ d248 有 ' + bad + ' 处不对' : '\n✅ d248 全部通过');
   process.exit(bad ? 1 : 0);
 })();

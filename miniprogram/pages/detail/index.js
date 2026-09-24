@@ -1157,7 +1157,7 @@ Page({
           const zone = String(m.content || '').trim();
           if (!zone) { wx.showToast({ title: '写一下放在哪个库区', icon: 'none' }); return; }
           this.setData({ csBusy: true });
-          submitFlow('fixCustZone', { id: cs.id, zone: zone, seenRev: cs.rev }).then(() => { this.setData({ csBusy: false }); this.okSign('库区已改'); this.load(); })
+          submitFlow('fixCustZone', { id: cs.id, zone: zone, seenRev: Number(cs.rev) || 0 }).then(() => { this.setData({ csBusy: false }); this.okSign('库区已改'); this.load(); })   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
             .catch(err => { this.setData({ csBusy: false }); alert('没改成', err); });
         } });
     } });
@@ -1209,7 +1209,7 @@ Page({
         return wx.cloud.downloadFile({ fileID: d.fileID });
       }).then(f => new Promise((resolve, reject) => {
         wx.hideLoading(); wx.openDocument({ filePath: f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-      })).then(() => submitFlow('exportCustStock', { id: cs.id, seenRev: cs.rev })).then(() => done('已导出'))   // 2026-09-24 第 1-2 批 F12：回传所见版本
+      })).then(() => submitFlow('exportCustStock', { id: cs.id, seenRev: Number(cs.rev) || 0 })).then(() => done('已导出'))   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
         .catch(err => fail('通知单没能导出', err));
     }
   },

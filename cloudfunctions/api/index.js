@@ -8079,6 +8079,23 @@ async function actConfirmCustStock(me, e) {
   // 2026-09-23 待办 1.4：出账时的余额按公司算（事务外先把这家公司的账号集合取好）
   const pre = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const cids = pre && pre.data ? await coIdsOfOpenid(pre.data.customerOpenid) : [];
+  // 2026-09-24 第 3-4 批 4-6（D3 车牌核对，F13 换车）：库管标「车牌对不上」——这一车先不入（核实前不入），记 plateCheck、开一件「车辆不匹配」差异事项；
+  // 这件没关之前再点确认拒；关了（按实际车辆继续 / 退回等处置复核通过）才能确认。客户存货一单一车，停的就是这一车
+  const pj = pre && pre.data;
+  if (pj && e.plateCheck === 'mismatch') {
+    if (pj.status !== 'keeper_confirm') return fail(pj.status === 'completed' ? '已入账，车牌问题走报差异' : '现场资料尚未传齐');
+    const seen = String(e.plate || '').trim().slice(0, 20);
+    const dd = await openDiff(me, { bizType: 'custstock', bizId: pj._id, code: pj.code, truck: pj.truck, spec: '', kind: '车辆不匹配', companyKey: docCoKey(pj), customerOpenid: pj.customerOpenid,
+      sources: { apply: String(pj.truck || ''), seen: seen }, note: c8Note(e.note) });
+    if (dd.missing) return fail('差异事项还没开通，请联系运维');
+    await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'keeper_confirm' }).update({ data: { rev: _.inc(1), plateCheck: 'mismatch', plateSeen: seen, plateDiffId: dd.id,
+      logs: _.push([logOf(me, '车牌对不上', '申请 ' + String(pj.truck || '') + (seen ? ' · 现场 ' + seen : '') + '　先不入账')]) } });
+    return done({ id: id, paused: true, diffId: dd.id });
+  }
+  if (pj && pj.plateCheck === 'mismatch' && pj.plateDiffId) {
+    const dg = await db.collection(DIFF_CASES).doc(String(pj.plateDiffId)).get().catch(function () { return null; });
+    if (!(dg && dg.data && dg.data.status === 'closed')) return fail('车牌对不上，差异事项处理完才能确认');
+  }
   try {
     const out = await db.runTransaction(async function (tx) {
       // 2026-09-23 待办 0.10②：事务里 doc().get() 取不到会直接抛「document does not exist」，

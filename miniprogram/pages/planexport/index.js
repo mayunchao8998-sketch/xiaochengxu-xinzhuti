@@ -838,7 +838,7 @@ Page(slothost({
         return { truck: c.truck, driver: c.driver, driverPhone: c.driverPhone, driverIdNo: c.driverIdNo };
       });
       this.setData({ busyId: p._id });
-      askNotice().then(() => submitFlow('markPlanExported', { id: p._id, rows: rows, seenRev: p.rev }))   // 2026-09-24 第 1-2 批 F12：回传所见版本
+      askNotice().then(() => submitFlow('markPlanExported', { id: p._id, rows: rows, seenRev: Number(p.rev) || 0 }))   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
         .then(() => {
           this.setData({ busyId: '' });
           this._clearDirty('E', p._id);

@@ -40,7 +40,7 @@ function approve(p, host, opts) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      const args = { id: p._id, pass: true, seenRev: p.rev };   // 2026-09-24 第 1-2 批 F12：回传所见版本
+      const args = { id: p._id, pass: true, seenRev: Number(p.rev) || 0 };   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
       if (opts && opts.rows) args.rows = opts.rows;
       askNotice().then(function () { return submitFlow('reviewPlan', args); }).then(function (d) {
         finish(host, '已批准' + ((d && (d.code || (Array.isArray(d.codes) ? d.codes.join('、') : ''))) ? ' · ' + (d.code || d.codes.join('、')) : ''));
@@ -57,7 +57,7 @@ function approve(p, host, opts) {
 // B4 退回（服务端按此刻库存重算差额写进原因；领导可补一句）
 function doReturn(p, host, extra) {
   host.busy(p._id);
-  askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim(), seenRev: p.rev }); })
+  askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim(), seenRev: Number(p.rev) || 0 }); })   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     .then(function () { finish(host, '已退回'); }).catch(failed(host, '退回失败'));
 }
 // 被拦之后：先把差多少给领导看（能反悔），再问要不要补一句（两个按钮都退回）——原 planapprove.offerReturn 原样
@@ -83,7 +83,7 @@ function reject(p, host) {
   if (!p || host.isBusy()) return;
   reason('驳回原因', '驳回原因', '驳回', function (note) {
     host.busy(p._id);
-    askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, note: note, seenRev: p.rev }); })
+    askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, note: note, seenRev: Number(p.rev) || 0 }); })   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
       .then(function () { finish(host, '已驳回'); }).catch(failed(host, '驳回失败'));
   }, true);
 }
@@ -97,7 +97,7 @@ function passWithdraw(w, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(w._id);
-      submitFlow('reviewRequest', { id: w._id, pass: true, note: '', seenRev: w.rev }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));
+      submitFlow('reviewRequest', { id: w._id, pass: true, note: '', seenRev: Number(w.rev) || 0 }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     } });
 }
 function denyWithdraw(w, host) {
@@ -160,7 +160,7 @@ function cancelMine(p, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      submitFlow('cancelMyPlan', { planId: p._id, reason: '客户撤回', seenRev: p.rev }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));
+      submitFlow('cancelMyPlan', { planId: p._id, reason: '客户撤回', seenRev: Number(p.rev) || 0 }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     } });
 }
 // 客户 / 业务经理 · 申请撤回（确认之后，领导批）

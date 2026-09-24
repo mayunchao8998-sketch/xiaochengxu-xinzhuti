@@ -129,6 +129,22 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   ok(r.ok && J().status === 'completed' && S.diff_cases.length === 1 && D().kind === '超账面出库' && D().sources.ledgerW === W(24) && D().sources.outW === W(30),
     '超账面出库：照实入账，另开 1 件（账面 24 件的吨数 / 出 30 件的吨数）（' + (r.msg || 'ok') + '）');
 
+  console.log('\n七 · 4-6 车牌对不上（D3）');
+  seed();
+  Object.assign(J(), { direction: 'in', status: 'keeper_confirm', ledgered: false });
+  const bk6 = book();
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: '晋测·Z9999' });
+  ok(r.ok && r.data.paused && J().status === 'keeper_confirm' && J().plateCheck === 'mismatch' && book() === bk6, '标「车牌对不上」：这一车先不入（台账不动、还在待库管确认），plateCheck mismatch');
+  ok(S.diff_cases.length === 1 && D().kind === '车辆不匹配' && D().sources.apply === '晋测·A0001' && D().sources.seen === '晋测·Z9999' && !D().frozen, '开一件「车辆不匹配」：申请车牌 / 现场车牌并排');
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  ok(!r.ok && J().status === 'keeper_confirm' && book() === bk6, '差异事项没关：再点确认拒（' + r.msg + '）');
+  as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: '换车了，按实际车辆继续' });
+  as('o-k2'); await api.main({ action: 'reviewDiff', id: D()._id, pass: true });
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });
+  ok(r.ok && J().status === 'completed' && book() > bk6, '差异事项关了：确认入账照常');
+  seed(); as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: 'x' });
+  ok(!r.ok && !S.diff_cases.length, '已入账的单标车牌：拒（走报差异）');
+
   console.log(bad ? '\n❌ d281 有 ' + bad + ' 处不对' : '\n✅ d281 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

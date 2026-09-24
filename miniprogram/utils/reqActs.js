@@ -12,7 +12,7 @@ function approveReq(r, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(r._id);
-      submitFlow('reviewRequest', { id: r._id, pass: true, seenRev: r.rev }).then(function (res) {   // 2026-09-24 第 1-2 批 F12：回传所见版本
+      submitFlow('reviewRequest', { id: r._id, pass: true, seenRev: Number(r.rev) || 0 }).then(function (res) {   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
         host.busy(''); dropCache();
         // 2026-09-03 起任一领导签了就落地；pending 分支只为兼容没重新部署的云函数（原 approve 页原样）
         if (res && res.pending) wx.showToast({ title: '已会签 ' + res.signed + '/' + res.total + '，等其他领导', icon: 'none' });

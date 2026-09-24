@@ -208,7 +208,7 @@ Page({
       return wx.cloud.downloadFile({ fileID: d.fileID }).then(f => ({ f: f, name: d.fileName }));
     }).then(x => new Promise((resolve, reject) => {
       wx.hideLoading(); wx.openDocument({ filePath: x.f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-    })).then(() => submitFlow('exportCustStock', { id: id, seenRev: ((this.data.jobs || []).find(x => x._id === id) || {}).rev })).then(() => {   /* 2026-09-24 第 1-2 批 F12：回传所见版本 */ this.setData({ busyId: '', busyText: '' }); this._moved('已转闻喜库', id); })
+    })).then(() => submitFlow('exportCustStock', { id: id, seenRev: Number(((this.data.jobs || []).find(x => x._id === id) || {}).rev) || 0 })).then(() => {   /* 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒） */ this.setData({ busyId: '', busyText: '' }); this._moved('已转闻喜库', id); })
       .catch(err => { wx.hideLoading(); this.setData({ busyId: '', busyText: '' }); alert('通知单没能导出', err); });
   },
   confirm(e) {
