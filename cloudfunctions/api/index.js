@@ -344,7 +344,7 @@ const ROLE_LABEL = { boss: '领导', keeper: '库管', purchase: '物采', sales
 // 2026-09-23 待办 5.3：qVehicle / qTruckHint 放客户——动作里只取本公司的趟
 const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans', 'updateMyPlan', 'cancelMyPlan', 'fillLockTrucks', 'issuePickup',
   'applyOrgProfile', 'myProfileReq',
-  'custStockList', 'submitCustStock',
+  'custStockList', 'submitCustStock', 'custStockLedger',   // 2026-09-24 第 7 批 D7：我的存货台账流水（动作里按本公司限，不出批次号）
   'cancelCustStock',   // 2026-09-24 第 1-2 批 D8 2-7：客户撤还没导出给闻喜库的存货单（动作里按本公司限）
   'applyCustChange', 'requestCustChange', 'requestCustCancel', 'requestCustPause',   // 2026-09-24 第 5 批 F5：客户改单 / 申请变更 / 申请取消 / 申请暂停（动作里按本公司、按时点限）
   'reportDiff', 'qDiffCase',   // 2026-09-24 第 3-4 批 4-4：客户对已完成的本公司存货报差异、看差异事项（动作里按本公司限、客户只给白名单视图）
@@ -359,7 +359,8 @@ const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 
 const WENXI_ALLOW = ['qWenxiTasks', 'uploadWenxiBill', 'qWenxiStock',
   // 库管确认后照片就锁了，糊了也得有路可走：申请重传 / 撤回申请（2026-09-18）
   'applyRetake', 'cancelRetake',
-  'qReqResult'];   // 2026-09-24 F11 / D19：闻喜库断网提交后用同一个键查一次   // qWenxiStock：装车时看剩多少（09-09）
+  'qReqResult',   // 2026-09-24 F11 / D19：闻喜库断网提交后用同一个键查一次
+  'qWenxiLocate'];   // 2026-09-24 第 8 批 D16：扫通知单二维码定位到这一车   // qWenxiStock：装车时看剩多少（09-09）
 const ADMIN_ACCOUNT = 'myc5240552';
 // 自举账号：只有用这些账号注册的人能自动启用（无需别人审批）。
 // 其余任何人注册都进 pending，必须由已启用的负责人/运维审批。
@@ -1405,7 +1406,7 @@ async function guestReadClosed() {
   const s = await switchDoc('guestRead');
   return s.err || s.v.open === false;
 }
-function isReadAction(action) { return /^(q[A-Z]|my[A-Z]|list[A-Z])/.test(action) || action === 'custStockList' || action === 'resolveBiz'; }
+function isReadAction(action) { return /^(q[A-Z]|my[A-Z]|list[A-Z])/.test(action) || action === 'custStockList' || action === 'custStockLedger' || action === 'resolveBiz'; }   // 2026-09-24 第 7 批 D7：台账流水是读
 async function entryPaused(action) {
   if (ENTRY_PAUSABLE.indexOf(action) < 0) return false;
   const sd = await switchDoc('entry');
@@ -7548,10 +7549,36 @@ async function actCustStockList(me) {
   if (me.role === 'guest') r = await db.collection(CUST_STOCK_JOBS).where(coDocWhere(me, 'customerOpenid')).orderBy('createTime', 'desc').limit(200).get();
   else r = await db.collection(CUST_STOCK_JOBS).orderBy('createTime', 'desc').limit(500).get();
   const balance = me.role === 'guest' ? await custAvailable(me) : null;   // 2026-09-23 待办 5.1：客户看到的「可用」与提交校验同一口径（已扣正在办理的出库）
+  // 2026-09-24 第 7 批 D7（规格-客户存货 §3.1、预览 D7 v2）：每规格「可用 < 账面」琥珀（lock）、「N 个批次」（只数、不给批次号）；
+  // 三格汇总：入库中（待审批 / 待导出 / 闻喜库核实 / 待确认的入库）、待导出（出库）、在途（已转闻喜库的出库）——按本公司在办的单算，出错由页面写「—」（服务端不回 0 冒充）
+  let sum = null;
+  if (me.role === 'guest') {
+    const lg = await db.collection(CUST_STOCK_LEDGER).where(coDocWhere(me, 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });
+    const bb = CUST.batchBalance(lg.data || []);
+    Object.keys(balance).forEach(function (sp) { balance[sp].lock = Number(balance[sp].avail) < Number(balance[sp].book) - 0.0005; balance[sp].batches = (bb[sp] || []).length; });
+    const cell = function () { return { weight: 0, cars: 0 }; };
+    sum = { inbound: cell(), toExport: cell(), inTransit: cell() };
+    (r.data || []).forEach(function (j) {
+      const k = j.direction === 'in' ? (['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm'].indexOf(j.status) >= 0 ? 'inbound' : '')
+        : (j.status === 'keeper_export' ? 'toExport' : (['wenxi_pending', 'keeper_confirm'].indexOf(j.status) >= 0 ? 'inTransit' : ''));
+      if (!k) return;
+      sum[k].cars++; sum[k].weight = Number((sum[k].weight + CUST.cleanRows(j.rows).reduce(function (a, x) { return a + x.weight; }, 0)).toFixed(3));
+    });
+  }
+  // 第 7 批 D4（规格 §四、预览 D4）：库管七格计数——待导出入库 / 闻喜库核实中 / 待确认入库 / 待导出提货 / 闻喜库执行中 / 待确认出库 / 异常（按统一状态码 + 方向数）
+  let counts = null;
+  if (me.role === 'keeper' || me.role === 'admin') {
+    counts = { inExport: 0, inWenxi: 0, inConfirm: 0, outExport: 0, outWenxi: 0, outConfirm: 0, exception: 0 };
+    const C7 = { keeper_export: 'Export', wenxi_pending: 'Wenxi', keeper_confirm: 'Confirm' };
+    (r.data || []).forEach(function (j) {
+      if (j.status === 'exception') { counts.exception++; return; }
+      if (C7[j.status]) counts[(j.direction === 'in' ? 'in' : 'out') + C7[j.status]]++;
+    });
+  }
   const jobs = (r.data || []).map(function (j) { return dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me), acts: actsOf(me, 'custstock', j) })); });   // 2026-09-23 待办 3.2；acts 3.4
   if (me.role !== 'guest') jobs.forEach(function (j) { j.plateNote = plateNoteOf(j, r.data || []); });   // 2026-09-24 C11：库管卡片上的车辆提醒（客户分支走白名单，不带）
   // 2026-09-23 待办 3.3（审核定）：客户分支**白名单**下发（custGuestJob，详情页 qCustStockDoc 同一份）
-  if (me.role === 'guest') return done({ jobs: jobs.map(custGuestJob), balance: balance });
+  if (me.role === 'guest') return done({ jobs: jobs.map(custGuestJob), balance: balance, sum: sum });
   // 2026-09-23 返修 7（隔离审查员 · 按单位隔开铁律）：分公司领导只看本单位的——客户存货单没有单位，按老单口径归公司领导，分公司领导一张都看不到；
   // 公司领导、运维、库管不变（原来只在界面上藏，服务端全给）
   // 个人信息出口 #14：客户存货没有业务经理归属——库管、运维全号，领导打码；note 等人写的文字跑 maskText
@@ -7561,7 +7588,26 @@ async function actCustStockList(me) {
     if (unitScope(me)) return done({ jobs: [], balance: balance });
     return done({ jobs: jobs.filter(function (j) { return j.status === 'pending_approval' && j.direction === 'in'; }).map(function (j) { return PII.piiScrub(me, j, { kind: 'custstock' }); }), balance: balance });
   }
-  return done({ jobs: jobs.map(function (j) { return PII.piiScrub(me, j, { kind: 'custstock' }); }), balance: balance });
+  return done({ jobs: jobs.map(function (j) { return PII.piiScrub(me, j, { kind: 'custstock' }); }), balance: balance, counts: counts });
+}
+// 2026-09-24 第 7 批 D7 2-2（规格-客户存货 §3.3）：我的存货 · 台账流水——本公司（同公司员工同一份，别家拿不到），可按规格筛，日期倒序：
+// 入 / 出、规格、货位、± 吨、车牌、单号；**不出批次号**（客户不认批次），某批次被扣成负数的那几行带 neg:true；批次更正（成对、规格不变）和库区留痕不列
+async function actCustStockLedger(me, e) {
+  // pii-whitelist: 客户只拿本公司台账白名单几列（日期、方向、规格、货位、吨、件、车牌、单号），没有人名、电话、批次号
+  if (!isActive(me) || me.role !== 'guest') return fail(NOPE_MSG);
+  await loadCoIds(me);
+  const lg = await db.collection(CUST_STOCK_LEDGER).where(coDocWhere(me, 'customerOpenid')).limit(1000).get().catch(function () { return { data: [] }; });
+  const rows = (lg.data || []).filter(function (x) { return x && x.spec && x.kind !== 'batchFix' && x.kind !== 'zoneFix' && (x.direction === 'in' || x.direction === 'out'); });
+  const bw = {};
+  rows.forEach(function (x) { const k = x.spec + '|' + (x.batch || CUST.OPENING); bw[k] = Number(((bw[k] || 0) + (x.direction === 'out' ? -1 : 1) * Number(x.weight || 0)).toFixed(3)); });
+  const spec = String(e.spec || '');
+  const ymd = function (x) { return String(x.date || (x.confirmTime ? new Date(new Date(x.confirmTime).getTime() + 8 * 3600e3).toISOString().slice(0, 10) : '')); };
+  const out = rows.filter(function (x) { return !spec || x.spec === spec; }).map(function (x) {
+    const sg = x.direction === 'out' ? -1 : 1;
+    return { date: ymd(x), dir: sg > 0 ? '入' : '出', spec: String(x.spec), slot: String(x.zone || x.slot || ''), weight: Number((sg * Number(x.weight || 0)).toFixed(3)), pieces: sg * Math.max(0, Math.round(Number(x.pieces) || 0)),
+      truck: String(x.truck || ''), code: String(x.code || ''), neg: x.batch !== CUST.UNKNOWN_BATCH && (bw[x.spec + '|' + (x.batch || CUST.OPENING)] || 0) < -0.0005 };
+  }).sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+  return done(out);
 }
 // 2026-09-23 待办 3.3 第五类（规格 §八 客户存货）：详情页客户存货这一版。谁能看同 custStockList（客户只看本公司、白名单；库管 / 领导 / 运维看全部）
 async function actQCustStockDoc(me, e) {
@@ -8097,7 +8143,7 @@ async function actExportNoticeV2(me, e) {
   if (!dr || !dr.fileID) return fail('请先生成并打开新版通知单');
   { const rg = await revGate(me, 'exportNoticeV2', e, j); if (rg) return rg; }
   Object.assign(dr, { status: 'active', sentBy: String(me.name || ''), sentAt: new Date() });
-  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1), notices: ns, noticeVer: dr.ver, noticeFileID: dr.fileID,
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1), notices: ns, noticeVer: dr.ver, noticeFileID: dr.fileID, qrScene: String(dr.scene || ''),
     logs: _.push([logOf(me, '导出第 ' + dr.ver + ' 版通知单转闻喜库', '')]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '通知单第 ' + dr.ver + ' 版', title: (CN.whoLabel('', 'guest', j.company) + ' 客户存货').slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
@@ -8611,6 +8657,26 @@ async function actReviewDiff(me, e) {
   if (!u.stats.updated) return fail('这件刚被处理过，请刷新');
   await oplog(me, pass ? '差异复核通过' : '差异退回重办', d.code + (note ? '　' + note : '')).catch(function () {});
   return done({ id: d._id, status: pass ? 'closed' : 'open' });
+}
+// 2026-09-24 第 8 批 D16 2-13（演练断言 D16）：闻喜库扫通知单上的二维码（scene = 通知单每一版生成时的不可猜码）定位这一车——先核权限；
+// 当前版的码：待上传 → { seg:'pending', taskId, truck }，已传齐 → { seg:'done', … }（同意重拍后回 pending，同任务列表的分段）；
+// 自己的旧版（已作废 / 已停用的那一版）→「码已失效」；别家的码、乱编的码两次都只回同一句（不泄露码存在不存在）
+const LOCATE_NO = NOPE_MSG;
+async function actQWenxiLocate(me, e) {
+  // pii-whitelist: 只回分段、任务号、车号三样，不带单据内容
+  if (!isActive(me) || !(me.role === 'wenxi' || me.role === 'admin')) return fail(LOCATE_NO);
+  const scene = String((e && e.scene) || '').trim();
+  if (!/^[a-f0-9]{24}$/.test(scene)) return fail(LOCATE_NO);
+  const cur = await db.collection(CUST_STOCK_JOBS).where({ qrScene: scene }).limit(1).get().catch(function () { return { data: [] }; });
+  const j = (cur.data || [])[0];
+  if (j && j.exported === true && ['wenxi_pending', 'keeper_confirm', 'completed'].indexOf(j.status) >= 0 && !csStopped(j)) {
+    const t = custWxTaskOf(j), tr = (t.trucks || [])[0] || {};
+    const again = (tr.retake && tr.retake.status === 'agreed');
+    return done({ seg: (!again && (t.locked || t.wxStatus === 'done' || t.wxStatus === 'kconfirm')) ? 'done' : 'pending', taskId: t._id, truck: String(j.truck || '') });
+  }
+  const old = await db.collection(CUST_STOCK_JOBS).where({ 'notices.scene': scene }).limit(1).get().catch(function () { return { data: [] }; });
+  if ((old.data || [])[0] || j) return fail('码已失效');
+  return fail(LOCATE_NO);
 }
 // 2026-09-24 第 6 批 D1（审核 #249 第 2 条）：「批次不明」补认——库管 / 运维复核认出是哪批后，按补认的批次扣、记一条更正（不开差异）。
 // 成对写：一行把「批次不明」冲回（入、批次不明），一行从补认的批次扣（出）——规格总账不变、批次余额扣对；_id 固定（同一张单再补认落不进第二次）
@@ -10373,6 +10439,9 @@ async function actQTodo(me, e) {
       if (dOpen.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等处置', hint: '', go: 'custstock', n: dOpen.length, weight: 0,
         maxDays: Math.max.apply(null, dOpen.map(function (d) { return daysSince(d.createdAt || ''); }).concat([0])), items: [] });
       if (dRev.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '差异事项等复核', hint: '', go: 'custstock', n: dRev.length, weight: 0, maxDays: 0, items: [] });
+      // 第 7 批 D4 2-14：「我的」宫格客户存货数 = 待导出（入库、提货）+ 待确认（入库、出库）+ 异常（七格里挂红点的五类，闻喜库那两格不算库管的）
+      const csq = (await db.collection(CUST_STOCK_JOBS).where({ status: _.in(['keeper_export', 'keeper_confirm', 'exception']) }).limit(500).get().catch(function () { return { data: [] }; })).data || [];
+      if (csq.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '客户存货待办', hint: '', go: 'custstock', n: csq.length, weight: 0, maxDays: 0, items: [] });
       // 第 6 批 D1（审核 #249）：批次不明待补认（给库管定期复核的清单）
       const bu = (await db.collection(CUST_STOCK_JOBS).where({ batchUnknown: true }).limit(200).get().catch(function () { return { data: [] }; })).data || [];
       if (bu.length) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '批次不明待补认', hint: '', go: 'custstock', n: bu.length, weight: 0, maxDays: 0, items: [] });
@@ -12544,6 +12613,8 @@ exports.main = async (event) => {
       case 'requestCustCancel': return await actRequestCustCancel(me, event);
       case 'requestCustPause': return await actRequestCustPause(me, event);
       case 'reviewCustChange': return await actReviewCustChange(me, event);
+      case 'custStockLedger':  return await actCustStockLedger(me, event);   // 2026-09-24 第 7 批 D7：台账流水
+      case 'qWenxiLocate':     return await actQWenxiLocate(me, event);   // 2026-09-24 第 8 批 D16
       case 'fixBatchUnknown':  return await actFixBatchUnknown(me, event);   // 2026-09-24 第 6 批 D1：批次不明补认
       case 'stopNotice':       return await actStopNotice(me, event);   // 2026-09-24 第 5 批 F6
       case 'exportNoticeV2':   return await actExportNoticeV2(me, event);

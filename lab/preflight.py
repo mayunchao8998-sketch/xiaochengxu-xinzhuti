@@ -1470,5 +1470,17 @@ else: ok('custGuestJob、diffGuestView 不带批次；批次类差异客户不�
 if _batch_hits("function custGuestJob(j) { return { batch: j.batchAlloc }; }\nfunction diffGuestView(d) { return {}; }\nconst DIFF_INTERNAL = ['换批次', '批次超账面'];"): ok('反证：白名单带了批次的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十项全过。'))
+# 【六十一】D16 扫码定位不泄露码存不存在（第 5-8 批 5-3）：qWenxiLocate 里每个 fail 只许回常量 LOCATE_NO，唯一例外是「码已失效」（自己的旧版码）
+print('\n【六十一】qWenxiLocate 无权 / 乱码回同一个常量')
+def _loc_hits(t):
+    b = _fn_body(t, 'actQWenxiLocate')
+    if not b: return ['actQWenxiLocate 找不到']
+    return [m.group(0) for m in _re.finditer(r'fail\(([^)]*)\)', b) if m.group(1).strip() not in ('LOCATE_NO', "'码已失效'")]
+_h61 = _loc_hits(_api56)
+if _h61: bad += 1; print('  ✗ 回了别的话：' + '、'.join(_h61))
+else: ok('qWenxiLocate 的拒绝只有 LOCATE_NO（和「码已失效」）')
+if _loc_hits("async function actQWenxiLocate(me, e) { if (!me) return fail(LOCATE_NO); return fail('这个码不是你们的'); }"): ok('反证：多一句别的话的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 六十一项全过。'))
 sys.exit(1 if bad else 0)

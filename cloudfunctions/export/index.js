@@ -2091,16 +2091,17 @@ exports.main = async (event) => {
     if (type === 'custstocknotice') {
       // 2026-09-24 第 6 批 D2：多车申请同一份文件写到各车（各车版本表都是第 1 版）
       for (const sid of (event.__csCars || []).filter(function (x) { return x !== String(event.jobId || ''); })) {
+        const sc = require('crypto').randomBytes(12).toString('hex');   // D16：每车各一个码
         await db.collection('customer_stock_jobs').where({ _id: sid, status: 'keeper_export' }).update({ data: {
-          noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date() }] } }).catch(function () {});
+          noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: sc }], qrScene: sc } }).catch(function () {});
       }
       // 2026-09-24 第 5 批 F6 3-1：写版本表。第 1 版（待库管导出）照旧写 noticeFileID；第 2 版起记 draft，不动当前版的 noticeFileID（导出新版时才换）
       const rj = await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).get().catch(function () { return null; });
       const jj = (rj && rj.data) || {};
       const ns = (Array.isArray(jj.notices) ? jj.notices : []).filter(function (n) { return n && n.status !== 'draft'; });
-      const ent = { fileID: up.fileID, fileName: fileName, by: operator, at: new Date() };
+      const ent = { fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: require('crypto').randomBytes(12).toString('hex') };   // 2026-09-24 第 8 批 D16：每一版一个不可猜的扫码码（D5 印二维码）
       const data = jj.status === 'keeper_export'
-        ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [Object.assign({ ver: 1, status: 'active' }, ent)] }
+        ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, notices: [Object.assign({ ver: 1, status: 'active' }, ent)], qrScene: ent.scene }
         : { notices: ns.concat([Object.assign({ ver: (ns.length ? Math.max.apply(null, ns.map(function (n) { return Number(n.ver || 1); })) : 1) + 1, status: 'draft' }, ent)]) };
       // 不加 rev：生成文件不是业务改动（加了会让库管「生成 → 转闻喜库」被自己刚生成的那一下判成过期，同原来）
       await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).update({ data: data });

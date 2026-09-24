@@ -15,7 +15,8 @@ const CN = { boss: '领导', admin: '运维', keeper: '库管', purchase: '物�
 // 2026-09-23 待办 3.3 第五类：qCustStockDoc 放客户（动作里按本公司限、白名单下发，审核认可）
 // 2026-09-23 待办 5.3：qVehicle / qTruckHint 放客户（动作里只取本公司的趟）
 // 2026-09-23 返修 B4 追加：resubmitPlan 放客户（被退回的计划改吨数重提；动作里只许本公司、只收 rejected）
-const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans',
+const GUEST_ALLOW = ['custStockLedger',   // 2026-09-24 第 7 批 D7：我的存货台账流水（动作里按本公司限，不出批次号）
+  'resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans',
   'updateMyPlan', 'cancelMyPlan', 'setCompany', 'fillLockTrucks', 'issuePickup',
   // 2026-09-23 待办 0.3：Codex 09-22 加的四个，核过都是客户该有的——补资料申请/查自己的申请、看自己的存货/提交存货申请
   'applyOrgProfile', 'myProfileReq', 'custStockList', 'submitCustStock',

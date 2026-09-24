@@ -44,7 +44,8 @@ function chainable(o){
   const f=_[k]; _[k]=(...a)=>chainable(f(...a));
 });
 function isOp(x){ return x && typeof x === 'object' && x[OP]; }
-function dig(doc, path){ return String(path).split('.').reduce((o,k)=> (o==null?undefined:o[k]), doc); }
+// 2026-09-24 云会话代码：补云库的数组语义——路径中间碰到数组（且下一段不是下标）就对每个元素取（'notices.scene' 查的是任一版的 scene）
+function dig(doc, path){ return String(path).split('.').reduce((o,k)=> (o==null?undefined:(Array.isArray(o) && !/^\d+$/.test(k) ? o.map(x=>x==null?undefined:x[k]) : o[k])), doc); }
 function val(x){ return x instanceof Date ? x.getTime() : x; }
 function matchCond(cur, cond){
   if (isOp(cond)) {
@@ -67,6 +68,7 @@ function matchCond(cur, cond){
   if (cond && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
     return Object.keys(cond).every(k => matchCond(cur==null?undefined:cur[k], cond[k]));
   }
+  if (Array.isArray(cur) && !Array.isArray(cond)) return cur.some(x=>val(x)===val(cond));   // 云库：数组字段等值 = 有一个元素相等
   return val(cur) === val(cond);
 }
 function match(doc, w){
