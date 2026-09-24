@@ -3,6 +3,7 @@
   "usingComponents": {
     "oksign": "/components/oksign/index",
     "brandload": "/components/brandload/index",
-    "emptydraw": "/components/emptydraw/index"
+    "emptydraw": "/components/emptydraw/index",
+    "sheet": "/components/sheet/index"
   }
 }

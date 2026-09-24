@@ -294,3 +294,17 @@
   <view class="perr" wx:if="{{perr}}">{{perr}}</view>
   <view class="pbtn main {{submitting || noQuoteN ? 'off' : ''}}" bindtap="submit">{{submitting ? '提交中…' : (noQuoteN ? '还差 ' + noQuoteN + ' 行单价' : (editPlanId ? (editMode === 'confirm' ? '提交领导审批' : editMode === 'mine' ? '保存修改' : editMode === 'resubmit' ? '重新提交' : editMode === 'lockfill' ? '保存司机车牌' : '提交修改申请') : (isStaff ? '提交审批 · ' + carCount + ' 车' : '提交计划 · ' + carCount + ' 车')))}}</view>
 </view>
+<!-- 2026-09-24 第 7 批 F3（预览 F3 客户核对）：新提计划的核对摘要——货主、计划时间、项目、每车小卡（车牌、司机、电话 / 证件号打码、同规格合并）、合计 -->
+<sheet show="{{summaryShow}}" title="提计划" sub="{{summary.owner}}" has-foot="{{true}}" mask-close="{{false}}" confirm-close="{{submitting}}" bind:close="backToEdit"><!-- 摘要本身没有要存的（表单都在），只有提交在途时点 ✕ 才问 -->
+  <view class="sumhead">{{summary.planDate}}{{summary.project ? ' · ' + summary.project : ''}}</view>
+  <view class="sumcar" wx:for="{{summary.trucks}}" wx:key="index">
+    <view class="sumtop"><text class="sumplate">{{item.truck}}</text><text class="sumtag" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text></view>
+    <view class="sumdrv" wx:if="{{item.driver || item.phone}}">{{item.driver}}{{item.phone ? ' · ' + item.phone : ''}}{{item.idNo ? ' · ' + item.idNo : ''}}</view>
+    <view class="sumrow" wx:for="{{item.rows}}" wx:for-item="r" wx:key="spec"><text>{{r.spec}}<text class="sumgray" wx:if="{{r.merged}}"> · {{r.merged}}</text></text><text>{{r.pieces ? r.pieces + ' 件 · ' : ''}}{{r.weight}} 吨</text></view>
+  </view>
+  <view class="sumrow"><text>合计{{summary.cars > 1 ? ' · ' + summary.cars + ' 车' : ''}}</text><text>{{summary.total}} 吨</text></view>
+  <view slot="foot" class="sumfoot">
+    <view class="sbtn ghost" bindtap="backToEdit">返回修改</view>
+    <view class="sbtn {{submitting ? 'off' : ''}}" bindtap="confirmSummary">{{submitting ? '提交中…' : '确认提交'}}</view>
+  </view>
+</sheet>

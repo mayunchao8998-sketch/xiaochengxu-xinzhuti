@@ -525,3 +525,8 @@
 .dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
 .dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
 .dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }
+
+/* 2026-09-24 第 7 批 F3：核对摘要 */
+.sumhead{margin-bottom:16rpx;color:var(--gray);font-size:25rpx}.sumcar{margin-bottom:20rpx;padding:18rpx 20rpx;border-radius:18rpx;background:rgba(118,112,104,.06)}.sumtop{display:flex;align-items:center;gap:12rpx}.sumplate{font-weight:700}
+.sumtag{padding:2rpx 12rpx;border-radius:999rpx;background:var(--warnbg);color:var(--warnfg);font-size:22rpx}.sumdrv{margin-top:8rpx;color:var(--gray);font-size:24rpx}.sumrow{display:flex;justify-content:space-between;min-height:64rpx;align-items:center;font-size:26rpx}.sumgray{color:var(--gray);font-size:24rpx}
+.sumfoot{display:flex;gap:16rpx;width:100%}.sbtn{flex:1;text-align:center;padding:22rpx 0;border-radius:999rpx;background:var(--ink);color:var(--ondark);font-size:28rpx}.sbtn.ghost{background:rgba(118,112,104,.10);color:var(--ink)}.sbtn.off{opacity:.5}

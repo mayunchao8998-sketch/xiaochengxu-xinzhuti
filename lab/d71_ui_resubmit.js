@@ -46,10 +46,10 @@ function fill(pg, w, price) {
   CUR = 'o-g'; store.user_role = 'guest';
   const pg = mkPage('pages/plan/index.js', { call: realCall, askNotice: async () => true, alert: (t, e) => console.log('    弹窗：' + t + ' ' + (e && e.message)) });
   pg.onLoad({}); pg.onShow(); await wait(30);
-  fill(pg, 23.427, 3250); pg.submit(); await wait(50);
+  fill(pg, 23.427, 3250); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok(S.plans.length === 1, '第一张提交成功');
   ok(pg.data.submitting === false, '提交完按钮恢复（submitting=' + pg.data.submitting + '）');
-  fill(pg, 25.1, 3260); pg.submit(); await wait(50);
+  fill(pg, 25.1, 3260); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok(S.plans.length === 2, '第二张也能提交（现有 ' + S.plans.length + ' 张）');
   ok(pg.data.submitting === false, '第二张提交完按钮也恢复');
 
@@ -60,14 +60,14 @@ function fill(pg, w, price) {
   for (const p of S.plans.slice()) {
     sp.setData({ editPlanId: p._id, editMode: 'confirm', editCode: p.schemeCode || '', customerName: p.customerName || '山西立昂钢铁有限公司' });
     fill(sp, p.totalWeight, 3300);
-    sp.submit(); await wait(50);
+    sp.submit(); await wait(50); if (sp.data.summaryShow) { sp.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
     ok(S.plans.find(x => x._id === p._id).status === 'pending', '确认 ' + p.totalWeight + ' 吨那张 → 已送领导（按钮 submitting=' + sp.data.submitting + '）');
   }
 
   console.log('\n══ 业务经理：计划页「认领」连着认两张 ══');
   CUR = 'o-g'; store.user_role = 'guest';
-  fill(pg, 26.2, 3270); pg.submit(); await wait(50);
-  fill(pg, 27.3, 3280); pg.submit(); await wait(50);
+  fill(pg, 26.2, 3270); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
+  fill(pg, 27.3, 3280); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   const pool = S.plans.filter(p => p.status === 'customer_submitted').map(p => p._id);
   ok(pool.length === 2, '客户又提了两张待认领');
   CUR = 'o-s'; store.user_role = 'sales';

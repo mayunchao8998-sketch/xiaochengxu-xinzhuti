@@ -61,7 +61,7 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   pg.setData({ mode: 'single', carCount: 1, salesManager: '李杰', projectName: '立昂三期', addrRegion: ['山西省', '运城市', '闻喜县'],
     cars: [{ prov: '', plateBody: '', driver: '', driverPhone: '', driverIdNo: '',
       rows: [{ ok: true, cat: '螺纹钢', dia: 16, lengthM: 9, spec: 'Φ16×9000', pieces: 12, weight: 30, quotePrice: 3350 }] }] });
-  pg.submit(); await wait(60);
+  pg.submit(); await wait(60); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(60); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   const pid = (S.plans[0] || {})._id;
   ok(!!pid && plan(pid).lockMode === true && plan(pid).status === 'customer_submitted', '提交成功：锁价、待业务经理确认' + (alerts.length ? '（弹窗 ' + alerts.join('；') + '）' : ''));
   ok(pg.data.submitting === false, '按钮恢复');
@@ -120,7 +120,7 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   ok(pg.data.editMode === 'lockfill' && pg.data.editPlanId === pid, '点「补司机车牌」进入补司机');
   const cars = pg.data.cars.map(c => Object.assign({}, c, { prov: '晋', plateBody: 'LC4355', driver: '王泽', driverPhone: '13850000002', driverIdNo: '142522199001011234' }));
   pg.setData({ cars });
-  pg.submit(); await wait(60);
+  pg.submit(); await wait(60); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(60); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok((plan(pid).trucks || [])[0] && plan(pid).trucks[0].truckNo === '晋LC4355' && plan(pid).trucks[0].driverIdNo, '司机四项已存' + (alerts.length ? '（' + alerts.join('；') + '）' : ''));
   ok(pg.data.submitting === false && !pg.data.editPlanId, '补完按钮恢复、退出编辑');
   n0 = stub.__sent().length;

@@ -95,6 +95,7 @@ function carFromTruck(t) {
 Page({
   data: {
     capTons: MAX_CAR_TONS,   // 文案里的单车上限取常量：逻辑改了文案没改会骗人（2026-09-18）
+    summary: null, summaryShow: false,   // 2026-09-24 第 7 批 F3：新提计划的核对摘要
     gx: 0, gy: 0,
     mode: '', carCount: 0, countOpts: [2, 3, 4, 5, 6, 7, 8], carCountInput: '',
     lenOpts: LEN_OPTS, specNames: SPEC_NAMES, provinces: PROVINCES,
@@ -1062,6 +1063,10 @@ Page({
       return false;
     };
 
+    // 2026-09-24 第 7 批 F3（规格-F3F4、预览 F3 客户核对）：新提计划先出核对摘要（确认报领导、改单、补司机这些节点不出）；
+    // 「确认提交」再走下面原来那条提交（操作 ID 在那时才由 submitFlow 生成）
+    if (!this.data.editPlanId && !this._sumGo) { this._showSummary(trucks, payload); return; }
+    this._sumGo = false;
     this.setData({ submitting: true, perr: '', stockErr: '' });
 
     if (this.data.editPlanId && this.data.editMode === 'lockfill') {
@@ -1128,6 +1133,36 @@ Page({
       this.loadPlans();
     }).catch(err => { if (!onStockErr(err) && !this.noCompany(err)) alert('提交失败', err); });
   },
+
+  // F3 摘要：货主（客户看自己公司全称；业务经理录的看填的客户名）、计划时间、每车小卡（车牌、司机、电话 / 证件号打码、同规格合一行「N 行合并」）、合计；
+  // 本公司没用过的车「新车」、这辆车上次不是这个司机「换了司机」（qTruckHint 服务端按岗位范围取）。没有说明句
+  _showSummary(trucks, payload) {
+    const PII = require('../../utils/pii.js');
+    const me = require('../../utils/user.js').peekMe() || {};
+    Promise.all(trucks.map(t => t.truckNo ? call('qTruckHint', { truck: t.truckNo }).catch(() => undefined) : Promise.resolve(undefined))).then(hs => {
+      let tw = 0;
+      const cards = trucks.map((t, i) => {
+        const h = hs[i], by = {};
+        t.rows.forEach(r => { const k = r.spec + '|' + (r.quotePrice || 0); const b = by[k] || (by[k] = { spec: r.spec, pieces: 0, weight: 0, n: 0 }); b.pieces += Number(r.pieces || 0); b.weight += Number(r.weight || 0); b.n++; });
+        const rows = Object.keys(by).map(k => ({ spec: by[k].spec, pieces: by[k].pieces, weight: by[k].weight.toFixed(3), merged: by[k].n > 1 ? by[k].n + ' 行合并' : '' }));
+        const w = t.rows.reduce((a, r) => a + Number(r.weight || 0), 0); tw += w;
+        const tags = [];
+        if (t.truckNo && h !== undefined && (!h || h.used === false)) tags.push('新车');
+        else if (h && h.driver && t.driver && h.driver !== t.driver) tags.push('换了司机');
+        return { truck: t.truckNo || '车牌待补', driver: t.driver, phone: PII.maskPhone(t.driverPhone || ''), idNo: t.driverIdNo ? PII.maskId(t.driverIdNo) : '', tags: tags, rows: rows, total: w.toFixed(3) };
+      });
+      this._tabHide(true);   // 页签条压在弹层底部按钮上（preflight【二十一】）
+      this.setData({ summaryShow: true, summary: { owner: this.data.isStaff ? String(payload.customerName || '') : String(me.company || ''), planDate: payload.planDate, project: payload.projectName,
+        trucks: cards, cars: cards.length, total: tw.toFixed(3) } });
+    });
+  },
+  backToEdit() { if (!this.data.submitting) { this.setData({ summaryShow: false }); this._tabHide(false); } },
+  confirmSummary() {
+    if (this.data.submitting || !this.data.summaryShow) return;
+    this._sumGo = true; this.setData({ summaryShow: false }); this._tabHide(false);
+    this.submit();
+  },
+  _tabHide(on) { const tb = this.selectComponent && this.selectComponent('#tabbar'); if (tb && tb.setData) tb.setData({ hide: !!on }); },
 
   // 2026-09-23 待办 0.7 R9：客户没公司名撞上服务端拒（api submitPlan「还没填公司全称…」）时，就地给路：
   // 没提过 → 弹窗带「去补全」；已有一条在等批 → 只说批了就能提。返回 true 表示接住了
