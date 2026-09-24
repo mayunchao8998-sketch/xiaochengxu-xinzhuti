@@ -251,9 +251,9 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
     'AI 批次毛利：文字和表格每行都带「先进先出测算」（' + amRows.length + ' 行）');
   const ib = await asst.answer(meTop, 'inboundBatches', { spec: S20, n: 5 }, '2026-09-24', envTop);
   const ibRows = (ib && ib.table) || [];
-  // 下面这条是设计的推论（入库批次的「剩余吨」也是 batchLots 先进先出算的），规格原文只点名批次涨跌——待审核定，只打印不计红
-  const ibHas = ibRows.length > 0 && (/先进先出测算/.test(String(ib.text || '')) || ibRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0));
-  console.log('  ℹ️ （待审核定，不计红）AI 入库批次带「先进先出测算」：' + (ibHas ? '带' : '没带') + '（' + String((ib && ib.text) || '').slice(0, 40) + '…）');
+  // 审核 09-25 云端定（审核结论 5h）：要带、计红——getInboundBatches 用的就是 batchLots 算的分析批次（返修第 31 条）
+  ok(ibRows.length > 0 && ibRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0),
+    'AI 入库批次：每批都带匹配方式「先进先出测算」（现在：' + (ibRows[0] ? Object.keys(ibRows[0]).join('、') : '无表') + '）');
 
   console.log(bad ? '\n❌ d265 有 ' + bad + ' 处不对' : '\n✅ d265 全部通过');
   process.exit(bad ? 1 : 0);
