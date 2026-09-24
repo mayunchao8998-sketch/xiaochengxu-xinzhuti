@@ -1221,7 +1221,9 @@ Page({
   },
   c8Close() { if (!this.data.csBusy) this.setData({ c8Open: false }); },
   c8Pick(e) {
-    const k = this.data.csMoreList[e.currentTarget.dataset.i].key;
+    const it0 = (this.data.csMoreList || [])[e.currentTarget.dataset.i];   // tapfuzz 抓到：没有「更多」项时直接点
+    if (!it0 || !this.data.cs) return;
+    const k = it0.key;
     if (k === 'zone') { this.setData({ c8Open: false }); this.csMore(); return; }
     const types = k === 'diff' ? ['少', '多', '错规格', '破损'] : ['资料缺失', '件数差异', '重量异常', '车辆不匹配', '照片不清'];
     const it = this.data.csMoreList[e.currentTarget.dataset.i];
@@ -1234,7 +1236,7 @@ Page({
   c8PickSpec(e) { this.setData({ c8Spec: e.currentTarget.dataset.k }); },
   onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
   onC8N(e) { this.setData({ c8N: e.detail.value }); },
-  onC8Row(e) { const d = e.currentTarget.dataset; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
+  onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
   c8Submit() {
     const d = this.data, cs = d.cs, k = d.c8Key, why = String(d.c8Why || '').trim();
     if (!cs || !k || d.csBusy) return;
@@ -1260,7 +1262,7 @@ Page({
   },
   // ── 2026-09-24 第 3-4 批 F8 / F9：差异事项处置（四选一 + 原因必填，退库 / 调整要写几件）、复核（处置人以外；退回重办要写一句） ──
   dfAct(e) {
-    const d = (this.data.cs.diffs || [])[e.currentTarget.dataset.i];
+    const d = ((this.data.cs && this.data.cs.diffs) || [])[e.currentTarget.dataset.i];   // tapfuzz 抓到：单还没取到时直接点
     if (!d || this.data.csBusy) return;
     if (d.canResolve) { this.setData({ dfOpen: true, dfId: d.id, dfT: d.code + ' ' + d.t, dfRes: '', dfN: '', dfWhy: '' }); return; }
     if (!d.canReview) return;
