@@ -1434,5 +1434,23 @@ else: ok('diff_cases 只在 openDiff 里 add，_id 是内容摘要')
 if _diff_hits("function diffIdOf(a) { return 'cy_' + crypto.randomBytes(12).toString('hex'); }\nasync function openDiff() { await db.collection(DIFF_CASES).add({}); }\n"): ok('反证：随机 _id 的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效')
 
-print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十八项全过。'))
+# 【五十九】F6 通知单版本（第 5-8 批 5-1）：客户存货通知单文件（noticeFileID）每个写点同一行里都要写版本表 notices——
+#   只覆盖单字段 = 第 1 版被悄悄换掉、版本号和核验码对不上（原来 export 每次生成都覆盖这一个字段）
+print('\n【五十九】写 noticeFileID 的地方同时写 notices 版本表')
+def _ntc_hits(files):
+    out = []
+    for f, t in files:
+        for m in _re.finditer(r'(?<![.\w])noticeFileID\s*:', t):
+            ln = t.count('\n', 0, m.start()) + 1
+            line = t.split('\n')[ln - 1]
+            if not _re.search(r'(?<![.\w])notices\s*:', line): out.append(f + ':' + str(ln))
+    return out
+_f59 = [(f, _rd(f)) for f in ['../cloudfunctions/export/index.js', '../cloudfunctions/api/index.js']]
+_h59 = _ntc_hits(_f59)
+if _h59: bad += 1; print('  ✗ 只写了 noticeFileID、没写 notices：' + '、'.join(_h59))
+else: ok('noticeFileID 的写点都带 notices（' + str(sum(len(_re.findall(r'(?<![.\w])noticeFileID\s*:', t)) for _, t in _f59)) + ' 处）')
+if _ntc_hits([('样本', "await db.collection('customer_stock_jobs').doc(id).update({ data: { noticeGenerated: true, noticeFileID: up.fileID } });")]): ok('反证：只覆盖单字段的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效')
+
+print('\n' + (f'✗ 共 {bad} 条要处理，改完再传。' if bad else '✓ 五十九项全过。'))
 sys.exit(1 if bad else 0)
