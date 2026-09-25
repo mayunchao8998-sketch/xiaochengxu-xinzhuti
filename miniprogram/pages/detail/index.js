@@ -1003,7 +1003,9 @@ Page({
       pri = p.short && p.mode !== 'direct' ? { key: 'returnShort', label: '退回改吨数' } : { key: 'approve', label: '批准' };
       sub = { key: 'reject', label: '驳回' };
     } else if (has('confirmPlan')) {
-      pri = PA.quoteMissing(p) ? { key: 'fillQuote', label: '填报价再报' } : { key: 'confirm', label: '确认报领导' };
+      // 2026-09-25 审核 5l 第 22 条：代办看不到价格——按服务端给的「报价齐不齐」：齐了直接报领导（价格服务端按原单沿用），不齐就只能退回 / 等本人或领导（不去提计划页，那里找不到这张单）
+      if (p.coverFor) pri = p.quoteReady ? { key: 'confirm', label: '确认报领导' } : null;
+      else pri = PA.quoteMissing(p) ? { key: 'fillQuote', label: '填报价再报' } : { key: 'confirm', label: '确认报领导' };
       if (has('rejectCustomerPlan')) sub = { key: 'rejectCustomer', label: '退回客户' };
     } else if (has('resubmitPlan')) pri = { key: 'resubmit', label: '改了重提' };
     else if (has('issuePickup')) pri = { key: 'issuePickup', label: '去提货' };
@@ -1114,7 +1116,10 @@ Page({
           vers: (j.versions || []).filter(v => Number(v.version) > 1).map(v => ({ ver: v.version, who: v.who || (v.byRole === 'guest' ? '客户' : (v.by || '')),
             st: { pending: '等处理', applied: '已生效', returned: '已退回', superseded: '已被替换' }[v.status] || '', why: maskText(v.reason || ''),
             d: (v.diff || []).map(x => { const m = /^rows\.(\d+)\.(\w+)$/.exec(x.field || '') || []; const k = { spec: '规格', pieces: '件数', weight: '吨' }[m[2]] || '';
-              return '第 ' + (Number(m[1] || 0) + 1) + ' 行 ' + k + ' ' + (x.from === null || x.from === undefined ? '—' : x.from) + ' → ' + (x.to === null || x.to === undefined ? '—' : x.to); }) })).reverse(),
+              const ft = x.from === null || x.from === undefined || x.from === '' ? '—' : x.from, tt = x.to === null || x.to === undefined || x.to === '' ? '—' : x.to;
+              // 2026-09-25 审核 5i 第 3 条：单头改动（车号、司机、司机电话、计划时间、备注）
+              const hk = { truck: '车号', driver: '司机', driverPhone: '司机电话', planTime: '计划时间', remark: '备注' }[x.field];
+              return hk ? hk + ' ' + ft + ' → ' + tt : '第 ' + (Number(m[1] || 0) + 1) + ' 行 ' + k + ' ' + ft + ' → ' + tt; }) })).reverse(),
           ret: j.changeReturned && j.changeReturned.note ? '改单被退回：' + maskText(j.changeReturned.note) : '',
           ntc: (function () {
             const ns = (j.notices || []).filter(n => n && n.status !== 'draft'), n = ns[ns.length - 1];
@@ -1229,7 +1234,11 @@ Page({
     const types = k === 'diff' ? ['少', '多', '错规格', '破损'] : ['资料缺失', '件数差异', '重量异常', '车辆不匹配', '照片不清'];
     const it = this.data.csMoreList[e.currentTarget.dataset.i];
     // 2026-09-24 第 5 批 F5：改单 / 申请变更——按现在的每行改件数、吨数（规格不在这里改）
-    const rows = k === 'chg' ? (this._csRaw && this._csRaw.rows || []).map(x => ({ spec: x.spec, t: specShort(x.spec), p: String(x.pieces || ''), w: String(x.weight || '') })) : [];
+    // 2026-09-25 审核 5f 第 9 条 / 5i 第 3 条：改单页照申请页——规格也能改、能加行删行，另有车号、司机、司机电话（带着原数据）
+    const raw = this._csRaw || {};
+    const rows = k === 'chg' ? (raw.rows || []).map((x, i) => ({ key: 'r' + i, spec: x.spec, p: String(x.pieces || ''), w: String(x.weight || '') })) : [];
+    this._c8RowSeq = rows.length;
+    this.setData({ c8Truck: String(raw.truck || ''), c8Driver: String(raw.driver || ''), c8Phone: String(raw.driverPhone || '') });
     this.setData({ c8Key: k, c8Type: '', c8Why: '', c8Spec: (this.data.cs.specs[0] || {}).k || '', c8Coil: !!(this.data.cs.specs[0] || {}).coil, c8N: '', c8Types: types, c8Rows: rows,
       c8Btn: { back: '退回', exc: '标为异常', endrt: '结束重拍', gap: '接受缺证', diff: '报差异', chg: '提交' + ((it && it.t) || '改单'), ccl: '申请取消', pause: '申请暂停', cancel: '撤单' }[k] || '' });
   },
@@ -1237,7 +1246,10 @@ Page({
   c8PickSpec(e) { const k = e.currentTarget.dataset.k; this.setData({ c8Spec: k, c8Coil: !!(((this.data.cs && this.data.cs.specs) || []).find(x => x.k === k) || {}).coil, c8N: '' }); },
   onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
   onC8N(e) { this.setData({ c8N: e.detail.value }); },
-  onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
+  onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['spec', 'p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
+  c8AddRow() { const rs = (this.data.c8Rows || []).slice(); if (rs.length >= 10) return; this._c8RowSeq = (this._c8RowSeq || rs.length) + 1; rs.push({ key: 'r' + this._c8RowSeq, spec: '', p: '', w: '' }); this.setData({ c8Rows: rs }); },
+  c8DelRow(e) { const rs = (this.data.c8Rows || []).slice(), i = Number(e.currentTarget.dataset.i); if (rs.length <= 1 || !rs[i]) return; rs.splice(i, 1); this.setData({ c8Rows: rs }); },
+  onC8Head(e) { const f = e.currentTarget.dataset.f; if (['c8Truck', 'c8Driver', 'c8Phone'].indexOf(f) < 0) return; this.setData({ [f]: e.detail.value }); },
   // 2026-09-24 5a / 5b 并进 F12（审核）：客户存货撤单、标异常、解除异常回传所见版本（老单没 rev 按 0）
   c8Submit() {
     const d = this.data, cs = d.cs, k = d.c8Key, why = String(d.c8Why || '').trim();
@@ -1250,9 +1262,10 @@ Page({
     if (k === 'diff') { const n = d.c8Coil ? Number((Number(d.c8N) || 0).toFixed(3)) : Math.round(Number(d.c8N) || 0); if (!d.c8Type || !d.c8Spec || !(n > 0)) return; act = 'reportDiff'; ev = Object.assign({ id: cs.id, spec: d.c8Spec, kind: d.c8Type, note: why }, d.c8Coil ? { weight: n } : { pieces: n }); ok = '已报差异'; }
     // 2026-09-24 第 5 批 F5：原因必填（事前动作）；改单每行件数、吨数要填齐
     if (k === 'chg') {
-      const rows = (d.c8Rows || []).map(x => ({ spec: x.spec, pieces: Math.round(Number(x.p) || 0), weight: Number(x.w) || 0 }));
-      if (!why || !rows.length || rows.some(x => !(x.weight > 0))) return;
-      act = cs.status === 'wenxi_pending' ? 'requestCustChange' : 'applyCustChange'; ev = { id: cs.id, rows: rows, reason: why }; ok = '已提交';
+      const rows = (d.c8Rows || []).map(x => ({ spec: String(x.spec || '').trim(), pieces: Math.round(Number(x.p) || 0), weight: Number(x.w) || 0 }));
+      if (!why || !rows.length || rows.some(x => !x.spec || !(x.weight > 0)) || !String(d.c8Truck || '').trim()) return;
+      act = cs.status === 'wenxi_pending' ? 'requestCustChange' : 'applyCustChange';
+      ev = { id: cs.id, rows: rows, truck: String(d.c8Truck || '').trim(), driver: String(d.c8Driver || '').trim(), driverPhone: String(d.c8Phone || '').trim(), reason: why }; ok = '已提交';
     }
     if (k === 'ccl') { if (!why) return; act = 'requestCustCancel'; ev = { id: cs.id, reason: why }; ok = '已申请取消'; }
     if (k === 'pause') { if (!why) return; act = 'requestCustPause'; ev = { id: cs.id, reason: why }; ok = '已申请暂停'; }

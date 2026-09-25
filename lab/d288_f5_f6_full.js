@@ -151,6 +151,30 @@ const UP = x => Object.assign({ action: 'uploadWenxiBill', id: 'cs_ex', pieces: 
   as('o-g'); const av1 = (await api.main({ action: 'custStockList' })).data.balance[SP].avail;
   ok(J('ex').status === 'canceled' && av1 === av0 + 12 && (await acts('o-k', 'ex')).indexOf('exportNoticeV2') < 0, '现场已停用：才取消，占用释放（可用 ' + av0 + ' → ' + av1 + '），不出导出新版');
 
+  // 2026-09-25 审核 5f 第 9 条 / 5i 第 3 条：改单页补齐字段；入库改了货物 / 数量 / 车辆回领导，只改司机电话等库管核对
+  console.log('\n七之三 · 改单补齐字段、回领导的条件（审核 5i 第 3 条）');
+  const R0 = [{ spec: SP, pieces: 30, weight: 12 }];
+  const chg = async (x) => { seed([job('in1', 'keeper_export', { direction: 'in', driver: '张三', driverPhone: '13900000000' })]); return call('o-g', Object.assign({ action: 'applyCustChange', id: 'in1', rows: R0, reason: '改' }, x)); };
+  r = await chg({ rows: [{ spec: SP, pieces: 25, weight: 10 }] });
+  ok(r.ok && J('in1').changePending.needBoss === true, '5i3-1 入库只改数量：回公司领导重审（原来只看规格）');
+  r = await chg({ truck: '晋测·B0002' });
+  ok(r.ok && J('in1').changePending.needBoss === true && J('in1').versions.slice(-1)[0].diff.some(d => d.field === 'truck' && d.to === '晋测·B0002'), '5i3-2 入库改车辆：回领导，diff 里有车号');
+  r = await chg({ driverPhone: '13911112222', remark: '下午到', planTime: '2026-09-26 14:00' });
+  const d3 = J('in1').versions.slice(-1)[0].diff;
+  ok(r.ok && J('in1').changePending.needBoss === false && d3.some(d => d.field === 'driverPhone' && !/13911112222/.test(d.to)) && d3.some(d => d.field === 'remark') && d3.some(d => d.field === 'planTime'), '5i3-3 只改司机电话、计划时间、备注：库管核对；diff 收进来，电话打码');
+  r = await call('o-k', { action: 'reviewCustChange', id: 'in1', pass: true });
+  ok(r.ok && J('in1').driverPhone === '13911112222' && J('in1').remark === '下午到' && J('in1').planTime === '2026-09-26 14:00', '5i3-4 库管同意：单头一起生效（' + (r.msg || 'ok') + '）');
+  r = await chg({ rows: [{ spec: SP, pieces: 30, weight: 12 }, { spec: SQ, pieces: 10, weight: 4 }] });
+  ok(r.ok && J('in1').changePending.needBoss === true, '5i3-5 加一行（新规格）：回领导');
+  seed([job('o1', 'keeper_export')]);
+  r = await call('o-g', { action: 'applyCustChange', id: 'o1', rows: R0, truck: '晋测·B0003', reason: '换车' });
+  ok(r.ok && J('o1').changePending.needBoss === false, '5i3-6 出库改车辆：照旧库管核对（不加领导）（' + (r.msg || 'ok') + '）');
+  seed([job('o1', 'keeper_export'), job('hx', 'keeper_export', { customerOpenid: 'o-h', companyKey: B, company: B, truck: '晋测·H0001' })]);
+  r = await call('o-g', { action: 'applyCustChange', id: 'o1', rows: R0, truck: '晋测·H0001', reason: '换车' });
+  ok(!r.ok && /别的客户/.test(r.msg) && !J('o1').changePending, '5i3-8 换成正给别家办业务的车：拒（' + r.msg + '）');
+  const PG9 = require('fs').readFileSync(require('path').join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8'), WX9 = require('fs').readFileSync(require('path').join(__dirname, '../miniprogram/pages/detail/index.wxml'), 'utf8');
+  ok(/bindtap="c8AddRow">加一行/.test(WX9) && /bindtap="c8DelRow">删/.test(WX9) && /data-f="spec" bindinput="onC8Row"/.test(WX9) && /data-f="c8Truck"/.test(WX9) && /truck: String\(d\.c8Truck/.test(PG9), '5i3-7 改单页：规格能改、加行删行、车号 / 司机 / 司机电话，一起交');
+
   // 2026-09-25 返修 36（审核 5k）：异常期间（原状态待现场核实）通知单作废中 / 已停用，按旧版上传仍走旧版那一支
   console.log('\n七之二 · 异常期间的旧版上传（返修 36）');
   seed([job('ex', 'exception', { prevState: 'wenxi_pending', exported: true, excType: '资料缺失', notices: [{ ver: 1, status: 'voiding' }] })]);

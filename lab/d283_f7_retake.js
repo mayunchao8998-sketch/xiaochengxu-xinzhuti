@@ -96,6 +96,54 @@ const task = async () => { as('o-w'); const r = await api.main({ action: 'qWenxi
   as('o-w'); r = await api.main({ action: 'uploadWenxiBill', _rawFiles: true, id: 'o9', truck: TR, bill: [P('SJTH-T-9', 'b')], stamp: [P('SJTH-T-9', 's')], head: [P('SJTH-T-9', 'h')], tail: [P('SJTH-T-9', 't')], pieces: [{ spec: SP, pieces: 64 }] });
   ok(r.ok && (S.orders[0].wenxiBills || []).length === 1, '5f-5 出库单本单目录 → 收（' + (r.msg || 'ok') + '）');
 
+  // 2026-09-25 审核 5f F7：出库单那一侧——按组重拍、版本追加
+  console.log('\n八 · 出库单按组重拍、版本追加（审核 5f F7）');
+  seed('wenxi_pending');
+  S.orders = [{ _id: 'o9', code: 'SJTH-T-9', mode: 'out', date: '2026-09-20', party: A, truck: TR, exported: true, wbRequired: true, voided: false, items: [{ spec: SP, weight: 25.6, pieces: 64, truck: TR }], logs: [], rev: 1, createTime: new Date() }];
+  const O = () => S.orders[0];
+  const OUP = x => Object.assign({ action: 'uploadWenxiBill', id: 'o9', truck: TR, bill: ['b1'], stamp: ['s1'], head: ['h1'], tail: ['t1'], pieces: [{ spec: SP, pieces: 64 }] }, x || {});
+  as('o-w'); r = await api.main(OUP());
+  const v1 = JSON.parse(JSON.stringify(O().wenxiBills[0]));
+  as('o-k'); r = await api.main({ action: 'returnForMore', docKind: 'order', id: 'o9', truck: TR, type: '照片不清', note: '车尾看不清', groups: ['tail'] });
+  const rt = (O().retakes || []).slice(-1)[0] || {};
+  ok(r.ok && rt.status === 'agreed' && JSON.stringify(rt.groups) === '["tail"]', 'F7-1 库管退回重拍：只选车尾（groups 记在这一车的重拍上）（' + (r.msg || 'ok') + '）');
+  as('o-w'); let tk = ((await api.main({ action: 'qWenxiTasks' })).data || []).find(t => t && t._id === 'o9');
+  const tt = tk && tk.trucks[0];
+  ok(tt && !tt.tail.length && tt.head.length === 1 && tt.bill.length === 1, 'F7-2 闻喜库任务：车尾不预填，别的组照旧预填');
+  as('o-w'); r = await api.main(OUP({ bill: v1.bill, stamp: v1.stamp, head: v1.head, tail: v1.tail }));
+  ok(!r.ok && r.msg === '车尾还没重拍' && O().wenxiBills[0].tail[0] === v1.tail[0], '★ F7-3 车尾原样交回旧的：拒「车尾还没重拍」');
+  as('o-w'); r = await api.main(OUP({ bill: ['bX'], stamp: ['sX'], head: ['hX'], tail: ['t2'] }));
+  const cur = O().wenxiBills[0], hist = O().wenxiBillHist || [];
+  ok(r.ok && /t2$/.test(cur.tail[0]) && cur.bill[0] === v1.bill[0] && cur.head[0] === v1.head[0] && cur.stamp[0] === v1.stamp[0], '★ F7-4 只重拍车尾：没选的三组按上一版补齐，前端带的不认（' + (r.msg || 'ok') + '）');
+  ok(hist.length === 1 && hist[0].tail[0] === v1.tail[0] && hist[0].ver === 1 && cur.ver === 2 && (O().retakes || []).slice(-1)[0].status === 'retaken', '★ F7-5 版本追加：第 1 版原样进 wenxiBillHist，当前是第 2 版，重拍翻篇');
+  O().wbConfirmed = true;
+  as('o-w'); r = await api.main({ action: 'applyRetake', id: 'o9', truck: TR, reason: '车头糊了', groups: ['head'] });
+  as('o-k'); const r6 = await api.main({ action: 'reviewRetake', id: 'o9', truck: TR, agree: true });
+  const rt6 = (O().retakes || []).slice(-1)[0] || {};
+  ok(r.ok && r6.ok && rt6.status === 'agreed' && rt6.groups.join() === 'head', 'F7-6 已锁的车闻喜库申请重拍车头：按组记，库管同意没改选就按申请的那组（' + (r.msg || r6.msg || 'ok') + '）');
+
+  O().retakes = []; O().wbConfirmed = true;
+  as('o-w'); await api.main({ action: 'applyRetake', id: 'o9', truck: TR, reason: '车头糊了', groups: ['head'] });
+  as('o-k'); await api.main({ action: 'reviewRetake', id: 'o9', truck: TR, agree: true, groups: ['head', 'tail'] });
+  ok(((O().retakes || []).slice(-1)[0] || {}).groups.join() === 'head,tail', 'F7-7 库管同意时改选了组（车头 + 车尾）：按库管选的记');
+
+  // 2026-09-25 审核 5f F7：导出装订清单、AI 认「证据未补齐」
+  console.log('\n九 · 装订清单、AI 认「证据未补齐」（审核 5f F7）');
+  { const ex = load('cloudfunctions/export/index.js');
+    const base = { mode: 'out', date: '2026-09-20', voided: false, items: [{ spec: SP, weight: 25.6, truck: TR }], wenxiBills: [{ truck: TR, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'] }] };
+    const br = ex._t.binderRows([Object.assign({ _id: 'x1', code: 'SJTH-X-1', evidenceGap: true, gapPending: true }, base), Object.assign({ _id: 'x2', code: 'SJTH-X-2', evidenceGap: true, gapAccepted: { by: '人bt' } }, base), Object.assign({ _id: 'x3', code: 'SJTH-X-3' }, base)], '2026-09', 'out');
+    ok(br.rows[0].note === '证据未补齐（待接受缺证）' && br.rows[1].note === '证据未补齐' && br.rows[2].note === '', 'F7-8 装订清单：结束重拍的那张标「证据未补齐」（还没接受的带「待接受缺证」），别的不标');
+    const t2 = require('../cloudfunctions/ai/tools2.js');
+    const OG = [Object.assign({ _id: 'x1', code: 'SJTH-X-1', wbConfirmed: false, exported: true, evidenceGap: true, gapPending: true }, base)];
+    const env = { plans: async () => [], orders: async () => OG, ownOrders: async () => OG, prices: async () => [], config: async () => ({}) };
+    const appr = t2.ANSWER.approvals;
+    if (appr) {
+      let a = await appr({ _id: 'u-k', _openid: 'o-k', role: 'keeper', status: 'active' }, { code: 'SJTH-X-1' }, '2026-09-25', env);
+      ok(/证据未补齐/.test(a.text || ''), 'F7-9 AI 按单号查：带「证据未补齐」（' + a.text + '）');
+      a = await appr({ _id: 'u-bt', _openid: 'o-bt', role: 'boss', orgUnit: '公司领导', status: 'active' }, {}, '2026-09-25', env);
+      ok(/待接受缺证 1 张/.test(a.text || ''), 'F7-10 公司领导问「我该办的」：待接受缺证 1 张（' + a.text + '）');
+    } else ok(false, 'F7-9 tools2 没导出 approvals，测不了'); }
+
   console.log(bad ? '\n❌ d283 有 ' + bad + ' 处不对' : '\n✅ d283 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

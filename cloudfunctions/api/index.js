@@ -2903,10 +2903,20 @@ function coverPlanView(o, cov) {
     customerName: String(o.customerName || ''), projectName: String(o.projectName || ''), address: String(o.address || ''), planDate: String(o.planDate || ''),
     totalWeight: Number(o.totalWeight || 0), lockMode: o.lockMode === true, mode: String(o.mode || ''), salesManager: String(o.salesManager || ''),
     truckNo: String(o.truckNo || ''), driver: String(o.driver || ''), driverPhone: String(o.driverPhone || ''),
+    driverIdNo: maskIdS(o.driverIdNo || ''),   // 2026-09-25 审核 5l 第 22 条：代办白名单补打码的证件号
+    quoteReady: coverQuoteReady(o),   // 同上：报价齐不齐（代办报领导时价格按原单沿用，齐了才能报；页面据此给「确认报领导」）
     rows: (Array.isArray(o.rows) ? o.rows : []).map(row), st: o.st ? Object.assign({}, o.st, { reason: '', hist: [], changedBy: '' }) : null, acts: o.acts || [],   // 状态只给「到哪一步、等谁」，原因（审批批注）不给
     coverFor: CN.whoLabel(cov.name, cov.role, cov.company, cov.orgUnit) };
-  if (Array.isArray(o.trucks)) v.trucks = o.trucks.map(function (t) { return { truckNo: String((t && t.truckNo) || ''), driver: String((t && t.driver) || ''), driverPhone: String((t && t.driverPhone) || ''), rows: ((t && t.rows) || []).map(row) }; });
+  if (Array.isArray(o.trucks)) v.trucks = o.trucks.map(function (t) { return { truckNo: String((t && t.truckNo) || ''), driver: String((t && t.driver) || ''), driverPhone: String((t && t.driverPhone) || ''), driverIdNo: maskIdS((t && t.driverIdNo) || ''), rows: ((t && t.rows) || []).map(row) }; });
   return v;
+}
+// 2026-09-25 审核 5l 第 22 条：原单每个有吨数的规格都有报价（同 actConfirmPlan 代办那一支的判法：逐规格取第一个 > 0 的价）
+function coverQuoteReady(o) {
+  const all = (Array.isArray(o.rows) ? o.rows : []).concat([].concat.apply([], (Array.isArray(o.trucks) ? o.trucks : []).map(function (t) { return (t && t.rows) || []; })));
+  const px = {};
+  all.forEach(function (r) { const q = Number(r && r.quotePrice) || 0; if (r && r.spec && q > 0 && px[r.spec] === undefined) px[r.spec] = q; });
+  const live = all.filter(function (r) { return r && r.spec && (Number(r.weight) || 0) > 0; });
+  return live.length > 0 && live.every(function (r) { return px[r.spec] > 0; });
 }
 // 返修 22：原来按字段名匹配的 COVER_HIDE / coverScrub 删掉（改白名单 coverPlanView，见上）
 // F10 3-5 / 3-6 强制停用（紧急）：只给运维、公司领导（分公司领导不行）；原因必填；人立刻 retired（登录被拒），不等交接。
@@ -8208,6 +8218,17 @@ async function actCancelCustStock(me, e) {
 // 版本：versions[0] 是原版（第一次改时补上），每改一次追加一版 {version, by, byRole, at, reason, rows, diff, status}，原版永远留着；
 // changePending = 在等处理的那一份 {kind: apply 改单 | request 申请变更 | cancel 申请取消 | pause 申请暂停, version, needBoss}；主状态不动，附加标记走 state12.flags。
 // 通知单版本表 notices [{ver, status: active | voiding | void | draft, fileID, at, …}]：同意变更 / 取消后当前版「作废中」→ 库管「现场已停用」（方式、通知了谁必填）→ void → 导出新版
+// 2026-09-25 审核 5i 第 3 条：改单页的单头——车号、司机、司机电话、计划时间、备注
+const CS_HEAD = ['truck', 'driver', 'driverPhone', 'planTime', 'remark'];
+function csHeadOf(j) {
+  return { truck: String((j && j.truck) || '').replace(/\s/g, '').toUpperCase(), driver: String((j && j.driver) || '').trim().slice(0, 20), driverPhone: String((j && j.driverPhone) || '').trim().slice(0, 20),
+    planTime: String((j && j.planTime) || '').trim().slice(0, 20), remark: String((j && j.remark) || '').trim().slice(0, 60) };
+}
+function csHeadPick(e) { const o = {}; CS_HEAD.forEach(function (k) { if (e && typeof e[k] === 'string') o[k] = e[k]; }); return o; }
+function csHeadDiff(a, b) {
+  return CS_HEAD.filter(function (k) { return String(a[k] || '') !== String(b[k] || ''); })
+    .map(function (k) { return k === 'driverPhone' ? { field: k, from: maskPhoneS(a[k] || ''), to: maskPhoneS(b[k] || '') } : { field: k, from: a[k] || '', to: b[k] || '' }; });
+}
 function csRowsDiff(a, b) {
   const out = [], x = Array.isArray(a) ? a : [], y = Array.isArray(b) ? b : [];
   for (let i = 0; i < Math.max(x.length, y.length); i++) {
@@ -8252,13 +8273,25 @@ async function custChangeReq(me, e, kind) {
   if (kind === 'apply' || kind === 'request') {
     const rows = CUST.cleanRows(e.rows);
     if (!rows.length) return fail('改后的规格、件数、吨数不对');
-    const base = CUST.cleanRows(j.rows), diff = csRowsDiff(base, rows);
+    // 2026-09-25 审核 5i 第 3 条：改单还收车辆（车号、司机）、司机电话、计划时间、备注——事件里没带的按原单；变了的一并写进 diff[]（电话打码）
+    const head0 = csHeadOf(j), head = csHeadOf(Object.assign({}, head0, csHeadPick(e)));
+    if (!head.truck) return fail('请填写车号');
+    if (head.truck !== head0.truck) {
+      // 换了车：这辆车此刻不能在办别的存货业务（本公司的说「已有一笔」，别家的说「在给别的客户办」；这张单自己不算）
+      const busy = await db.collection(CUST_STOCK_JOBS).where({ truck: head.truck, status: _.in(['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm']) })
+        .field({ customerOpenid: true, companyKey: true }).limit(20).get().catch(function () { return { data: [] }; });
+      const others = (busy.data || []).filter(function (x) { return String(x._id) !== String(j._id); });
+      if (others.some(function (x) { return !coDocOk(me, x, 'customerOpenid'); })) return fail('这辆车正在给别的客户办存货业务，请核对车号');
+      if (others.length) return fail('这辆车已有一笔未完成的存货业务，请勿重复提交');
+    }
+    const base = CUST.cleanRows(j.rows), diff = csRowsDiff(base, rows).concat(csHeadDiff(head0, head));
     if (!diff.length) return fail('内容没有变化');
     if (again) vs.forEach(function (v) { if (v.status === 'pending') v.status = 'superseded'; });
-    const spec0 = base.map(function (x) { return x.spec; }).sort().join('|'), spec1 = rows.map(function (x) { return x.spec; }).sort().join('|');
     const ver = vs[vs.length - 1].version + 1;
-    vs.push({ version: ver, by: String(me.name || ''), byRole: 'guest', at: new Date(), reason: reason, rows: rows, diff: diff, status: 'pending', kind: kind });
-    pend = Object.assign(pend, { version: ver, needBoss: j.direction === 'in' && spec0 !== spec1 });   // 入库改了规格（实质内容）要公司领导同意
+    vs.push({ version: ver, by: String(me.name || ''), byRole: 'guest', at: new Date(), reason: reason, rows: rows, head: head, diff: diff, status: 'pending', kind: kind });
+    // 2026-09-25 审核 5i 第 3 条（照规格原文）：入库改了货物（规格）、数量（件 / 吨）、车辆，任何一样都回公司领导重审；只改司机电话、计划时间、备注的库管核对
+    const substance = diff.some(function (x) { return /^rows\./.test(x.field) || x.field === 'truck' || x.field === 'driver'; });
+    pend = Object.assign(pend, { version: ver, needBoss: j.direction === 'in' && substance });
   } else pend.reason = reason;
   const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1),
     versions: vs, changePending: pend, changeReturned: null, logs: _.push([logOf(me, CS_CHANGE_LABEL[kind], reason)]) } });
@@ -8312,6 +8345,7 @@ async function actReviewCustChange(me, e) {
       // 2026-09-24 S3：同规格的行保留原 lineId（客户存货一张单规格不重复，按规格就是唯一证明），新增规格新 lineId，去掉的留墓碑
       const kl = keepLineIds(j.rows, v.rows, who, cp.kind === 'apply' ? '改单' : '申请变更');
       data.versions = vs; data.rows = kl.rows;
+      if (v.head) CS_HEAD.forEach(function (k) { if (typeof v.head[k] === 'string') data[k] = v.head[k]; });   // 2026-09-25 审核 5i 第 3 条：单头一起生效
       if (kl.tombs.length) data.lineTombs = (j.lineTombs || []).concat(kl.tombs);
       if (j.status === 'keeper_export') data.noticeGenerated = false;   // 还没转闻喜库：通知单要按新版重新生成
     }
@@ -8418,7 +8452,7 @@ async function actReturnForMore(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
   const id = String(e.id || ''), to = String(e.to || '');
   const type = c8Type(e.type !== undefined ? e.type : e.issue), note = c8Note(e.note);
-  if (e.docKind === 'order') return returnOrderToWenxi(me, id, e.truck, type, note);
+  if (e.docKind === 'order') return returnOrderToWenxi(me, id, e.truck, type, note, e.groups);
   const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
   const j = c && c.data;
   if (!j) return fail(NOPE_MSG);
@@ -8440,7 +8474,7 @@ async function actReturnForMore(me, e) {
   } catch (err) {}
   return done({ id: id, code: j.code, status: next });
 }
-async function returnOrderToWenxi(me, id, truck0, type, note) {
+async function returnOrderToWenxi(me, id, truck0, type, note, groups0) {
   const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
   const o = g && g.data;
   if (!o || o.mode !== 'out') return fail(NOPE_MSG);
@@ -8455,7 +8489,7 @@ async function returnOrderToWenxi(me, id, truck0, type, note) {
   if ((Array.isArray(o.retakes) ? o.retakes : []).some(function (x) { return x && x.truck === t && (x.status === 'pending' || x.status === 'agreed'); })) return fail('这一车已有重传在办，去处理那条');
   const why = type + '：' + note;
   const r = await db.collection(ORDERS).where({ _id: id, wbConfirmed: _.neq(true), exception: _.neq(true) }).update({ data: { rev: _.inc(1),
-    retakes: _.push([{ truck: t, status: 'agreed', reason: type, note: why, by: String(me.name || ''), byRole: me.role, from: 'keeper', at: new Date() }]),
+    retakes: _.push([{ truck: t, status: 'agreed', reason: type, note: why, groups: rtGroups(groups0), by: String(me.name || ''), byRole: me.role, from: 'keeper', at: new Date() }]),   // 2026-09-25 审核 5f F7：出库单也按组重拍（不选按四组）
     logs: _.push([logOf(me, '退回补充', '退给闻喜库：' + t + '　' + why)]) } });
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   try { await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: showCode(o), result: '要重拍', title: (t + ' 要重拍').slice(0, 20), page: 'pages/wxtask/index' }); } catch (err) {}
@@ -9500,7 +9534,7 @@ async function actApplyRetake(me, e) {
   const had = (Array.isArray(o.retakes) ? o.retakes : []).filter(function (x) { return x && x.truck === truck && x.status === 'pending'; });
   if (had.length) return fail('这车已经提过重传申请，等库管处理');
   await db.collection(ORDERS).doc(id).update({ data: { rev: _.inc(1),
-    retakes: _.push([{ truck: truck, reason: reason, status: 'pending', by: me.name, at: new Date() }]),
+    retakes: _.push([{ truck: truck, reason: reason, status: 'pending', groups: rtGroups(e.groups), by: me.name, at: new Date() }]),   // 2026-09-25 审核 5f F7：出库单也按组（同客户存货）
     logs: _.push([logOf(me, '申请重传凭证', truck + '：' + reason)])
   } });
   try {
@@ -9548,9 +9582,12 @@ async function actReviewRetake(me, e) {
   // 顺序倒不过来：已开销售结算单的，先撤结算再谈解锁（否则金额已经定案，照片一换数就对不上）
   if (o.saleSettleStatus === 'settled') return fail('本单已开销售结算单，要解锁请先撤销结算');
   if (truck && !(Array.isArray(o.retakes) ? o.retakes : []).some(function (x) { return x && x.truck === truck && x.status === 'pending'; })) return fail('这辆车没有待处理的重传申请');
+  // 2026-09-25 审核 5f F7：出库单也按组同意重拍（库管可以改选哪几组，不选按申请的、申请没选按四组），同客户存货 reviewCustRetake
+  const cur0 = truck ? (Array.isArray(o.retakes) ? o.retakes : []).filter(function (x) { return x && x.truck === truck && x.status === 'pending'; }).pop() : null;
+  const groups = rtGroups(e.groups && e.groups.length ? e.groups : (cur0 && cur0.groups));
   const list = (Array.isArray(o.retakes) ? o.retakes : []).map(function (x) {
     return (x && truck && x.truck === truck && x.status === 'pending')
-      ? Object.assign({}, x, { status: agree ? 'agreed' : 'refused', note: note, by2: me.name, at2: new Date() }) : x;
+      ? Object.assign({}, x, { status: agree ? 'agreed' : 'refused', groups: groups, note: note, by2: me.name, at2: new Date() }) : x;
   });
   const data = { retakes: list, logs: _.push([logOf(me, agree ? '撤销确认（同意重传）' : '不同意重传', (truck ? truck + '：' : '') + note)]) };
   if (agree) {
@@ -9611,6 +9648,18 @@ async function actUploadWenxiBill(me, e) {
     const myTruck = truck || (list.length === 1 ? list[0] : '');
     if (!myTruck) throw { _fail: '这张单有 ' + list.length + ' 辆车（' + list.join('、') + '），请说明是哪辆车的' };
     if (list.indexOf(myTruck) < 0) throw { _fail: '车号「' + myTruck + '」不在这张单上。本单的车是：' + list.join('、') };
+    // 2026-09-25 审核 5f F7：出库单按组重拍（同客户存货 4-9）——库管同意重拍的那几组必须是新照片（原样交回旧的拒「车尾还没重拍」），
+    // 没选的组按上一版补齐、不认前端带的
+    const prevB = (Array.isArray(order.wenxiBills) ? order.wenxiBills : []).filter(function (b) { return b && b.truck === myTruck; })[0] || null;
+    const rtA = (Array.isArray(order.retakes) ? order.retakes : []).filter(function (x) { return x && x.truck === myTruck && x.status === 'agreed'; }).pop() || null;
+    if (rtA && prevB) {
+      const gs = rtGroups(rtA.groups);
+      for (const k of gs) {
+        const old = (prevB[k] || []).map(String);
+        if (g[k].some(function (f) { return old.indexOf(f) >= 0; })) throw { _fail: RT_GROUP_NAME[k] + '还没重拍' };
+      }
+      RT_GROUPS.forEach(function (k) { if (gs.indexOf(k) < 0 && (prevB[k] || []).length) g[k] = (prevB[k] || []).map(String); });
+    }
 
     // 本车计划行（规格 / 计划件数 / 计划吨数）——用来比对实发件数、并按件重算实发吨数
     const planRows = wxTruckRows(order, myTruck);
@@ -9666,11 +9715,15 @@ async function actUploadWenxiBill(me, e) {
                   by: me.name || '', at: new Date() };
     const wbills = (Array.isArray(order.wenxiBills) ? order.wenxiBills : [])
       .filter(function (b) { return b && b.truck !== myTruck; }).concat([rec]);
+    // 2026-09-25 审核 5f F7：版本追加——这一车上一版不丢，追加进 wenxiBillHist（第几版、原样照片和实发、谁什么时候传的），当前版照旧在 wenxiBills
+    const histN = (Array.isArray(order.wenxiBillHist) ? order.wenxiBillHist : []).filter(function (h) { return h && h.truck === myTruck; }).length;
+    if (prevB) rec.ver = histN + 2; else rec.ver = 1;
     const doneTrucks = wbills.map(function (b) { return b.truck; });
     const allDone = list.every(function (t) { return doneTrucks.indexOf(t) >= 0; });
     const anyMismatch = wbills.some(function (b) { return b && b.mismatch; });
 
     const upd = { wenxiBills: wbills };
+    if (prevB) upd.wenxiBillHist = (Array.isArray(order.wenxiBillHist) ? order.wenxiBillHist : []).concat([Object.assign({}, prevB, { ver: Number(prevB.ver) || histN + 1, replacedAt: new Date(), replacedBy: me.name || '' })]);
     // 2026-09-23 D17 补（审核 / 口径审查员）：这一车有库管已同意的重传（retake agreed）→ 这次重交就把它标成 retaken，
     // 否则 agreed 一直挂着，提货任务页永远判成「待上传」（utils/wxdone.js needRetake 只认 agreed 且没重交的）
     if ((Array.isArray(order.retakes) ? order.retakes : []).some(function (x) { return x && x.truck === myTruck && x.status === 'agreed'; })) {

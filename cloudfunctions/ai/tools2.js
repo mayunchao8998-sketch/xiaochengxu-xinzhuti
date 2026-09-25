@@ -226,11 +226,15 @@ async function approvals(me, args, today, env) {
     const o = p ? null : os.filter(x => (showCode(x) === code || String(x.code || '') === code) && (me.role !== 'sales' || own(me, x)) && (me.role !== 'purchase' || x.mode === 'in'))[0];
     const st = p ? ST12.of('plan', p) : (o ? ST12.of('order', o) : null);
     if (!st) return { text: '没找到这张单，或者不在您能看的范围里。', table: [] };
-    return { text: code + ' 现在是「' + st.label + '」' + (st.next ? '，下一步：' + st.next : '') + '。', table: [{ 单号: code, 状态: st.label }], data: { code: code, state: st.label } };
+    // 2026-09-25 审核 5f F7：AI 认「证据未补齐」等小签（同 api stateView.flags；客户只给异常 / 差异 / 改单三类）
+    const fl = (ST12.flags(p ? 'plan' : 'order', p || o, me) || []).filter(f => me.role !== 'guest' || ['exception', 'diff', 'csChange'].indexOf(f.key) >= 0).map(f => f.label);
+    return { text: code + ' 现在是「' + st.label + '」' + (st.next ? '，下一步：' + st.next : '') + (fl.length ? '；' + fl.join('、') : '') + '。', table: [{ 单号: code, 状态: st.label, 标记: fl.join('、') }], data: { code: code, state: st.label, flags: fl } };
   }
   const items = [];
   const add = (k, arr) => items.push({ k: k, n: arr.length, codes: arr.slice(0, 10) });
   if (me.role === 'boss' || me.role === 'admin') add('待审批计划', pls.filter(p => p.status === 'pending').map(p => p.schemeCode || p.code || ''));
+  // 2026-09-25 审核 5f F7：库管结束重拍的出库单，等公司领导 / 运维接受缺证（同 permtable acceptGap：分公司领导不行）
+  if (me.role === 'admin' || (me.role === 'boss' && !data.unitScope(me))) add('待接受缺证', os.filter(o => !o.voided && o.gapPending === true).map(showCode));
   if (me.role === 'keeper' || me.role === 'admin') {
     add('待导出提货单', pls.filter(p => p.status === 'approved' && p.exported !== true).map(p => p.schemeCode || ''));
     add('待确认凭证', os.filter(o => !o.voided && o.mode === 'out' && (ST12.of('order', o) || {}).code === 'keeper_confirm').map(showCode));

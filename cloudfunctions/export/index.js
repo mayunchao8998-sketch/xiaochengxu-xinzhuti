@@ -278,7 +278,8 @@ function binderRows(orders, ym, book) {
       weight: n3(items.reduce(function (a, it) { return a + Number(it.weight || 0); }, 0)),
       files: files,
       stamp: okStamp ? '齐' : '缺',
-      note: okStamp ? '' : (lack.length ? lack.join('、') : '凭证还没传，先补再装订')
+      // 2026-09-25 审核 5f F7：结束重拍的单永久标「证据未补齐」（还没被接受的带「待接受缺证」），装订时一眼看得出这张缺证
+      note: [okStamp ? '' : (lack.length ? lack.join('、') : '凭证还没传，先补再装订'), o.evidenceGap === true ? (o.gapPending === true ? '证据未补齐（待接受缺证）' : '证据未补齐') : ''].filter(Boolean).join('；')
     };
   });
   return { rows: rows, miss: miss, ym: ym, book: book };

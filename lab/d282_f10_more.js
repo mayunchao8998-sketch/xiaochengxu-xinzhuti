@@ -65,6 +65,17 @@ const audits = k => (S.oplogs || []).filter(l => l.kind === k);
   const sm0 = P('P1').salesManager;
   as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', salesManager: '李冒名', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1 }] });
   ok(r.ok && P('P1').salesManager === sm0 && sm0, '22-5 代办报领导事件里带别的业务经理名：落库仍是原单的（' + (r.msg || P('P1').salesManager) + '）');
+  // 2026-09-25 审核 5l 第 22 条：代办白名单补打码证件号、「报价齐不齐」；页面据此给「确认报领导」
+  seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
+  Object.assign(P('P1'), { driverIdNo: '140000199001011234' });
+  as('o-sB'); r = await api.main({ action: 'qPlanDoc', id: 'P1' });
+  const cp = (r.data && r.data.plan) || {};
+  ok(r.ok && cp.quoteReady === true && cp.driverIdNo && cp.driverIdNo !== '140000199001011234' && !/199001011234/.test(JSON.stringify(r.data)), '22-6 代办看：带「报价齐」标记、证件号打码（' + cp.driverIdNo + '）');
+  P('P1').rows = P('P1').rows.map(x => Object.assign({}, x, { quotePrice: 0 }));
+  as('o-sB'); r = await api.main({ action: 'qPlanDoc', id: 'P1' });
+  ok(r.ok && r.data.plan.quoteReady === false, '22-7 原单没报价：quoteReady false');
+  const DJ = require('fs').readFileSync(require('path').join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8');
+  ok(/if \(p\.coverFor\) pri = p\.quoteReady \? \{ key: 'confirm', label: '确认报领导' \} : null;/.test(DJ), '22-8 详情页：代办的单按「报价齐不齐」给「确认报领导」，不再把人送去提计划页');
   seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
   P('P1').rows = [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1 }];
   as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1, quotePrice: 3600 }] });

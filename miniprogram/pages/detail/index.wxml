@@ -918,11 +918,17 @@
     <view class="c8chips" wx:if="{{c8Key === 'diff' && cs.specs.length > 1}}">
       <text class="c8chip {{item.k === c8Spec ? 'on' : ''}}" wx:for="{{cs.specs}}" wx:key="k" data-k="{{item.k}}" bindtap="c8PickSpec">{{item.t}}</text>
     </view>
-    <view class="line" wx:if="{{c8Key === 'chg'}}" wx:for="{{c8Rows}}" wx:key="spec">
-      <text class="k">{{item.t}}</text>
+    <!-- 2026-09-25 审核 5f 第 9 条 / 5i 第 3 条：改单照申请页——规格能改、加行删行，车号、司机、司机电话 -->
+    <view class="line" wx:if="{{c8Key === 'chg'}}"><text class="k">车号</text><input class="fixwhy c8n" cursor-spacing="160" value="{{c8Truck}}" placeholder="车号" placeholder-class="sph" data-f="c8Truck" bindinput="onC8Head" bindblur="kbBlur" bindfocus="kbFocus" /></view>
+    <view class="line" wx:if="{{c8Key === 'chg'}}"><text class="k">司机</text><input class="fixwhy c8n" cursor-spacing="160" value="{{c8Driver}}" placeholder="司机" placeholder-class="sph" data-f="c8Driver" bindinput="onC8Head" bindblur="kbBlur" bindfocus="kbFocus" /></view>
+    <view class="line" wx:if="{{c8Key === 'chg'}}"><text class="k">司机电话</text><input class="fixwhy c8n" type="number" cursor-spacing="160" value="{{c8Phone}}" placeholder="司机电话" placeholder-class="sph" data-f="c8Phone" bindinput="onC8Head" bindblur="kbBlur" bindfocus="kbFocus" /></view>
+    <view class="line" wx:if="{{c8Key === 'chg'}}" wx:for="{{c8Rows}}" wx:key="key">
+      <input class="fixwhy c8n" cursor-spacing="160" value="{{item.spec}}" placeholder="规格" placeholder-class="sph" data-i="{{index}}" data-f="spec" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
       <input class="fixwhy c8n" type="number" cursor-spacing="160" value="{{item.p}}" placeholder="件数" placeholder-class="sph" data-i="{{index}}" data-f="p" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
       <input class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{item.w}}" placeholder="吨" placeholder-class="sph" data-i="{{index}}" data-f="w" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
+      <text class="k" wx:if="{{c8Rows.length > 1}}" data-i="{{index}}" bindtap="c8DelRow">删</text>
     </view>
+    <view class="line" wx:if="{{c8Key === 'chg' && c8Rows.length < 10}}"><text class="k" bindtap="c8AddRow">加一行</text></view>
     <input wx:if="{{c8Key === 'diff'}}" class="fixwhy c8n" type="{{c8Coil ? 'digit' : 'number'}}" cursor-spacing="160" value="{{c8N}}" placeholder="{{c8Coil ? '差几吨' : '差几件'}}" placeholder-class="sph" bindinput="onC8N" bindblur="kbBlur" bindfocus="kbFocus" />
     <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{c8Why}}" placeholder="{{c8Key === 'back' || c8Key === 'exc' || c8Key === 'diff' ? '说明' : '原因'}}" placeholder-class="sph" bindinput="onC8Why" />
   </block>
