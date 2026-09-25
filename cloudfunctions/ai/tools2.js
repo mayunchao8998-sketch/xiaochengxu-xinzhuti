@@ -87,7 +87,8 @@ async function inboundBatches(me, args, today, env) {
     : '合计 ' + t3(tot) + ' 吨' + (money && avg ? '，成本加权均价 ' + avg + ' 元/吨' : '') + '。';
   if (money && L1 && L0.spec === L1.spec && L0.cost > 0 && L1.cost > 0) text += '最新一批比上一批成本' + (L0.cost >= L1.cost ? '高 ' : '低 ') + Math.abs(r2(L0.cost - L1.cost)) + ' 元/吨。';
   return { text: text,
-    table: pick.map(L => Object.assign({ 日期: L.inDate, 规格: L.spec, 单号: L.code, 车牌: truckOf[L.code] || '', 吨: t3(L.inW) },
+    // 2026-09-25 返修 31（审核 5h）：这些批次是 batchLots 按先进先出算的分析批次（不是实物批次），每批带匹配方式
+    table: pick.map(L => Object.assign({ 日期: L.inDate, 规格: L.spec, 单号: L.code, 匹配方式: '先进先出测算', 车牌: truckOf[L.code] || '', 吨: t3(L.inW) },
       money ? { 成本价: L.cost + (L.est ? '（估）' : ''), 当日指导价: L.g0 } : {}, { 剩余吨: t3(L.left), 库龄天: core.daysFrom(L.inDate, today) })),
     data: { n: pick.length, tons: r2(tot), avgCost: money ? avg : undefined, lots: pick.map(L => Object.assign({ date: L.inDate, code: L.code, tons: L.inW, left: L.left }, money ? { cost: L.cost, est: L.est, guide: L.g0 } : {})) } };
 }

@@ -9048,6 +9048,9 @@ async function actConfirmCustStock(me, e) {
             .filter(function (x) { return x.spec && x.batch && x.weight > 0; });
           const sumBy = function (list, sp) { return Number(list.filter(function (x) { return x.spec === sp; }).reduce(function (a, x) { return a + x.weight; }, 0).toFixed(3)); };
           if (rows.some(function (r) { return Math.abs(sumBy(bAlloc, r.spec) - Number(r.weight || 0)) > 0.0005; }) || bAlloc.some(function (x) { return !rows.some(function (r) { return r.spec === x.spec; }); })) throw { _fail: '按批次分的吨数和实出对不上' };
+          // 2026-09-25 返修 32（审核 5h）：改的批次必须是这家货主这个规格台账里有过的批次（或「期初」）——别家的批次号一律拒，不许跨客户扣
+          const own = {}; (lr.data || []).forEach(function (x) { if (x && x.spec) own[String(x.spec) + '|' + (String(x.batch || '') || CUST.OPENING)] = 1; });
+          if (bAlloc.some(function (x) { return x.batch !== CUST.OPENING && !own[x.spec + '|' + x.batch]; })) throw { _fail: '这个批次不在这家客户的台账里，不能扣' };
         } else bAlloc = bSugg;
         const bSig = function (list) { return (list || []).map(function (x) { return x.spec + '|' + x.batch + '|' + Number(x.weight).toFixed(3); }).sort().join(';'); };
         bChanged = !bUnknown && bSig(bAlloc) !== bSig(bSugg);

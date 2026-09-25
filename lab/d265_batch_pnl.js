@@ -237,6 +237,30 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   ok(tTop.indexOf(SEC) >= 0 && tBr.indexOf(SEC) < 0, '分公司领导的 Word 没有这一节：前端带进来也被服务端丢掉（前提：公司领导那份有）');
   SDK.uploadFile = _up;
 
+
+  // 2026-09-25 返修 32 之前：审核 5h 派的第 31 条——设计 d265 E 段（AI 带「先进先出测算」）原样抄进
+  // ════ E · AI 回答也带匹配方式（云会话设计 09-25 补；审核结论第 2 节第 1 条：规格第八节第 3 行「卡片、Word、Excel、AI 都带」）════
+  //   Word 那一节带「先进先出测算」上面 C 段已断（凭证换节那条）；这里补 AI 两处：批次毛利、入库批次（都是 batchLots 算的分析批次，不是实物批次）
+  console.log('\nE · AI 回答带「先进先出测算」');
+  const AI = path.join(__dirname, '..', 'cloudfunctions', 'ai');
+  const asst = require(path.join(AI, 'assistant.js')), aiData = require(path.join(AI, 'data.js'));
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.users = [U0('bt', 'boss', { orgUnit: '公司领导' })];
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = JSON.parse(JSON.stringify(PRICES));
+  S.aiconfig = [{ _id: 'CONFIG', enabled: true }];
+  const meTop = S.users[0];
+  const envTop = { orders: aiData.orders, ownOrders: () => aiData.scopedOrders(meTop), prices: aiData.prices, plans: () => aiData.scopedPlans(meTop), priceDocs: () => aiData.all('prices', {}) };
+  as('o-bt');
+  const am = await asst.answer(meTop, 'margin', { groupBy: 'batch', from: '2026-09-15', to: '2026-09-24' }, '2026-09-24', envTop);
+  const amRows = (am && am.table) || [];
+  ok(amRows.length > 0 && amRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0) && /先进先出测算/.test(String(am.text || '')),
+    'AI 批次毛利：文字和表格每行都带「先进先出测算」（' + amRows.length + ' 行）');
+  const ib = await asst.answer(meTop, 'inboundBatches', { spec: S20, n: 5 }, '2026-09-24', envTop);
+  const ibRows = (ib && ib.table) || [];
+  // 审核 09-25 云端定（审核结论 5h）：要带、计红——getInboundBatches 用的就是 batchLots 算的分析批次（返修第 31 条）
+  ok(ibRows.length > 0 && ibRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0),
+    'AI 入库批次：每批都带匹配方式「先进先出测算」（现在：' + (ibRows[0] ? Object.keys(ibRows[0]).join('、') : '无表') + '）');
+
   console.log(bad ? '\n❌ d265 有 ' + bad + ' 处不对' : '\n✅ d265 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
