@@ -122,6 +122,9 @@ const KINDS = {
       markCustException: o => ({ id: o._id, docKind: 'order', type: '件数差异', note: '实点 8 计划 9' }),   // 2026-09-24 4-2：出库单也能标
       clearCustException: o => ({ id: o._id, docKind: 'order', note: '核清了' }),
       returnForMore: o => ({ id: o._id, docKind: 'order', truck: TRUCK, type: '照片不清', note: '车尾看不清' }),   // 2026-09-24 4-1
+      // 2026-09-25 存疑 1：出库单结束重拍（样本挂一条库管同意的重拍）、接受缺证（样本造成「在等接受」）
+      endRetake: o => { o.retakes = [{ truck: TRUCK, status: 'agreed', reason: '照片不清', at: new Date() }]; return { id: o._id, docKind: 'order', truck: TRUCK, reason: '车走了拍不了' }; },
+      acceptGap: o => { o.gapPending = true; return { id: o._id, docKind: 'order', reason: '演练接受缺证' }; },
       issueSaleBill: o => ({ id: o._id, rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] }),
       // 2026-09-24 C2 批 1-3（C10 10-4）：申请修改进表（作废的单只能申请恢复）
       applyRequest: o => ({ orderId: o._id, type: o.voided ? 'unvoid' : 'edit', reason: '演练申请', changes: { fields: { remark: '演练' } } })

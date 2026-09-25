@@ -86,6 +86,27 @@ const oSt = () => ST12.of('order', O(), { wbDone: true }).code;
   as('o-k'); r = await api.main({ action: 'keeperConfirmBill', id: 'o1' });
   ok(r.ok && O().wbConfirmed === true, '重交后确认实发：照常');
 
+  // 2026-09-25 审核 5d 存疑 1：车已经走了、拍不了 → 库管结束重拍 → 领导 / 运维接受缺证 → 能确认（出库单和客户存货同一套）
+  console.log('\n三之二 · 出库单重拍不了：结束重拍 → 接受缺证 → 确认');
+  seed();
+  S.users.push(U('bb', 'boss', { orgUnit: '电商分公司' }));
+  as('o-k'); await api.main({ action: 'returnForMore', id: 'o1', docKind: 'order', truck: T2, type: '照片不清', note: '车尾看不清' });
+  as('o-k'); r = await api.main({ action: 'endRetake', id: 'o1', docKind: 'order', truck: T2, reason: '车已经走了拍不了' });
+  ok(r.ok && O().gapPending === true && O().evidenceGap === true && O().retakes[0].status === 'ended' && oSt() === 'keeper_confirm', '存疑1-1 库管结束重拍：那一车重拍翻篇（ended），单上挂「待接受缺证」、永久标「证据未补齐」，回待库管确认');
+  ok(JSON.stringify(ST12.flags('order', O(), { role: 'keeper' })).indexOf('待接受缺证') >= 0 && O().wenxiBills.length === 2, '存疑1-2 统一状态带「待接受缺证」小签；现场老版本照留（凭证没删）');
+  as('o-k'); r = await api.main({ action: 'keeperConfirmBill', id: 'o1' });
+  ok(!r.ok && O().wbConfirmed !== true, '存疑1-3 接受前确认：拒（' + r.msg + '）');
+  as('o-k'); r = await api.main({ action: 'acceptGap', id: 'o1', docKind: 'order', reason: '现场核过无误' });
+  as('o-bb'); const rb = await api.main({ action: 'acceptGap', id: 'o1', docKind: 'order', reason: '现场核过无误' });
+  ok(!r.ok && !rb.ok && O().gapPending === true, '存疑1-4 库管、分公司领导接受：拒（要公司领导或运维）');
+  as('o-bt'); r = await api.main({ action: 'acceptGap', id: 'o1', docKind: 'order', reason: '车走了，按现有照片认' });
+  ok(r.ok && O().gapPending === false && O().evidenceGap === true && O().gapAccepted && O().gapAccepted.by === '人bt', '存疑1-5 公司领导接受缺证：不再挂待接受，「证据未补齐」标记保留');
+  as('o-k'); r = await api.main({ action: 'keeperConfirmBill', id: 'o1' });
+  ok(r.ok && O().wbConfirmed === true, '★ 存疑1-6 接受后能确认（' + (r.msg || 'ok') + '）');
+  as('o-w'); r = await api.main({ action: 'qWenxiTasks' });
+  const to2 = r.ok ? [].concat(r.data || []).find(t => t && t._id === 'o1') : null;
+  ok(!to2 || !(to2.trucks || []).some(x => x.retake), '存疑1-7 闻喜库任务卡上不再挂那条已结束的重拍');
+
   console.log('\n四 · 必填、越权');
   for (const [x, why] of [[{ type: '' }, '不选类型'], [{ note: '' }, '不写说明'], [{ note: '糊' }, '说明 1 个字'], [{ to: '' }, '不选退给谁']]) {
     seed('keeper_confirm'); as('o-k'); r = await api.main(Object.assign({ action: 'returnForMore', id: 'cs1', to: 'wenxi', type: '照片不清', note: '车尾看不清' }, x));

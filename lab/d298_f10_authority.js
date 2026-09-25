@@ -93,6 +93,19 @@ const NOPE = '无权限或不存在';
   as('o-sB'); r = await api.main({ action: 'cancelRequest', id: 'R1' });
   ok(r.ok && S.requests[0].status === 'canceled', '21-4 接手人能撤');
 
+  console.log('\n五之二 · 计划跟着单子走（审核 5d 存疑 2）');
+  seed();
+  S.orders = [{ _id: 'O1', mode: 'out', code: 'SJTH-T-1', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], logs: [] },
+    { _id: 'O2', mode: 'out', code: 'SJTH-T-2', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], logs: [] }];
+  S.plans = [{ _id: 'PX', schemeCode: 'JH-X', _openid: 'o-g', salesOpenid: 'o-sA', orgUnit: '电商分公司', status: 'approved', exported: true, orderId: 'O1', orderIds: ['O1', 'O2'], rows: [], trucks: [], logs: [] }];
+  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sB', reason: '调岗' });
+  ok(r.ok && S.orders.every(o => o.salesOpenid === 'o-sB') && S.plans[0].salesOpenid === 'o-sB', '存疑2-1 单子转给接手人，它背后已导出的计划一起转（' + (r.msg || 'ok') + '）');
+  seed();
+  S.orders = [{ _id: 'O1', mode: 'out', code: 'SJTH-T-1', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], logs: [] }];
+  S.plans = [{ _id: 'PY', schemeCode: 'JH-Y', _openid: 'o-g', salesOpenid: 'o-sC', orgUnit: '电商分公司', status: 'approved', exported: true, orderId: 'O1', rows: [], trucks: [], logs: [] }];
+  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sB', reason: '调岗' });
+  ok(!r.ok && r.msg === '有关联单归属不一致' && S.orders[0].salesOpenid === 'o-sA' && S.plans[0].salesOpenid === 'o-sC' && !(S.orders[0].handover || []).length, '★ 存疑2-2 单子背后的计划不在原人名下：整批拒「有关联单归属不一致」，一张不写');
+
   console.log('\n六 · AI 也过 handedAway（返修 30）');
   { const asst = require('../cloudfunctions/ai/assistant.js'), tools2 = require('../cloudfunctions/ai/tools2.js');
     const recK = { fromIds: ['o-k'], from: 'o-k', to: 'o-k2', kind: '换岗' };

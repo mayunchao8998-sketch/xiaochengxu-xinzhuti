@@ -73,6 +73,9 @@ const RULES = [
   { kind: 'order', action: 'markCustException',  label: '标为异常',       states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' } },
   { kind: 'order', action: 'clearCustException', label: '解除异常',       states: ['exception'],        roles: { keeper: 'any', admin: 'any' } },
   { kind: 'order', action: 'returnForMore',      label: '退回补充',       states: ['keeper_confirm'],   roles: { keeper: 'any', admin: 'any' } },   // 2026-09-24 4-1：按车退给闻喜库重拍
+  // 2026-09-25 审核 5d 存疑 1：出库单也接 4-8 两条出路（结束重拍 / 接受缺证），和客户存货同一套
+  { kind: 'order', action: 'endRetake',          label: '结束重拍',       states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' }, when: 'noGapPending' },
+  { kind: 'order', action: 'acceptGap',          label: '接受缺证',       states: ['keeper_confirm'],   roles: { boss: 'top', admin: 'any' }, when: 'gapPending' },
   { kind: 'order', action: 'issueSaleBill',     label: '开销售结算单', states: ['settle_pending'],   roles: { sales: 'own', admin: 'any' } },
   // 2026-09-23 待办 3.3 第二类（审核定）：核实到货是状态以外的一个标记（verified），用 when 补判；服务端对出库单同样拒
   // 2026-09-24 C2 批 1-3（C10 10-4）：出入库单「申请修改 / 作废 / 改吨数价格」进表——前端按 qOrderDoc 回的 acts 出按钮，和服务端 tableGate 同一个判定；
