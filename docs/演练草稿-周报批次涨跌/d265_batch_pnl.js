@@ -1,4 +1,7 @@
 // d265 · 经营报告「批次价格涨跌」（规格-周报批次价格涨跌-20260924，审核 09-24 定稿；设计草稿，给代码抄进 lab/）
+// 2026-09-25 云会话设计：以 lab 现行版为底（代码已并入 A2 / D 段），末尾补 E 段 AI 两条（审核结论第 2 节第 1 条）
+// 2026-09-24 云会话代码抄进 lab（替换原 lab/d265，原来的报告页那层挪到 d278）：C 层按 D25 ⑥ 改——导出不收前端的行，只认 api.qBatchPnl 存的服务端结果凭证；
+// 补 Codex 三个反例（前端把毛利改大、拿旧查询结果导新日期、别人的凭证）；列名、标签按 ③ 改（先进先出测算、测算毛利（未扣资金成本）、匹配方式、取数截至）
 // 三层：
 //   A 算法：utils/price.js 新函数 batchLots（名字 TODO）——先进先出分摊和 fifoRemain 对得上、一行拆两批、同单同规格合一批、
 //     估标记、超卖单列、缺售价不算毛利、作废 / 直发不算、区间挑批次（本期 / 全部在库）
@@ -158,7 +161,7 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   const rq0 = await q('o-bt');
   ok(rq0 && rq0.ok && !/driver|Phone|party|customer|salesOpenid/.test(JSON.stringify(rq0.data || {})), 'qBatchPnl 只下发单号、日期、吨、价，不带客户、司机、电话、经办人');
   const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/report/index.wxml'), 'utf8');
-  ok(/批次价格涨跌/.test(W) && /先进先出分摊/.test(W) && /导出 Excel/.test(W), '静态：块标题、「先进先出分摊」标签、「导出 Excel」按钮都在');
+  ok(/批次价格涨跌/.test(W) && /先进先出测算/.test(W) && /测算毛利（未扣资金成本）/.test(W) && /导出 Excel/.test(W), '静态：块标题、「先进先出测算」标签、「测算毛利（未扣资金成本）」、「导出 Excel」按钮都在（D25 ③）');
   ok(!/这是分摊|不是实物|仅供参考/.test(W), '静态：不写说明句（分摊口径只在规格里）');
 
   // ════ C 导出 ════
@@ -169,40 +172,88 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   const U = (id, role, x) => Object.assign({ _id: 'u-' + id, _openid: 'o-' + id, name: id, role: role, status: 'active', phoneVerified: true }, x || {});
   S.users = [U('bt', 'boss', { orgUnit: '公司领导' }), U('bb', 'boss', { orgUnit: '电商分公司' }), U('a', 'admin'), U('s', 'sales'), U('k', 'keeper')];
   S.orders = []; S.oplogs = []; S.exportLogs = [];
-  // Excel：一行一次分摊（A 3 + B 2 + C 1）+ 未对上 1 = 7 行
-  const ROWS = [];   // 17 列顺序同规格第六节第 3 条（代码 export H 同序）
-  (R.specs || []).forEach(sp => { (sp.lots || []).forEach(l => (l.outs.length ? l.outs : [null]).forEach(o => ROWS.push([sp.spec, l.code, l.inDate, l.inW, l.cost, l.est ? '估' : '', l.g0,
-    o ? o.date : '', o ? o.code : '', o ? o.w : '', o ? o.sale : '', o ? o.g : '', o ? o.hi : '', l.gChg, l.gpTon, l.gpSum, l.left])));
-    (sp.unmatched || []).forEach(u => ROWS.push([sp.spec, '未对上批次', '', '', '', '', '', u.date, u.code, u.w, u.sale, '', '', '', '', '', ''])); });
-  const XT = 'batchpnl';   // TODO 导出类型名
-  const xls = async who => { up.length = 0; as(who); const r = await ex.main({ type: XT, rows: ROWS, batch: R, fileName: '批次价格涨跌' }); return r; };
-  let r = await xls('o-bt');
-  let aoa = [];
-  try { const o = up[up.length - 1]; if (o && o.fileContent) { const wb = XLSX.read(o.fileContent, { type: 'buffer' }); aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }); } } catch (e) {}
+  // 2026-09-24 D25 ⑥：先按各人身份调 api.qBatchPnl 拿凭证（服务端算好、存进 exports），导出只传凭证号
+  const apiC = load('cloudfunctions/api/index.js');
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = [];
+  S.users.push(U('bt2', 'boss', { orgUnit: '公司领导' }));
+  const vOf = async who => { as(who); const q0 = await apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); return (q0 && q0.ok && q0.data && q0.data.voucher) || ''; };
+  const vTop = await vOf('o-bt'), vAdm = await vOf('o-a');
+  ok(!!vTop && !!vAdm, 'qBatchPnl 回凭证号（' + vTop + '）');
+  const q1 = (await (async () => { as('o-bt'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
+  ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(q1.asOf || '') && /^[0-9a-f]{8}$/.test(q1.ver || '') && q1.method === '先进先出测算', 'D25 ⑤：qBatchPnl 带取数截至、版本号、匹配方式（' + q1.asOf + ' / ' + q1.ver + '）');
+  // D25 ⑤ 重估版：B 批暂估转结算（3450 估 → 结算 3465）后同一期间再查，版本变、标「重估版」，写明上次版本和取数时刻
+  const iB = S.orders.find(o => o._id === 'i2'); const it0 = JSON.stringify(iB.items);
+  iB.items = [{ spec: S20, weight: 28.6, settled: true, costPrice: 3465 }];
+  const q2 = (await (async () => { as('o-bt'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
+  ok(q2.ver && q2.ver !== q1.ver && /重估版（上次版本 /.test(q2.rev || '') && q2.rev.indexOf(q1.ver) >= 0, 'D25 ⑤：暂估转结算后再查 → 版本变、标「重估版」（' + q2.rev + '）');
+  iB.items = JSON.parse(it0);
+  const XT = 'batchpnl';
+  const FAKE = [['Φ20×12000', 'SJ-RK0911-03', '先进先出测算', '2026-09-11', 30.1, 3420, '', '', 3380, '2026-09-16', 'XS-0916-01', 12, 3560, 3440, 120, 88.11, '', 987654, 987654321, 0]];
+  const xls = async (who, v, extra) => { up.length = 0; as(who); return ex.main(Object.assign({ type: XT, voucher: v, rows: FAKE, fileName: '批次价格涨跌' }, extra || {})); };
+  const readX = () => { try { const o = up[up.length - 1]; if (o && o.fileContent) { const wb = XLSX.read(o.fileContent, { type: 'buffer' }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 }); } } catch (e) {} return []; };
+  let r = await xls('o-bt', vTop, { start: '2026-01-01', end: '2026-12-31' });
+  let aoa = readX();
   const hdrRow = aoa.findIndex(x => (x || []).indexOf('规格') >= 0 && (x || []).some(c => /批次/.test(String(c))));   // 表头上面有标题行、说明行
   const hdr = hdrRow >= 0 ? aoa[hdrRow].join('|') : '';
+  const txt = aoa.map(x => (x || []).join('|')).join('\n');
   ok(r && r.ok && up.length === 1, '公司领导导出 Excel：成功（' + ((r && r.msg) || 'ok') + '）');
-  ok(['规格', '批次', '入库日', '入库吨', '成本价', '暂估', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌', '每吨毛利', '合计毛利', '剩余吨'].every(h => hdr.indexOf(h) >= 0),
-    'Excel 列齐（规格第六节第 3 条 17 列）');
-  ok(hdrRow >= 0 && aoa.length - 1 - hdrRow >= 7 && /未对上批次/.test(aoa.map(x => x.join('|')).join('\n')), 'Excel 一行一次分摊（≥ 7 行），「未对上批次」单列');
-  r = await xls('o-a'); ok(r && r.ok, '运维导出 Excel：成功');
+  ok(['规格', '批次', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低', '指导价涨跌（按出库吨加权）', '参考指导价（末次 / 今日）',
+    '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'].every(h => hdr.indexOf(h) >= 0), 'Excel 列齐（D25 ③④⑥：加「匹配方式」「成本待核」「参考指导价」，毛利叫测算毛利（未扣资金成本））');
+  ok(/取数截至 \d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(txt) && /版本 [0-9a-f]{8}/.test(txt) && /先进先出测算/.test(txt), '表头上带「取数截至」「版本」「先进先出测算」（D25 ⑤⑥）');
+  ok(hdrRow >= 0 && aoa.length - 1 - hdrRow >= 7 && /未对上批次/.test(txt), 'Excel 一行一次分摊（≥ 7 行），「未对上批次」单列');
+  ok(!/987654/.test(txt), '★ 反例：前端把毛利改大塞进 rows —— 服务端不收，表里没有 987654（D25 ⑥）');
+  ok(/统计期间：2026-09-15 至 2026-09-24/.test(txt) && r.fileName && /20260915-20260924/.test(r.fileName), '★ 反例：拿本期凭证、事件里改成全年 —— 表和文件名都按凭证的期间（' + (r.fileName || '') + '）');
+  r = await xls('o-a', vAdm); ok(r && r.ok, '运维导出 Excel：成功');
+  r = await xls('o-bt2', vTop);
+  ok(r && !r.ok && up.length === 0, '★ 反例：拿别人的凭证导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
+  const V = (S.exports || []).find(x => x._id === vTop); const at0 = V && V.atMs; if (V) V.atMs = Date.now() - 31 * 60000;
+  r = await xls('o-bt', vTop);
+  ok(r && !r.ok && up.length === 0, '★ 反例：拿 31 分钟前的旧查询结果导 —— 拒、不生成文件（' + ((r && r.msg) || 'ok') + '）');
+  if (V) V.atMs = at0;
+  r = await xls('o-bt', '');
+  ok(r && !r.ok && up.length === 0, '　不带凭证只带 rows：拒');
   for (const who of ['o-bb', 'o-s', 'o-k']) {
-    r = await xls(who);
+    r = await xls(who, vTop);
     ok(r && !r.ok && r.msg === '无权限或不存在' && up.length === 0, who + ' 导出 Excel：服务端拒「无权限或不存在」，不生成文件（现在：' + ((r && r.msg) || 'ok') + '）');
   }
   // Word：分公司领导照导，但「批次价格涨跌」那一节服务端丢掉
   const SEC = '批次价格涨跌';   // TODO 那一节的标题
-  const REP = { title: '经营报告', sub: '09-15 — 09-24', sections: [{ h: '经营概况', rows: [] }, { h: SEC, rows: [{ k: 'Φ20×12000', v: 'SJ-RK0911-03' }] }] };
+  const REP = { title: '经营报告', sub: '09-15 — 09-24', sections: [{ key: 'sum', h: '经营概况', lines: ['x'] }, { key: 'batchpnl', h: '四、' + SEC, lines: ['前端写的 987654 元'] }] };
   // export 的 buildReportDocx 用 zipStore 存（不压缩），document.xml 原样在包里；lab 的 adm-zip 版本没有 getEntry / readAsText，直接读原文（以后改成压缩的话换 fflate 解）
   const docText = () => { const o = up[up.length - 1]; return o && o.fileContent ? Buffer.from(o.fileContent).toString('utf8') : ''; };
-  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REP, fileName: '经营报告' });
+  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REP, batchVoucher: vTop, fileName: '经营报告' });
   const tTop = docText();
   ok(r && r.ok && tTop.indexOf(SEC) >= 0, '公司领导导出 Word：有「批次价格涨跌」这一节');
-  up.length = 0; as('o-bb'); r = await ex.main({ type: 'report', report: REP, fileName: '经营报告' });
+  ok(tTop.indexOf('987654') < 0 && tTop.indexOf('SJ-RK0911-03') >= 0 && /先进先出测算/.test(tTop) && /取数截至/.test(tTop), '★ Word 这一节按凭证换成服务端算的（前端写的 987654 不在，批次单号、先进先出测算、取数截至在）（D25 ⑥）');
+  up.length = 0; as('o-bt'); r = await ex.main({ type: 'report', report: REP, batchVoucher: 'nope', fileName: '经营报告' });
+  ok(r && r.ok && docText().indexOf(SEC) < 0 && docText().indexOf('987654') < 0, '　凭证不对：这一节整节丢掉，别的照导');
+  up.length = 0; as('o-bb'); r = await ex.main({ type: 'report', report: REP, batchVoucher: vTop, fileName: '经营报告' });
   const tBr = docText();
   ok(r && r.ok && tBr.indexOf('经营概况') >= 0, '分公司领导导出 Word：整份照旧能导');
   ok(tTop.indexOf(SEC) >= 0 && tBr.indexOf(SEC) < 0, '分公司领导的 Word 没有这一节：前端带进来也被服务端丢掉（前提：公司领导那份有）');
   SDK.uploadFile = _up;
+
+  // ════ E · AI 回答也带匹配方式（云会话设计 09-25 补；审核结论第 2 节第 1 条：规格第八节第 3 行「卡片、Word、Excel、AI 都带」）════
+  //   Word 那一节带「先进先出测算」上面 C 段已断（凭证换节那条）；这里补 AI 两处：批次毛利、入库批次（都是 batchLots 算的分析批次，不是实物批次）
+  console.log('\nE · AI 回答带「先进先出测算」');
+  const AI = path.join(__dirname, '..', 'cloudfunctions', 'ai');
+  const asst = require(path.join(AI, 'assistant.js')), aiData = require(path.join(AI, 'data.js'));
+  Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
+  S.users = [U0('bt', 'boss', { orgUnit: '公司领导' })];
+  S.orders = JSON.parse(JSON.stringify(ORDERS)); S.prices = JSON.parse(JSON.stringify(PRICES));
+  S.aiconfig = [{ _id: 'CONFIG', enabled: true }];
+  const meTop = S.users[0];
+  const envTop = { orders: aiData.orders, ownOrders: () => aiData.scopedOrders(meTop), prices: aiData.prices, plans: () => aiData.scopedPlans(meTop), priceDocs: () => aiData.all('prices', {}) };
+  as('o-bt');
+  const am = await asst.answer(meTop, 'margin', { groupBy: 'batch', from: '2026-09-15', to: '2026-09-24' }, '2026-09-24', envTop);
+  const amRows = (am && am.table) || [];
+  ok(amRows.length > 0 && amRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0) && /先进先出测算/.test(String(am.text || '')),
+    'AI 批次毛利：文字和表格每行都带「先进先出测算」（' + amRows.length + ' 行）');
+  const ib = await asst.answer(meTop, 'inboundBatches', { spec: S20, n: 5 }, '2026-09-24', envTop);
+  const ibRows = (ib && ib.table) || [];
+  // 审核 09-25 云端定（审核结论 5h）：要带、计红——getInboundBatches 用的就是 batchLots 算的分析批次（返修第 31 条）
+  ok(ibRows.length > 0 && ibRows.every(x => Object.values(x).indexOf('先进先出测算') >= 0),
+    'AI 入库批次：每批都带匹配方式「先进先出测算」（现在：' + (ibRows[0] ? Object.keys(ibRows[0]).join('、') : '无表') + '）');
 
   console.log(bad ? '\n❌ d265 有 ' + bad + ' 处不对' : '\n✅ d265 全部通过');
   process.exit(bad ? 1 : 0);

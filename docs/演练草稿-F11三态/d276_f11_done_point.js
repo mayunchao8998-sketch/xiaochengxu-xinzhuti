@@ -124,6 +124,55 @@ const ago = (k, code) => Object.assign(REC(k), { code: code, at: new Date(Date.n
     ok(!r.ok && r.msg === '请更新小程序后再试' && still(), '★ ' + name + ' 不带 seenRev：回「请更新小程序后再试」，库不动（' + (r.ok ? '放行了' : r.msg) + '）');
   }
 
+  // ════ ④ 云会话设计 09-24 补（规格-F11F12 :63、:143「演练待补」；Codex 第七八轮正式回复（09-24）第 1 部分）════
+  // reqResults 30 天清理以后，涉及钱和库存的动作要有永久业务去重键或墓碑：第 31 天同一 reqId 迟到重试不能重办
+  // 判法只看行为：清理跑过、同一 reqId 同一内容再交 → 客户存货单不多一张、库存台账不多一笔；回话可以是「首次成功」或拒，不能是新办一次
+  console.log('\n④ reqResults 清理后第 31 天迟到重试');
+  seed();
+  const K6 = rid();
+  const CS = { action: 'submitCustStock', reqId: K6, direction: 'in', truck: '晋A12345', driver: '老王', driverPhone: '13811112222', rows: [{ spec: 'Φ16×9000', pieces: 5, weight: 10 }] };
+  as('o-g'); r = await api.main(CS);
+  const n6 = S.customer_stock_jobs.length, led6 = (S.customer_stock_ledger || []).length, firstNo = JSON.stringify((r && r.data) || {});
+  ok(r && r.ok && n6 === 1, '造数到位：首次提交成功，客户存货单 1 张（' + say(r) + '）');
+  const D31 = 31 * 86400000;
+  Object.assign(REC(K6), { at: new Date(Date.now() - D31), atMs: Date.now() - D31 });
+  as(''); const sw = await api.main({ Type: 'Timer', nowMs: Date.now() });
+  const rec6 = REC(K6);
+  ok(sw && sw.ok, '　定时清理跑过（' + JSON.stringify((sw && sw.data) || {}) + '）');
+  ok(!rec6._id || rec6.code !== 'pending', '　造数到位：reqResults 那条已清掉或换成墓碑（' + (rec6._id ? '留了 ' + rec6.code : '已清掉') + '）');
+  as('o-g'); r = await api.main(Object.assign({}, CS));
+  ok(S.customer_stock_jobs.length === n6, '★ 第 31 天同一 reqId 迟到重试：客户存货单不多一张（现在 ' + n6 + ' → ' + S.customer_stock_jobs.length + '）');
+  ok((S.customer_stock_ledger || []).length === led6, '★ 　库存台账不多一笔（现在 ' + led6 + ' → ' + (S.customer_stock_ledger || []).length + '）');
+  ok(!(r && r.ok) || r.again || (r.data && r.data.again && r.data.code === JSON.parse(firstNo).code), '　回话不是「新办了一次」：回首次成功（again）或拒（' + say(r) + '）');
+  ok(!(r && r.notAccepted), '　不回「没有受理，请重新提交」——那会叫人再交一次（' + say(r) + '）');
+  // 导出（库存 + 锁货）同样：清理后迟到重试，计划不被再导一次、出库单不多一张
+  seed();
+  const K7 = rid();
+  as('o-k'); r = await api.main(EXP(K7));
+  const ord7 = S.orders.length, plan7 = JSON.stringify(S.plans[0]);
+  ok(r && r.ok, '造数到位：导出首次成功（' + say(r) + '）');
+  Object.assign(REC(K7), { at: new Date(Date.now() - D31), atMs: Date.now() - D31 });
+  as(''); await api.main({ Type: 'Timer', nowMs: Date.now() });
+  as('o-k'); r = await api.main(EXP(K7));
+  ok(S.orders.length === ord7 && JSON.stringify(S.plans[0]) === plan7, '★ 导出第 31 天迟到重试：出库单不多、计划原样（' + say(r) + '）');
+  ok(!(r && r.notAccepted), '　不回「没有受理，请重新提交」（' + say(r) + '）');
+
+  // 钱：记预付额度（addFundBatch 没有自带 reqId 查重，不在 REPLAY_OK）——清理后迟到重试不许再记一笔
+  // （submitCustStock 自带 F2 同 reqId 查重，上面那例拿掉 reqBizLookup 也照样绿，代表不了一般动作；这一例才是真判据）
+  seed();
+  S.users.push(U('boss', 'boss', { orgUnit: '公司领导' }));
+  S.millstock = [{ _id: 'CONFIG', fundLimit: 1000000, fundBatches: [{ id: 'FB0', date: '2026-09-01', amount: 1000000, note: '', byName: 'x', at: new Date() }] }];
+  const K8 = rid(), FB = { action: 'addFundBatch', reqId: K8, date: '2026-09-24', amount: 500000 };
+  const nb = () => (S.millstock[0].fundBatches || []).length;
+  as('o-boss'); r = await api.main(FB);
+  const nb8 = nb();
+  ok(r && r.ok && nb8 === 2, '造数到位：记预付 500,000 首次成功（' + say(r) + '，' + nb8 + ' 笔）');
+  Object.assign(REC(K8), { at: new Date(Date.now() - D31), atMs: Date.now() - D31 });
+  as(''); await api.main({ Type: 'Timer', nowMs: Date.now() });
+  as('o-boss'); r = await api.main(Object.assign({}, FB));
+  ok(nb() === nb8, '★ 预付第 31 天同一 reqId 迟到重试：不再记一笔 500,000（现在 ' + nb8 + ' → ' + nb() + ' 笔；' + say(r) + '）');
+  ok(!(r && r.notAccepted), '　不回「没有受理，请重新提交」（' + say(r) + '）');
+
   console.log('\n合计 ' + good + ' ✅ / ' + bad + ' ❌');
   console.log(bad ? '❌ d276 有 ' + bad + ' 处不对' : '✅ d276 全部通过');
   process.exit(bad ? 1 : 0);
