@@ -34,7 +34,8 @@ const d = n => core.ymdAdd(today(), -n);
 // （周六周日生效的报价一律跳过，防止历史残留的周末价被一直沿用）。
 // 固定写 d(1) 的话，跑在周日/周一就会取到周末日期，挂牌价查出来是「—」——**这是夹具的错，不是产品的错**，
 // 2026-09-20 00:0x 凌晨跑到周日踩到过一次。改成往回找最近的工作日。
-const lastWeekday = n => { let k = n; while (/^(0|6)$/.test(String(new Date(core.ymdAdd(today(), -k) + 'T00:00:00Z').getUTCDay()))) k++; return core.ymdAdd(today(), -k); };
+// 2026-09-25 审核 5c（全 lab 同类扫一遍）：按工作日历往前找（含法定节假日、补班日），不只躲周六日——国庆假期里跑也不落到假期
+const lastWeekday = n => { const H = require('../miniprogram/utils/holiday.js'); let k = n; while (H.isWorkday(core.ymdAdd(today(), -k)) === false) k++; return core.ymdAdd(today(), -k); };
 
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
@@ -53,7 +54,8 @@ function seed() {
       items: [{ spec: 'Φ16×9000', weight: 100, pieces: 40, settled: true, costPrice: 3000, costAmount: 300000 }] },
     { _id: 'in2', code: 'RK-2', mode: 'in', date: today(), voided: false, verified: false, truck: '晋M1', totalWeight: 30,
       items: [{ spec: 'Φ12×9000', weight: 30, pieces: 12, settled: true, costPrice: 3100, costAmount: 93000 }] },
-    { _id: 'o1', code: 'SJTH-202609-031', mode: 'out', date: d(2), voided: false, party: '山西立昂钢铁有限公司',
+    { _id: 'o1', code: 'SJTH-202609-031', mode: 'out', date: d(2) < today().slice(0, 8) + '01' ? today().slice(0, 8) + '01' : d(2),   // 2026-09-25 审核 5c：月初头两天跑也落在「这个月」（夹具的日子，不是产品的错）
+ voided: false, party: '山西立昂钢铁有限公司',
       salesOpenid: 'o-s', salesManager: '李杰', channel: 'external', payStatus: 'paid', saleSettleStatus: 'settled',
       saleInvoiceStatus: 'none', truck: '晋LC4355', totalWeight: 30, totalSale: 99000,
       items: [{ spec: 'Φ16×9000', weight: 30, pieces: 12, salePrice: 3300, saleAmount: 99000 }] }

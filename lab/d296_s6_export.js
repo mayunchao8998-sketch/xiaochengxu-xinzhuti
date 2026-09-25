@@ -115,6 +115,16 @@ const sheetOf = re => { const u = ups().filter(x => re.test(x.path)).pop(); if (
   ok(!r.ok && !ups().length, '小程序里调：拒，一个文件不传');
 
   Module._load = _load; SDK.uploadFile = _up; SDK.getTempFileURL = _tmp;
+  // 2026-09-25 审核 5g-3：cutoffAt 不许依赖触发器 / 容器按哪个时区跑——同一时刻按 UTC、按北京时间、按别的时区跑，截至时刻都一样
+  console.log('\n九 · 截至时刻只看绝对时间、按北京时间算（5g-3）');
+  { const cf = mail._t && mail._t.cutoffOf, t0 = Date.UTC(2026, 8, 24, 9, 30, 12), tz0 = process.env.TZ;
+    const got = ['UTC', 'Asia/Shanghai', 'America/New_York'].map(z => { process.env.TZ = z; return JSON.stringify(cf(t0)); });
+    if (tz0 === undefined) delete process.env.TZ; else process.env.TZ = tz0;
+    ok(cf && got.every(x => x === got[0]) && JSON.parse(got[0]).at === '2026-09-24T17:30:12+08:00' && JSON.parse(got[0]).tag === '20260924-1730',
+      '5g-3 同一时刻（UTC 09:30 = 北京 17:30）按 UTC / 北京 / 纽约时区跑：截至时刻都是 2026-09-24T17:30:12+08:00（' + got[0] + '）');
+    const t1 = Date.UTC(2026, 8, 24, 16, 5, 0);
+    ok(cf && cf(t1).at === '2026-09-25T00:05:00+08:00', '5g-3 北京跨零点（UTC 16:05）：截至日期是北京的 09-25，不是 UTC 的 09-24');
+    ok(/const cut = cutoffOf\(startedAtMs\);/.test(idx) && !/new Date\(\)\.getHours\(\)|getTimezoneOffset/.test(idx), '5g-3 主流程用 cutoffOf，不读容器本地时区'); }
   console.log(bad ? '\n❌ d296 有 ' + bad + ' 处不对' : '\n✅ d296 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

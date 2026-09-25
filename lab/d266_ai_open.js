@@ -235,7 +235,8 @@ const NEW = ['getPriceHistory', 'getInboundBatches', 'getOutbound', 'getMargin',
   // Q5 客户：≥1000 元的价不在工具结果里 → 改「—」（或整句删），不带出
   { x = await ask('o-g', 'Φ25 昨天多少钱', [{ say: 'Φ25×9000 现在 3553 元/吨。' }]);
     ok(!/3553/.test(x.text), 'Q5a 客户、模型没调工具直接报 3553：不出（现在：' + x.text.slice(0, 40) + '）');
-    x = await ask('o-g', 'Φ25 比上周高多少', [{ call: 'getPriceHistory', args: { spec: 'Φ25×9000' } }, { say: '涨了 150 元/吨，现在 3553 元/吨。' }]);
+    // 2026-09-25 审核 5c（全 lab 同类扫一遍）：样本价是写死的日期，工具参数也给定区间——不带区间时默认取「近 30 天」，日子一漂涨跌就不是 150 了
+    x = await ask('o-g', 'Φ25 比上周高多少', [{ call: 'getPriceHistory', args: { spec: 'Φ25×9000', from: '2026-08-21', to: '2026-09-22' } }, { say: '涨了 150 元/吨，现在 3553 元/吨。' }]);
     ok(!/3553/.test(x.text) && /150/.test(x.text), 'Q5b 客户、工具给了涨跌 150、模型顺口带出 3553：3553 改「—」，150 照留（现在：' + x.text.slice(0, 40) + '）') }
   // Q6 物采 getApprovals 按单号查：只认入库单号
   { const po = await ask('o-p', '这张单到哪了', [{ call: 'getApprovals', args: { code: 'SJTH-B-01' } }, { say: '好的。' }]);

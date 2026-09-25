@@ -297,7 +297,8 @@ _mirrors = [('../cloudfunctions/ai', ['price.js', 'specs.js', 'freight.js', 'hol
                                       'planpl.js', 'state12.js',
                                       'kpi.js']),   # 2026-09-24 定价技术修正 Y32：AI 经营问答均价引看板那份   # 2026-09-24 AI 开放：保本价的审批页规则价（planpl）、按单号查到哪一步（state12），同一份
             ('../cloudfunctions/dailyExportMail', ['price.js', 'specs.js', 'brief.js', 'cars.js', 'holiday.js', 'custname.js', 'pii.js', 'state12.js', 'kpi.js']),   # kpi：2026-09-24 定价技术修正 Y32 均价同源   # pii：邮件备注打码；state12：2026-09-24 S6 流水表隐藏列 docStatus 同一份统一状态
-            ('../cloudfunctions/export', ['custname.js', 'pii.js', 'price.js', 'holiday.js', 'specs.js']),   # pii：提货申请单按导出岗位打码、备注打码；price / holiday / specs：2026-09-24 定价技术修正 Y17 导出取价引正本
+            ('../cloudfunctions/export', ['custname.js', 'pii.js', 'price.js', 'holiday.js', 'specs.js']),
+            ('../cloudfunctions/settle', ['price.js', 'holiday.js', 'specs.js']),   # 2026-09-25 审核 5g-8：结算回填的金额到分走正本 r2，不许本地抄一个   # pii：提货申请单按导出岗位打码、备注打码；price / holiday / specs：2026-09-24 定价技术修正 Y17 导出取价引正本
             ('../cloudfunctions/settle', ['settlelock.js']),
             # 工作日历（2026-09-20 马超定：法定节假日用前一天工作日的价、补班日正常录入）。
             # 两头分叉 = 同一天在小程序里能存价、服务端拒收（或反过来），而且是静默的。
@@ -701,6 +702,8 @@ _HOL_OK = {
     'cloudfunctions/api/index.js': '存价拦截 + 假期镜像',
     'cloudfunctions/api/holiday.js': '镜像副本',
     'cloudfunctions/ai/price.js': 'price.js 的副本', 'cloudfunctions/ai/holiday.js': '镜像副本',
+    # 2026-09-25（d266b 漂日期查出，报审核）：AI 价格序列只认「真发布过价」的日子——就是算哪天的价（补班日算、节假日镜像不算），不拦任何动作
+    'cloudfunctions/ai/core.js': 'AI 价格序列（publishedSeries）：只认工作日历上的发布日',
     'cloudfunctions/dailyExportMail/price.js': 'price.js 的副本',
     'cloudfunctions/dailyExportMail/holiday.js': '镜像副本',
     'miniprogram/pages/detail/index.js': '只读显示：状态行「已多久」、超时变琥珀按工作日算（审核 2026-09-23 返修 Q4 / D10 定，不拦任何动作）',
@@ -710,6 +713,8 @@ _HOL_OK = {
     'cloudfunctions/api/price.js': 'price.js 的副本（C1 计划详情盈亏小票）',
     # 2026-09-24 定价技术修正 1 / 17（Y17，审核 09-24 定稿的施工单点名）：导出表的暂估价改引取价正本——就是算哪天的价，不拦任何动作
     'cloudfunctions/export/price.js': 'price.js 的副本（导出表暂估价，Y17）', 'cloudfunctions/export/holiday.js': '镜像副本（Y17）',
+    # 2026-09-25 审核 5g-8：settle 镜像 price.js 正本（结算回填金额到分）——副本本身不在 settle 里算日子，只因 price.js 要 require
+    'cloudfunctions/settle/price.js': 'price.js 的副本（结算回填 r2，审核 5g-8）', 'cloudfunctions/settle/holiday.js': '镜像副本（审核 5g-8）',
 }
 _holbad = []
 for _root in ['.', '../cloudfunctions']:

@@ -10,7 +10,8 @@ const eq = (m, got, want) => ok(String(got) === String(want), m + '　得 ' + go
 
 const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 const ym = today.slice(0, 7);
-const d = n => ym + '-' + String(n).padStart(2, '0');
+// 2026-09-25 审核 5c（全 lab 同类扫一遍）：「本月第 n 天」不能晚于今天——月初头几天跑，原来 d(10) 落在未来、那张出库单不算本月（夹具的日子，不是产品的错）
+const d = n => ym + '-' + String(Math.min(n, Number(today.slice(8, 10)))).padStart(2, '0');
 
 // 本月：进 100 吨（含税 300,000 → 均价 3000/吨），出 40 吨（售价 3500 → 销售额 140,000）
 // 出库成本 = 40 × 3000 = 120,000 → 毛利 20,000，毛利率 14.3%

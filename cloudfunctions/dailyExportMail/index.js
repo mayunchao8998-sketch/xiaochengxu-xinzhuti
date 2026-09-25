@@ -22,6 +22,12 @@ function prevDayCN(ymd) {
   const t = Date.parse(String(ymd) + 'T00:00:00Z') - 86400000;
   return new Date(t).toISOString().slice(0, 10);
 }
+// 2026-09-25 审核 5g-3：截至时刻只由「这一刻的绝对时间」按北京时间（UTC+8）显式算，不看云函数容器时区、也不看触发器按哪个时区配——
+// 同一个时刻不管从哪儿触发，截至时刻都一样。返回 { tag: 'YYYYMMDD-HHMM', at: 'YYYY-MM-DDTHH:MM:SS+08:00' }
+function cutoffOf(ms) {
+  const bj = new Date(Number(ms) + 8 * 3600 * 1000);
+  return { tag: bj.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-'), at: bj.toISOString().slice(0, 19) + '+08:00' };
+}
 function todayCN() {
   const x = new Date(Date.now() + 8 * 3600 * 1000);
   return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate());
@@ -71,9 +77,8 @@ exports.main = async (event) => {
   const st = new Date(Date.now() + 8 * 3600 * 1000 - 90 * 86400 * 1000);
   const start = st.getUTCFullYear() + '-' + pad(st.getUTCMonth() + 1) + '-' + pad(st.getUTCDate());
   // 2026-09-24 同步线 S6 4-4：截至时刻，北京时间带时区
-  const nowBJ = new Date(Date.now() + 8 * 3600 * 1000);
-  const cutoffTag = nowBJ.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-');   // 20260924-1730
-  const cutoffAt = nowBJ.toISOString().slice(0, 19) + '+08:00';
+  const cut = cutoffOf(startedAtMs);
+  const cutoffTag = cut.tag, cutoffAt = cut.at;
 
   // ══ 一、生成（所有文件先在内存里生成好）══
   const ws = await buildFlowSheet(start, end, '定时任务');
@@ -338,3 +343,5 @@ async function sendBossReport(transporter, user, to, end) {
     return { error: String((e && e.message) || e) };
   }
 }
+// 2026-09-25 审核 5g-3：纯函数给 lab 核
+exports._t = Object.assign(exports._t || {}, { cutoffOf: cutoffOf });

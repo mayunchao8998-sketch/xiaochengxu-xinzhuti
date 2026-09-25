@@ -15,8 +15,11 @@ const SPX = require(path.join(AI, 'specs.js'));
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 // 2026-09-24 云会话代码：样本价按「今天往前 N 天」造、周末的被过滤——真实日期一漂，往前 20 / 41 天落到周末那条价就没了（09-25 起 d266b 10 红）。钉在写演练那天（周四）
-const today = () => '2026-09-24';
+const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);   // 2026-09-25 审核 5c：不再钉日期——价格日期改成「往前数第 N 个工作日」，漂到哪天都成立
 const d = n => core.ymdAdd(today(), -n);
+// 往前数第 n 个工作日（按工作日历，含法定节假日、补班日；n=0 且今天不是工作日时取前一个工作日）——价格只在工作日挂牌，先算日子再滤掉周末会把样本滤没
+const HOL = require('../miniprogram/utils/holiday.js');
+const wd = n => { let x = today(), k = 0; while (HOL.isWorkday(x) === false) x = core.ymdAdd(x, -1); while (k < n) { x = core.ymdAdd(x, -1); if (HOL.isWorkday(x) !== false) k++; } return x; };
 const meOf = id => S.users.find(u => u._openid === id);
 const envOf = me => ({ orders: data.orders, ownOrders: () => data.scopedOrders(me), prices: data.prices, plans: () => data.scopedPlans(me), priceDocs: () => data.all('prices', {}) });
 const ans = (id, intent, args) => { const me = meOf(id); return asst.answer(me, intent, args || {}, today(), envOf(me)); };
@@ -41,8 +44,9 @@ function seed() {
   S.users = [U('top', 'boss', { orgUnit: '公司领导' }), U('bE', 'boss', { orgUnit: E }), U('sA', 'sales', { orgUnit: E }), U('sB', 'sales', { orgUnit: '天津分公司' }),
     U('k', 'keeper'), U('p', 'purchase'), U('ad', 'admin'), U('g', 'guest', { company: '山西测试甲', companyKey: '山西测试甲' }), U('w', 'wenxi')];
   // Φ25：挂牌 3500 → 3550 → 3580 → 3560（价差 100）；Φ12：3400 → 3450
-  const P = (n, dia, mill) => ({ _id: 'p' + n + '_' + dia, date: d(n), spread: 100, items: [{ diameter: dia, category: '螺纹钢', mill: mill }] });
-  S.prices = [P(41, 25, 3500), P(20, 25, 3550), P(10, 25, 3580), P(3, 25, 3560), P(41, 12, 3400), P(6, 12, 3450)].filter(x => { const w = new Date(x.date + 'T00:00:00Z').getUTCDay(); return w !== 0 && w !== 6; });
+  // 2026-09-25 审核 5c：价格日期 = 往前数第 N 个工作日（29 / 14 / 7 / 2 个工作日 ≈ 原来的 41 / 20 / 10 / 3 天），不再先算日子再滤周末
+  const P = (n, dia, mill) => ({ _id: 'p' + n + '_' + dia, date: wd(n), spread: 100, items: [{ diameter: dia, category: '螺纹钢', mill: mill }] });
+  S.prices = [P(29, 25, 3500), P(14, 25, 3550), P(7, 25, 3580), P(2, 25, 3560), P(29, 12, 3400), P(4, 12, 3450)];
   const O = (id, x) => Object.assign({ _id: id, voided: false, createTime: new Date(), logs: [] }, x);
   S.orders = [
     O('i1', { code: 'RK-1', mode: 'in', date: d(30), truck: '晋A11111', items: [{ spec: 'Φ12×9000', weight: 20, settled: true, costPrice: 3350 }] }),
@@ -74,9 +78,9 @@ function seed() {
   ok(pr[0] === '2026-09-01' && pr[1] === '2026-09-24' && pr2[0] === '2026-09-10' && pr2[1] === '2026-09-20', '起有止没有 → 止取今天（不再退回本周）；倒了自动对调');
 
   console.log('\n三 · 新工具');
-  let r = await ans('o-top', 'priceHistory', { spec: 'Φ25×9000', from: d(41), to: d(3) });
+  let r = await ans('o-top', 'priceHistory', { spec: 'Φ25×9000', from: wd(29), to: wd(2) });
   ok(r.data && r.data.mill0 === 3500 && r.data.mill1 === 3560 && r.data.chg === 60 && r.data.hi === 3580 && r.data.lo === 3500 && r.data.n >= 2 && r.data.spread === 100, 'A1 涨跌：起 3500、止 3560、涨 60、最高 3580、最低 3500、变价 ≥2 次、挂牌比指导高 100（' + J(r.data).slice(0, 120) + '）');
-  r = await ans('o-g', 'priceHistory', { spec: 'Φ25×9000', from: d(41), to: d(3) });
+  r = await ans('o-g', 'priceHistory', { spec: 'Φ25×9000', from: wd(29), to: wd(2) });
   ok(r.data && r.data.chg === 60 && !/3500|3560|3580|3550|3460|3450/.test(J(r)), '★ R1 客户：只有区间涨跌额（60）和变价次数，没有任何一天的绝对价');
   r = await ans('o-top', 'inboundBatches', { spec: 'Φ12×9000', n: 1 });
   ok(r.data && r.data.lots[0].code === 'RK-2' && r.data.lots[0].est === true && r.data.lots[0].cost > 0 && r.table[0].车牌 === '晋A22222', 'A2 上批入库价：RK-2、车、成本带「估」、当天指导价');
@@ -137,10 +141,11 @@ function seed() {
   AGENT = [{ call: 'getBreakeven', args: { spec: '12×9', quote: 3400 } }, { say: '报价 3400，保本价见上，赔赚按口径算好了。' }];
   let a = await ai.main({ action: 'assistant', question: '12×9 自提，赔还是赚', history: [{ role: 'user', content: '客户报 3400' }, { role: 'assistant', content: '好的' }] });
   ok(a.ok && a.data.verified === true && /3400/.test(a.data.text), '★ A4 报价在上一句：3400 被认（用户上一轮的话）；12×9 服务端归一');
-  AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: '8.22', to: d(3) } }, { say: '涨了 60 元，起 3500 止 3560。' }];
+  // 2026-09-25 审核 5c：模型给的「M.DD」写法照留，日子跟着工作日造（原来写死 '8.22'，日子一漂就不含 3500 那一期）
+  AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: Number(wd(29).slice(5, 7)) + '.' + wd(29).slice(8), to: wd(2) } }, { say: '涨了 60 元，起 3500 止 3560。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 最近涨了多少' });
   ok(a.ok && a.data.verified === true, 'A1 模型照着工具数说：不拦');
-  AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(3) } }, { say: '差价 7120 元，涨了 60。' }, { call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(3) } }, { say: '差价 7120 元，涨了 60。' }];
+  AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: wd(29), to: wd(2) } }, { say: '差价 7120 元，涨了 60。' }, { call: 'getPriceHistory', args: { spec: '25×9', from: wd(29), to: wd(2) } }, { say: '差价 7120 元，涨了 60。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 最近涨了多少' });
   if (!(a.ok && a.data.verified === false)) console.log('    两步凑数回：', JSON.stringify(a).slice(0, 300));
   const BN0 = (t, b, p) => asst.blankNumbers(t, b, p);
@@ -166,7 +171,7 @@ function seed() {
     ok(!p1.ok && p1.msg === '无权限或不存在' && J(p1) === J(p2) && p3.ok, 'qPendingReq：业务经理 B 看 A 的单 / 不存在的单，同一句「无权限或不存在」；A 看自己的照常');
   }
   // 2026-09-24 隔离复核 Q5 兜底单测：客户在问句里自己报 3553，核验按「本轮问题原样有」会认——兜底只认客户工具结果，照样改「—」
-  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(3) } }, { say: '对，现在是 3553 元/吨，最近涨了 60 元。' }];
+  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: wd(29), to: wd(2) } }, { say: '对，现在是 3553 元/吨，最近涨了 60 元。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 挂牌价是 3553 元吗' });
   ok(a.ok && !/3553/.test(a.data.text) && /60/.test(a.data.text), '★ 客户兜底：问句里自己报的 3553 不在客户工具结果里 → 改「—」，涨跌 60 照留（现在：' + a.data.text.slice(0, 40) + '）');
   console.log('\n五-3 · 隔离复核第三轮（审核 09-24 定）');
@@ -178,7 +183,7 @@ function seed() {
   as('o-g'); AGENT = [{ say: '这个规格现在大概 3553 块一吨，也有人报三千六圆。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 行情怎么样' });
   ok(a.ok && !/3553|3600|三千六/.test(a.data.text), '★ ② 客户没调工具、报「3553 块」「三千六圆」：都改「—」（现在：' + a.data.text.slice(0, 40) + '）');
-  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(3) } }, { say: '涨了 60 元，现价每吨 3560 RMB。' }];
+  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: wd(29), to: wd(2) } }, { say: '涨了 60 元，现价每吨 3560 RMB。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 最近涨了多少' });
   ok(a.ok && /60/.test(a.data.text) && !/3560/.test(a.data.text), '② 客户调了涨跌工具：60 照留，「每吨 3560 RMB」改「—」');
   // ③ 问句里的数：工具里没有就不认
@@ -186,7 +191,7 @@ function seed() {
   a = await ai.main({ action: 'assistant', question: '甲客户上月买了 500 吨对吧' });
   ok(a.ok && a.data.verified === false && !/500 吨/.test(a.data.text), '★ ③ 问句里说「500 吨对吧」、工具里没有 500：不当核准（现在：' + a.data.text.slice(0, 40) + '）');
   // ④ 客户唯一许可的运算：两个工具回的涨跌额相加
-  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(20) } }, { call: 'getPriceHistory', args: { spec: '25×9', from: d(20), to: d(3) } }, { say: '前一段涨了 50，后一段涨了 10，合计涨了 60 元。' }];
+  as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: wd(29), to: wd(14) } }, { call: 'getPriceHistory', args: { spec: '25×9', from: wd(14), to: wd(2) } }, { say: '前一段涨了 50，后一段涨了 10，合计涨了 60 元。' }];
   a = await ai.main({ action: 'assistant', question: '25×9 两段一共涨了多少' });
   ok(a.ok && a.data.verified !== false && /合计涨了 60/.test(a.data.text), '④ 客户：两段涨跌额相加（50 + 10 = 60）认（现在：' + a.data.text.slice(0, 50) + '）');
   as('o-g'); AGENT = [{ call: 'getPriceHistory', args: { spec: '25×9', from: d(41), to: d(20) } }, { say: '涨了 50，差不多是 50 的两倍 100。' }, { say: '涨了 50，差不多是 50 的两倍 100。' }];

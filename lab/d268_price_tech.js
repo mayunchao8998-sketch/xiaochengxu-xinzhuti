@@ -51,9 +51,9 @@ function seedUsers() {
   ok(/function n2\(v\) \{ return require\('\.\/price\.js'\)\.r2\(v\); \}/.test(R('cloudfunctions/export/index.js')), '导出表 n2 走镜像 r2');
   ok(/if \(d === 2\) return r2\(n\)/.test(R('cloudfunctions/dailyExportMail/brief.js')), '日报两位舍入走镜像 r2');
   ok(/c2 = r2|r2\(/.test(R('miniprogram/utils/kpi.js')), '看板利润 kpi 走正本 r2');
-  const sm = R('cloudfunctions/settle/index.js').match(/function money2\(n\) \{[^\n]*\}/);
-  const money2 = sm ? new Function(sm[0] + '; return money2;')() : null;
-  ok(money2 && money2(x) === 85664.28 && money2(-1.005) === -1.01, '结算回填 money2 与 r2 同公式（85,664.28；负数对称）');
+  // 2026-09-25 审核 5g-8：settle 镜像 price.js 正本，money2 就是正本 r2（不再本地抄一个）
+  const money2 = require('../cloudfunctions/settle/price.js').r2;
+  ok(/const money2 = require\('\.\/price\.js'\)\.r2;/.test(R('cloudfunctions/settle/index.js')) && R('cloudfunctions/settle/price.js') === R('miniprogram/utils/price.js') && money2(x) === 85664.28 && money2(-1.005) === -1.01, '结算回填 money2 = 镜像正本 r2（85,664.28；负数对称）');
 
   console.log('\n② 合计先舍后加（三行各正好半分）');
   const rows = [1, 2, 3].map(() => ({ wText: '1.001', pText: '1005' }));
@@ -89,6 +89,16 @@ function seedUsers() {
   ok(near(rem['Φ12×9000'].weight, 22, 0.001) && near(rem['Φ12×9000'].cost, 66000), '取价正本 stockRemain：22 吨 / 66,000');
   const ai6 = AIC.stockBySpec(od6, [], '2026-09-10');
   ok(ai6['Φ12×9000'] && near(ai6['Φ12×9000'].bal, 22, 0.001) && near(ai6['Φ12×9000'].avg, 3000), 'AI 保本价：在库 22、均价 3,000');
+  // 2026-09-25 审核 5g-7：AI 保本价和取价正本同一份数据、结果相等（入库侧负数订正、有没价的吨都在里面）
+  { const od7 = [
+      { _id: 'a', mode: 'in', date: '2026-09-01', items: [{ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3000, costAmount: 30000 }] },
+      { _id: 'b', mode: 'in', date: '2026-09-03', items: [{ spec: 'Φ14×9000', weight: 6, settled: true, costPrice: 3100, costAmount: 18600 }] },
+      { _id: 'c', mode: 'in', date: '2026-09-04', items: [{ spec: 'Φ14×9000', weight: -2, settled: true, costPrice: 3000, costAmount: 0 }] },
+      { _id: 'd', mode: 'in', date: '2026-09-05', items: [{ spec: 'Φ14×9000', weight: 3 }] },
+      { _id: 'e', mode: 'out', date: '2026-09-06', items: [{ spec: 'Φ14×9000', weight: 4 }] }];
+    const rm = P.stockRemain(od7, [])['Φ14×9000'], ai = AIC.stockBySpec(od7, [], '2026-09-10')['Φ14×9000'];
+    ok(ai && rm && ai.bal === rm.weight && ai.avg === P.r2(rm.cost / rm.pricedW) && near(ai.noPriceW, Math.max(0, rm.weight - rm.pricedW), 0.001),
+      '5g-7 AI 保本价和取价正本同一份数据结果相等（在库 ' + (ai && ai.bal) + ' / ' + rm.weight + '，均价 ' + (ai && ai.avg) + ' / ' + P.r2(rm.cost / rm.pricedW) + '）'); }
   const sfc = exFn._t.sfcRows(od6, [], '2026-09-01', '2026-09-30');
   const sfcTxt = JSON.stringify(sfc.rows);
   ok(sfcTxt.indexOf('22') >= 0 && !(sfc.over && sfc.over['Φ12×9000'] > 0), '收发存：负数出库照扣（期末 22、不挂超出）');

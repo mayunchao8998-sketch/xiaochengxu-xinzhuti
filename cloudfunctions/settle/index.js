@@ -7,8 +7,8 @@ const XLSX = require('xlsx');
 const AdmZip = require('adm-zip');
 // 封账线：与 miniprogram/utils/settlelock.js、api.settleFrozen 同口径（本文件是小程序那份的逐字镜像，preflight 第十二项盯着）
 const { settleFrozen, SETTLE_LOCK_BEFORE } = require('./settlelock.js');
-// 2026-09-24 定价技术修正 16：金额到分，与 utils/price.js 的 r2 逐字同一公式（先消浮点尾巴再进位；本函数不带 price.js 镜像，只抄这一行）
-function money2(n) { const v = Number(n) || 0; return Math.round(Number((Math.abs(v) * 100).toPrecision(12))) / 100 * (v < 0 ? -1 : 1); }
+// 2026-09-25 审核 5g-8：金额到分引镜像正本 price.js 的 r2（原来本地抄一个 money2，审核不认）；名字 money2 留着，文件里 19 处调用不动
+const money2 = require('./price.js').r2;
 const db = cloud.database();
 const _ = db.command;
 

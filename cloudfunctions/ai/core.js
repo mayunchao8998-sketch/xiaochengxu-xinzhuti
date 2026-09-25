@@ -57,8 +57,8 @@ function publishedSeries(prices, spec, until) {
     if (Number(p.diameter) !== dia || String(p.category || '') !== cat) return;
     const d = String(p.date || '');
     if (!d || (until && d > until)) return;
-    const w = new Date(d + 'T00:00:00Z').getUTCDay();
-    if (w === 0 || w === 6) return;
+    // 2026-09-25（d266b 漂日期查出）：只认工作日历上的工作日——补班的周末当天正常挂牌要算进来，法定节假日的镜像价不算（原来按周六日判，补班日的价被丢）
+    if (require('./holiday.js').isWorkday(d) === false) return;
     const ct = p.createTime ? new Date(p.createTime).getTime() || 0 : 0;
     if (!byDate[d] || ct >= byDate[d].ct) byDate[d] = { d, v: Number(p.mill || 0), ct };
   });
@@ -103,6 +103,7 @@ function backtestBand(pred, prices) {
 // ---------- B2/B3 保本价、情景 ----------
 // 与 pages/profit/index.js 的 buildStock 同口径：FIFO 扣出库，剩余批次按 lineCost 取价，库龄按剩余量加权。
 function stockBySpec(orders, prices, today) {
+  const REM = require('./price.js').stockRemain(orders || [], prices);   // 2026-09-25 审核 5g-7：取价正本
   const map = {};
   (orders || []).filter(o => o && o.voided !== true).forEach(o => {
     if (o.mode !== 'in' && o.mode !== 'out') return;
@@ -130,9 +131,11 @@ function stockBySpec(orders, prices, today) {
       }
     });
     if (bal <= 0.0005) return;
-    const avg = pricedW > 0 ? priced / pricedW : 0;
+    // 2026-09-25 审核 5g-7：在库吨、均价引取价正本 stockRemain 的加权口径（和看板、库存页同一个数）；先进先出只用来算库龄
+    const rm = REM[k] || { weight: 0, cost: 0, pricedW: 0 };
+    const avg = rm.pricedW > 0 ? rm.cost / rm.pricedW : 0;
     const age = ageW / bal;
-    out[k] = { spec: k, bal: r2(bal * 1000) / 1000, avg: r2(avg), age: r2(age), even: avg > 0 ? r2(avg + HOLD * age) : 0, noPriceW: r2((bal - pricedW) * 1000) / 1000 };
+    out[k] = { spec: k, bal: rm.weight, avg: r2(avg), age: r2(age), even: avg > 0 ? r2(avg + HOLD * age) : 0, noPriceW: r2(Math.max(0, rm.weight - rm.pricedW) * 1000) / 1000 };
   });
   return out;
 }
