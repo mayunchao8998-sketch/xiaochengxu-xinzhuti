@@ -132,7 +132,8 @@ const PAUSE = (id, x) => Object.assign({ action: 'pauseOnSite', id: id, how: '�
   const avR0 = await avail();
   r = await call('o-k', { action: 'pauseRevise', id: 'c1', rows: [{ spec: SP, pieces: 20, weight: 8 }], reason: '只装了 20 件', seenRev: J('c1').rev });
   const avR1 = await avail();
-  ok(r.ok && (avR1 === avR0 || Math.abs(avR1 - (avR0 + 4)) < 1e-6), '★ 8-2 按现场已完成的改（12 → 8 吨）：可用只许不变或多出没做的 4 吨，已装的 8 吨照样占着（' + avR0 + ' → ' + avR1 + '）');
+  // 审核 09-25 云端定（5q）：改的那一下就释放没做的那部分占用——只认 +4（68 → 72）
+  ok(r.ok && Math.abs(avR1 - (avR0 + 4)) < 1e-6, '★ 8-2 按现场已完成的改（12 → 8 吨）：改的那一下释放没做的 4 吨，已装的 8 吨照样占着（' + avR0 + ' → ' + avR1 + '）');
   // 8-3 暂停超 24 工作小时没出处理决定：进超时提醒（F9 同档），只提醒不改状态
   seed([job('c1', 'wenxi_pending', { wenxiBills: [Object.assign({}, V1)] })]);
   await agreed('c1'); await call('o-k', PAUSE('c1'));
