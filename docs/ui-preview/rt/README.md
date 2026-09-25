@@ -158,3 +158,18 @@ module.exports = {
 
 **这两条和前面那几条方向不同**：前面几条是**把真问题藏起来**，**这两条是凭空造一个假问题**。
 **所以判一处「看起来不对」之前，先量一下**（`getBoundingClientRect` / 比对同类元素），**别直接报。**
+
+## 云会话怎么跑（2026-09-25 云设计跑通）
+
+云上以前跑不通，是因为 flow93～96、flow100 用的 `mockD` 假页只在本机、没进仓库。**用真页面的配置在云上照常能出。**
+
+```bash
+S=<scratchpad>; git archive origin/claude/cloud-code | tar -x -C $S/小程序-新主体    # 代码快照
+cd docs/ui-preview/rt
+MP_ROOT=$S/小程序-新主体/miniprogram node render2.js $S/out.html ./flowNN.js
+NODE_PATH=$(npm root -g) node shot-云.js $S/out.html      # 用预装 Chromium（Playwright）截图，出 out.png
+md5sum $S/*.png                                            # 改前 / 改后先比 md5
+```
+
+- 规格里还没做的东西要出「改后」：写一个 `proto-*.js` 在快照副本上打补丁（锚点找不到就报错），`MP_ROOT` 指到副本。样板：`proto-三处入口.js` + `flow102-预览三处入口.js`（`PHASE=before|after`）。
+- `flow64-wrap-docchain.js` 里写死了本机路径，云上用它要改 `RT`。
