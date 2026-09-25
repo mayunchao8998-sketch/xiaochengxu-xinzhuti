@@ -379,7 +379,7 @@ function batchLots(orders, prices, opt) {
 // 服务端按期间自己重算（不收前端给的行），页面、Excel、Word 三处的列名、标签一致：逐行标「匹配方式」，毛利一律叫「测算毛利（未扣资金成本）」，
 // 指导价主指标按出库吨加权，末次出库日价只作「末次参考」、没出库的只作「今日参考」
 const BATCH_HEADER = ['规格', '批次（入库单号）', '匹配方式', '入库日', '入库吨', '成本价', '暂估', '成本待核（可计吨）', '入库日指导价', '出库日', '出库单号', '分摊吨', '售价', '出库日指导价', '售价高低',
-  '指导价涨跌（按出库吨加权）', '末次参考', '今日参考', '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨'];   // 2026-09-24 返修 17（审核 5d-17）：末次参考、今日参考拆成两列（规格原文）
+  '指导价涨跌（按出库吨加权）', '末次参考', '今日参考', '每吨测算毛利（未扣资金成本）', '合计测算毛利（未扣资金成本）', '剩余吨', '重估'];   // 2026-09-24 返修 17（审核 5d-17）：末次参考、今日参考拆成两列（规格原文）
 function batchRefTxt(L) { return L.gLast ? (L.gToday ? '今日 ' : '末次 ') + L.gLast + (L.gToday && L.gRefChg !== null && L.gRefChg !== undefined ? '（' + (L.gRefChg > 0 ? '+' : '') + L.gRefChg + '）' : '') : ''; }
 function batchPnlRows(res, nameOf) {
   const nm = typeof nameOf === 'function' ? nameOf : (k => k);
@@ -387,12 +387,13 @@ function batchPnlRows(res, nameOf) {
   ((res && res.specs) || []).forEach(sp => {
     (sp.lots || []).forEach(L => {
       const head = [nm(sp.spec), L.code, '先进先出测算', L.inDate, L.inW, L.cost, L.est ? '估' : '', L.costPending ? '成本待核（' + L.pricedW + ' 吨）' : '', L.g0];
-      const tail = [L.gChg === null ? '' : L.gChg, !L.gToday && L.gLast ? L.gLast : '', L.gToday && L.gLast ? L.gLast : '', L.gpTon === null ? '' : L.gpTon, L.gpSum === null ? '' : L.gpSum, L.left];
+      // 2026-09-25 返修 35（审核 5k）：变了的那批 Excel 里也标「重估」（+ 原因）
+      const tail = [L.gChg === null ? '' : L.gChg, !L.gToday && L.gLast ? L.gLast : '', L.gToday && L.gLast ? L.gLast : '', L.gpTon === null ? '' : L.gpTon, L.gpSum === null ? '' : L.gpSum, L.left, L.revalMark ? '重估' + (L.reval ? ' ' + L.reval : '') : ''];
       if (!(L.outs || []).length) rows.push(head.concat(['', '', '', '', '', ''], tail));
       (L.outs || []).forEach(y => rows.push(head.concat([y.date, y.code, y.w, y.sale > 0 ? y.sale : '', y.g, y.hi === null ? '' : y.hi], tail)));
     });
-    (sp.pending || []).forEach(u => rows.push([nm(sp.spec), '同日待定', '当天先后不明', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '', '']));
-    (sp.unmatched || []).forEach(u => rows.push([nm(sp.spec), '未对上批次', '此前无入库', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '', '']));
+    (sp.pending || []).forEach(u => rows.push([nm(sp.spec), '同日待定', '当天先后不明', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '', '', '']));
+    (sp.unmatched || []).forEach(u => rows.push([nm(sp.spec), '未对上批次', '此前无入库', '', '', '', '', '', '', u.date, u.code, u.w, u.sale > 0 ? u.sale : '', '', '', '', '', '', '', '', '', '']));
   });
   return rows;
 }

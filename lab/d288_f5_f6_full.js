@@ -151,6 +151,21 @@ const UP = x => Object.assign({ action: 'uploadWenxiBill', id: 'cs_ex', pieces: 
   as('o-g'); const av1 = (await api.main({ action: 'custStockList' })).data.balance[SP].avail;
   ok(J('ex').status === 'canceled' && av1 === av0 + 12 && (await acts('o-k', 'ex')).indexOf('exportNoticeV2') < 0, '现场已停用：才取消，占用释放（可用 ' + av0 + ' → ' + av1 + '），不出导出新版');
 
+  // 2026-09-25 返修 36（审核 5k）：异常期间（原状态待现场核实）通知单作废中 / 已停用，按旧版上传仍走旧版那一支
+  console.log('\n七之二 · 异常期间的旧版上传（返修 36）');
+  seed([job('ex', 'exception', { prevState: 'wenxi_pending', exported: true, excType: '资料缺失', notices: [{ ver: 1, status: 'voiding' }] })]);
+  r = await call('o-w', UP({ noticeVer: 1 }));
+  ok(r.ok && r.data.oldVersion && J('ex').status === 'exception' && J('ex').prevState === 'wenxi_pending' && !(J('ex').wenxiBills || []).length && S.diff_cases.length === 1 && (J('ex').oldSubmits || []).length === 1, '36-1 异常 + 作废中：按旧版上传照实留存、开差异，不记进 wenxiBills、不推 prevState（' + (r.msg || 'ok') + '）');
+  seed([job('ex', 'exception', { prevState: 'wenxi_pending', exported: true, excType: '资料缺失', notices: [{ ver: 1, status: 'void' }, { ver: 2, status: 'active' }], noticeVer: 2 })]);
+  r = await call('o-w', UP({ noticeVer: 1 }));
+  ok(r.ok && r.data.oldVersion && !(J('ex').wenxiBills || []).length && J('ex').prevState === 'wenxi_pending', '36-2 异常 + 新版已转来、按第 1 版传：走旧版那一支');
+  seed([job('ex', 'exception', { prevState: 'wenxi_pending', exported: true, excType: '资料缺失', notices: [{ ver: 1, status: 'void' }] })]);
+  as('o-w'); t = (await api.main({ action: 'qWenxiTasks' })).data.find(x => x._id === 'cs_ex');
+  ok(t && t.stopped === true && t.lockText === '本车已停用，等库管新通知单', '36-3 异常 + 已停用：闻喜库那一车照样停用');
+  seed([job('ex', 'exception', { prevState: 'wenxi_pending', exported: true, excType: '资料缺失', notices: [{ ver: 1, status: 'active' }] })]);
+  r = await call('o-w', UP({ noticeVer: 1 }));
+  ok(r.ok && !r.data.oldVersion && (J('ex').wenxiBills || []).length === 1 && J('ex').status === 'exception' && J('ex').prevState === 'keeper_confirm', '36-4 异常、当前版有效：照返修 1 正常留存（prevState 推到待库管确认）');
+
   // 2026-09-25 审核 5f F6：生成通知单加 rev、新 rev 回给前端；「转闻喜库」用回来的 rev
   console.log('\n八 · 生成通知单加 rev（审核 5f F6）');
   seed([job('ne', 'keeper_export', { rev: 3 })]);

@@ -37,6 +37,24 @@
       </view>
       </view>
 
+      <!-- 2026-09-25 审核 5f F10：临时接管的单，按单转派 -->
+      <view class="sec" wx:if="{{rgItems.length}}">临时接管 · {{rgItems.length}}</view>
+      <view class="card" wx:for="{{rgItems}}" wx:key="id" wx:for-index="i">
+        <view class="rhead">
+          <text class="tag">{{item.kind === 'plan' ? '计划单' : '出库单'}}</text>
+          <text class="rcode">{{item.code}}</text>
+        </view>
+        <view class="row">
+          <view class="rl">
+            <view class="rd">{{item.party}} · {{item.w}} 吨</view>
+            <view class="rt">原 {{item.from}}</view>
+          </view>
+        </view>
+        <view class="acts">
+          <picker mode="selector" range="{{rgCandNames}}" data-i="{{i}}" bindchange="rgPick"><view class="pass">转派给…</view></picker>
+        </view>
+      </view>
+
       <view class="sec" wx:if="{{users.length}}">注册申请 · {{users.length}}</view>
       <view class="card" wx:for="{{users}}" wx:key="_id" wx:for-index="i">
         <view class="row">

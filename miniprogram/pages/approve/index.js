@@ -63,8 +63,10 @@ Page({
         boss ? call('activeUsers') : Promise.resolve([]),
         // 计划这条单独兜底：plans 集合可能还没建，取不到就当没有，
         // 不能因为它让整页变成「读取失败」，把注册/作废申请一起挡住。
-        boss ? call('qPlans', { status: 'pending' }).catch(() => []) : Promise.resolve([])
-      ]).then(([users, reqs, actives, plans]) => {
+        boss ? call('qPlans', { status: 'pending' }).catch(() => []) : Promise.resolve([]),
+        // 2026-09-25 审核 5f F10：临时接管在我这儿的单（按单转派入口）；取不到当没有，不挡整页
+        boss ? call('qTempGrants').catch(() => null) : Promise.resolve(null)
+      ]).then(([users, reqs, actives, plans, rg]) => {
         const list = this.fmtReqs(reqs);
         const meId = me && me._id;
         this.setData({
@@ -102,7 +104,8 @@ Page({
             w: Number(pl.totalWeight || 0).toFixed(3),
             t: stamp(pl.createTime)
           })),
-          total: (users || []).length + list.length + (plans || []).length,
+          rgItems: (rg && rg.items) || [], rgCands: (rg && rg.cands) || [], rgCandNames: ((rg && rg.cands) || []).map(c => c.who),
+          total: (users || []).length + list.length + (plans || []).length + ((rg && rg.items) || []).length,
           loading: false, loadErr: false, focusCode: ''
         });
         this.applyTodoLocate();
@@ -334,6 +337,17 @@ Page({
     }).catch(err => { this._handBusy = false; alert('没取到', err); });
   },
   hoClose() { if (!this.data.hoBusy) this.setData({ hoOpen: false }); },
+  // 2026-09-25 审核 5f F10：临时接管的单按单「转派给…」（服务端 reassignOne 核：临时接管人 / 运维 / 公司领导，接手人同岗在职、分公司领导只本单位）
+  rgPick(e) {
+    const it = (this.data.rgItems || [])[Number(e.currentTarget.dataset.i)], to = (this.data.rgCands || [])[Number(e.detail && e.detail.value)];
+    if (!it || !to || this._rgBusy) return;
+    modal({ title: '转给 ' + to.who + '？', content: (it.kind === 'plan' ? '计划单 ' : '出库单 ') + it.code, confirmText: '转派',
+      success: m => {
+        if (!m.confirm) return;
+        this._rgBusy = true;
+        submitFlow('reassignOne', { kind: it.kind, id: it.id, to: to._id }).then(() => { this._rgBusy = false; this.okSign('已转派'); this.load(); }, err => { this._rgBusy = false; alert('没能转派', err); });
+      } });
+  },
   hoSeg(e) { this.setData({ hoKind: e.currentTarget.dataset.k }); },
   hoPickTo(e) { this.setData({ hoTo: Number(e.detail.value) }); },
   hoPickFrom(e) { this.setData({ hoFrom: e.detail.value }); },

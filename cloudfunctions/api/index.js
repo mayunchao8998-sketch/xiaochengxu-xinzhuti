@@ -1484,6 +1484,53 @@ function reqDigest(e) {
   const o = Object.assign({}, e || {}); delete o.reqId; delete o._fv; delete o.renewOf;   // 2026-09-24 返修 13：「再交一次」带的旧编号不算内容
   return reqSalted(stableJson(o)).slice(0, 40);   // 返修 28：整个事件（含司机手机号、证件号）的摘要加盐，墓碑里的摘要反推不出号码
 }
+// 2026-09-25 返修 38（审核 5k）：摘要改加盐以后给老编号做兼容——新落的记录带 dv:2；没有 dv 的是上线前按不加盐算法记的，
+// 30 天内摘要 / 对象对不上时再按旧算法（摘要不加盐、对象里车牌原文）比一次，对上了就当同一次（回放原结果），不引人换编号重交
+const REQ_OLD_KEEP_MS = 30 * 86400000;
+function reqDigestOld(e) {
+  const o = Object.assign({}, e || {}); delete o.reqId; delete o._fv; delete o.renewOf;
+  return crypto.createHash('sha256').update(stableJson(o)).digest('hex').slice(0, 40);
+}
+function reqObjOld(e) {
+  const id = String((e && (e.planId || e.id || e.orderId || e.jobId || e.oid)) || '').slice(0, 64);
+  const tr = e && e.truck;
+  const tk = (Array.isArray(tr) ? tr.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).sort().join(',') : String((typeof tr === 'string' ? tr : '') || '').trim()).slice(0, 60);
+  return id && tk ? id + '|' + tk : id;
+}
+function reqOldFmt(x) { return !!x && x.dv === undefined && Date.now() - (Number(x.atMs) || new Date(x.at || 0).getTime() || 0) < REQ_OLD_KEEP_MS; }
+function reqDigestOk(x, e, digest) { return x.digest === digest || (reqOldFmt(x) && x.digest === reqDigestOld(e)); }
+function reqObjOk(x, e, obj) { const o = x.obj === undefined ? obj : String(x.obj); return o === obj || (reqOldFmt(x) && o === reqObjOld(e)); }
+// 2026-09-25 返修 39（审核 5l）：「再交一次」连点——顺着链找到真正办事的那一条：别名（aliasOf）指回根；void 了且有 renewedTo 的指到接着办的那条。
+// 返回 { id, x }（x 为 null：这个编号服务端没见过）｜ { err:true }（查询出错 / 链太长 / renewedTo 指到的那条不见了）
+async function reqRoot(rid) {
+  let cur = String(rid || '');
+  for (let i = 0; i < 12; i++) {
+    const r = await db.collection(REQ_RESULTS).where({ _id: cur }).limit(1).get().catch(function () { return null; });
+    if (!r) return { err: true };
+    const x = ((r && r.data) || [])[0] || null;
+    if (!x) return i === 0 ? { id: cur, x: null } : { err: true };
+    if (x.code === 'alias' && x.aliasOf) { cur = String(x.aliasOf); continue; }
+    if (x.code === 'void' && x.renewedTo) { cur = String(x.renewedTo); continue; }
+    return { id: cur, x: x };
+  }
+  return { err: true };
+}
+// 根那条现在该回什么：办成 / 明确拒 → 原结果；还在处理 → 正在处理；有完成标记 → 已办成；写了一半 / 查不准 → 结果未明；一点痕迹没有 → none（由调用处决定）
+async function reqRootReply(root) {
+  const x = root.x;
+  if (x.code === 'ok' || x.code === 'rejected') return { reply: reqReplay(x) };
+  const age = Date.now() - (Number(x.atMs) || new Date(x.at || 0).getTime() || 0);
+  if (x.code === 'pending' && age < REQ_PENDING_MS) return { reply: { ok: false, pending: true, msg: '正在处理，请稍候' } };
+  if (x.code === 'void') return { none: true };   // 没受理（且没人接着办）：调用处决定——再交一次就接着办，同编号再来回「没有受理」
+  const look = await reqBizLookup(root.id, x);
+  if (look.state === 'done') return { reply: { ok: true, data: { again: true, recovered: true }, again: true } };
+  if (look.state !== 'none') return { reply: reqUnknown() };
+  return { none: true };
+}
+// 不办、只回话的新编号落一条别名（aliasOf 根），以后 renewOf 指到它、或同一编号再来，都顺着链回根的结果；已有同编号记录的不覆盖
+async function reqAlias(id, doc, rootId) {
+  await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: id }, doc, { code: 'alias', aliasOf: String(rootId) }) }).catch(function () {});
+}
 function reqBizId(d) {
   if (!d || typeof d !== 'object') return '';
   return String(d._id || d.id || d.planId || d.orderId || d.jobId || d.code || '').slice(0, 64);
@@ -1545,29 +1592,28 @@ async function reqBegin(me, action, e) {
   const id = String(e.reqId);
   if (!REQ_ID_RE.test(id)) return { reply: fail('提交编号不对，请重新提交') };
   const digest = reqDigest(e);
-  const doc = { openid: String(me._openid || ''), action: action, obj: reqObj(e), digest: digest, seenRev: e.seenRev === undefined ? null : e.seenRev, code: 'pending', at: new Date(), atMs: Date.now() };
+  const doc = { openid: String(me._openid || ''), action: action, obj: reqObj(e), digest: digest, seenRev: e.seenRev === undefined ? null : e.seenRev, code: 'pending', at: new Date(), atMs: Date.now(), dv: 2 };   // dv:2 返修 38：加盐摘要记的
   // 2026-09-24 返修 13（审核 5c-2、5d-13）：「再交一次」是新一轮（新编号、内容不动），带 renewOf = 结果未明的那个旧编号——先核旧的那次：
   //   办成了 / 明确拒了 → 回它的结果，不再办；还在处理 → 正在处理；写了一半或查不准 → 仍结果未明（不重办，钱、库存不重复）；
   //   一点痕迹都没有（或旧编号根本没到服务端）→ 旧的记 void（renewedTo 新编号，以后旧编号再来回「没有受理」），按新编号照常办
+  // 2026-09-25 返修 39（审核 5l）：旧编号先顺着链找到根（别名 → 根；void 且有 renewedTo → 接着办的那条）；凡是不办、只回话的，给新编号落一条别名 aliasOf 根；
+  //   旧编号服务端从没见过的，也给它落一条 void（renewedTo 新编号）——以后再拿它 renewOf 也顺到新编号，不再放行
   if (e.renewOf !== undefined && e.renewOf !== null && e.renewOf !== '') {
     const old = String(e.renewOf);
     if (!REQ_ID_RE.test(old) || old === id) return { reply: fail('提交编号不对，请重新提交') };
-    const r0 = await db.collection(REQ_RESULTS).where({ _id: old }).limit(1).get().catch(function () { return null; });
-    if (!r0) return { reply: reqUnknown() };
-    const x0 = ((r0 && r0.data) || [])[0];
+    const rt = await reqRoot(old);
+    if (rt.err) return { reply: reqUnknown() };
+    const x0 = rt.x;
     if (x0) {
-      const why0 = String(x0.openid) !== doc.openid ? '提交人对不上' : x0.action !== action ? '动作对不上' : x0.digest !== digest ? '内容对不上' : '';
+      const why0 = String(x0.openid) !== doc.openid ? '提交人对不上' : x0.action !== action ? '动作对不上' : !reqDigestOk(x0, e, digest) ? '内容对不上' : '';
       if (why0) { await reqAudit(me, action, '再交一次：' + why0, id); return { reply: fail('提交编号冲突，请重新提交') }; }
-      if (x0.code === 'ok' || x0.code === 'rejected') return { reply: reqReplay(x0) };
-      if (x0.code !== 'void') {
-        const age0 = Date.now() - (Number(x0.atMs) || new Date(x0.at || 0).getTime() || 0);
-        if (x0.code === 'pending' && age0 < REQ_PENDING_MS) return { reply: { ok: false, pending: true, msg: '正在处理，请稍候' } };
-        const look0 = await reqBizLookup(old, x0);
-        if (look0.state === 'done') return { reply: { ok: true, data: { again: true, recovered: true }, again: true } };
-        if (look0.state !== 'none') return { reply: reqUnknown() };
-        const v0 = await db.collection(REQ_RESULTS).where({ _id: old, code: x0.code, atMs: x0.atMs }).update({ data: { code: 'void', msg: '没有受理，请重新提交', renewedTo: id, at: new Date(), atMs: Date.now() } }).catch(function () { return null; });
-        if (!(v0 && v0.stats && v0.stats.updated)) return { reply: reqUnknown() };   // 旧的那条这时被别的请求改过：不抢
-      }
+      if (rt.id === id) return { reply: reqReplay(x0) };   // 链已经指到这个新编号（它办过了）：回它的结果
+      const rr = await reqRootReply(rt);
+      if (rr.reply) { await reqAlias(id, doc, rt.id); return rr; }
+      const v0 = await db.collection(REQ_RESULTS).where({ _id: rt.id, code: x0.code, atMs: x0.atMs }).update({ data: { code: 'void', msg: '没有受理，请重新提交', renewedTo: id, at: new Date(), atMs: Date.now() } }).catch(function () { return null; });
+      if (!(v0 && v0.stats && v0.stats.updated)) return { reply: reqUnknown() };   // 旧的那条这时被别的请求改过：不抢
+    } else {
+      try { await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: old }, doc, { code: 'void', msg: '没有受理，请重新提交', renewedTo: id }) }); } catch (err) { return { reply: reqUnknown() }; }
     }
   }
   try {
@@ -1581,12 +1627,19 @@ async function reqBegin(me, action, e) {
   const x = ((r && r.data) || [])[0];
   if (!x) throw new Error('reqResults 占位冲突但读不到');
   const why = String(x.openid) !== doc.openid ? '提交人对不上' : x.action !== action ? '动作对不上'
-    : String(x.obj === undefined ? doc.obj : x.obj) !== doc.obj ? '对象对不上'
+    : !reqObjOk(x, e, doc.obj) ? '对象对不上'
     : JSON.stringify(x.seenRev === undefined ? null : x.seenRev) !== JSON.stringify(doc.seenRev) ? '版本对不上'
-    : x.digest !== digest ? '内容对不上' : '';
+    : !reqDigestOk(x, e, digest) ? '内容对不上' : '';
   if (why) {
     await reqAudit(me, action, why, id);
     return { reply: fail(why === '内容对不上' ? '这次提交的内容和上次不一样，请重新提交' : '提交编号冲突，请重新提交') };
+  }
+  // 2026-09-25 返修 39 / D28：别名、或 void 了但已由新编号接着办的——顺着链回那一条的结果（原来 void 一律回「没有受理」，其实新编号已经办成了）
+  if (x.code === 'alias' || (x.code === 'void' && x.renewedTo)) {
+    const rt = await reqRoot(id);
+    if (rt.err || !rt.x) return { reply: reqUnknown() };
+    const rr = await reqRootReply(rt);
+    return rr.reply ? rr : { reply: rt.x.code === 'void' ? reqNotAccepted() : reqUnknown() };
   }
   if (x.code === 'ok' || x.code === 'rejected' || x.code === 'void') return { reply: reqReplay(x) };
   const age = Date.now() - (Number(x.atMs) || new Date(x.at || 0).getTime() || 0);
@@ -1699,8 +1752,14 @@ async function actQReqResult(me, e) {
   const id = String((e && e.id) || '');
   if (!REQ_ID_RE.test(id) || !isActive(me)) return done({ found: false });   // 二次返修 ④：停用 / 被移除的账号查不到
   const r = await db.collection(REQ_RESULTS).where({ _id: id, openid: String(me._openid || '') }).limit(1).get().catch(function () { return { data: [] }; });
-  const x = ((r && r.data) || [])[0];
+  let x = ((r && r.data) || [])[0];
   if (!x) return done({ found: false });
+  // 2026-09-25 返修 39：别名 / 已由新编号接着办的，查的是链到的那一条（只认本人的）
+  if (x.code === 'alias' || (x.code === 'void' && x.renewedTo)) {
+    const rt = await reqRoot(id);
+    if (rt.err || !rt.x || String(rt.x.openid) !== String(me._openid || '')) return done({ found: true, code: 'pending', status: 'unknown', bizId: '', msg: '', data: null, orig: null });
+    x = rt.x;
+  }
   return done({ found: true, code: x.code, status: x.code === 'ok' ? 'done' : (x.code === 'rejected' || x.code === 'void') ? 'rejected' : 'unknown',
     bizId: x.bizId || '', msg: (x.code === 'rejected' || x.code === 'void') ? (x.msg || '') : '', data: x.code === 'ok' ? (x.data === undefined ? null : x.data) : null,
     orig: x.code === 'ok' ? (x.orig || null) : null });   // F11 ⑥：只回首次提交时拍下的原始结果，不读业务单现在的状态
@@ -2743,7 +2802,7 @@ async function actHandoverUser(me, e) {
       events: _.push([{ t: '转派', by: String(me.name || ''), role: me.role, at: new Date(), note: rec.kind + '：' + reason }]) } });
     n.diffs++;
   }
-  const qr = await db.collection(REQUESTS).where({ _openid: inIds, status: 'pending' }).limit(500).get();
+  const qr = { data: await reqsHeldBy(A, inIds) };   // 2026-09-25 返修 40（审核 5l）：按 reqOwnedBy 取（decider 是原人，或没 decider 且原人提交）
   for (const q of (qr.data || [])) {
     if (q.kind === 'profile' || q.kind === 'org') {
       await db.collection(REQUESTS).doc(String(q._id)).update({ data: { rev: _.inc(1), status: 'canceled', cancelBy: String(me.name || ''), cancelTime: db.serverDate(), logs: _.push([logOf(me, '撤回', '申请人已交接（' + rec.kind + '），资料申请撤回')]) } });
@@ -2776,7 +2835,7 @@ async function actQHandoverInfo(me, e) {
   const orders = keep(await db.collection(ORDERS).where({ salesOpenid: inIds, mode: _.in(['out', 'direct']), voided: _.neq(true), saleSettleStatus: _.neq('settled') }).limit(1000).get())
     + keep(await db.collection(ORDERS).where({ _openid: inIds, mode: 'in', voided: _.neq(true), verified: _.neq(true) }).limit(1000).get());
   const diffs = ((await db.collection(DIFF_CASES).where({ handlerOpenid: inIds, status: _.in(['open', 'review']) }).limit(500).get().catch(function () { return { data: [] }; })).data || []).length;
-  const rq = (await db.collection(REQUESTS).where({ _openid: inIds, status: 'pending' }).limit(500).get()).data || [];
+  const rq = await reqsHeldBy(A, inIds);   // 2026-09-25 返修 40（审核 5l）：计数和交接同一口径
   const reqProfile = rq.filter(function (q) { return q.kind === 'profile' || q.kind === 'org'; }).length;
   const cands = ((await db.collection(USERS).where({ role: A.role, status: 'active' }).limit(500).get()).data || [])
     .filter(function (u) { return u._id !== A._id && (!myUnit || String(u.orgUnit || '') === myUnit); })
@@ -2934,6 +2993,32 @@ async function actReassignOne(me, e) {
   if (!u.stats.updated) return fail('这张单刚被处理过，请刷新');
   await oplog(me, '按单转派', String(d.code || d.schemeCode || d._id) + ' → ' + inFlightName(B));
   return done({ id: String(d._id), to: String(B._id) });
+}
+// 2026-09-25 审核 5f F10：按单转派的页面入口——列出临时接管在我这儿的单（运维、公司领导看全部），和能选的接手人（同岗在职业务经理；分公司领导只列本单位）。
+async function actQTempGrants(me, e) {
+  // pii-whitelist: 只给单号、类别、原人称呼、客户 / 单位称呼、吨数，不带价格、号码、openid
+  if (!isActive(me) || !(me.role === 'admin' || me.role === 'boss')) return fail(NOPE_MSG);
+  const all = me.role === 'admin' || isTopBoss(me);
+  const w = all ? { 'tempGrant.to': _.exists(true) } : { 'tempGrant.to': String(me._openid || '') };
+  const pr = await db.collection(PLANS).where(w).limit(200).get().catch(function () { return { data: [] }; });
+  const or = await db.collection(ORDERS).where(w).limit(200).get().catch(function () { return { data: [] }; });
+  const docs = ((pr.data || []).map(function (d) { return { k: 'plan', d: d }; })).concat((or.data || []).map(function (d) { return { k: 'order', d: d }; }))
+    .filter(function (x) { return x.d && x.d.tempGrant && x.d.tempGrant.to; });
+  const froms = docs.map(function (x) { return String(x.d.tempGrant.from || ''); }).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  const ur = froms.length ? await db.collection(USERS).where({ _openid: _.in(froms) }).limit(100).get().catch(function () { return { data: [] }; }) : { data: [] };
+  const nameOf = {};
+  (ur.data || []).forEach(function (u) { nameOf[String(u._openid)] = CN.whoLabel(u.name, u.role, u.company, u.orgUnit); });
+  const myUnit = me.role === 'boss' ? unitScope(me) : null;
+  const cr = await db.collection(USERS).where({ role: 'sales', status: 'active' }).limit(500).get().catch(function () { return { data: [] }; });
+  return done({
+    items: docs.map(function (x) {
+      const d = x.d;
+      return { id: String(d._id), kind: x.k, code: String(d.schemeCode || d.code || ''), from: nameOf[String(d.tempGrant.from || '')] || '',
+        party: String(d.customerName || d.party || ''), w: Number(Number(d.totalWeight || 0).toFixed(3)) };
+    }),
+    cands: (cr.data || []).filter(function (u) { return !myUnit || String(u.orgUnit || '') === myUnit; })
+      .map(function (u) { return { _id: String(u._id), who: CN.whoLabel(u.name, u.role, u.company, u.orgUnit) }; })
+  });
 }
 // F10-3 单个停用（离职交接完）：名下没有按人归属的在途单才停，有就拒并记审计（同 3.0 在途闸）
 async function actRetireUser(me, e) {
@@ -3547,6 +3632,12 @@ function reqOwnedBy(me, q) {
   if (!q) return false;
   if (q.decider) return mine.indexOf(String(q.decider)) >= 0;
   return mine.indexOf(String(q._openid || '')) >= 0;
+}
+// 2026-09-25 返修 40（审核 5l）：原人名下在审的申请——「没有 decider 且提交人是原人」或「decider 是原人」，取出来再按 reqOwnedBy 滤一遍
+// （原来只按提交人取：A→B 以后再办 A→D，decider 被改成 D；B 离职交给 D，decider 停在已停用的 B 身上，D 看不到也撤不了）
+async function reqsHeldBy(A, inIds) {
+  const r = await db.collection(REQUESTS).where(_.and([{ status: 'pending' }, _.or([{ _openid: inIds }, { decider: inIds }])])).limit(500).get();
+  return (r.data || []).filter(function (q) { return reqOwnedBy(A, q); });
 }
 function handoverView(h) { return (Array.isArray(h) ? h : []).map(function (x) { return x ? { fromName: x.fromName || '', toName: x.toName || '', at: x.at || null, kind: x.kind || '', reason: x.reason || '', by: x.by || '' } : x; }); }   // 返修 21：交接记录下发不带 openid
 async function actCancelRequest(me, e) {
@@ -5483,7 +5574,8 @@ async function actConfirmPlan(me, e) {
     customerName: plan.customerName,
     projectName: projectName, address: address,
     contactor: String(e.contactor || '').trim(), contactorPhone: String(e.contactorPhone || '').trim(),
-    salesManager: String(e.salesManager || '').trim().slice(0, 20) || (covC ? String(covC.name || '') : me.name),   // 2026-09-24 F10 3-4：代办时业务经理仍是原人
+    // 2026-09-24 F10 3-4：代办时业务经理仍是原人；2026-09-25 审核 5l 第 22 条：代办时沿用原单的（事件里带的不认）
+    salesManager: covC ? (String(plan.salesManager || '').trim().slice(0, 20) || String(covC.name || '')) : (String(e.salesManager || '').trim().slice(0, 20) || me.name),
     salesOpenid: me._openid,
     orgUnit: String(me.orgUnit || ''),   // 2026-09-23 待办 1.7：认领时归确认人的单位
     channel: channel, payMode: payMode,
@@ -8443,7 +8535,9 @@ function coilWeightsOf(e) {
 }
 function coilOnly(m, rows) { const o = {}; (rows || []).forEach(function (r) { if (isCoilRow(r) && m[r.spec] !== undefined) o[r.spec] = m[r.spec]; }); return o; }   // 只算盘螺行（别的规格带了 weights 不认、也不计）
 function coilOver(m) { const ks = Object.keys(m || {}); return ks.some(function (k) { return m[k] > COIL_MAX_T; }) || ks.reduce(function (s, k) { return s + m[k]; }, 0) > COIL_MAX_T; }
-function csStopped(j) { return j.status === 'wenxi_pending' && ['voiding', 'void'].indexOf(PT.csNoticeSt(j)) >= 0; }
+// 2026-09-25 返修 36（审核 5k）：「异常、且原状态是待现场核实」的单也算在现场那一段——作废中 / 已停用照样停用，按旧版上传照样走旧版那一支（原来只认 wenxi_pending，会被当新版收下）
+function csAtWenxi(j) { return !!j && (j.status === 'wenxi_pending' || (j.status === 'exception' && j.prevState === 'wenxi_pending')); }
+function csStopped(j) { return csAtWenxi(j) && ['voiding', 'void'].indexOf(PT.csNoticeSt(j)) >= 0; }
 function custWxTaskOf(j) {
   const b = curWxBill(j.wenxiBills);
   // 2026-09-24 返修 1：异常期间按标异常前那一步给闻喜库分段（待现场核实 → 待传；异常期间已传的 → 已传待库管）
@@ -8484,11 +8578,11 @@ async function actUploadCustStockWenxi(me, e) {
   // 2026-09-24 第 5 批 F6 2-10：按旧版通知单作业的上传（作废中 / 已停用、或带的版本号比当前旧）——权限已核（权限表：闻喜库 / 运维）；
   // 照实留存（原单号、车、公司、操作者、所见版本），开差异事项「旧版通知单提交」，不改账、不改主状态、不落到新版，推库管
   const curVer = Number((csCurNotice(csNoticesOf(j)) || {}).ver || 1);
-  if (j.status === 'wenxi_pending' && (csStopped(j) || (e.noticeVer !== undefined && Number(e.noticeVer) > 0 && Number(e.noticeVer) < curVer))) {
+  if (csAtWenxi(j) && (csStopped(j) || (e.noticeVer !== undefined && Number(e.noticeVer) > 0 && Number(e.noticeVer) < curVer))) {
     const seen = Number(e.noticeVer) > 0 ? Number(e.noticeVer) : curVer;
     const fact = { at: new Date(), by: String(me.name || ''), byOpenid: String(me._openid || ''), byRole: me.role, code: String(j.code || ''), truck: String(j.truck || ''), company: String(j.company || ''),
       seenVer: seen, files: files, pieces: (Array.isArray(e.pieces) ? e.pieces : []).map(function (x) { return { spec: String(x.spec || ''), pieces: Math.max(0, Math.round(Number(x.pieces) || 0)) }; }) };
-    const w = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: 'wenxi_pending' }).update({ data: { rev: _.inc(1), oldSubmits: _.push([fact]), logs: _.push([logOf(me, '按旧版通知单提交（第 ' + seen + ' 版）', '')]) } });
+    const w = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: { rev: _.inc(1), oldSubmits: _.push([fact]), logs: _.push([logOf(me, '按旧版通知单提交（第 ' + seen + ' 版）', '')]) } });
     if (!w.stats.updated) return fail('这笔业务刚被处理过，请刷新');
     await openDiff(me, { bizType: 'custstock', bizId: j._id, code: j.code, truck: j.truck, spec: String(((j.rows || [])[0] || {}).spec || ''), kind: '旧版通知单提交', companyKey: docCoKey(j), customerOpenid: j.customerOpenid,
       sources: { wenxi: fact.pieces.reduce(function (a, x) { return a + x.pieces; }, 0) } }).catch(function () {});
@@ -8720,6 +8814,7 @@ function diffGuestView(d) {
   return { _id: d._id, code: d.code, bizCode: d.bizCode, spec: d.spec, kind: d.kind, status: d.status,
     statusLabel: { open: '处理中', review: '处理中', closed: '已处理' }[d.status] || '处理中',
     customerSays: d.sources && d.sources.customer !== undefined ? d.sources.customer : null,
+    unit: d.sources && d.sources.unit === '吨' ? '吨' : '',
     result: d.status === 'closed' ? String(d.result || '') : '',
     events: (d.events || []).filter(function (x) { return x && x.t !== '已知会领导'; }).map(function (x) { return { t: x.t, who: RL[x.role] || '', at: x.at }; }) };
 }
@@ -8743,20 +8838,26 @@ async function actReportDiff(me, e) {
   if (DIFF_REPORT_KINDS.indexOf(kind) < 0) return fail('选一类差异');
   const row = (j.actualRows || []).filter(function (x) { return x && x.spec === spec; })[0];
   if (!row) return fail('这张单没有这个规格');
-  const pcs = Math.round(Number(e.pieces) || 0);
-  if (!(pcs > 0) || pcs > 100000) return fail('写差几件');
   const keeperN = Math.round(Number(row.pieces) || 0);
+  // 2026-09-25 返修 34（审核 5k）：盘螺行（确认件数记 0）按吨报——原来件数上限成了 0，客户报「少 / 多」一律被拦，违反「事后只能记」
+  const coil = !(keeperN > 0), keeperW = Number(Number(row.weight || 0).toFixed(3));
+  const pcs = coil ? 0 : Math.round(Number(e.pieces) || 0), wt = coil ? Number((Number(e.weight) || 0).toFixed(3)) : 0;
+  if (coil ? !(wt > 0) || wt > 100000 : !(pcs > 0) || pcs > 100000) return fail(coil ? '写差几吨' : '写差几件');
   // 2026-09-24 返修 24（审核 5e-24）：报「少」「多」的件数上限取库管确认件数——原来能报 10 万件、冻结整家公司的可用
-  if ((kind === '少' || kind === '多') && pcs > keeperN) return fail('件数不能超过这张单确认的 ' + keeperN + ' 件');
+  if ((kind === '少' || kind === '多') && !coil && pcs > keeperN) return fail('件数不能超过这张单确认的 ' + keeperN + ' 件');
+  if ((kind === '少' || kind === '多') && coil && wt > keeperW) return fail('吨数不能超过这张单确认的 ' + keeperW + ' 吨');
   const wb = curWxBill(j.wenxiBills), wrow = wb && (wb.rows || []).filter(function (x) { return x && x.spec === spec; })[0];
   const perW = keeperN > 0 ? Number(row.weight || 0) / keeperN : 0;
-  const freeze = kind === '少' || kind === '多' ? { spec: spec, pieces: pcs, weight: Number((perW * pcs).toFixed(3)) } : null;
+  const freeze = kind === '少' || kind === '多' ? { spec: spec, pieces: pcs, weight: coil ? wt : Number((perW * pcs).toFixed(3)) } : null;
+  const src = coil
+    ? { unit: '吨', wenxi: wrow ? Number(Number(wrow.weight || 0).toFixed(3)) : null, keeper: keeperW, customer: kind === '少' ? Number((keeperW - wt).toFixed(3)) : (kind === '多' ? Number((keeperW + wt).toFixed(3)) : null) }
+    : { wenxi: wrow ? Math.round(Number(wrow.pieces) || 0) : null, keeper: keeperN, customer: kind === '少' ? keeperN - pcs : (kind === '多' ? keeperN + pcs : null) };
   const r = await openDiff(me, { bizType: 'custstock', bizId: j._id, code: j.code, truck: j.truck, spec: spec, kind: kind, companyKey: docCoKey(j), customerOpenid: j.customerOpenid,
-    sources: { wenxi: wrow ? Math.round(Number(wrow.pieces) || 0) : null, keeper: keeperN, customer: kind === '少' ? keeperN - pcs : (kind === '多' ? keeperN + pcs : null) },
+    sources: src,
     freeze: freeze, note: me.role === 'guest' ? '' : c8Note(e.note) });
   if (r.missing) return fail('差异事项还没开通，请联系运维');
   if (r.created) {
-    try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '报差异', title: ('客户存货差异 ' + spec + ' ' + kind + ' ' + pcs + ' 件').slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
+    try { await sendApproveNotice(await keeperAudience(), { orderCode: j.code, result: '报差异', title: ('客户存货差异 ' + spec + ' ' + kind + ' ' + (coil ? wt + ' 吨' : pcs + ' 件')).slice(0, 20), page: 'pages/custstock/index' }); } catch (err) {}
   }
   return done({ id: r.id, code: diffCodeOf(r.id), again: !!r.again });
 }
@@ -10635,6 +10736,7 @@ async function actQTodo(me, e) {
   ]);
   let orders = _r[0].concat(_r[1]);
   let plans = _r[2];
+  const plans0 = plans;   // 2026-09-25 审核 5f F10：代办那一行要从全部计划里挑（下面按归属滤掉之前留一份）
 
   // 业务经理只算归自己的单和计划；客户提的（认领池）保留给所有业务经理（09-09 第 20 条）
   if (salesScope(me)) {
@@ -10681,6 +10783,13 @@ async function actQTodo(me, e) {
     var dq = _waited(_reqs, 'createTime');
     if (nq) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '改单申请等我审批',
       hint: dq >= 1 ? ('最早一张已等 ' + dq + ' 天') : '', go: 'approve', n: nq, weight: 0, maxDays: dq, items: [] });
+    // 2026-09-25 审核 5f F10：临时接管在我这儿、还没转派的单（运维、公司领导算全部），点进待审批页「临时接管」那一段按单转派
+    if (me.role === 'admin' || me.role === 'boss') {
+      const wg = (me.role === 'admin' || isTopBoss(me)) ? { 'tempGrant.to': _.exists(true) } : { 'tempGrant.to': String(me._openid || '') };
+      const ng = ((await db.collection(PLANS).where(wg).limit(200).get().catch(function () { return { data: [] }; })).data || []).concat(
+        (await db.collection(ORDERS).where(wg).limit(200).get().catch(function () { return { data: [] }; })).data || []).filter(function (d) { return d && d.tempGrant && d.tempGrant.to; }).length;
+      if (ng) mine.push({ who: role, whoName: ROLE_LABEL[role], label: '临时接管的单，等你转派', hint: '', go: 'approve', n: ng, weight: 0, maxDays: 0, items: [] });
+    }
     // 2026-09-23 待办 1.4：员工加入由主账号批，不算领导的待审注册
     var _regs = (_bossQ[1].data || []).filter(function (u) { return !isStaff(u) && inUnit(me, userUnitDoc(u)); });   // 2026-09-23 待办 1.7
     var nu = _regs.length;
@@ -10696,6 +10805,19 @@ async function actQTodo(me, e) {
     others = all;                       // 全链，每条自己带 whoName
   } else {
     mine = all.filter(function (x) { return x.who === role; });
+    // 2026-09-25 审核 5f F10：休假代办——代办人「我的」待办里认得出替谁办的：被代办人名下客户提了计划等审核的，单列一行「代 X 办」
+    //（代办只管计划，同 api coverOwner：看、认单报领导、退回客户；价格类不下发，这里只给单号、日期、吨数）
+    if (role === 'sales' && me.role === 'sales') {
+      for (const u of (await awayOwnersOf(me))) {
+        const uids = idsOf(u);
+        const list = plans0.filter(function (p) { return p.status === 'customer_submitted' && p.salesOpenid && uids.indexOf(String(p.salesOpenid)) >= 0; });
+        if (!list.length) continue;
+        const ds = list.map(function (p) { return daysSince(p.date || p.createTime || ''); });
+        mine.push({ who: 'sales', whoName: ROLE_LABEL.sales, label: '代' + String(u.name || '') + '办：客户提了计划，等你审核', hint: '通过即到领导审批；不通过直接驳回', go: 'plan', chain: 'sale',
+          coverFor: String(u.name || ''), n: list.length, weight: Number(list.reduce(function (a, p) { return a + Number(p.totalWeight || 0); }, 0).toFixed(3)),
+          maxDays: ds.length ? Math.max.apply(null, ds) : 0, items: list.slice(0, 10).map(function (p) { return { _id: String(p._id || ''), code: p.schemeCode || p.code || '', date: p.date || p.createTime || '', party: '' }; }) });
+      }
+    }
     // 马超 2026-09-13：「我的」只放自己的；别人的活也要看得见（否则催不动人），
     // 但**只看跟自己这条链有关的**——业务经理不该看到进项票核销，物采不该看到销项票和客户计划。
     const MY_CHAINS = {
@@ -10818,13 +10940,13 @@ async function actQBatchPnl(me, e) {
   const lastId = 'last_' + crypto.createHash('sha256').update([start, end, all ? 'all' : 'span'].join('|')).digest('hex').slice(0, 24);
   const lg0 = await db.collection(BATCH_VOUCHERS).doc(lastId).get().catch(function () { return null; });
   const lv = lg0 && lg0.data;
-  const sigs = {};
+  const sigs = {}, marks = {};
   cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { sigs[sp.spec + '|' + L.code] = [L.cost, L.inW, L.est ? 1 : 0, L.outW, L.gpSum].join('|'); }); });
   if (lv && lv.ver && lv.ver !== ver) {
     rev = '重估版';
     const fmtT = function (t) { const d = new Date(new Date(t).getTime() + 8 * 3600000); return isNaN(d.getTime()) ? '' : d.toISOString().slice(5, 16).replace('T', ' '); };
     const chg = [];
-    cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { const k = sp.spec + '|' + L.code; if (!(lv.sigs && lv.sigs[k] === sigs[k])) { L.revalMark = true; L.reval = ''; chg.push(L); } }); });
+    cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { const k = sp.spec + '|' + L.code; if (!(lv.sigs && lv.sigs[k] === sigs[k])) { L.revalMark = true; L.reval = ''; L._rk = k; chg.push(L); } }); });
     // 取全量单据时不带操作记录：只对变了的那几批按单号单独查「结算回填」那一条（在上次版本之后的才算）
     const codes = chg.map(function (L) { return String(L.code || ''); }).filter(Boolean).slice(0, 100);
     if (codes.length) {
@@ -10836,11 +10958,18 @@ async function actQBatchPnl(me, e) {
         if (st) L.reval = '结算 ' + fmtT(st.t);
       });
     }
-  } else if (lv && lv.rev) rev = String(lv.rev);
+    chg.forEach(function (L) { marks[L._rk] = L.reval || ''; delete L._rk; });
+  } else if (lv && lv.rev) {
+    // 2026-09-25 返修 35（审核 5k）：版本没变，照「上次版本」里记的那几批再标一遍（签和原因留到下一次变版，不再只有第一个打开的人看得到）
+    rev = String(lv.rev);
+    const mk = lv.marks || {};
+    cur.specs.forEach(function (sp) { sp.lots.forEach(function (L) { const k = sp.spec + '|' + L.code; if (Object.prototype.hasOwnProperty.call(mk, k)) { L.revalMark = true; L.reval = String(mk[k] || ''); } }); });
+  }
   const meta = { all: all, asOf: asOf, ver: ver, rev: rev };
   let voucher = '';
   try {
-    if (!lv || lv.ver !== ver) await db.collection(BATCH_VOUCHERS).doc(lastId).set({ data: { type: 'last', start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev, sigs: sigs, atMs: Date.now() } });
+    // 2026-09-25 返修 35：「上次版本」同时留上一版指纹（prevSigs）和这次变了哪几批（marks：批 → 原因）
+    if (!lv || lv.ver !== ver) await db.collection(BATCH_VOUCHERS).doc(lastId).set({ data: { type: 'last', start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev, sigs: sigs, prevSigs: (lv && lv.sigs) || null, marks: marks, atMs: Date.now() } });
     const w = await db.collection(BATCH_VOUCHERS).add({ data: { type: 'voucher', openid: String(me._openid || ''), start: start, end: end, all: all, asOf: asOf, ver: ver, rev: rev,
       header: PRICE.BATCH_HEADER, rows: PRICE.batchPnlRows(cur, nameOf), doc: PRICE.batchDocLines(cur, nameOf, meta), atMs: Date.now(), at: db.serverDate() } });
     voucher = String((w && w._id) || '');
@@ -11718,7 +11847,8 @@ async function actQPendingReq(me, e) {
   const r = await db.collection(REQUESTS)
     .where({ orderId: id, status: 'pending' }).limit(1).get().catch(() => ({ data: [] }));
   const q = (r.data || [])[0] || null;
-  const mine = !!q && idsOf(me).indexOf(String(q._openid || '')) >= 0;   // 本人提的才给「撤回」入口（服务端 cancelRequest 同口径）   // 2026-09-23 C1 顺手：原 meIds 返回的是查询条件（换过微信的账号是 _.in 对象，没有 indexOf），改 idsOf
+  // 2026-09-25 返修 37（审核 5k）：「撤回」入口按 reqOwnedBy（有 decider 认 decider），同服务端 cancelRequest——交接后原人不再看到、接手人看到
+  const mine = !!q && reqOwnedBy(me, q);
   // fixes：这条待审申请**按字段**改了什么（2026-09-20 改错三步第三节）。
   // 详情页要在那一行原地显示「36.420 → 38.200 等领导批 · 撤回」，不跳页、不 toast 一闪而过；
   // 只靠前端记本次提交是不够的——他退出去再进来、或换台手机，那一行就什么都不显示，
@@ -12968,6 +13098,7 @@ exports.main = async (event) => {
       case 'forceRetire':   return await actForceRetire(me, event);   // 2026-09-24 F10 3-5 / 3-6
       case 'retryReassign': return await actRetryReassign(me, event);
       case 'reassignOne':   return await actReassignOne(me, event);
+      case 'qTempGrants':   return await actQTempGrants(me, event);   // 2026-09-25 审核 5f F10：按单转派页面入口
       case 'retireUser':    return await actRetireUser(me, event);   // 2026-09-24 F10-3
       case 'clearCustException': return await actClearCustException(me, event);
       case 'fixCustZone':      return await actFixCustZone(me, event);   // 2026-09-23 待办 5.4 返修

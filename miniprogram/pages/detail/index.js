@@ -1098,12 +1098,13 @@ Page({
           // 2026-09-24 第 3-4 批 C8：异常横幅（类型：说明 + 谁 · 时间，只内部——客户白名单没有这几样）；F7：证据未补齐（客户也看得到）
           exc: j.status === 'exception' && j.excType ? { t: j.excType + '：' + maskText(j.excNote || ''), by: j.excByLabel || '', at: stamp(j.excAt) } : null,
           gap: j.evidenceGap === true ? { pending: j.gapPending === true, why: this._guest ? '' : maskText(j.gapReason || ''), acc: j.gapAccepted && !this._guest ? (j.gapAccepted.by || '') + ' · ' + stamp(j.gapAccepted.at) : '' } : null,
-          specs: (j.actualRows && j.actualRows.length ? j.actualRows : (j.rows || [])).map(x => ({ k: x.spec, t: specShort(x.spec) })),
+          // 2026-09-25 返修 34（审核 5k）：确认件数记 0 的（盘螺）报差异按吨
+          specs: (j.actualRows && j.actualRows.length ? j.actualRows : (j.rows || [])).map(x => ({ k: x.spec, t: specShort(x.spec), coil: !(Math.round(Number(x.pieces) || 0) > 0) })),
           // 2026-09-24 第 3-4 批 F8 / F9：差异事项（内部：三方数、处理人、处置、能不能处置 / 复核；客户：岗位名、处理中 / 已处理）
           diffs: (j.diffs || []).map(d => {
             const s0 = d.sources || {};
             const src = this._guest ? '' : [s0.apply !== undefined && s0.apply !== null ? '申请 ' + s0.apply : '', s0.wenxi !== undefined && s0.wenxi !== null ? '闻喜库 ' + s0.wenxi : '',
-              s0.keeper !== undefined && s0.keeper !== null ? '库管 ' + s0.keeper : '', s0.customer !== undefined && s0.customer !== null ? '客户 ' + s0.customer : ''].filter(Boolean).join(' · ');
+              s0.keeper !== undefined && s0.keeper !== null ? '库管 ' + s0.keeper : '', s0.customer !== undefined && s0.customer !== null ? '客户 ' + s0.customer : ''].filter(Boolean).join(' · ') + (s0.unit === '吨' ? ' 吨' : '');
             return { id: d._id, code: d.code || '', t: (d.spec ? specShort(d.spec) + ' ' : '') + (d.kind || ''), src: src,
               st: this._guest ? (d.statusLabel || '') : ({ open: '待处置', review: '待复核', closed: '已关闭' }[d.status] || ''),
               who: this._guest ? '' : (d.handler || ''), res: d.result ? d.result + (d.resultNote ? '：' + d.resultNote : '') : '',
@@ -1229,11 +1230,11 @@ Page({
     const it = this.data.csMoreList[e.currentTarget.dataset.i];
     // 2026-09-24 第 5 批 F5：改单 / 申请变更——按现在的每行改件数、吨数（规格不在这里改）
     const rows = k === 'chg' ? (this._csRaw && this._csRaw.rows || []).map(x => ({ spec: x.spec, t: specShort(x.spec), p: String(x.pieces || ''), w: String(x.weight || '') })) : [];
-    this.setData({ c8Key: k, c8Type: '', c8Why: '', c8Spec: (this.data.cs.specs[0] || {}).k || '', c8N: '', c8Types: types, c8Rows: rows,
+    this.setData({ c8Key: k, c8Type: '', c8Why: '', c8Spec: (this.data.cs.specs[0] || {}).k || '', c8Coil: !!(this.data.cs.specs[0] || {}).coil, c8N: '', c8Types: types, c8Rows: rows,
       c8Btn: { back: '退回', exc: '标为异常', endrt: '结束重拍', gap: '接受缺证', diff: '报差异', chg: '提交' + ((it && it.t) || '改单'), ccl: '申请取消', pause: '申请暂停', cancel: '撤单' }[k] || '' });
   },
   c8PickType(e) { this.setData({ c8Type: e.currentTarget.dataset.t }); },
-  c8PickSpec(e) { this.setData({ c8Spec: e.currentTarget.dataset.k }); },
+  c8PickSpec(e) { const k = e.currentTarget.dataset.k; this.setData({ c8Spec: k, c8Coil: !!(((this.data.cs && this.data.cs.specs) || []).find(x => x.k === k) || {}).coil, c8N: '' }); },
   onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
   onC8N(e) { this.setData({ c8N: e.detail.value }); },
   onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
@@ -1246,7 +1247,7 @@ Page({
     if (k === 'exc') { if (!d.c8Type || why.length < 2) return; act = 'markCustException'; ev = { id: cs.id, type: d.c8Type, note: why, seenRev: Number(cs.rev) || 0 }; ok = '已标异常'; }
     if (k === 'endrt') { if (why.length < 2) return; act = 'endRetake'; ev = { id: cs.id, reason: why }; ok = '已结束重拍'; }
     if (k === 'gap') { if (why.length < 2) return; act = 'acceptGap'; ev = { id: cs.id, reason: why }; ok = '已接受'; }
-    if (k === 'diff') { const n = Math.round(Number(d.c8N) || 0); if (!d.c8Type || !d.c8Spec || !(n > 0)) return; act = 'reportDiff'; ev = { id: cs.id, spec: d.c8Spec, kind: d.c8Type, pieces: n, note: why }; ok = '已报差异'; }
+    if (k === 'diff') { const n = d.c8Coil ? Number((Number(d.c8N) || 0).toFixed(3)) : Math.round(Number(d.c8N) || 0); if (!d.c8Type || !d.c8Spec || !(n > 0)) return; act = 'reportDiff'; ev = Object.assign({ id: cs.id, spec: d.c8Spec, kind: d.c8Type, note: why }, d.c8Coil ? { weight: n } : { pieces: n }); ok = '已报差异'; }
     // 2026-09-24 第 5 批 F5：原因必填（事前动作）；改单每行件数、吨数要填齐
     if (k === 'chg') {
       const rows = (d.c8Rows || []).map(x => ({ spec: x.spec, pieces: Math.round(Number(x.p) || 0), weight: Number(x.w) || 0 }));

@@ -75,7 +75,19 @@ let kickedAt = 0;
 // 只在内存里（D18）；lastUnknown 记最近一次结果未明的编号，给不带 err 的弹窗（wxtask 冻结页传的是字串）用
 const renewed = {};      // 旧编号 → true（等下一次提交时生成新编号）｜ 新编号
 let lastUnknown = '';
-function renewReq(rid) { if (rid) renewed[String(rid)] = true; }
+// 2026-09-25 返修 33（审核 5k，更正 5j 第 2 条）：点「再交一次」共用层当场替人重发——按编号在内存里留「动作 + 请求体」（只在内存，不落本地存储，D18），
+// 点了就用新编号 + renewOf、原内容发出去，结果照三态弹出来；页面之后再点原来的提交按钮，照旧换成那个新编号，服务端只回放结果、不重复办。
+// 没留请求体的（老基础库没发编号）照旧：等页面下一次提交时换新编号
+const sentReq = {};
+function renewReq(rid) {
+  if (!rid) return;
+  const k = String(rid), s0 = sentReq[k];
+  renewed[k] = true;
+  if (!s0) return;
+  call(s0.action, Object.assign({}, s0.data, { reqId: k })).then(d => {
+    dropCache(); modal({ title: '已提交上', content: origText(d && d.orig), showCancel: false });
+  }, err => alert('没有办成', err));
+}
 function resolveRenew(rid) {
   let cur = String(rid || ''), prev = '';
   for (let i = 0; i < 20 && cur && Object.prototype.hasOwnProperty.call(renewed, cur); i++) {
@@ -107,6 +119,7 @@ function call(action, data) {
 function call_(action, data, reqId) {
   const key = keyOf(action, data);
   const read = isRead(action);
+  if (!read && reqId) { const b = Object.assign({}, data || {}); delete b.reqId; delete b.renewOf; sentReq[String(reqId)] = { action: action, data: b }; }   // 返修 33：留请求体给「再交一次」
   if (read && NO_MEMO[action] !== 1) {
     const c = memo[key];
     // 返回浅拷贝：命中缓存时若直接把同一个数组给两个页面，

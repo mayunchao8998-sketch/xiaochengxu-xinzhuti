@@ -162,7 +162,7 @@ const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index
   const K51 = RID('keep-1');
   as('o-guest'); r = await api.main(Object.assign({ action: 'submitCustStock', reqId: K51 }, CS));
   const keys = Object.keys(rec(K51)).sort();
-  const allowed = ['_id', 'openid', 'action', 'obj', 'digest', 'seenRev', 'code', 'at', 'atMs', 'bizId', 'data', 'orig', 'msg', 'done', 'doneCols', 'tomb'];   // 2026-09-24 F11 ⑦⑨：完成点、碰过的集合名、墓碑标记（都不是内容）
+  const allowed = ['_id', 'openid', 'action', 'obj', 'digest', 'seenRev', 'code', 'at', 'atMs', 'bizId', 'data', 'orig', 'msg', 'done', 'doneCols', 'tomb', 'dv', 'aliasOf', 'renewedTo'];   // 2026-09-24 F11 ⑦⑨：完成点、碰过的集合名、墓碑标记（都不是内容）；2026-09-25 返修 38 / 39：摘要格式、别名链（编号，不是内容）
   const dataKeys = Object.keys(rec(K51).data || {});
   ok(keys.every(k => allowed.indexOf(k) >= 0) && dataKeys.every(k => ['_id', 'id', 'code', 'planId', 'orderId', 'jobId', 'schemeCode', 'again'].indexOf(k) >= 0)
     && JSON.stringify(rec(K51)).indexOf('13899990000') < 0, '★ 5-1 reqResults 只存白名单（' + keys.join(',') + ' ｜ data：' + dataKeys.join(',') + '），没有司机号码、没有整份返回');

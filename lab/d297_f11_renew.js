@@ -32,7 +32,14 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   S.__crashAfterWrite = null;
   ok(!r.ok && r.unknown && nb() === 2, '1-1 钱类写完崩：结果未明，库里已多 1 批');
   as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K2, renewOf: K1 }, FUND));
-  ok(!r.ok && r.unknown && nb() === 2 && !S.reqResults.some(x => x._id === K2), '★ 1-2 钱类同一份内容换新编号再交（旧的那次写了一半）：仍结果未明、不重复入账（仍 2 批）');
+  // 2026-09-25 返修 39：不办、只回话的新编号落一条别名（原来断言「K2 不留记录」正是审查员复现的根子）
+  ok(!r.ok && r.unknown && nb() === 2 && rec(K2).code === 'alias' && rec(K2).aliasOf === K1, '★ 1-2 钱类同一份内容换新编号再交（旧的那次写了一半）：仍结果未明、不重复入账（仍 2 批）；新编号记成旧编号的别名');
+  // 返修 39 审查员原复现：K2 回「结果未明」→ 再点一次再交一次，K3 renewOf K2
+  const K2b = RID('renew-2b');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K2b, renewOf: K2 }, FUND));
+  ok(!r.ok && r.unknown && nb() === 2 && rec(K2b).aliasOf === K1, '★ 39-1 连点两次「再交一次」（K3 renewOf K2，K2 是别名）：顺着链查到 K1，仍结果未明，预付只入一次（' + nb() + ' 批）');
+  as('o-boss'); r = await api.main({ action: 'qReqResult', id: K2b });
+  ok(r.ok && r.data.found && r.data.status === 'unknown', '39-2 查别名编号的结果：按根那条回（结果未明）');
 
   seed();
   const K3 = RID('renew-3'), K4 = RID('renew-4');
@@ -54,7 +61,33 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K6, renewOf: K5 }, FUND));
   ok(r.ok && r.again && nb() === 2, '1-7 新编号再交（页面又点了一次）：回原结果，不重复入账');
   as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K5 }, FUND));
-  ok(!r.ok && nb() === 2, '1-8 旧编号再来：不办（' + r.msg + '）');
+  // 2026-09-25 D28（审核 5l，随返修 39 修）：旧编号 void 且已由新编号办成——回新编号那条的结果（原来回「没有受理」，引人再交）
+  ok(r.ok && r.again && nb() === 2, '1-8 旧编号再来：不办，回新编号办成的结果（' + (r.msg || 'ok') + '）');
+  const K6b = RID('renew-6b');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K6b, renewOf: K5 }, FUND));
+  ok(r.ok && r.again && nb() === 2 && rec(K6b).aliasOf === K6, '★ 39-3 旧编号已 void 且有 renewedTo，又拿它 renewOf：按 renewedTo 那条回，不再放行（仍 2 批）');
+  seed();
+  const K9 = RID('renew-never'), K10 = RID('renew-10'), K11 = RID('renew-11');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K10, renewOf: K9 }, FUND));
+  ok(r.ok && nb() === 2 && rec(K9).code === 'void' && rec(K9).renewedTo === K10, '39-4 旧编号服务端没见过：按新编号办，旧编号补一条 void → 新编号');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: K11, renewOf: K9 }, FUND));
+  ok(r.ok && r.again && nb() === 2, '★ 39-5 又拿那个没见过的旧编号 renewOf：顺到新编号回原结果，不重办');
+
+  // 2026-09-25 返修 38（审核 5k）：上线前按不加盐算法记的老编号，30 天内再交按旧算法认
+  seed();
+  const KO = RID('old-fmt');
+  const cr = require('crypto'), stj = v => Array.isArray(v) ? '[' + v.map(stj).join(',') + ']' : (v && typeof v === 'object' ? '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stj(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v));
+  const oldDg = cr.createHash('sha256').update(stj(Object.assign({ action: 'addFundBatch' }, FUND))).digest('hex').slice(0, 40);
+  S.millstock[0].fundBatches.push({ id: 'FBX', date: FUND.date, amount: FUND.amount });
+  S.reqResults.push({ _id: KO, openid: 'o-boss', action: 'addFundBatch', obj: '', digest: oldDg, seenRev: null, code: 'ok', data: { again: false }, at: new Date(Date.now() - 86400000), atMs: Date.now() - 86400000 });
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: KO }, FUND));
+  ok(r.ok && r.again && nb() === 2, '★ 38-1 上线前的老编号（不加盐摘要）再交：认得是同一次，回放原结果，不「编号冲突」、不重复入账');
+  S.reqResults[0].atMs = Date.now() - 31 * 86400000; S.reqResults[0].at = new Date(S.reqResults[0].atMs);
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: KO }, FUND));
+  ok(!r.ok && nb() === 2, '38-2 超过 30 天的老编号不再兼容（' + r.msg + '）');
+  S.reqResults[0].atMs = Date.now() - 86400000; S.reqResults[0].dv = 2;
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: KO }, FUND));
+  ok(!r.ok && nb() === 2, '38-3 新格式记录（dv:2）不走旧算法');
 
   seed();
   const K7 = RID('renew-7'), K8 = RID('renew-8');
@@ -95,12 +128,16 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   ok(sheet && sheet.itemList.join('/') === '查看这张单现在的状态/再交一次', '2-2 结果未明弹两条出路：「查看这张单现在的状态」「再交一次」（' + (sheet && sheet.itemList.join('/')) + '）');
   sheet.success({ tapIndex: 0 }); await flush(); await flush();
   ok(sent.some(x => x.action === 'qReqResult' && x.id === first.reqId) && sheet, '2-3 查状态：拿原编号去查；查不到再给两条出路');
-  sheet.success({ tapIndex: 1 }); await flush();
-  mode = 'ok';
-  const d2 = await submitFlow('addFundBatch', FUND).catch(e => e);
+  // 2026-09-25 返修 33（审核 5k，更正 5j 第 2 条）：点「再交一次」共用层当场重发，结果照三态弹出来
+  mode = 'ok'; modals = [];
+  const n0 = sent.filter(x => x.action === 'addFundBatch').length;
+  sheet.success({ tapIndex: 1 }); await flush(); await flush();
   const second = sent.filter(x => x.action === 'addFundBatch').pop() || {};
-  ok(d2 && !d2.message && second.reqId && second.reqId !== first.reqId && second.renewOf === first.reqId && second.amount === FUND.amount && second.date === FUND.date,
-    '★ 2-4 点「再交一次」后页面照原样再点：发出去的是新编号 + renewOf 旧编号，内容一字不动');
+  ok(sent.filter(x => x.action === 'addFundBatch').length === n0 + 1 && second.reqId && second.reqId !== first.reqId && second.renewOf === first.reqId && second.amount === FUND.amount && second.date === FUND.date && modals.some(m => m.title === '已提交上'),
+    '★ 2-4 点「再交一次」：当场发出新编号 + renewOf 旧编号，内容一字不动，弹「已提交上」');
+  const d2 = await submitFlow('addFundBatch', FUND).catch(e => e);
+  const third = sent.filter(x => x.action === 'addFundBatch').pop() || {};
+  ok(d2 && !d2.message && third.reqId === second.reqId && third.renewOf === first.reqId, '2-4b 页面之后再点原来的提交：还是那个新编号（服务端只回放结果、不重复办）');
 
   // wxtask 冻结页：自己留着 _reqId、用 api.submit 发、结果未明传标题字串——共用层同样接住
   sent.length = 0; mode = 'fail'; sheet = null;
@@ -109,11 +146,17 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   ok(s1.unknown, '2-5 闻喜库上传结果未明（api.submit 回 unknown）');
   A.alert('还没确认是否提交上', '');
   ok(sheet && sheet.itemList[1] === '再交一次', '2-6 wxtask 传的是标题字串，共用层照样给两条出路');
-  sheet.success({ tapIndex: 1 }); await flush();
-  mode = 'ok';
-  await A.submit('uploadWenxiBill', { reqId: OLD, id: 'cs_1', bill: ['b'] });
+  mode = 'ok'; modals = [];
+  sheet.success({ tapIndex: 1 }); await flush(); await flush();
   const w2 = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
-  ok(w2.reqId && w2.reqId !== OLD && w2.renewOf === OLD && JSON.stringify(w2.bill) === '["b"]', '★ 2-7 wxtask 再用旧编号提交：共用层换成新编号发出去、带 renewOf，照片不动（页面一字不改）');
+  ok(w2.reqId && w2.reqId !== OLD && w2.renewOf === OLD && JSON.stringify(w2.bill) === '["b"]' && modals.some(m => m.title === '已提交上'), '★ 2-7 wxtask 点「再交一次」：共用层当场换新编号发出去、带 renewOf，照片不动（页面一字不改）');
+  mode = 'fail'; sheet = null; modals = [];
+  const OLD2 = RID('wx-old2');
+  await A.submit('uploadWenxiBill', { reqId: OLD2, id: 'cs_2', bill: ['c'] });
+  A.alert('还没确认是否提交上', ''); sheet.success({ tapIndex: 1 }); await flush(); await flush();
+  const w2b = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
+  ok(w2b.renewOf === OLD2 && sheet && sheet.itemList[1] === '再交一次', '2-7c 重发又没回音：还是「还没确认是否提交上」两条出路（不说成失败）');
+  mode = 'ok';
   await A.submit('uploadWenxiBill', { reqId: OLD, id: 'cs_1', bill: ['b'] });
   const w3 = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
   ok(w3.reqId === w2.reqId && w3.renewOf === OLD, '2-7b 同一页再用旧编号点一次：还是那个新编号（不会每点一次换一个，服务端按新编号回原结果）');

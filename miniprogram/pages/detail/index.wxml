@@ -923,7 +923,7 @@
       <input class="fixwhy c8n" type="number" cursor-spacing="160" value="{{item.p}}" placeholder="件数" placeholder-class="sph" data-i="{{index}}" data-f="p" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
       <input class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{item.w}}" placeholder="吨" placeholder-class="sph" data-i="{{index}}" data-f="w" bindinput="onC8Row" bindblur="kbBlur" bindfocus="kbFocus" />
     </view>
-    <input wx:if="{{c8Key === 'diff'}}" class="fixwhy c8n" type="number" cursor-spacing="160" value="{{c8N}}" placeholder="差几件" placeholder-class="sph" bindinput="onC8N" bindblur="kbBlur" bindfocus="kbFocus" />
+    <input wx:if="{{c8Key === 'diff'}}" class="fixwhy c8n" type="{{c8Coil ? 'digit' : 'number'}}" cursor-spacing="160" value="{{c8N}}" placeholder="{{c8Coil ? '差几吨' : '差几件'}}" placeholder-class="sph" bindinput="onC8N" bindblur="kbBlur" bindfocus="kbFocus" />
     <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{c8Why}}" placeholder="{{c8Key === 'back' || c8Key === 'exc' || c8Key === 'diff' ? '说明' : '原因'}}" placeholder-class="sph" bindinput="onC8Why" />
   </block>
   <view slot="foot" class="foot" wx:if="{{c8Key}}">

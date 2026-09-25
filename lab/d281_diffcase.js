@@ -124,6 +124,19 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   ok(!r.ok && S.diff_cases.length === 0 && (await avail()) === av24, '24-2 客户报「少 99999 件」（超过确认的 36 件）：拒，可用不被冻');
   as('o-g'); r = await api.main(Object.assign({}, REP, { kind: '多', pieces: 37 }));
   ok(!r.ok && S.diff_cases.length === 0, '24-3 报「多」上限同样取确认件数（37 > 36 拒）');
+  // 2026-09-25 返修 34（审核 5k）：盘螺行（确认件数 0）按吨报
+  const CO = '盘螺Φ8';
+  const coilJob = () => { seed(); Object.assign(J(), { actualRows: [{ spec: CO, pieces: 0, weight: 10 }] }); };
+  coilJob(); as('o-g'); r = await api.main({ action: 'reportDiff', id: 'cs1', spec: CO, kind: '少', weight: 0.5 });
+  ok(r.ok && S.diff_cases.length === 1 && D().frozen && D().frozen.weight === 0.5 && D().sources.unit === '吨' && D().sources.customer === 9.5, '34-1 盘螺行报「少 0.5 吨」：开一件，冻 0.5 吨，客户说 9.5 吨（' + (r.msg || 'ok') + '）');
+  as('o-g'); const g34 = await api.main({ action: 'qDiffCase', id: D()._id });
+  ok(g34.ok && g34.data.unit === '吨' && g34.data.customerSays === 9.5, '34-2 客户看这件：带单位「吨」');
+  coilJob(); as('o-g'); r = await api.main({ action: 'reportDiff', id: 'cs1', spec: CO, kind: '多', weight: 10.5 });
+  ok(!r.ok && S.diff_cases.length === 0 && /10 吨/.test(r.msg), '34-3 盘螺行上限按确认吨数（报多 10.5 > 10 拒：' + r.msg + '）');
+  coilJob(); as('o-g'); r = await api.main({ action: 'reportDiff', id: 'cs1', spec: CO, kind: '少', pieces: 2 });
+  ok(!r.ok && r.msg === '写差几吨' && S.diff_cases.length === 0, '34-4 盘螺行只写件数：回「写差几吨」');
+  const PG34 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8'), WX34 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.wxml'), 'utf8');
+  ok(/coil: !\(Math\.round\(Number\(x\.pieces\) \|\| 0\) > 0\)/.test(PG34) && /d\.c8Coil \? \{ weight: n \} : \{ pieces: n \}/.test(PG34) && /c8Coil \? '差几吨' : '差几件'/.test(WX34), '34-5 页面：确认件数 0 的规格问「差几吨」、按吨交');
   seed();
   Object.assign(J(), { status: 'keeper_confirm', ledgered: false });
   as('o-k'); await api.main({ action: 'confirmCustStock', id: 'cs1', plateCheck: 'mismatch', plate: '晋测·Z9999' });

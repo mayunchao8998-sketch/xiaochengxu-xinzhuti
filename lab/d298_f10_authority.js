@@ -93,6 +93,37 @@ const NOPE = '无权限或不存在';
   as('o-sB'); r = await api.main({ action: 'cancelRequest', id: 'R1' });
   ok(r.ok && S.requests[0].status === 'canceled', '21-4 接手人能撤');
 
+  // 2026-09-25 返修 40（审核 5l）：第二次交接不抢 decider；链式交接落到最后接手的人
+  console.log('\n五之一 · 两次交接 / 链式交接（返修 40）');
+  const R40 = () => ({ _id: 'R1', _openid: 'o-sA', byRole: 'sales', orgUnit: '电商分公司', status: 'pending', kind: 'order', type: 'edit', orderId: 'O1', reason: '改吨数', createTime: new Date(), logs: [], rev: 1 });
+  const O40 = () => ({ _id: 'O1', mode: 'out', code: 'SJTH-T-1', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], logs: [] });
+  seed(); S.users.push(U('sD', 'sales', { orgUnit: '电商分公司' })); S.orders = [O40()]; S.requests = [R40()];
+  as('o-bBr'); await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sB', reason: '调岗' });
+  as('o-bBr'); const h40 = await api.main({ action: 'qHandoverInfo', id: 'u-sA' });
+  as('o-bBr'); r = await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sD', reason: '再调' });
+  ok(S.requests[0].decider === 'o-sB' && h40.ok && h40.data.reqBiz === 0, '40-1 A→B 以后再办 A→D：申请 decider 还是 B，不被 D 抢；半屏计数同口径（申请 ' + (h40.data && h40.data.reqBiz) + '）');
+  as('o-sD'); r = await api.main({ action: 'cancelRequest', id: 'R1' });
+  const l40 = await api.main({ action: 'listRequests', status: 'pending' });
+  ok(!r.ok && S.requests[0].status === 'pending' && !(l40.data || []).some(q => q._id === 'R1'), '40-2 D 看不到、撤不了');
+  seed(); S.users.push(U('sD', 'sales', { orgUnit: '电商分公司' })); S.orders = [O40()]; S.requests = [R40()];
+  as('o-bBr'); await api.main({ action: 'handoverUser', id: 'u-sA', kind: 'role', to: 'u-sB', reason: '调岗' });
+  as('o-bTop'); const h40b = await api.main({ action: 'qHandoverInfo', id: 'u-sB' });
+  as('o-bTop'); r = await api.main({ action: 'handoverUser', id: 'u-sB', kind: 'leave', to: 'u-sD', reason: '离职' });
+  ok(r.ok && S.requests[0].decider === 'o-sD' && h40b.data.reqBiz === 1, '40-3 A→B 之后 B 离职交给 D：decider 跟到 D（半屏计数 1）（' + (r.msg || 'ok') + '）');
+  as('o-sD'); const l40b = await api.main({ action: 'listRequests', status: 'pending' });
+  r = await api.main({ action: 'cancelRequest', id: 'R1' });
+  ok((l40b.data || []).some(q => q._id === 'R1') && r.ok && S.requests[0].status === 'canceled', '40-4 最后接手的 D 能看、能撤');
+
+  // 2026-09-25 返修 37（审核 5k）：单据详情「撤回」入口按 reqOwnedBy
+  console.log('\n五之一b · 详情页「撤回」入口（返修 37）');
+  seed(); S.users.push(U('kA', 'keeper'), U('kB', 'keeper'));
+  S.orders = [Object.assign(O40(), { mode: 'out' })];
+  S.requests = [Object.assign(R40(), { _openid: 'o-kA', byRole: 'keeper' })];
+  as('o-a'); r = await api.main({ action: 'handoverUser', id: 'u-kA', kind: 'role', to: 'u-kB', reason: '调岗' });
+  as('o-kA'); const p37a = await api.main({ action: 'qPendingReq', id: 'O1' });
+  as('o-kB'); const p37b = await api.main({ action: 'qPendingReq', id: 'O1' });
+  ok(r.ok && p37a.ok && p37a.data.pendingReq && p37a.data.pendingReq.mine === false && p37b.data.pendingReq && p37b.data.pendingReq.mine === true, '37-1 库管换岗交接后：原人详情页没有「撤回」，接手人有（' + (r.msg || 'ok') + '）');
+
   console.log('\n五之二 · 计划跟着单子走（审核 5d 存疑 2）');
   seed();
   S.orders = [{ _id: 'O1', mode: 'out', code: 'SJTH-T-1', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], logs: [] },
@@ -128,6 +159,52 @@ const NOPE = '无权限或不存在';
     ok(/待确认客户计划 1/.test(JSON.stringify(a1)), '30-3 接手人问：算他的（' + (a1.text || '') + '）');
     const AJ = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/ai/tools2.js'), 'utf8');
     ok((AJ.match(/data\.handedAway\(me, /g) || []).length >= 2, '30-5 tools2 按单号查、我该办的两处都过 handedAway（同 api myPlans 口径）'); }
+
+  // 2026-09-25 审核 5f F10：代办人在「我的」待办、AI 里认得出替谁办
+  console.log('\n七 · 代办人的「我的」待办、AI（审核 5f F10）');
+  { seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '人sB' };
+    S.plans = [{ _id: 'PC1', schemeCode: 'JH-C1', _openid: 'o-g', salesOpenid: 'o-sA', status: 'customer_submitted', totalWeight: 8, planDate: T0, rows: [{ spec: 'Φ16×9000', quotePrice: 3456 }], createTime: new Date() },
+      { _id: 'PC2', schemeCode: 'JH-C2', _openid: 'o-g', salesOpenid: 'o-sA', status: 'pending', totalWeight: 5, planDate: T0, rows: [], createTime: new Date() },
+      { _id: 'PC3', schemeCode: 'JH-C3', _openid: 'o-g', salesOpenid: 'o-sA', status: 'approved', exported: true, totalWeight: 5, planDate: T0, rows: [], createTime: new Date() }];
+    as('o-sB'); let t = await api.main({ action: 'qTodo' });
+    const cv = ((t.data && t.data.mine) || []).find(x => x.coverFor === '人sA');
+    ok(t.ok && cv && cv.label === '代人sA办：客户提了计划，等你审核' && cv.n === 1 && cv.items[0].code === 'JH-C1' && !/3456/.test(JSON.stringify(cv)), 'F10-1 代办人「我的」待办：单列「代人sA办」一行（只算客户提了等审核的 1 张，不带价格）');
+    Uo('sA').away = { from: '2020-01-01', to: '2020-01-02', cover: 'o-sB', coverName: '人sB' };
+    as('o-sB'); t = await api.main({ action: 'qTodo' });
+    ok(t.ok && !((t.data && t.data.mine) || []).some(x => x.coverFor), 'F10-2 休假期已过：不再列');
+    Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '人sB' };
+    const asst = require('../cloudfunctions/ai/assistant.js');
+    const env = { plans: async () => [], orders: async () => [], prices: async () => [], config: async () => ({}) };
+    const sB = { _id: 'u-sB', _openid: 'o-sB', role: 'sales', status: 'active' };
+    let a = await asst.answer(sB, 'myPlans', {}, T0, env);
+    ok(/代人sA办 2 张在途/.test(a.text || '') && JSON.stringify(a.table).indexOf('JH-C1') >= 0 && JSON.stringify(a.table).indexOf('JH-C3') < 0 && !/3456/.test(JSON.stringify(a)), 'F10-3 AI「我的计划」：代办的在途计划另列、标「代人sA」，已导出的不算，不带价格（' + a.text + '）');
+    a = await asst.answer(sB, 'docStatus', {}, T0, env);
+    ok(/代人sA办：待确认客户计划 1 单/.test(a.text || ''), 'F10-4 AI「我名下待办」：认得出替谁办（' + a.text + '）');
+    a = await asst.answer({ _id: 'u-w', _openid: 'o-w', role: 'wenxi', status: 'active' }, 'docStatus', {}, T0, env);
+    ok(!/代/.test(a.text || ''), 'F10-5 别人问：没有代办那一句'); }
+
+  // 2026-09-25 审核 5f F10：按单转派（reassignOne）的页面入口
+  console.log('\n八 · 临时接管 → 按单转派的入口（审核 5f F10）');
+  { seed(); Uo('sA').status = 'retired';
+    const TG = { to: 'o-bBr', toName: '人bBr', scope: ['view', 'act', 'reassign'], from: 'o-sA', fromIds: ['o-sA'], at: new Date(), by: '人a', reason: '强制停用：x' };
+    S.plans = [{ _id: 'PG1', schemeCode: 'JH-G1', _openid: 'o-g', salesOpenid: 'o-sA', orgUnit: '电商分公司', status: 'pending', totalWeight: 6, customerName: A, rows: [{ spec: 'Φ16×9000', quotePrice: 3456 }], tempGrant: TG, logs: [], rev: 1 }];
+    S.orders = [{ _id: 'OG1', code: 'SJTH-G-1', mode: 'out', salesOpenid: 'o-sA', orgUnit: '电商分公司', voided: false, saleSettleStatus: 'none', items: [], tempGrant: TG, logs: [], rev: 1 }];
+    as('o-bBr'); let g = await api.main({ action: 'qTempGrants' });
+    ok(g.ok && g.data.items.length === 2 && g.data.items.some(x => x.kind === 'plan' && x.code === 'JH-G1' && /人sA/.test(x.from)) && !/3456|o-sA/.test(JSON.stringify(g.data)) && g.data.cands.some(c => /人sB/.test(c.who)) && g.data.cands.every(c => !/人g/.test(c.who)),
+      'F10-6 临时接管的领导：列出这两张（原人称呼、不带价格和 openid），接手人只列同单位在职业务经理');
+    as('o-bBr2'); g = await api.main({ action: 'qTempGrants' });
+    ok(g.ok && g.data.items.length === 0, 'F10-7 同单位别的领导：看不到不是交给他的');
+    as('o-bTop'); g = await api.main({ action: 'qTempGrants' });
+    ok(g.ok && g.data.items.length === 2, 'F10-8 公司领导：看得到全部');
+    as('o-sB'); g = await api.main({ action: 'qTempGrants' });
+    ok(!g.ok, 'F10-9 业务经理调：拒');
+    as('o-bBr'); let t = await api.main({ action: 'qTodo' });
+    ok(t.ok && ((t.data && t.data.mine) || []).some(x => x.label === '临时接管的单，等你转派' && x.n === 2 && x.go === 'approve'), 'F10-10 领导「我的」待办：「临时接管的单，等你转派」2 张，点进待审批页');
+    as('o-bBr'); let r2 = await api.main({ action: 'reassignOne', kind: 'plan', id: 'PG1', to: 'u-sB' });
+    g = await api.main({ action: 'qTempGrants' });
+    ok(r2.ok && S.plans[0].salesOpenid === 'o-sB' && !S.plans[0].tempGrant && g.data.items.length === 1, 'F10-11 转派以后：计划归接手人、临时接管撤掉，列表只剩出库单');
+    const PJ = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/approve/index.js'), 'utf8'), PW = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/approve/index.wxml'), 'utf8');
+    ok(/call\('qTempGrants'\)/.test(PJ) && /submitFlow\('reassignOne', \{ kind: it\.kind, id: it\.id, to: to\._id \}\)/.test(PJ) && /bindchange="rgPick"><view class="pass">转派给…<\/view>/.test(PW), 'F10-12 待审批页「临时接管」一段：每张一个「转派给…」，走 reassignOne'); }
 
   console.log(bad ? '\n❌ d298 有 ' + bad + ' 处不对' : '\n✅ d298 全部通过');
   process.exit(bad ? 1 : 0);

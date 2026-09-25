@@ -188,4 +188,20 @@ function handedAway(me, d) {
   const mineNow = !!d.salesOpenid && ids.indexOf(String(d.salesOpenid)) >= 0;
   return d.handover.some(function (h) { return h && (h.fromIds || []).some(function (x) { return ids.indexOf(String(x)) >= 0; }); }) && !mineNow;
 }
-module.exports = { handedAway, ownSales, db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）
+// 2026-09-25 审核 5f F10：休假代办——同 api awayOn / coverOwner 口径（被代办人休假期间内、代办人是我、只管在途计划）。
+// 只回认单要的几样（单号、状态、吨数、日期、替谁办），不带价格、金额、操作记录（同 api coverPlanView 白名单）
+async function coverPlans(me, today) {
+  if (!isSales(me) || !me._openid) return [];
+  const r = await db().collection('users').where({ 'away.cover': String(me._openid), status: 'active' }).limit(50).get().catch(() => ({ data: [] }));
+  const owners = (r.data || []).filter(u => { const a = u && u.away; return !!(a && a.cover && a.from && a.to && today >= a.from && today <= a.to); });
+  if (!owners.length) return [];
+  const rows = await plans(['customer_submitted', 'pending', 'locked', 'approved']);
+  const out = [];
+  rows.forEach(p => {
+    if (!p || (p.status === 'approved' && p.exported === true)) return;
+    const u = owners.filter(x => [x._openid, x.oldOpenid].filter(Boolean).map(String).indexOf(String(p.salesOpenid || '')) >= 0)[0];
+    if (u) out.push({ schemeCode: String(p.schemeCode || ''), status: String(p.status || ''), exported: p.exported === true, totalWeight: Number(p.totalWeight || 0), planDate: String(p.planDate || ''), coverFor: String(u.name || '') });
+  });
+  return out;
+}
+module.exports = { coverPlans, handedAway, ownSales, db, all, orders, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）

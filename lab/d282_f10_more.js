@@ -60,6 +60,11 @@ const audits = k => (S.oplogs || []).filter(l => l.kind === k);
     rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1, quotePrice: 1 }] });
   ok(r.ok && P('P1').rows[0].quotePrice === 3500 && P('P1').payMode === 'prepay' && P('P1').freight === 0 && P('P1').delivery === 'self' && P('P1').salesOpenid === 'o-sA',
     '★ 23-1 代办报 1 元赊销、运费 999：价格、回款方式、送货、运费一律沿用原单（3500 / 预付 / 自提 / 0），归属仍是原人（' + (r.msg || P('P1').rows[0].quotePrice) + '）');
+  // 2026-09-25 审核 5l 第 22 条：代办 confirmPlan 的业务经理沿用原单（事件里带的不认）
+  seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
+  const sm0 = P('P1').salesManager;
+  as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', salesManager: '李冒名', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1 }] });
+  ok(r.ok && P('P1').salesManager === sm0 && sm0, '22-5 代办报领导事件里带别的业务经理名：落库仍是原单的（' + (r.msg || P('P1').salesManager) + '）');
   seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '杨晓锋' };
   P('P1').rows = [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1 }];
   as('o-sB'); r = await api.main({ action: 'confirmPlan', planId: 'P1', projectName: '项目', address: '山西省运城市闻喜县', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 1, pieces: 1, quotePrice: 3600 }] });

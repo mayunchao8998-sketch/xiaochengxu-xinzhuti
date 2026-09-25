@@ -189,6 +189,14 @@ const EXP = { A: { in: 30.1, cost: 3420, outW: 30.1, left: 0, gpSum: 4252, gpTon
   const rvLots = [].concat(...(q2.specs || []).map(sp => sp.lots)).filter(L => L.revalMark);
   ok(q2.ver && q2.ver !== q1.ver && q2.rev === '重估版', 'D25 ⑤：暂估转结算后再查 → 版本变、只标「重估版」（' + q2.rev + '）');
   ok(rvLots.length >= 1 && rvLots.some(L => L.code === iB.code && /^结算 \d{2}-\d{2} \d{2}:\d{2}$/.test(L.reval)), '返修 18：变了的那一批标「重估」+ 实际原因和时刻（' + rvLots.map(L => L.code + ' ' + L.reval).join('；') + '）');
+  // 2026-09-25 返修 35（审核 5k）：第二个人（第二次）打开，版本没变——签和原因照样在；Excel 那批也标「重估」
+  const q3 = (await (async () => { as('o-a'); return apiC.main({ action: 'qBatchPnl', start: '2026-09-15', end: '2026-09-24' }); })()).data || {};
+  const rv3 = [].concat(...(q3.specs || []).map(sp => sp.lots)).filter(L => L.revalMark);
+  ok(q3.ver === q2.ver && q3.rev === '重估版' && rv3.some(L => L.code === iB.code && L.reval === rvLots.find(x => x.code === iB.code).reval), '35-1 版本没变再打开（换一个人）：「重估版」和那一批的「重估 + 原因」都还在（' + rv3.map(L => L.code + ' ' + L.reval).join('；') + '）');
+  const P35 = require('../miniprogram/utils/price.js'), xr35 = P35.batchPnlRows(q3);
+  ok(P35.BATCH_HEADER[P35.BATCH_HEADER.length - 1] === '重估' && xr35.some(x => x[1] === iB.code && /^重估 结算 /.test(x[x.length - 1])) && xr35.filter(x => x[1] !== iB.code).every(x => x[x.length - 1] === '' || rv3.some(L => L.code === x[1])), '35-2 Excel 里变了的那批标「重估 + 原因」，没变的空着');
+  const lst = (S.batchPnlVouchers || []).find(x => x.type === 'last');
+  ok(lst && lst.prevSigs && lst.marks && Object.keys(lst.marks).length === rv3.length, '35-3 「上次版本」留上一版指纹和这次变了哪几批');
   ok(!(S.exports || []).some(x => x.type === 'batchpnlv') && (S.batchPnlVouchers || []).some(x => x.type === 'voucher'), '返修 29：凭证存在 batchPnlVouchers，不进 exports（Mac 端同步线的文件索引）');
   iB.items = JSON.parse(it0); iB.logs = lg0;
   const XT = 'batchpnl';

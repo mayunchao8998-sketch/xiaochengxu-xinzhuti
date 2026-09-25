@@ -130,10 +130,14 @@ async function answer(me, intent, args, today, env) {
       : ps.filter(p => (p._openid === me._openid || (me.role === 'sales' && own(me, p))) && !data.handedAway(me, p)).slice(0, 20)   // 2026-09-24 返修 30：交接转走的不列
           .map(p => ({ code: p.schemeCode || '', status: p.status, exported: p.exported === true, totalWeight: p.totalWeight, planDate: p.planDate || '' }));
     const ST = { customer_submitted: '待业务经理确认', pending: '待领导审批', approved: '已批准', rejected: '已驳回', canceled: '已作废', locked: '已锁货待提' };
-    if (!mine.length) return { text: '您还没有提交过计划。', table: [] };
+    // 2026-09-25 审核 5f F10：休假代办的在途计划另列，标「代 X」
+    const cov = me.role === 'sales' ? await data.coverPlans(me, today) : [];
+    if (!mine.length && !cov.length) return { text: '您还没有提交过计划。', table: [] };
     const live = mine.filter(p => ['customer_submitted', 'pending', 'locked'].indexOf(p.status) >= 0 || (p.status === 'approved' && !p.exported)).length;
-    return { text: '共 ' + mine.length + ' 张计划，其中 ' + live + ' 张在进行中。',
-      table: mine.slice(0, 10).map(p => ({ 编号: p.code || '—', 日期: p.planDate || '', 吨数: t3(p.totalWeight), 进度: p.status === 'approved' && p.exported ? '已排提货单' : (ST[p.status] || p.status) })) };
+    const covBy = {}; cov.forEach(p => { covBy[p.coverFor] = (covBy[p.coverFor] || 0) + 1; });
+    return { text: (mine.length ? '共 ' + mine.length + ' 张计划，其中 ' + live + ' 张在进行中。' : '您自己名下没有计划。') + Object.keys(covBy).map(k => '代' + k + '办 ' + covBy[k] + ' 张在途。').join(''),
+      table: mine.slice(0, 10).map(p => ({ 编号: p.code || '—', 日期: p.planDate || '', 吨数: t3(p.totalWeight), 进度: p.status === 'approved' && p.exported ? '已排提货单' : (ST[p.status] || p.status) }))
+        .concat(cov.slice(0, 10).map(p => ({ 编号: p.schemeCode || '—', 日期: p.planDate || '', 吨数: t3(p.totalWeight), 进度: '代' + p.coverFor + ' · ' + (ST[p.status] || p.status) }))) };
   }
   if (intent === 'bizSummary') {
     const [a, b, label] = period(args, today);
@@ -220,12 +224,17 @@ async function answer(me, intent, args, today, env) {
     const toSettle = mineO.filter(o => o.mode === 'out' && o.saleSettleStatus !== 'settled').length;
     const toBill = mineO.filter(o => o.saleSettleStatus === 'settled' && o.saleInvoiceStatus !== 'invoiced').length;
     const parts = [];
+    // 2026-09-25 审核 5f F10：代办人问「我名下待办」——替谁办的、客户提了计划等确认的，单列「代 X」
+    const cov = me.role === 'sales' ? (await data.coverPlans(me, today)).filter(p => p.status === 'customer_submitted') : [];
+    const covBy = {}; cov.forEach(p => { covBy[p.coverFor] = (covBy[p.coverFor] || 0) + 1; });
     if (toConfirm) parts.push('待确认客户计划 ' + toConfirm + ' 单');
     if (toExport) parts.push('待导出提货单 ' + toExport + ' 单');
     if (toSettle) parts.push('待开结算单 ' + toSettle + ' 单');
     if (toBill) parts.push('待开票 ' + toBill + ' 单');
-    return { text: parts.length ? '您名下：' + parts.join('，') + '。' : '您名下没有待办，都处理完了。',
-      table: [{ 待办: '待确认客户计划', 单数: toConfirm }, { 待办: '待导出提货单', 单数: toExport }, { 待办: '待开结算单', 单数: toSettle }, { 待办: '待开票', 单数: toBill }] };
+    const covTxt = Object.keys(covBy).map(k => '代' + k + '办：待确认客户计划 ' + covBy[k] + ' 单').join('；');
+    return { text: (parts.length ? '您名下：' + parts.join('，') + '。' : (covTxt ? '您名下没有待办。' : '您名下没有待办，都处理完了。')) + (covTxt ? covTxt + '。' : ''),
+      table: [{ 待办: '待确认客户计划', 单数: toConfirm }, { 待办: '待导出提货单', 单数: toExport }, { 待办: '待开结算单', 单数: toSettle }, { 待办: '待开票', 单数: toBill }]
+        .concat(Object.keys(covBy).map(k => ({ 待办: '代' + k + '办：待确认客户计划', 单数: covBy[k] }))) };
   }
   if (intent === 'runout') {
     // 撑几天＝在库 ÷ 近14天日均出库
