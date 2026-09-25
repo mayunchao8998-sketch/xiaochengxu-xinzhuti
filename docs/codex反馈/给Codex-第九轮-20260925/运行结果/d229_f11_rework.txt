@@ -1,0 +1,142 @@
+
+【d229】F11 二次返修
+
+① error 不重跑 / 白名单 / 不确定
+[api] addFundBatch Error: crash after write (stub)
+    at crashHook (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:181:66)
+    at Query.update (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:159:20)
+    at Proxy.<anonymous> (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:70:23)
+    at reqEnd (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:1721:64)
+    at exports.main (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13421:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/d229_f11_rework.js:42:25 {
+  errCode: -504003
+}
+  ✅ 1-1 写成功、落结果前崩：前端收到结果未明；库里多 1 条；reqResults 记 error（error）
+  ✅ ★ 1-2 同键同内容再交：仍 2 条（不再加 50 万），回结果未明、不重跑（还没确认是否提交上）
+  ✅ 1-3 REPLAY_OK 不含钱的动作（'submitCustStock'）
+[api] submitCustStock Error: crash after write (stub)
+    at crashHook (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:181:66)
+    at Query.update (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:159:20)
+    at Proxy.<anonymous> (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:70:23)
+    at reqEnd (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:1721:64)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async exports.main (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13421:5)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/d229_f11_rework.js:52:22 {
+  errCode: -504003
+}
+  ✅ 　submitCustStock 写完崩：1 张、结果未明
+  ✅ 1-4 白名单动作同键再交：重跑，F2 查重回原单，仍 1 张（回原单）
+[F11] 查业务单出错，按不确定 plans database request timeout
+  ✅ ★ 1-5 查业务单超时：「结果未明」（不确定），不回成功、不回失败、不重跑（还没确认是否提交上）
+  ✅ 1-c 别人（运维）拿 K 查：found:false
+
+② 只认完成标记
+[api] reviewPlan Error: crash after write (stub)
+    at crashHook (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:181:66)
+    at Query.update (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:159:20)
+    at Proxy.<anonymous> (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:70:23)
+    at reqEnd (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:1721:64)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async exports.main (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13421:5)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/d229_f11_rework.js:73:21 {
+  errCode: -504003
+}
+  ✅ 2-1 批了、落结果前崩：计划 lastReqId=K、doneReqId 不是 K（approved）
+  ✅ ★ 2-2 同键再交：不许回成功（还没确认是否提交上）
+  ✅ 2-3 正常批准：计划、出库单都记 doneReqId
+  ✅ 　同键再交：回原结果（成功）
+[api] markPlanExported Error: database request timeout
+    at Object.get (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:169:133)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async actMarkPlanExported (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:6738:18)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13400:39
+    at async exports.main (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13266:19)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/d229_f11_rework.js:89:23 {
+  errCode: -501001
+}
+  ✅ ★ 2-4 / 5-4 markPlanExported 读出库单出错：照实抛（不吞成「没有」接着写计划），不回 ok（结果未明），reqResults 记 error（error）
+  ✅ 　同键再交：不许回成功（还没确认是否提交上）
+
+③ pending 60 秒
+  ✅ ★ 3-1 pending 30 秒：「正在处理，请稍候」，不下结论、不重跑
+  ✅ 3-2 超 60 秒、业务单有 doneReqId=K：回原结果、补落 ok（不重跑）
+  ✅ ★ 3-4 超 60 秒、没痕迹、没逐动作证明（reviewPlan）：结果未明，不回「没有受理」、不记 void，业务不动（还没确认是否提交上）
+  ✅ 　再来同键：还是结果未明（还没确认是否提交上）
+  ✅ [ok] 3-3 超 60 秒、没完成标记、白名单（submitCustStock）：重跑一次，落 ok
+  ✅ 3-5 前端收到「没有受理」：明确未成功（照原话），不当结果未明、不去查
+  ✅ ★ 3-6 闻喜库收到「没有受理」、照片件数一样没改再点：新 ID，交上去了
+
+④ 被移除的账号
+  ✅ 　员工提交成功
+  ✅ ★ 4-1 被移除后查自己的键：查不到
+  ✅ 4-2 被移除后同键重交：拒、不回原结果、不重放（客户存货申请由客户本人提交）
+  ✅ 4-3 新身份拿同一个键：「提交编号冲突」
+
+⑤ 其他
+  ✅ ★ 5-1 reqResults 只存白名单（_id,action,at,atMs,bizId,code,data,digest,done,doneCols,dv,obj,openid,orig,seenRev ｜ data：id,code），没有司机号码、没有整份返回
+  ✅ 　额度批次：返回里有额度和批次，reqResults 一样不存（）
+  ✅ 5-2 读类（getConfig / custStockList / myPlans）带 reqId：不进表
+  ✅ ★ 5-5 qPlanDoc / qOrderDoc / qCustStockDoc / qPlans / custStockList 都不下发 reqId 三样（ok｜ok｜ok｜ok｜ok）
+
+⑥ 三次返修 A：error + 明确查不到 → 没有受理（f11_err_none）
+  ✅ ★ error 且业务单上明确没痕迹、没逐动作证明：结果未明（不记 void），不重跑（还没确认是否提交上）
+[F11] 查业务单出错，按不确定 plans database request timeout
+  ✅ 　查询本身超时：照旧「结果未明」
+  ✅ 　换新 ID 再交：交上了
+
+⑦ 三次返修 B：晚到的写（f11_late）
+  ✅ 　同键 61 秒后再来：没有痕迹也不回「没有受理」，结果未明（2026-09-24 F11 ⑧）（还没确认是否提交上）
+  ✅ 　换新 ID 交上：建了 1 张
+取号事务多次失败 RK-20260924 Error: 本次请求已超时，停止写库
+    at stampReq (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:50:15)
+    at Proxy.<anonymous> (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:69:104)
+    at /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:313:49
+    at async Object._runTx (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/stubs/wx-server-sdk.js:249:18) {
+  errCode: -504099
+}
+[api] addOrder Error: 系统繁忙，取号失败，请重试
+    at _nextCodeRaw (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:320:11)
+    at async nextCode (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:285:15)
+    at async actAddOrder (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:3256:16)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13359:37
+    at async exports.main (/tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/cloudfunctions/api/index.js:13266:19)
+    at async /tmp/claude-0/-home-user-xiaochengxu-xinzhuti/f88aa802-30a1-596d-b3ab-1bad81d9cff0/scratchpad/snap6c/小程序-新主体/lab/d229_f11_rework.js:220:43
+  ✅ ★ 卡住的那次醒来：写库被拦（跑了 45 秒以上），最后只有 1 张；reqResults 不是 ok、没有完成点（1 张，error，操作没完成·未知错误。请把这句连同下面这）
+  ✅ B① pending 门槛 60 秒 ≥ 超时 20 秒的 2 倍，且大于写库截止 45 秒
+  ✅ 　注释不再写「云函数超时 60 秒」
+
+⑧ reqResults 30 天清理
+[F11] reqResults 过期记录转墓碑 2 条
+  ✅ ★ 定时器（同 overdueSweep 入口）把 30 天前的 2 条转墓碑（不删、结果码还在），29 天的不动（转了 2 条）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ 　再跑一次：已是墓碑的不重复处理（0）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ 　集合还没建：定时器照常跑完
+
+⑨ F11 ⑥ 五样逐项比对 / 审计 / 首次原始结果
+  ✅ 　运维批准 P1（键 K）
+  ✅ ★ 6-1 换动作：拒（提交编号冲突，请重新提交），审计记 denied「动作对不上」
+  ✅ ★ 6-2 换对象：拒（提交编号冲突，请重新提交），审计记 denied「对象对不上」
+  ✅ ★ 6-3 换所见版本：拒（提交编号冲突，请重新提交），审计记 denied「版本对不上」
+  ✅ ★ 6-4 换内容：拒（这次提交的内容和上次不一样，请重新提交），审计记 denied「内容对不上」
+  ✅ ★ 6-5 别人拿 K：拒（提交编号冲突，请重新提交），审计记 denied「提交人对不上」
+  ✅ 6-6 审计里没有请求内容、号码
+  ✅ 6-7 五样分开记（提交人、动作、对象 P1、摘要、版本）
+  ✅ 返修 28：内容摘要加盐（盐走云函数环境变量 REQ_DIGEST_SALT）
+  ✅ 　原始结果：单号 SJTH-202609-001、待库管导出、下一岗位 库管、数量；没有号码
+  ✅ 　P1 往下走（库管导出）
+  ✅ ★ 6-8 qReqResult 回提交时的状态（待库管导出），不是现在的（待库管导出）
+  ✅ 　同键重交：回原结果带当时状态
+  ✅ ★ 6-9 结果没落、状态历史里有 K 那条：回当时的状态和下一岗位
+  ✅ ★ 6-10 状态历史里没有 K：单号 +「已完成」+「当时状态未记下」，不回现在的状态
+  ✅ ③ 审计记了提交编号 reqId（只记编号，不记内容）
+  ✅ ② 客户存货单没有 totalWeight：原始结果数量按 rows 加总（10 吨）
+  ✅ ④ 对象 = 单号 + 车牌摘要（记录里不留车牌原文）（O-none|te65fdb21baa3fdcc）
+  ✅ ★ ④ 同键换车：审计写「对象对不上」（不是内容对不上）
+  ✅ ★ ④ 车牌是数组（多车）换了一辆：也记「对象对不上」（O-none|tf8d98928db172052）
+
+⑩ 收尾：reqEnd 写完成标记前也判 45 秒
+  ✅ ★ 动作写完、reqEnd 已过 45 秒：不写完成标记 doneReqId
+
+✅ d229 全部通过
