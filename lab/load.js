@@ -54,7 +54,8 @@ function load(rel){
       // 2026-09-24 F12 取消过渡期：新前端抢先类一律带所见版本 seenRev（页面读单时拿到的 rev）。演练默认按新前端调——事件里没写 seenRev 就补上库里当时的 rev；
       // 要模拟旧前端 / 过期页面就在事件里显式写 seenRev（哪怕 undefined），这里不动。拒绝那一面由 d248、d276 逐动作核
       const a0 = args[0];
-      const rc = a0 && typeof a0 === 'object' && !Object.prototype.hasOwnProperty.call(a0, 'seenRev') && _REV_DOC[a0.action];
+      // 2026-09-25 审核 5f F6：export 生成客户存货通知单也带 seenRev（事件按 type 分，不是 action）
+      const rc = a0 && typeof a0 === 'object' && !Object.prototype.hasOwnProperty.call(a0, 'seenRev') && (_REV_DOC[a0.action] || (!a0.action && a0.type === 'custstocknotice' ? ['customer_stock_jobs', 'jobId'] : null));
       if (rc && (a0.action !== 'reviewRequest' || a0.pass)) {
         // 2026-09-24 5b 并进 F12：markPlanExported 的 id 也可能是出库单（按单导出）——计划里找不到再到 orders 找
         const id = String(a0[rc[1]] || ''), d = (stub.__STORE[rc[0]] || []).find(function (x) { return x && String(x._id) === id; }) || (rc[2] ? (stub.__STORE[rc[2]] || []).find(function (x) { return x && String(x._id) === id; }) : null);
@@ -62,6 +63,22 @@ function load(rel){
         const k = a0.reqId ? String(a0.reqId) : '';
         if (k && Object.prototype.hasOwnProperty.call(_revByReq, k)) args[0] = Object.assign({}, a0, { seenRev: _revByReq[k] });
         else if (d) { args[0] = Object.assign({}, a0, { seenRev: Number(d.rev || 0) }); if (k) _revByReq[k] = Number(d.rev || 0); }
+      }
+      // 2026-09-25 审核 5f（隔离）：服务端核闻喜库照片必须在 wenxi/<单号>/ 下——演练默认按真前端传（wxtask 就传在那儿），事件里假文件名补成本单路径；
+      // 单上已有的文件原样留着（重拍时没选的组原样交回）；要测乱路径就在事件里显式写 _rawFiles: true，这里不动
+      const a1 = args[0];
+      if (a1 && typeof a1 === 'object' && a1.action === 'uploadWenxiBill' && !a1._rawFiles) {
+        const cs = String(a1.id || '').indexOf('cs_') === 0;
+        const did = String(a1.id || '').replace(/^cs_/, '');
+        const doc = ((stub.__STORE[cs ? 'customer_stock_jobs' : 'orders'] || []).find(function (x) { return x && String(x._id) === did; })) || null;
+        if (doc && doc.code) {
+          const had = {};
+          (doc.wenxiBills || []).forEach(function (b) { ['bill', 'stamp', 'head', 'tail'].forEach(function (k) { ((b && b[k]) || []).forEach(function (f) { had[String(f)] = 1; }); }); });
+          const fix = function (f) { f = String(f); return had[f] || f.indexOf('/wenxi/' + doc.code + '/') > 0 ? f : 'cloud://lab/wenxi/' + doc.code + '/' + f.replace(/^cloud:\/\/[^/]*\//, ''); };
+          const n = Object.assign({}, a1);
+          ['bill', 'stamp', 'head', 'tail'].forEach(function (k) { if (Array.isArray(n[k])) n[k] = n[k].map(fix); });
+          args[0] = n;
+        }
       }
       return orig.apply(this, args);
     };

@@ -1865,6 +1865,10 @@ exports.main = async (event) => {
       const curSt = ns0.length ? String(ns0[ns0.length - 1].status || '') : (j.exported === true ? 'active' : '');
       const nextVer = j.status === 'keeper_export' ? 1 : (ns0.length ? Math.max.apply(null, ns0.map(function (n) { return Number(n.ver || 1); })) + 1 : 2);
       if (!(j.status === 'keeper_export' || (j.status === 'wenxi_pending' && curSt === 'void' && j.cancelAgreed !== true))) return { ok: false, msg: '当前状态不能导出通知单' };
+      // 2026-09-25 审核 5f F6：生成通知单算写点——带所见版本 seenRev，和库里不一样就拒（不生成文件）；没带的是老版本小程序，拒「请更新」
+      if (event.seenRev === undefined || event.seenRev === null || event.seenRev === '') return { ok: false, msg: '请更新小程序后再试' };
+      if (Number(event.seenRev) !== Number(j.rev || 0)) return { ok: false, msg: '这张单刚被改过（第 ' + Number(j.rev || 0) + ' 版），请刷新' };
+      event.__csRev0 = j.rev === undefined || j.rev === null ? null : Number(j.rev);
       const title = (j.direction === 'in' ? '客户存货入库通知单' : '客户存货提货通知单') + (nextVer > 1 ? '（第 ' + nextVer + ' 版）' : '');
       // 2026-09-24 第 6 批 D2：一张申请多车——还在待库管导出、没有改单在等的各车出在同一份通知单上（每车一段），生成后同一份文件记到各车
       let cars = [j];
@@ -2087,9 +2091,10 @@ exports.main = async (event) => {
       // 打戳失败不拦导出——纸已经出来了，大不了待办多挂一会儿。
       const aIds = orders.filter(function (o) { return o.arrivalExported !== true; })
         .map(function (o) { return o._id; });
+      // 2026-09-25 审核 5f F6（preflight【五十五】扩到 export 扫出来的）：打戳也是写点，带 rev
       for (let k = 0; k < aIds.length; k += 100) {
         await db.collection('orders').where({ _id: _.in(aIds.slice(k, k + 100)) })
-          .update({ data: { arrivalExported: true, arrivalExportedAt: db.serverDate() } })
+          .update({ data: { rev: _.inc(1), arrivalExported: true, arrivalExportedAt: db.serverDate() } })
           .catch(function () {});
       }
     } else {
@@ -2118,6 +2123,7 @@ exports.main = async (event) => {
       for (const sid of (event.__csCars || []).filter(function (x) { return x !== String(event.jobId || ''); })) {
         const m2 = (event.__csMeta || {})[sid] || {}, sc = m2.scene;   // D16 / D5：每车各一个扫码码、核验码（同一版重生成沿用）
         await db.collection('customer_stock_jobs').where({ _id: sid, status: 'keeper_export' }).update({ data: {
+          rev: _.inc(1),
           noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, noticeCode: m2.code, notices: [{ ver: 1, status: 'active', fileID: up.fileID, fileName: fileName, by: operator, at: new Date(), scene: sc, code: m2.code }], qrScene: sc } }).catch(function () {});
       }
       // 2026-09-24 第 5 批 F6 3-1：写版本表。第 1 版（待库管导出）照旧写 noticeFileID；第 2 版起记 draft，不动当前版的 noticeFileID（导出新版时才换）
@@ -2129,12 +2135,16 @@ exports.main = async (event) => {
       const data = jj.status === 'keeper_export'
         ? { noticeGenerated: true, noticeFileID: up.fileID, noticeFileName: fileName, noticeGeneratedBy: operator, noticeGeneratedAt: db.serverDate(), noticeVer: 1, noticeCode: mt.code, notices: [Object.assign({ ver: 1, status: 'active' }, ent)], qrScene: ent.scene }
         : { notices: ns.concat([Object.assign({ ver: (ns.length ? Math.max.apply(null, ns.map(function (n) { return Number(n.ver || 1); })) : 1) + 1, status: 'draft' }, ent)]) };
-      // 不加 rev：生成文件不是业务改动（加了会让库管「生成 → 转闻喜库」被自己刚生成的那一下判成过期，同原来）
-      await db.collection('customer_stock_jobs').doc(String(event.jobId || '')).update({ data: data });
+      // 2026-09-25 审核 5f F6：生成通知单也加 rev（原来说「不加」审核不认），where 锁住读到的版本（老单没 rev 按「没有这个字段」锁），新版本号回给前端，「转闻喜库」接着用它
+      const r0 = event.__csRev0;
+      const wu = await db.collection('customer_stock_jobs').where({ _id: String(event.jobId || ''), status: jj.status, rev: r0 === null || r0 === undefined ? _.exists(false) : r0 }).update({ data: Object.assign({ rev: _.inc(1) }, data) });
+      if (!wu || !wu.stats || !wu.stats.updated) return { ok: false, msg: '这张单刚被改过，请刷新' };
+      event.__csRev1 = Number(r0 || 0) + 1;
     }
     await logExport(up.fileID, fileName, type, operator);
 
-    return { ok: true, fileID: up.fileID, fileName: fileName };
+    // 2026-09-25 审核 5f F6：客户存货通知单回新版本号 rev
+    return type === 'custstocknotice' ? { ok: true, fileID: up.fileID, fileName: fileName, rev: event.__csRev1 } : { ok: true, fileID: up.fileID, fileName: fileName };
   } catch (e) {
     console.error(e);
     // 业务上的拒绝都在上面 return 了人话；走到这里的是意外（数据库、存储报错），英文原文别弹给用户

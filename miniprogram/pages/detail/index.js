@@ -1321,12 +1321,16 @@ Page({
     if (p.action === 'noticeV2') {
       this.setData({ csBusy: true });
       wx.showLoading({ title: '生成通知单', mask: true });
-      wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: cs.id } }).then(r => {
+      // 2026-09-25 审核 5f F6：生成也带所见版本；生成会加 rev，「导出新版」用生成回来的新版本号
+      let rv = Number(cs.rev) || 0;
+      wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: cs.id, seenRev: Number(rv) || 0 } }).then(r => {
         const d = r && r.result; if (!d || !d.ok) throw new Error((d && d.msg) || '生成失败');
+        rv = Number(d.rev) || 0;
+        this.setData({ 'cs.rev': rv });
         return wx.cloud.downloadFile({ fileID: d.fileID });
       }).then(f => new Promise((resolve, reject) => {
         wx.hideLoading(); wx.openDocument({ filePath: f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-      })).then(() => submitFlow('exportNoticeV2', { id: cs.id, seenRev: Number(cs.rev) || 0 })).then(() => done('已导出新版'))
+      })).then(() => submitFlow('exportNoticeV2', { id: cs.id, seenRev: Number(rv) || 0 })).then(() => done('已导出新版'))
         .catch(err => fail('新版没能导出', err));
       return;
     }
@@ -1375,12 +1379,16 @@ Page({
       // 就地导出通知单：同存货页 exportNotice——先出文件给他看，再记「已导出」
       this.setData({ csBusy: true });
       wx.showLoading({ title: '生成通知单', mask: true });
-      wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: cs.id } }).then(r => {
+      // 2026-09-25 审核 5f F6：生成也带所见版本；生成会加 rev，「转闻喜库」用生成回来的新版本号
+      let rv = Number(cs.rev) || 0;
+      wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: cs.id, seenRev: Number(rv) || 0 } }).then(r => {
         const d = r && r.result; if (!d || !d.ok) throw new Error((d && d.msg) || '生成失败');
+        rv = Number(d.rev) || 0;
+        this.setData({ 'cs.rev': rv });
         return wx.cloud.downloadFile({ fileID: d.fileID });
       }).then(f => new Promise((resolve, reject) => {
         wx.hideLoading(); wx.openDocument({ filePath: f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-      })).then(() => submitFlow('exportCustStock', { id: cs.id, seenRev: Number(cs.rev) || 0 })).then(() => done('已导出'))   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
+      })).then(() => submitFlow('exportCustStock', { id: cs.id, seenRev: Number(rv) || 0 })).then(() => done('已导出'))   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
         .catch(err => fail('通知单没能导出', err));
     }
   },

@@ -1114,7 +1114,9 @@ function stateView(kind, d, me) {
     changedBy: who(d.stBy, d.stByRole), reason: why(st.code, String(d.stReason || d.reviewNote || '')),
     hist: (Array.isArray(d.stHist) ? d.stHist.slice(-20) : []).map(function (h) {
       return { from: h.from, fromLabel: ST12.STATES[h.from] || '', to: h.to, toLabel: ST12.STATES[h.to] || '', at: h.at, by: who(h.by, h.role), reason: why(h.to, h.reason || '') };
-    }), mine: mine };
+    }), mine: mine,
+    // 2026-09-25 审核 5f-3：和主状态并排的小签（state12.flags）随状态行一起下发，列表、详情同一处出；客户只给「异常」「差异待处置」「改单在等」三类（别的是内部的）
+    flags: (ST12.flags(kind, d, me) || []).filter(function (f) { return !(me && me.role === 'guest') || ['exception', 'diff', 'csChange'].indexOf(f.key) >= 0; }).map(function (f) { return f.label; }) };
 }
 // 下发前拿掉原始的「谁」（stBy / stHist 里存的是具体人），前端只用 stateView 给的
 function dropStRaw(d) { if (d) { delete d.stBy; delete d.stHist; delete d.reqId; delete d.lastReqId; delete d.doneReqId; delete d.currentRole; delete d.nextNode; } return d;   // 2026-09-24 C7 4-2：老客户存货单上的旧字段 currentRole / nextNode 内部岗也不下发（统一读 st）
@@ -7695,7 +7697,8 @@ async function actCustStockList(me) {
       if (C7[j.status]) counts[(j.direction === 'in' ? 'in' : 'out') + C7[j.status]]++;
     });
   }
-  const jobs = (r.data || []).map(function (j) { return dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me), acts: actsOf(me, 'custstock', j) })); });   // 2026-09-23 待办 3.2；acts 3.4
+  const dOpen = await diffOpenMap((r.data || []).map(function (j) { return String(j._id); }), me);   // 2026-09-25 审核 5f-3：「差异待处置」小签读时查 diff_cases
+  const jobs = (r.data || []).map(function (j) { return dropStRaw(Object.assign({}, j, dOpen[String(j._id)] ? { diffOpen: true } : {}, { st: stateView('custstock', Object.assign({}, j, dOpen[String(j._id)] ? { diffOpen: true } : {}), me), acts: actsOf(me, 'custstock', j) })); });   // 2026-09-23 待办 3.2；acts 3.4
   if (me.role !== 'guest') jobs.forEach(function (j) { j.plateNote = plateNoteOf(j, r.data || []); });   // 2026-09-24 C11：库管卡片上的车辆提醒（客户分支走白名单，不带）
   // 2026-09-23 待办 3.3（审核定）：客户分支**白名单**下发（custGuestJob，详情页 qCustStockDoc 同一份）
   if (me.role === 'guest') return done({ jobs: jobs.map(custGuestJob), balance: balance, sum: sum });
@@ -7745,7 +7748,9 @@ async function actQCustStockDoc(me, e) {
   // 2026-09-24 隔离返修单 6（D9）：公司领导按单号直查——只放行待审批的入库、和他审批过的；其余同一句
   if (me.role === 'boss' && !((j.status === 'pending_approval' && j.direction === 'in') || j.gapPending === true || (j.reviewByOpenid ? String(j.reviewByOpenid) === String(me._openid || '') : (j.reviewBy && j.reviewBy === me.name)))) return fail('无权限或不存在');   // 2026-09-24 4-8：在等公司领导接受缺证的也放他看
   await claimSt('custstock', j, me);   // 2026-09-24 C7 1.1
-  const out = dropStRaw(Object.assign({}, j, { st: stateView('custstock', j, me), acts: actsOf(me, 'custstock', j) }));   // 2026-09-24 第 5 批 F5：「更多」按时点只出当时能做的（权限表）
+  const dOpen1 = await diffOpenMap([String(j._id)], me);   // 2026-09-25 审核 5f-3
+  const j1 = dOpen1[String(j._id)] ? Object.assign({}, j, { diffOpen: true }) : j;
+  const out = dropStRaw(Object.assign({}, j1, { st: stateView('custstock', j1, me), acts: actsOf(me, 'custstock', j) }));   // 2026-09-24 第 5 批 F5：「更多」按时点只出当时能做的（权限表）
   out.notices = csNoticesOf(j);   // F6 版本表（老单没有版本表：导出过就当第 1 版有效）
   if (me.role === 'guest') {
     // 2026-09-24 第 3-4 批 F8：客户看自己报的差异——只岗位名、处理中 / 已处理（diffGuestView 同一份）
@@ -8467,6 +8472,7 @@ async function actUploadCustStockWenxi(me, e) {
   if (Object.keys(files).some(function (k) { return !files[k].length; })) return fail('入库/出库单、章面、车头和车尾照片必须传齐');
   const c = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = c && c.data;
+  if (j && !wxFilesOk(files, j.code, j)) return fail(WX_PATH_MSG);   // 2026-09-25 审核 5f（隔离）：照片必须传在这张单的 wenxi/<单号>/ 下
   // 2026-09-24 第 3-4 批 4-7 / 4-9（F7）：库管同意的重拍——按组核：选中的组必须是新照片（原样交回旧的拒「车尾还没重拍」），没选的组按原版补齐、不认前端带的；
   // 已完成的单补拍：追加一版、账不变（件数和入账不同另开差异事项）
   const rtA = (Array.isArray(j && j.retakes) ? j.retakes : []).filter(function (x) { return x && x.status === 'agreed'; }).pop() || null;
@@ -8700,6 +8706,14 @@ function diffMayInternal(me) { return !!me && (me.role === 'keeper' || me.role =
 // 2026-09-24 第 6 批 D1：批次是库内的事（客户不认批次，规格 §1.3），这两类差异事项客户不看（件里带批次号）
 const DIFF_INTERNAL = ['换批次', '批次超账面'];
 // 2026-09-24 返修 25（审核 5e-25）：客户只看得到客户能报的那四类（少 / 多 / 错规格 / 破损）；车辆不匹配、状态与台账不一致、超账面出库、现场与申请不一致、批次类等内部类，客户按单号、按摘要查一律「无权限或不存在」
+// 2026-09-25 审核 5f-3：客户存货单上的「差异待处置」小签——列表、详情读的时候按 diff_cases 算（还开着 / 等复核的），原单一个字不回写；客户只算他看得到的那四类
+async function diffOpenMap(ids, me) {
+  const m = {};
+  if (!ids || !ids.length) return m;
+  const r = await db.collection(DIFF_CASES).where({ bizType: 'custstock', bizId: _.in(ids.slice(0, 500)), status: _.in(['open', 'review']) }).limit(1000).get().catch(function () { return { data: [] }; });
+  (r.data || []).forEach(function (d) { if (me && me.role === 'guest' && !diffGuestKind(d)) return; m[String(d.bizId)] = true; });
+  return m;
+}
 function diffGuestKind(d) { return !!d && DIFF_REPORT_KINDS.indexOf(String(d.kind || '')) >= 0 && DIFF_INTERNAL.indexOf(String(d.kind || '')) < 0; }
 function diffGuestView(d) {
   const RL = { keeper: '库管', admin: '运维', boss: '领导', guest: '客户', wenxi: '闻喜库', system: '系统' };
@@ -9450,6 +9464,17 @@ async function actReviewRetake(me, e) {
   return done({ id: id, truck: truck, agreed: agree });
 }
 
+// 2026-09-25 审核 5f（隔离）：闻喜库交上来的每张照片都要在「wenxi/<这张单的单号>/」下（wxtask 页面本来就这么传）——
+// 别的单、别的目录的文件 ID 一律拒，不许把别人的照片挂到这张单上
+const WX_PATH_MSG = '照片不是这张单的，请在本单重新拍了传';
+function wxFilesOk(groups, code, doc) {
+  const c = String(code || '');
+  if (!c) return false;
+  // 这张单上已有的版本里本来就有的文件（重拍时没选的组原样交回）照认
+  const had = {};
+  (Array.isArray(doc && doc.wenxiBills) ? doc.wenxiBills : []).forEach(function (b) { ['bill', 'stamp', 'head', 'tail'].forEach(function (k) { ((b && b[k]) || []).forEach(function (f) { had[String(f)] = 1; }); }); });
+  return Object.keys(groups || {}).every(function (k) { return (groups[k] || []).every(function (f) { return had[String(f)] || (/^cloud:\/\/[^/]+\//.test(String(f)) && String(f).indexOf('/wenxi/' + c + '/') > 0); }); });
+}
 // 按车上传四组照片。四组缺一不可（用户 09-05 定：盖章提货单、盖章图片、车头、车尾）。
 async function actUploadWenxiBill(me, e) {
   if (!isActive(me)) return fail('账号未启用');
@@ -9479,6 +9504,7 @@ async function actUploadWenxiBill(me, e) {
     // 那时实发数已经进了账（09-09）。要改走库管撤销确认/负责人撤销结算那条正路。
     if (order.saleSettleStatus === 'settled') throw { _fail: '本单已开销售结算单，凭证不能再改' };
     if (order.wbConfirmed === true) throw { _fail: '库管已确认无误，凭证不能再改；确需更换请联系库管' };
+    if (!wxFilesOk(g, order.code, order)) throw { _fail: WX_PATH_MSG };   // 2026-09-25 审核 5f：照片必须传在这张单的 wenxi/<单号>/ 下
     const trucks = wbTrucksOf(order);
     const list = trucks.length ? trucks : [String(order.truck || '（车号未记）')];
     const myTruck = truck || (list.length === 1 ? list[0] : '');

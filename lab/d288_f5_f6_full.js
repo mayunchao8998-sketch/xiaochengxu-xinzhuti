@@ -151,6 +151,28 @@ const UP = x => Object.assign({ action: 'uploadWenxiBill', id: 'cs_ex', pieces: 
   as('o-g'); const av1 = (await api.main({ action: 'custStockList' })).data.balance[SP].avail;
   ok(J('ex').status === 'canceled' && av1 === av0 + 12 && (await acts('o-k', 'ex')).indexOf('exportNoticeV2') < 0, '现场已停用：才取消，占用释放（可用 ' + av0 + ' → ' + av1 + '），不出导出新版');
 
+  // 2026-09-25 审核 5f F6：生成通知单加 rev、新 rev 回给前端；「转闻喜库」用回来的 rev
+  console.log('\n八 · 生成通知单加 rev（审核 5f F6）');
+  seed([job('ne', 'keeper_export', { rev: 3 })]);
+  as('o-k'); r = await ex.main({ type: 'custstocknotice', jobId: 'ne', seenRev: 3 });
+  ok(r.ok && r.rev === 4 && J('ne').rev === 4, '5f6-1 生成：库里 rev 3 → 4，回包带 rev 4');
+  r = await call('o-k', { action: 'exportCustStock', id: 'ne', seenRev: 4 });
+  ok(r.ok && J('ne').status === 'wenxi_pending', '5f6-2 转闻喜库带回来的 rev 4：通过（不被自己刚生成的那一下判过期）');
+  seed([job('ne', 'keeper_export', { rev: 3 })]);
+  as('o-k'); r = await ex.main({ type: 'custstocknotice', jobId: 'ne', seenRev: 2 });
+  ok(!r.ok && /刚被改过/.test(r.msg) && J('ne').rev === 3 && !J('ne').noticeGenerated, '5f6-3 页面过期（seenRev 2 ≠ 3）：拒，不生成、库不动（' + r.msg + '）');
+  as('o-k'); r = await ex.main({ type: 'custstocknotice', jobId: 'ne', seenRev: undefined });
+  ok(!r.ok && r.msg === '请更新小程序后再试' && J('ne').rev === 3 && !J('ne').noticeGenerated, '5f6-4 没带 seenRev（老版本小程序）：拒「请更新」，库不动');
+  seed([job('ne', 'keeper_export', { rev: 3 })]);
+  as('o-k'); r = await ex.main({ type: 'custstocknotice', jobId: 'ne', seenRev: 3 });
+  r = await call('o-k', { action: 'exportCustStock', id: 'ne', seenRev: 3 });
+  ok(!r.ok && J('ne').status === 'keeper_export', '5f6-5 生成以后还拿生成前的 rev 转：拒（生成确实算一次改动）');
+  seed([job('c1', 'keeper_export', { rev: 1, applyCode: 'SQ-1', carSeq: 1 }), job('c2', 'keeper_export', { rev: 5, applyCode: 'SQ-1', carSeq: 2 })]);
+  as('o-k'); r = await ex.main({ type: 'custstocknotice', jobId: 'c1', seenRev: 1 });
+  ok(r.ok && r.rev === 2 && J('c1').rev === 2 && J('c2').rev === 6 && J('c2').noticeGenerated === true, '5f6-6 一张申请多车：同车 rev +1，同一份文件写到的另一车也 +1');
+  const PG = require('fs').readFileSync(require('path').join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8') + require('fs').readFileSync(require('path').join(__dirname, '../miniprogram/pages/custstock/index.js'), 'utf8');
+  ok((PG.match(/type: 'custstocknotice', jobId: [a-z.]+, seenRev: Number\(rv\) \|\| 0 \}/g) || []).length === 3 && (PG.match(/rv = Number\(d\.rev\) \|\| 0;/g) || []).length === 3 && (PG.match(/seenRev: Number\(rv\) \|\| 0 \}\)\)/g) || []).length === 3, '5f6-7 三处页面：生成带所见版本，转闻喜库 / 导出新版用生成回来的 rev');
+
   console.log(bad ? '\n❌ d288 有 ' + bad + ' 处不对' : '\n✅ d288 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

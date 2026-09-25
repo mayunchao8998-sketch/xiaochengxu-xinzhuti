@@ -40,7 +40,7 @@ const task = async () => { as('o-w'); const r = await api.main({ action: 'qWenxi
   ok(!r.ok && /车尾还没重拍/.test(r.msg || '') && (J().wenxiBills || []).length === 1, '车尾原样交回旧照片：拒「车尾还没重拍」（' + r.msg + '）');
   as('o-w'); r = await api.main(UP({ head: ['h-乱带'], tail: ['t2'] }));
   const v2 = (J().wenxiBills || []).slice(-1)[0] || {};
-  ok(r.ok && J().status === 'keeper_confirm' && v2.ver === 2 && v2.tail.join() === 't2' && v2.head.join() === 'h1', '重交：车尾换新，车头按原版补齐（前端乱带的不认）；回待库管确认');
+  ok(r.ok && J().status === 'keeper_confirm' && v2.ver === 2 && /\/t2$/.test(v2.tail.join()) && v2.tail.length === 1 && v2.head.join() === 'h1',   /* 2026-09-25 审核 5f：新拍的照片由 load.js 补成本单路径 wenxi/<单号>/t2，按文件名结尾比 */ '重交：车尾换新，车头按原版补齐（前端乱带的不认）；回待库管确认');
   ok(v2.reason === '车尾糊了' && v2.applyBy === '闻喜甲' && v2.approveBy === '李建军' && (J().wenxiBills || []).filter(b => b.current && !b.superseded).length === 1, '第 2 版带原因、申请人、批准人；历史都在、只 1 版当前有效');
   ok(J().retakes[0].status === 'retaken' && (await task()).trucks[0].retake === null, '重拍翻篇（retaken），任务卡不再挂');
 
@@ -78,6 +78,23 @@ const task = async () => { as('o-w'); const r = await api.main({ action: 'qWenxi
   as('o-g'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
   const gj = (r.data && r.data.job) || {};
   ok(r.ok && gj.evidenceGap === true && (gj.photoHistory || []).length === 1 && !/闻喜甲|李建军|by/.test(JSON.stringify(gj.photoHistory)), '客户看：「证据未补齐」照样告诉，历史版只有版次和时间，没有人名');
+
+  // 2026-09-25 审核 5f（隔离）：闻喜库上传的照片必须在「wenxi/<这张单的单号>/」下——别的单、别的目录的文件 ID 拒
+  console.log('\n七 · 上传路径核到 wenxi/<单号>/（5f）');
+  const P = (code, f) => 'cloud://env-1/wenxi/' + code + '/' + f;
+  seed('wenxi_pending');
+  as('o-w'); r = await api.main(UP({ _rawFiles: true, bill: [P('KH-T-99', 'b')], stamp: [P('KH-T-01', 's')], head: [P('KH-T-01', 'h')], tail: [P('KH-T-01', 't')] }));
+  ok(!r.ok && r.msg === '照片不是这张单的，请在本单重新拍了传' && (J().wenxiBills || []).length === 1 && J().status === 'wenxi_pending', '5f-1 客户存货：夹了一张别的单目录下的照片 → 拒，一版不多');
+  as('o-w'); r = await api.main(UP({ _rawFiles: true, bill: ['cloud://env-1/other/b.jpg'], stamp: [P('KH-T-01', 's')], head: [P('KH-T-01', 'h')], tail: [P('KH-T-01', 't')] }));
+  ok(!r.ok && r.msg === '照片不是这张单的，请在本单重新拍了传', '5f-2 不在 wenxi/ 目录下的 → 拒');
+  as('o-w'); r = await api.main(UP({ _rawFiles: true, bill: [P('KH-T-01', 'b')], stamp: [P('KH-T-01', 's')], head: [P('KH-T-01', 'h')], tail: [P('KH-T-01', 't')] }));
+  ok(r.ok && (J().wenxiBills || []).length === 2, '5f-3 都在本单目录下 → 收');
+  seed('wenxi_pending');
+  S.orders = [{ _id: 'o9', code: 'SJTH-T-9', mode: 'out', date: '2026-09-20', party: A, truck: TR, exported: true, wbRequired: true, voided: false, items: [{ spec: SP, weight: 25.6, pieces: 64, truck: TR }], logs: [], rev: 1, createTime: new Date() }];
+  as('o-w'); r = await api.main({ action: 'uploadWenxiBill', _rawFiles: true, id: 'o9', truck: TR, bill: [P('KH-T-01', 'b')], stamp: [P('SJTH-T-9', 's')], head: [P('SJTH-T-9', 'h')], tail: [P('SJTH-T-9', 't')], pieces: [{ spec: SP, pieces: 64 }] });
+  ok(!r.ok && r.msg === '照片不是这张单的，请在本单重新拍了传' && !(S.orders[0].wenxiBills || []).length, '★ 5f-4 出库单：把客户存货单目录下的照片挂过来 → 拒');
+  as('o-w'); r = await api.main({ action: 'uploadWenxiBill', _rawFiles: true, id: 'o9', truck: TR, bill: [P('SJTH-T-9', 'b')], stamp: [P('SJTH-T-9', 's')], head: [P('SJTH-T-9', 'h')], tail: [P('SJTH-T-9', 't')], pieces: [{ spec: SP, pieces: 64 }] });
+  ok(r.ok && (S.orders[0].wenxiBills || []).length === 1, '5f-5 出库单本单目录 → 收（' + (r.msg || 'ok') + '）');
 
   console.log(bad ? '\n❌ d283 有 ' + bad + ' 处不对' : '\n✅ d283 全部通过');
   process.exit(bad ? 1 : 0);

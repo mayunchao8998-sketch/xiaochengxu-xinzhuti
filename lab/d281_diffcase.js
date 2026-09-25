@@ -135,6 +135,20 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   as('o-g'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
   ok(r.ok && !/车辆不匹配/.test(JSON.stringify(r.data || {})), '25-2 客户存货详情的差异卡里也不列内部类');
 
+  // 2026-09-25 审核 5f-3：「差异待处置」小签改成读时查 diff_cases（原单一个字不回写）
+  console.log('\n四之四 · 「差异待处置」小签读时查 diff_cases（5f-3）');
+  seed(); as('o-g'); await api.main(REP);
+  const flagOf = async who => { as(who); const rr = await api.main({ action: 'custStockList' }); const jj = ((rr.data && rr.data.jobs) || []).find(x => x._id === 'cs1'); return JSON.stringify((jj && jj.st) || {}); };
+  ok(/差异待处置/.test(await flagOf('o-k')) && J().diffOpen === undefined, '5f3-1 有开着的差异：库管列表上挂「差异待处置」，原单上没写 diffOpen');
+  as('o-k'); r = await api.main({ action: 'qCustStockDoc', id: 'cs1' });
+  ok(/差异待处置/.test(JSON.stringify(((r.data || {}).job || r.data || {}).st || {})), '5f3-2 详情同一个小签');
+  as('o-k'); await api.main({ action: 'resolveDiff', id: D()._id, result: '维持', reason: '核实无误' });
+  ok(/差异待处置/.test(await flagOf('o-k')), '5f3-3 等复核的也算');
+  as('o-k2'); await api.main({ action: 'reviewDiff', id: D()._id, pass: true });
+  ok(!/差异待处置/.test(await flagOf('o-k')), '5f3-4 关了：小签自己没了（不用回写原单）');
+  J().batchNoReason = true; J().batchUnknown = true;
+  ok(/库管未写原因/.test(await flagOf('o-k')) && !/库管未写原因|批次不明/.test(await flagOf('o-g')), '5f3-5 小签随状态行下发：库管看得到内部的（库管未写原因），客户只给异常 / 差异待处置 / 改单在等三类');
+
   console.log('\n五 · 越权、客户视图');
   seed(); as('o-g'); await api.main(REP);
   as('o-k'); await api.main({ action: 'qDiffCase', id: D()._id });

@@ -73,7 +73,7 @@ async function open(who, role, q, stubs) {
   console.log('\n④ 库管：就地导出通知单 → 确认入账');
   await call('o-b', { action: 'reviewCustStock', id: J2._id, pass: true });
   // export 云函数的桩：同真函数，生成通知单时在 job 上记 noticeGenerated / noticeFileID（服务端 exportCustStock 认这个）
-  global.wx.cloud.callFunction = async o => { const j = S.customer_stock_jobs.find(x => x._id === o.data.jobId); Object.assign(j, { noticeGenerated: true, noticeFileID: 'cloud://n.xlsx' }); return { result: { ok: true, fileID: 'cloud://n.xlsx', fileName: 'n.xlsx' } }; };
+  global.wx.cloud.callFunction = async o => { const j = S.customer_stock_jobs.find(x => x._id === o.data.jobId); Object.assign(j, { noticeGenerated: true, noticeFileID: 'cloud://n.xlsx', rev: Number(j.rev || 0) + 1 }); return { result: { ok: true, fileID: 'cloud://n.xlsx', fileName: 'n.xlsx', rev: j.rev } }; };   // 2026-09-25 审核 5f F6：同真 export——生成加 rev、回新 rev
   global.wx.cloud.downloadFile = async () => ({ tempFilePath: '/tmp/n.xlsx' });
   global.wx.openDocument = o => o.success && o.success();
   pg = await open('o-k', 'keeper', { cs: J2._id });

@@ -81,20 +81,21 @@ function seed() {
   J().status = 'wenxi_pending'; r = await up('v3'); ok(r.ok, '　再重传 → 第 3 版');
   const wb = J().wenxiBills || [];
   const cur = wb.filter(b => !b.superseded);
+  // 2026-09-25 审核 5f：新拍的照片由 load.js 补成本单路径 wenxi/<单号>/…，下面三条按文件名结尾比（「原样保留」的意思不变）
   ok(wb.length === 3 && cur.length === 1 && cur[0].ver === 3 && wb.slice(0, 2).every(b => b.superseded && b.supersededAt && b.supersededBy && /重传/.test(b.supersededWhy)), '★ 9-1 三版都在；前两版标作废（时间、谁、原因），只有第 3 版当前有效');
-  ok(wb[0].head[0] === 'cloud://head-v1' && wb[1].head[0] === 'cloud://head-v2', '9-2 第 1、2 版 fileID 原样保留');
+  ok(/\/head-v1$/.test(wb[0].head[0]) && /\/head-v2$/.test(wb[1].head[0]), '9-2 第 1、2 版 fileID 原样保留');
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
   const g9 = JSON.stringify(r.data || {});
   ok(r.ok && g9.indexOf('cloud://head-v3') >= 0 && g9.indexOf('head-v1') < 0 && g9.indexOf('head-v2') < 0 && g9.indexOf('tail-v2') < 0, '★ 9-3 / 9-d 客户：只有第 3 版车头车尾，作废版 fileID 从不下发');
   as('o-w'); r = await api.main({ action: 'qWenxiTasks' });
   const t9 = ((r.data || []).find(x => x._id === 'cs_cs_1') || {}).trucks || [];
-  ok(r.ok && t9[0] && t9[0].head[0] === 'cloud://head-v3' && t9[0].done === true, '9-4 闻喜库任务：第 3 版，done 按当前有效版');
+  ok(r.ok && t9[0] && /\/head-v3$/.test(t9[0].head[0]) && t9[0].done === true, '9-4 闻喜库任务：第 3 版，done 按当前有效版');
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs_1', zone: 'A1' });
   ok(r.ok && J().confirmedOnVer === 3, '9-6 库管确认记下依据的是第 ' + J().confirmedOnVer + ' 版');
   global.wx.setStorageSync('user_role', 'keeper');
   const pk9 = mkPage('pages/detail/index.js', await H('o-k'));
   pk9.onLoad({ cs: 'cs_1' }); pk9.onShow(); await flush(); await flush(); await flush();
-  ok(((pk9.data.cs || {}).photoHist || []).map(h => h.ver).join(',') === '1,2' && (pk9.data.cs.photoGroups[2].urls[0] === 'cloud://head-v3'), '9-5 库管详情：当前第 3 版四组；第 1、2 版在「历史版本」');
+  ok(((pk9.data.cs || {}).photoHist || []).map(h => h.ver).join(',') === '1,2' && (/\/head-v3$/.test(pk9.data.cs.photoGroups[2].urls[0])), '9-5 库管详情：当前第 3 版四组；第 1、2 版在「历史版本」');
   // 9-7 老数据没有标记字段：最后一条 = 当前有效
   S.customer_stock_jobs[0].wenxiBills = [BILL('old1'), BILL('old2')];
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });

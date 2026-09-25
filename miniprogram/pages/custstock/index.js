@@ -276,12 +276,17 @@ Page({
     if (this.data.busyId) return;
     this.setData({ busyId: id, busyText: '导出中…' });
     wx.showLoading({ title: '生成通知单', mask: true });
-    wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: id } }).then(r => {
+    // 2026-09-25 审核 5f F6：生成也带所见版本；生成会加 rev，「转闻喜库」用生成回来的新版本号
+    let rv = Number(((this.data.jobs || []).find(x => x._id === id) || {}).rev) || 0;
+    wx.cloud.callFunction({ name: 'export', data: { type: 'custstocknotice', jobId: id, seenRev: Number(rv) || 0 } }).then(r => {
       const d = r && r.result; if (!d || !d.ok) throw new Error((d && d.msg) || '生成失败');
+      rv = Number(d.rev) || 0;
+      const ji = (this.data.jobs || []).findIndex(x => x._id === id);
+      if (ji >= 0) this.setData({ ['jobs[' + ji + '].rev']: rv });
       return wx.cloud.downloadFile({ fileID: d.fileID }).then(f => ({ f: f, name: d.fileName }));
     }).then(x => new Promise((resolve, reject) => {
       wx.hideLoading(); wx.openDocument({ filePath: x.f.tempFilePath, fileType: 'xlsx', showMenu: true, success: resolve, fail: reject });
-    })).then(() => submitFlow('exportCustStock', { id: id, seenRev: Number(((this.data.jobs || []).find(x => x._id === id) || {}).rev) || 0 })).then(() => {   /* 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒） */ this.setData({ busyId: '', busyText: '' }); this._moved('已转闻喜库', id); })
+    })).then(() => submitFlow('exportCustStock', { id: id, seenRev: Number(rv) || 0 })).then(() => {   /* 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒） */ this.setData({ busyId: '', busyText: '' }); this._moved('已转闻喜库', id); })
       .catch(err => { wx.hideLoading(); this.setData({ busyId: '', busyText: '' }); alert('通知单没能导出', err); });
   },
   confirm(e) {

@@ -1383,22 +1383,27 @@ else: bad += 1; print('  ✗ 反证（多字段）没红，判据失效')
 #   字面量 data 第一项 rev: _.inc(1)（建单 rev: 1），变量 data 过 withRev(…) / newRev(…)。状态快照走 stCol(kind)，不在扫描范围。白名单带理由（审核认过才加）
 print('\n【五十五】F12 业务单每个写点都带 rev')
 _F12_ALLOW = {}
-def _rev_hits(t):
+# 2026-09-25 审核 5f F6：export 生成客户存货通知单也是写点，一并扫（export 里集合名是字面量 'customer_stock_jobs' 等，也认；export 不给白名单）
+def _rev_hits(t, allow=None):
+    allow = _F12_ALLOW if allow is None else allow
     hs = []
     for m in _re.finditer(r'\.(update|add)\(\s*\{', t):
         back = t[max(0, m.start() - 400):m.start()]
-        cm = list(_re.finditer(r'collection\(([A-Za-z_]+)\)', back))
-        if not cm or ';' in back[cm[-1].end():] or cm[-1].group(1) not in ('PLANS', 'ORDERS', 'CUST_STOCK_JOBS', 'REQUESTS'): continue
+        cm = list(_re.finditer(r'collection\(([A-Za-z_]+|\'[a-z_]+\')\)', back))
+        if not cm or ';' in back[cm[-1].end():] or cm[-1].group(1) not in ('PLANS', 'ORDERS', 'CUST_STOCK_JOBS', 'REQUESTS', "'plans'", "'orders'", "'customer_stock_jobs'", "'requests'"): continue
         rest = t[m.end():m.end() + 700]
         rest = rest[_re.match(r'(?:\s*//[^\n]*\n|\s+)*', rest).end():]
         ln = t.count('\n', 0, m.start()) + 1
-        if _re.match(r'data:\s*\{\s*rev:\s*(_\.inc\(1\)|1)\s*,', rest) or _re.match(r'data:\s*(withRev|newRev)\(', rest): continue
-        if ln in _F12_ALLOW: continue
+        if _re.match(r'data:\s*\{\s*rev:\s*(_\.inc\(1\)|1)\s*,', rest) or _re.match(r'data:\s*(withRev|newRev)\(', rest) or _re.match(r'data:\s*Object\.assign\(\{\s*rev:\s*_\.inc\(1\)\s*\}', rest): continue
+        if ln in allow: continue
         hs.append(str(ln) + ' 行 ' + cm[-1].group(1) + '.' + m.group(1))
     return hs
-_h55 = _rev_hits(_rd('../cloudfunctions/api/index.js'))
+_h55 = _rev_hits(_rd('../cloudfunctions/api/index.js')) + ['export ' + x for x in _rev_hits(_rd('../cloudfunctions/export/index.js'), [])]
 if _h55: bad += 1; print('  ✗ 这些写点没带 rev：' + '、'.join(_h55[:10]))
-else: ok('四类业务单的写点都带 rev（白名单 ' + str(len(_F12_ALLOW)) + ' 个）')
+else: ok('四类业务单的写点都带 rev（api 白名单 ' + str(len(_F12_ALLOW)) + ' 个；export 生成通知单也扫，不给白名单）')
+_b55e = _rev_hits("x\n  await db.collection('customer_stock_jobs').doc(id).update({ data: data });\n  await db.collection('customer_stock_jobs').doc(id).update({ data: Object.assign({ rev: _.inc(1) }, data) });\n", [])
+if len(_b55e) == 1: ok('反证：export 字面量集合名漏 rev 的样本判据照红')
+else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b55e))
 _b55 = _rev_hits("x\n  await db.collection(ORDERS).doc(id).update({ data: { zone: 'A' } });\n  await db.collection(PLANS).doc(id).update({ data: withRev(u) });\n")
 if len(_b55) == 1: ok('反证：漏一个写点的样本判据照红')
 else: bad += 1; print('  ✗ 反证没红，判据失效：' + str(_b55))
