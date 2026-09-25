@@ -129,6 +129,11 @@ function flags(kind, doc, me) {
   // 2026-09-24 第 3-4 批 4-8 / 4-10（F7）：结束重拍的单永久带「证据未补齐」（领导接受了也不消失）；还没接受的另挂「待接受缺证」
   if (doc.evidenceGap === true) add('evidenceGap', '证据未补齐');
   if (doc.gapPending === true) add('gapPending', '待接受缺证');
+  // 2026-09-25 审核 5i F5 暂停 P-3：库管同意了客户的申请暂停（主状态不动的附加事项），到处理决定出来为止
+  if (kind === 'custstock' && doc.pauseAgreed) add('paused', '已暂停');
+  // 2026-09-25 审核 5i 4-1d：出库单退给业务经理补资料（主状态不动的附加事项）；补不了的回库管
+  if (kind === 'order' && doc.salesFix && doc.salesFix.status === 'pending') add('salesFix', '资料待补');
+  if (kind === 'order' && doc.salesFix && doc.salesFix.status === 'cannot') add('salesFix', '业务经理补不了');
   // 2026-09-24 第 5 批 F5 / F6：客户存货在等处理的改单 / 变更 / 取消 / 暂停（主状态不动）；当前版通知单作废中（等现场停用）
   if (kind === 'custstock' && doc.changePending) {
     const ck = doc.changePending.kind;

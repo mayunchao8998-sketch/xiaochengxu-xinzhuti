@@ -49,6 +49,11 @@ const RULES = [
   { kind: 'custstock', action: 'reviewCustChange',   label: '处理改单',   states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', boss: 'top', admin: 'any' }, when: 'csChangeReviewer' },
   { kind: 'custstock', action: 'stopNotice',         label: '现场已停用', states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoiding' },
   { kind: 'custstock', action: 'exportNoticeV2',     label: '导出新版',   states: ['wenxi_pending'],    roles: { keeper: 'any', admin: 'any' }, when: 'csNoticeVoided' },
+  // 2026-09-25 审核 5i F5 暂停 P-1 / P-2：同意暂停后「现场已暂停」；暂停了以后三个处理决定（恢复执行 / 按现场已完成的改 / 整车取消）
+  { kind: 'custstock', action: 'pauseOnSite',        label: '现场已暂停', states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' }, when: 'csPauseAgreed' },
+  { kind: 'custstock', action: 'resumeOnSite',       label: '恢复执行',   states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' }, when: 'csPaused' },
+  { kind: 'custstock', action: 'pauseRevise',        label: '按现场已完成的改', states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' }, when: 'csPaused' },
+  { kind: 'custstock', action: 'pauseCancel',        label: '整车取消',   states: ['wenxi_pending', 'keeper_confirm'], roles: { keeper: 'any', admin: 'any' }, when: 'csPaused' },
   // 2026-09-24 第 6 批 D1（审核 #249）：批次不明补认——已完成的出库、标了批次不明的
   { kind: 'custstock', action: 'fixBatchUnknown',    label: '补认批次',   states: ['completed'],        roles: { keeper: 'any', admin: 'any' }, when: 'csBatchUnknown' },
   // ---- 提货计划（plans）----
@@ -108,7 +113,9 @@ const WHEN = {
   csNoOtherChange: function (doc) { return !!doc && (!doc.changePending || doc.changePending.kind === 'apply'); },
   csSentChange: function (doc) { return !!doc && (!doc.changePending || doc.changePending.kind === 'request') && !(doc.wenxiBills || []).length && ['voiding', 'void'].indexOf(csNoticeSt(doc)) < 0; },
   csSentFree: function (doc) { return !!doc && !doc.changePending && !(doc.wenxiBills || []).length && ['voiding', 'void'].indexOf(csNoticeSt(doc)) < 0; },
-  csWorkedFree: function (doc) { return !!doc && !doc.changePending && (doc.status === 'keeper_confirm' || (doc.wenxiBills || []).length > 0); },
+  csWorkedFree: function (doc) { return !!doc && !doc.changePending && !doc.pauseAgreed && (doc.status === 'keeper_confirm' || (doc.wenxiBills || []).length > 0); },   // 2026-09-25 5i：暂停在办的不能再申请暂停
+  csPauseAgreed: function (doc) { return !!doc && !!doc.pauseAgreed && !doc.paused; },
+  csPaused: function (doc) { return !!doc && !!doc.pauseAgreed && !!doc.paused; },
   csChangeReviewer: function (doc, me) { const c = doc && doc.changePending, r = me && me.role; return !!c && (r === 'admin' || (c.needBoss ? r === 'boss' : r === 'keeper')); },
   csBatchUnknown: function (doc) { return !!doc && doc.direction === 'out' && doc.batchUnknown === true; },
   csNoticeVoiding: function (doc) { return csNoticeSt(doc) === 'voiding'; },

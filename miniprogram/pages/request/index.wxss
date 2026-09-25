@@ -19,6 +19,9 @@
 
 .field { display: flex; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
 .field.last { border-bottom: none; }
+/* 2026-09-25 审核 5i 4-1e：补资料时库管点名缺的那一格标琥珀 */
+.field.miss { background: var(--warnbg); }
+.field.miss .k { color: var(--warnfg); }
 .k { width: 200rpx; color: var(--gray); font-size: 30rpx; flex-shrink: 0; }
 .v { flex: 1; min-width: 0; font-size:30rpx; color: var(--ink); text-align: right; }   /* 走查 C35 */
 .input { height: 104rpx; line-height: 104rpx; }
@@ -154,3 +157,5 @@
 .dbar{ display:flex; align-items:center; margin:0 0 20rpx; padding:18rpx 28rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
 .dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
 .dbar-b{ flex-shrink:0; padding:6rpx 0 6rpx 28rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }
+/* 2026-09-25 审核 5i 4-1c：补不了（次要文字按钮） */
+.cantfix { text-align: center; color: var(--gray); font-size: 28rpx; padding: 24rpx 0 48rpx; }

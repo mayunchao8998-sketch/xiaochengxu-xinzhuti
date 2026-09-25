@@ -279,7 +279,9 @@ function binderRows(orders, ym, book) {
       files: files,
       stamp: okStamp ? '齐' : '缺',
       // 2026-09-25 审核 5f F7：结束重拍的单永久标「证据未补齐」（还没被接受的带「待接受缺证」），装订时一眼看得出这张缺证
-      note: [okStamp ? '' : (lack.length ? lack.join('、') : '凭证还没传，先补再装订'), o.evidenceGap === true ? (o.gapPending === true ? '证据未补齐（待接受缺证）' : '证据未补齐') : ''].filter(Boolean).join('；')
+      note: [okStamp ? '' : (lack.length ? lack.join('、') : '凭证还没传，先补再装订'), o.evidenceGap === true ? (o.gapPending === true ? '证据未补齐（待接受缺证）' : '证据未补齐') : '',
+        // 2026-09-25 审核 5i 4-1f：退给业务经理补资料还没补上的（含补不了的），这一张标「资料待补」
+        o.salesFix && (o.salesFix.status === 'pending' || o.salesFix.status === 'cannot') ? '资料待补' : ''].filter(Boolean).join('；')
     };
   });
   return { rows: rows, miss: miss, ym: ym, book: book };

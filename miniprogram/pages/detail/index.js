@@ -1099,6 +1099,8 @@ Page({
           mismatch: j.mismatch === true, mismatchText: j.mismatchText || '', confirmNote: j.confirmNote || '',   // 2026-09-23 F1：现场与申请不一致
           // 2026-09-24 第 3-4 批 C8：异常横幅（类型：说明 + 谁 · 时间，只内部——客户白名单没有这几样）；F7：证据未补齐（客户也看得到）
           exc: j.status === 'exception' && j.excType ? { t: j.excType + '：' + maskText(j.excNote || ''), by: j.excByLabel || '', at: stamp(j.excAt) } : null,
+          // 2026-09-25 审核 5i F5 暂停 P-4：库管同意了暂停——现场还没确认停手 / 已暂停（谁、怎么通知的、几点）；客户那份白名单里没有这两样，横幅只内部出
+          pz: j.pauseAgreed ? (j.paused ? { t: '已暂停', d: [j.paused.by ? '库管 ' + j.paused.by : '', (j.paused.how || '') + '通知现场', stamp(j.paused.at)].filter(Boolean).join(' · ') } : { t: '客户申请暂停 · 现场还没确认停手', d: '' }) : null,
           gap: j.evidenceGap === true ? { pending: j.gapPending === true, why: this._guest ? '' : maskText(j.gapReason || ''), acc: j.gapAccepted && !this._guest ? (j.gapAccepted.by || '') + ' · ' + stamp(j.gapAccepted.at) : '' } : null,
           // 2026-09-25 返修 34（审核 5k）：确认件数记 0 的（盘螺）报差异按吨
           specs: (j.actualRows && j.actualRows.length ? j.actualRows : (j.rows || [])).map(x => ({ k: x.spec, t: specShort(x.spec), coil: !(Math.round(Number(x.pieces) || 0) > 0) })),
@@ -1180,6 +1182,11 @@ Page({
         const CHG = { apply: '改单', request: '变更', cancel: '取消申请', pause: '暂停申请' };
         // 有改单在等：先处理它（盖过「导出通知单」——别按旧内容导出去）
         if (!this._guest && has('reviewCustChange')) pri = { action: 'chgReview', label: '处理' + (CHG[(j.changePending || {}).kind] || '改单') };
+        // 2026-09-25 审核 5i F5 暂停 P-4：同意暂停后主按钮「现场已暂停」；暂停了以后主按钮「恢复执行」，另两个决定在「更多」
+        if (!pri && !this._guest && has('pauseOnSite')) pri = { action: 'pauseOnSite', label: '现场已暂停' };
+        if (!pri && !this._guest && has('resumeOnSite')) pri = { action: 'resumeOnSite', label: '恢复执行' };
+        if (!this._guest && has('pauseRevise')) moreL.push({ key: 'pzrev', t: '按现场已完成的改' });
+        if (!this._guest && has('pauseCancel')) moreL.push({ key: 'pzcancel', t: '整车取消', red: true });
         if (!pri && !this._guest && has('stopNotice')) pri = { action: 'stopNotice', label: '现场已停用' };
         if (!pri && !this._guest && has('exportNoticeV2')) pri = { action: 'noticeV2', label: '导出新版通知单' };
       } catch (e) {}
@@ -1236,17 +1243,20 @@ Page({
     // 2026-09-24 第 5 批 F5：改单 / 申请变更——按现在的每行改件数、吨数（规格不在这里改）
     // 2026-09-25 审核 5f 第 9 条 / 5i 第 3 条：改单页照申请页——规格也能改、能加行删行，另有车号、司机、司机电话（带着原数据）
     const raw = this._csRaw || {};
-    const rows = k === 'chg' ? (raw.rows || []).map((x, i) => ({ key: 'r' + i, spec: x.spec, p: String(x.pieces || ''), w: String(x.weight || '') })) : [];
+    // 2026-09-25 审核 5i F5 暂停 P-4：按现场已完成的改——每行默认带闻喜库已传的实际件数（没传的带原单），规格不改
+    const wx0 = ((raw.wenxiBills || []).filter(b => b && b.current !== false).slice(-1)[0] || {}).rows || [];
+    const rows = k === 'chg' ? (raw.rows || []).map((x, i) => ({ key: 'r' + i, spec: x.spec, p: String(x.pieces || ''), w: String(x.weight || '') }))
+      : (k === 'pzrev' ? (raw.rows || []).map((x, i) => { const a = wx0.find(y => y && y.spec === x.spec); return { key: 'r' + i, spec: x.spec, fixed: true, p: String(a ? a.pieces : (x.pieces || '')), w: String(a && a.weight ? a.weight : (x.weight || '')) }; }) : []);
     this._c8RowSeq = rows.length;
     this.setData({ c8Truck: String(raw.truck || ''), c8Driver: String(raw.driver || ''), c8Phone: String(raw.driverPhone || '') });
     this.setData({ c8Key: k, c8Type: '', c8Why: '', c8Spec: (this.data.cs.specs[0] || {}).k || '', c8Coil: !!(this.data.cs.specs[0] || {}).coil, c8N: '', c8Types: types, c8Rows: rows,
-      c8Btn: { back: '退回', exc: '标为异常', endrt: '结束重拍', gap: '接受缺证', diff: '报差异', chg: '提交' + ((it && it.t) || '改单'), ccl: '申请取消', pause: '申请暂停', cancel: '撤单' }[k] || '' });
+      c8Btn: { back: '退回', exc: '标为异常', endrt: '结束重拍', gap: '接受缺证', diff: '报差异', chg: '提交' + ((it && it.t) || '改单'), ccl: '申请取消', pause: '申请暂停', cancel: '撤单', pzrev: '按现场改', pzcancel: '整车取消' }[k] || '' });
   },
   c8PickType(e) { this.setData({ c8Type: e.currentTarget.dataset.t }); },
   c8PickSpec(e) { const k = e.currentTarget.dataset.k; this.setData({ c8Spec: k, c8Coil: !!(((this.data.cs && this.data.cs.specs) || []).find(x => x.k === k) || {}).coil, c8N: '' }); },
   onC8Why(e) { this.setData({ c8Why: e.detail.value }); },
   onC8N(e) { this.setData({ c8N: e.detail.value }); },
-  onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['spec', 'p', 'w'].indexOf(d.f) < 0) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
+  onC8Row(e) { const d = e.currentTarget.dataset || {}; if (!(this.data.c8Rows || [])[d.i] || ['spec', 'p', 'w'].indexOf(d.f) < 0 || (d.f === 'spec' && this.data.c8Rows[d.i].fixed)) return; this.setData({ ['c8Rows[' + d.i + '].' + d.f]: e.detail.value }); },
   c8AddRow() { const rs = (this.data.c8Rows || []).slice(); if (rs.length >= 10) return; this._c8RowSeq = (this._c8RowSeq || rs.length) + 1; rs.push({ key: 'r' + this._c8RowSeq, spec: '', p: '', w: '' }); this.setData({ c8Rows: rs }); },
   c8DelRow(e) { const rs = (this.data.c8Rows || []).slice(), i = Number(e.currentTarget.dataset.i); if (rs.length <= 1 || !rs[i]) return; rs.splice(i, 1); this.setData({ c8Rows: rs }); },
   onC8Head(e) { const f = e.currentTarget.dataset.f; if (['c8Truck', 'c8Driver', 'c8Phone'].indexOf(f) < 0) return; this.setData({ [f]: e.detail.value }); },
@@ -1267,6 +1277,13 @@ Page({
       act = cs.status === 'wenxi_pending' ? 'requestCustChange' : 'applyCustChange';
       ev = { id: cs.id, rows: rows, truck: String(d.c8Truck || '').trim(), driver: String(d.c8Driver || '').trim(), driverPhone: String(d.c8Phone || '').trim(), reason: why }; ok = '已提交';
     }
+    // 2026-09-25 审核 5i F5 暂停 P-4：按现场已完成的改（只能减）、整车取消——原因必填
+    if (k === 'pzrev') {
+      const rows = (d.c8Rows || []).map(x => ({ spec: x.spec, pieces: Math.round(Number(x.p) || 0), weight: Number(x.w) || 0 })).filter(x => x.weight > 0);
+      if (why.length < 2 || !rows.length) return;
+      act = 'pauseRevise'; ev = { id: cs.id, rows: rows, reason: why, seenRev: Number(cs.rev) || 0 }; ok = '已按现场改';
+    }
+    if (k === 'pzcancel') { if (why.length < 2) return; act = 'pauseCancel'; ev = { id: cs.id, reason: why, seenRev: Number(cs.rev) || 0 }; ok = '已取消'; }
     if (k === 'ccl') { if (!why) return; act = 'requestCustCancel'; ev = { id: cs.id, reason: why }; ok = '已申请取消'; }
     if (k === 'pause') { if (!why) return; act = 'requestCustPause'; ev = { id: cs.id, reason: why }; ok = '已申请暂停'; }
     if (k === 'cancel') { if (!why) return; act = 'cancelCustStock'; ev = { id: cs.id, reason: why, seenRev: Number(cs.rev) || 0 }; ok = '已撤单'; }
@@ -1317,6 +1334,23 @@ Page({
           if (!m.confirm) return; const n = String(m.content || '').trim();
           if (n.length < 2) { wx.showToast({ title: '写一句为什么', icon: 'none' }); return; }
           this.setData({ csBusy: true }); submitFlow('reviewCustChange', { id: cs.id, pass: false, note: n, seenRev: Number(cs.rev) || 0 }).then(() => done('已退回')).catch(err => fail('没办成', err)); } });
+      } });
+      return;
+    }
+    // 2026-09-25 审核 5i F5 暂停 P-4：现场已暂停 / 恢复执行——怎么通知的、通知了谁（恢复另写原因），同「现场已停用」
+    if (p.action === 'pauseOnSite' || p.action === 'resumeOnSite') {
+      const ways = ['电话', '微信', '当面'], resume = p.action === 'resumeOnSite';
+      wx.showActionSheet({ itemList: ways, success: r => {
+        modal({ title: '通知了谁', editable: true, placeholderText: '单位 · 姓名', confirmText: resume ? '下一步' : '现场已暂停', success: m => {
+          if (!m.confirm) return; const w = String(m.content || '').trim();
+          if (w.length < 2) { wx.showToast({ title: '写通知了谁', icon: 'none' }); return; }
+          const go = why => { this.setData({ csBusy: true }); submitFlow(p.action, Object.assign({ id: cs.id, how: ways[r.tapIndex], who: w, seenRev: Number(cs.rev) || 0 }, resume ? { reason: why } : {})).then(() => done(resume ? '已恢复' : '已暂停')).catch(err => fail('没办成', err)); };
+          if (!resume) { go(''); return; }
+          modal({ title: '恢复执行', editable: true, placeholderText: '原因', confirmText: '恢复执行', success: m2 => {
+            const why = String((m2 && m2.content) || '').trim();
+            if (!m2.confirm) return; if (why.length < 2) { wx.showToast({ title: '写一句原因', icon: 'none' }); return; }
+            go(why); } });
+        } });
       } });
       return;
     }

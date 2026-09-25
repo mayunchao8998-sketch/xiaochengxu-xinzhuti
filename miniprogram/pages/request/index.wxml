@@ -29,6 +29,26 @@
     <view class="b2" wx:elif="{{sealedOnly}}">这里只能改司机、车牌、单号；要改吨数、价格，先在单据详情里申请</view>
   <block wx:if="{{type === 'edit'}}">
 
+    <!-- 2026-09-25 审核 5i 4-1e：补资料（fix=1）只摆车牌、司机、司机电话、证件号；库管点名缺的那一格标琥珀 -->
+    <view class="card" wx:if="{{fixOnly}}">
+      <view class="field {{fixMiss.truck ? 'miss' : ''}}">
+        <text class="k">车牌号</text>
+        <input cursor-spacing="100" class="v input" value="{{f.truck}}" data-field="truck" bindinput="onField" />
+      </view>
+      <view class="field {{fixMiss.driver ? 'miss' : ''}}">
+        <text class="k">司机</text>
+        <input cursor-spacing="100" class="v input" value="{{f.driver}}" data-field="driver" bindinput="onField" placeholder="司机" placeholder-class="ph" />
+      </view>
+      <view class="field {{fixMiss.driverPhone ? 'miss' : ''}}">
+        <text class="k">司机电话</text>
+        <input cursor-spacing="100" class="v input" type="number" value="{{f.driverPhone}}" data-field="driverPhone" bindinput="onField" placeholder="司机电话" placeholder-class="ph" />
+      </view>
+      <view class="field last {{fixMiss.driverIdNo ? 'miss' : ''}}">
+        <text class="k">证件号</text>
+        <input cursor-spacing="100" class="v input" type="idcard" value="{{f.driverIdNo}}" data-field="driverIdNo" bindinput="onField" placeholder="证件号" placeholder-class="ph" />
+      </view>
+    </view>
+    <block wx:if="{{!fixOnly}}">
     <view class="card">
       <view class="field">
         <text class="k">车牌号</text>
@@ -54,6 +74,16 @@
                placeholder="司机" placeholder-class="ph" />
       </view>
       <view class="was" wx:if="{{was.driver}}">原 {{was.driver}}</view>
+      <view class="field">
+        <text class="k">司机电话</text>
+        <input cursor-spacing="100" class="v input" type="number" value="{{f.driverPhone}}" data-field="driverPhone" bindinput="onField" placeholder="司机电话" placeholder-class="ph" />
+      </view>
+      <view class="was" wx:if="{{was.driverPhone}}">原 {{was.driverPhone}}</view>
+      <view class="field">
+        <text class="k">证件号</text>
+        <input cursor-spacing="100" class="v input" type="idcard" value="{{f.driverIdNo}}" data-field="driverIdNo" bindinput="onField" placeholder="证件号" placeholder-class="ph" />
+      </view>
+      <view class="was" wx:if="{{was.driverIdNo}}">原 {{was.driverIdNo}}</view>
       <view class="field">
         <text class="k">提货仓库</text>
         <input cursor-spacing="100" class="v input" value="{{f.warehouse}}" data-field="warehouse" bindinput="onField"
@@ -158,6 +188,7 @@
     </view>
 
     <view class="add-item" bindtap="addItem" wx:if="{{!itemsLocked && !sealedOnly}}">＋ 添加货物</view>
+    </block>
 
   </block>
 
@@ -188,6 +219,8 @@
   <button class="save {{type}} {{type === 'edit' && !sumDiffs.length ? 'off' : ''}}" loading="{{saving}}" bindtap="submit">
     提交{{typeText}}申请
   </button>
+  <!-- 2026-09-25 审核 5i 4-1c：补资料补不了——写一句原因回库管 -->
+  <view class="cantfix" wx:if="{{fixOnly}}" bindtap="cannotFix">补不了</view>
   </block>
 
   <!-- T3 提交成功：描出一个对勾，替掉系统 toast（放在条件块外，成功时一定在） -->

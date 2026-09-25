@@ -1116,7 +1116,7 @@ function stateView(kind, d, me) {
       return { from: h.from, fromLabel: ST12.STATES[h.from] || '', to: h.to, toLabel: ST12.STATES[h.to] || '', at: h.at, by: who(h.by, h.role), reason: why(h.to, h.reason || '') };
     }), mine: mine,
     // 2026-09-25 审核 5f-3：和主状态并排的小签（state12.flags）随状态行一起下发，列表、详情同一处出；客户只给「异常」「差异待处置」「改单在等」三类（别的是内部的）
-    flags: (ST12.flags(kind, d, me) || []).filter(function (f) { return !(me && me.role === 'guest') || ['exception', 'diff', 'csChange'].indexOf(f.key) >= 0; }).map(function (f) { return f.label; }) };
+    flags: (ST12.flags(kind, d, me) || []).filter(function (f) { return !(me && me.role === 'guest') || ['exception', 'diff', 'csChange', 'paused'].indexOf(f.key) >= 0; }).map(function (f) { return f.label; }) };
 }
 // 下发前拿掉原始的「谁」（stBy / stHist 里存的是具体人），前端只用 stateView 给的
 function dropStRaw(d) { if (d) { delete d.stBy; delete d.stHist; delete d.reqId; delete d.lastReqId; delete d.doneReqId; delete d.currentRole; delete d.nextNode; } return d;   // 2026-09-24 C7 4-2：老客户存货单上的旧字段 currentRole / nextNode 内部岗也不下发（统一读 st）
@@ -3697,6 +3697,7 @@ async function actListRequests(me, e) {
 
 async function actReviewRequest(me, e) {
   if (!isBoss(me) || !isActive(me)) return fail('仅已启用的领导或运维可审批');
+  let fixDone = false;   // 2026-09-25 审核 5i 4-1b：这次批下来把「资料待补」消掉了，事务外通知库管
   const id = String(e.id || '');
   if (!id) return fail('缺少申请标识');
 
@@ -4210,6 +4211,12 @@ async function actReviewRequest(me, e) {
         { sign: signText((rq.data && rq.data.signed) || signed, me) })]);
       // 三处同步：司机四项改了，plans 和凭证里的车牌一并跟着改（2026-09-18）
       await syncDriverEverywhere(tx, order, upd);
+      // 2026-09-25 审核 5i 4-1b：单上在等业务经理补资料、这次批的修改碰到了司机四项 → 附加事项自动 done，记一条，事后通知库管
+      if (order.salesFix && order.salesFix.status === 'pending' && SALES_FIX_FIELDS.some(function (k) { return has(upd, k); })) {
+        upd.salesFix = Object.assign({}, order.salesFix, { status: 'done', doneAt: new Date(), doneBy: me.name || '', doneReqId: id });
+        upd.logs = upd.logs.concat([logOf(me, '资料已补', '修改申请批准，资料待补这件关了')]);
+        fixDone = true;
+      }
       // 解封后改完自动重新封账，并永久标记（用户 2026-09-18 拍板的「先解封再改」）
       if (order.unsealed === true) {
         upd.unsealed = false;
@@ -4239,6 +4246,7 @@ async function actReviewRequest(me, e) {
     if (res && res.settled) {
       return fail('本单在审批期间已产生结算回填，明细改动未执行、申请已作废；如需调整请只改表头或作废后重新登记');
     }
+    if (fixDone) { try { await sendApproveNotice(await keeperAudience(), { orderCode: String(req.orderCode || req.code || ''), result: '资料已补', title: '资料已补', page: 'pages/detail/index?id=' + String(req.orderId || '') }); } catch (err) {} }
     return done({ id: id, pass: true, applied: 'edit' });
   } catch (e) {
     if (e && e._fail) return fail(e._fail);
@@ -7470,6 +7478,31 @@ async function overdueSweep(nowOverride) {
     }
     await db.collection(COLL[kind]).doc(String(doc._id)).update({ data: upd }).catch(function () {});
   }
+  // 2026-09-25 审核 5i F5 暂停 P-3：暂停在办（附加事项）超 24 工作小时提醒库管、超 48 推公司领导（没有就运维）和运维，各一次；只提醒
+  const pzr = await db.collection(CUST_STOCK_JOBS).where({ status: _.in(['wenxi_pending', 'keeper_confirm']), pauseAgreed: _.exists(true) }).limit(200).get().catch(function () { return { data: [] }; });
+  for (const j of (pzr.data || [])) {
+    if (sent >= OD_MAX || !j || !j.pauseAgreed) continue;
+    const pa = j.pauseAgreed, ms = workMsBetween(new Date(pa.at || 0).getTime() || now, now);
+    const rem = ms > OD_DAY && !pa.odRemind, esc = ms > 2 * OD_DAY && !pa.odEscalate;
+    if (!rem && !esc) continue;
+    const np = Object.assign({}, pa);
+    if (rem) { await sendApproveNotice(await keeperAudience(), { orderCode: String(j.code || ''), result: '已超时', page: 'pages/detail/index?cs=' + j._id, title: ('暂停待处理已停 ' + Math.floor(ms / OD_DAY) + ' 个工作日').slice(0, 20) }).catch(function () {}); np.odRemind = new Date(); reminded++; sent++; }
+    if (esc && sent < OD_MAX) { await sendApproveNotice((await informSigners()).concat(await activeUsersOfRole('admin')), { orderCode: String(j.code || ''), result: '超时升级', page: 'pages/detail/index?cs=' + j._id, title: ('暂停待处理已停 ' + Math.floor(ms / OD_DAY) + ' 天').slice(0, 20) }).catch(function () {}); np.odEscalate = new Date(); escalated++; sent++; }
+    await db.collection(CUST_STOCK_JOBS).where({ _id: String(j._id), status: j.status }).update({ data: withRev({ pauseAgreed: np }) }).catch(function () {});
+  }
+  // 2026-09-25 审核 5i 4-1d：出库单「资料待补」是主状态之外的附加事项，上面按统一状态扫不到——单独扫：
+  // 超 24 工作小时提醒业务经理一次，超 48 工作小时推领导（按单位）和运维一次（F9 超时转派同一档；只提醒，不拦）
+  for (let i = 0; i < orders.length && sent < OD_MAX; i++) {
+    const o = orders[i], fx = o && o.salesFix;
+    if (!fx || fx.status !== 'pending') continue;
+    const ms = workMsBetween(Number(fx.atMs) || new Date(fx.at || 0).getTime() || now, now);
+    const rem = ms > OD_DAY && !fx.odRemind, esc = ms > 2 * OD_DAY && !fx.odEscalate;
+    if (!rem && !esc) continue;
+    const nf = Object.assign({}, fx);
+    if (rem) { await sendApproveNotice(o.salesOpenid ? [{ openid: String(o.salesOpenid) }] : [], { orderCode: showCode(o), result: '已超时', page: 'pages/request/index?type=edit&fix=1&id=' + o._id, title: ('补资料已停 ' + Math.floor(ms / OD_DAY) + ' 个工作日').slice(0, 20) }).catch(function () {}); nf.odRemind = new Date(); reminded++; sent++; }
+    if (esc && sent < OD_MAX) { await sendApproveNotice((await bossSigners('', docUnit(o))).concat(await activeUsersOfRole('admin')), { orderCode: showCode(o), result: '超时升级', page: 'pages/detail/index?id=' + o._id, title: ('业务经理补资料已停 ' + Math.floor(ms / OD_DAY) + ' 天').slice(0, 20) }).catch(function () {}); nf.odEscalate = new Date(); escalated++; sent++; }
+    await db.collection(ORDERS).where({ _id: String(o._id), 'salesFix.status': 'pending' }).update({ data: withRev({ salesFix: nf }) }).catch(function () {});
+  }
   if (sent) await oplog({ name: '系统', role: 'admin' }, '超时提醒', '提醒 ' + reminded + ' 条，升级 ' + escalated + ' 条').catch(function () {});
   return { reminded: reminded, escalated: escalated, scanned: items.length };
 }
@@ -8260,7 +8293,7 @@ async function custChangeReq(me, e, kind) {
   if (!j || !coDocOk(me, j, 'customerOpenid')) return fail(NOPE_MSG);
   const worked = (j.wenxiBills || []).length > 0, nst = PT.csNoticeSt(j);
   const stageOk = kind === 'apply' ? ['pending_approval', 'keeper_export'].indexOf(j.status) >= 0
-    : (kind === 'pause' ? (j.status === 'keeper_confirm' || (j.status === 'wenxi_pending' && worked))
+    : (kind === 'pause' ? (!j.pauseAgreed && (j.status === 'keeper_confirm' || (j.status === 'wenxi_pending' && worked)))   /* 2026-09-25 5i：暂停在办的不能再申请暂停 */
       : (j.status === 'wenxi_pending' && !worked && ['voiding', 'void'].indexOf(nst) < 0));
   if (!stageOk) return fail(kind === 'apply' && j.status === 'wenxi_pending' ? '已转闻喜库，不能直接改单，请申请变更' : '当前状态不能' + CS_CHANGE_LABEL[kind]);
   // 在等处理的是同一类改单 / 变更：客户可以再改一版（上一版标「已被替换」，库管拿旧页面同意会被 seenRev 拦）；别的类在等就不能再提
@@ -8393,6 +8426,84 @@ async function actStopNotice(me, e) {
   if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
   return done({ id: id, code: j.code, status: data.status || j.status, ver: cur.ver });
 }
+// 2026-09-25 审核 5i F5 暂停 P-1 / P-2（规格-F5F6 §四之一）：库管同意客户「申请暂停」后（pauseAgreed），现场怎么停、停了以后怎么处理——
+// 不另造一套，复用 F6「作废中 → 现场已停用 → 导出新版 / 取消」的形状；主状态不动（待现场核实 / 待库管确认），暂停、恢复都不碰余额；
+// 联系不上现场就停在 pauseAgreed，不假定已停（闻喜库任务不锁）。一车一停（按车单）。
+const PAUSE_WAYS = ['电话', '微信', '当面'];
+async function csPauseLoad(me, e) {
+  if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return { r: fail(NOPE_MSG) };
+  const id = String(e.id || '');
+  const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
+  const j = c && c.data;
+  if (!j) return { r: fail(NOPE_MSG) };
+  if (['wenxi_pending', 'keeper_confirm'].indexOf(j.status) < 0 || !j.pauseAgreed) return { r: fail('当前状态不能处理暂停') };
+  return { j: j, id: id };
+}
+// P-1 现场已暂停：怎么通知的、通知了谁必填（事前动作）；带 seenRev；写 paused，闻喜库这一车锁定（服务端下发「本车已暂停，等库管通知」）
+async function actPauseOnSite(me, e) {
+  const L = await csPauseLoad(me, e); if (L.r) return L.r;
+  const j = L.j;
+  if (j.paused) return fail('现场已经暂停了，不能再点');
+  const how = String(e.how || '').trim(), whoTold = c8Note(e.who);
+  if (PAUSE_WAYS.indexOf(how) < 0) return fail('选一种通知方式');
+  if (!whoTold) return fail('写通知了谁');
+  { const rg = await revGate(me, 'pauseOnSite', e, j); if (rg) return rg; }
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: L.id, status: j.status }).update({ data: withRev({ paused: { by: String(me.name || ''), byRole: me.role, how: how, who: whoTold, at: new Date() },
+    logs: _.push([logOf(me, '现场已暂停', how + ' · ' + whoTold)]) }) });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: L.id, code: j.code, paused: true });
+}
+// P-2 处理决定（原因必填）：恢复执行 ｜ 按现场已完成的改 ｜ 整车取消
+async function csPauseDecide(me, e, kind) {
+  const L = await csPauseLoad(me, e); if (L.r) return L.r;
+  const j = L.j, id = L.id;
+  if (!j.paused) return fail('现场还没暂停，不能出处理决定');
+  const reason = c8Note(e.reason);
+  if (!reason) return fail('写一句原因');
+  { const rg = await revGate(me, kind, e, j); if (rg) return rg; }
+  const now = new Date(), who = String(me.name || '');
+  const done0 = { kind: kind, by: who, byRole: me.role, at: now, reason: reason, paused: j.paused, agreed: j.pauseAgreed };
+  const data = { pauseAgreed: null, paused: null, pauseHist: (Array.isArray(j.pauseHist) ? j.pauseHist : []).concat([done0]) };
+  let next = j.status;
+  if (kind === 'resumeOnSite') {
+    const how = String(e.how || '').trim(), whoTold = c8Note(e.who);
+    if (PAUSE_WAYS.indexOf(how) < 0) return fail('选一种通知方式');
+    if (!whoTold) return fail('写通知了谁');
+    Object.assign(done0, { how: how, who: whoTold });
+    data.logs = _.push([logOf(me, '恢复执行', how + ' · ' + whoTold + ' · ' + reason)]);
+  } else {
+    // 已经暂停过了：当前版通知单直接视同现场已停用（不再点一次）
+    const ns = csNoticesOf(j), cur = csCurNotice(ns);
+    if (cur && (cur.status === 'active' || cur.status === 'voiding')) Object.assign(cur, { status: 'void', stopBy: j.paused.by || who, stopHow: '已暂停', stopWho: j.paused.who || '', stopAt: now });
+    data.notices = ns;
+    if (kind === 'pauseRevise') {
+      // 按现场实点改这一车：每行的规格要在原单上、件数吨数不能多于原单（只含已完成的部分）；已传的照片、件数留在原版上，不覆盖
+      const rows = CUST.cleanRows(e.rows), base = CUST.cleanRows(j.rows);
+      const bs = {}; base.forEach(function (x) { bs[x.spec] = x; });
+      if (!rows.length || rows.some(function (x) { const b0 = bs[x.spec]; return !b0 || x.weight > b0.weight + 1e-9 || x.pieces > b0.pieces; })) return fail('按现场已完成的改：只能减，不能多出原单');
+      const diff = csRowsDiff(base, rows);
+      if (!diff.length) return fail('内容没有变化，要照原单继续请点恢复执行');
+      const vs = csVersionsOf(j);
+      vs.push({ version: vs[vs.length - 1].version + 1, by: who, byRole: me.role, at: now, reason: reason, rows: rows, diff: diff, status: 'applied', kind: 'pauseRevise', approveBy: who, approveAt: now });
+      const kl = keepLineIds(j.rows, rows, who, '按现场已完成的改');
+      data.versions = vs; data.rows = kl.rows;
+      if (kl.tombs.length) data.lineTombs = (j.lineTombs || []).concat(kl.tombs);
+      if (j.status === 'keeper_confirm') next = CUST.transition(j.direction, j.status, 'returnWenxi');   // 闻喜库按新版补齐凭证
+      data.logs = _.push([logOf(me, '按现场已完成的改', reason)]);
+    } else {
+      const w0 = j.status === 'keeper_confirm' ? CUST.transition(j.direction, j.status, 'returnWenxi') : j.status;
+      next = CUST.transition(j.direction, w0, 'cancelAgreed');
+      Object.assign(data, { cancelAgreed: true, cancelBy: who, cancelReason: '暂停后整车取消：' + reason, cancelTime: db.serverDate(), logs: _.push([logOf(me, '整车取消', reason)]) });
+    }
+  }
+  if (next !== j.status) data.status = next;
+  const r = await db.collection(CUST_STOCK_JOBS).where({ _id: id, status: j.status }).update({ data: withRev(data) });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  return done({ id: id, code: j.code, status: next });
+}
+async function actResumeOnSite(me, e) { return csPauseDecide(me, e, 'resumeOnSite'); }
+async function actPauseRevise(me, e) { return csPauseDecide(me, e, 'pauseRevise'); }
+async function actPauseCancel(me, e) { return csPauseDecide(me, e, 'pauseCancel'); }
 // F6「导出新版」：第 1 版 void 之后，库管先生成新版（export 云函数记成 draft），再点这一下转给闻喜库——draft 变当前版
 async function actExportNoticeV2(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
@@ -8452,6 +8563,7 @@ async function actReturnForMore(me, e) {
   if (!isActive(me) || !(me.role === 'keeper' || me.role === 'admin')) return fail(NOPE_MSG);
   const id = String(e.id || ''), to = String(e.to || '');
   const type = c8Type(e.type !== undefined ? e.type : e.issue), note = c8Note(e.note);
+  if (e.docKind === 'order' && to === 'sales') return returnOrderToSales(me, id, type, note, e);   // 2026-09-25 审核 5i 4-1a：出库单退给业务经理补资料
   if (e.docKind === 'order') return returnOrderToWenxi(me, id, e.truck, type, note, e.groups);
   const c = id ? await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; }) : null;
   const j = c && c.data;
@@ -8473,6 +8585,47 @@ async function actReturnForMore(me, e) {
     else await sendApproveNotice(await activeUsersOfRole('wenxi'), { orderCode: j.code, result: '要重拍', title: '客户存货要重拍', page: 'pages/wxtask/index' });
   } catch (err) {}
   return done({ id: id, code: j.code, status: next });
+}
+// 2026-09-25 审核 5i 4-1a（规格-4-1）：公司出库单「待库管确认」退给业务经理补资料——货已经装走了，主状态不动（事后只能记），
+// 单上挂一件附加事项 salesFix{type, note, fields, by, at, status:'pending'}；只收「资料缺失」（司机姓名、电话、证件号、车号）；带 seenRev；
+// 已有一件没完的再退拒。业务经理补完走现有修改申请（领导批 → 三处同步），批下来那一刻自动 done（4-1b）；补不了写原因回库管（4-1c）。
+// 审核 5i 定 A：等补期间库管确认照常能点
+const SALES_FIX_FIELDS = ['driver', 'driverPhone', 'driverIdNo', 'truck'];
+async function returnOrderToSales(me, id, type, note, e) {
+  const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
+  const o = g && g.data;
+  if (!o || o.mode !== 'out' || o.voided === true) return fail(NOPE_MSG);
+  if (type !== '资料缺失') return fail('退给业务经理只收「资料缺失」');
+  if (!note) return fail('写一句说明');
+  const st = ST12.of('order', o, { wbDone: wbAllDone(o) });
+  if (!st || st.code !== 'keeper_confirm') return fail('这一步不能退给业务经理');
+  if (o.salesFix && o.salesFix.status === 'pending') return fail('这张单已经在等业务经理补资料');
+  if (!o.salesOpenid) return fail('这张单没有业务经理，退不了');
+  { const rg = await revGate(me, 'returnForMore', e, o); if (rg) return rg; }
+  const fields = (Array.isArray(e.fields) ? e.fields : []).map(String).filter(function (k, i, a) { return SALES_FIX_FIELDS.indexOf(k) >= 0 && a.indexOf(k) === i; });
+  const fix = { type: type, note: note, fields: fields, by: String(me.name || ''), byRole: me.role, at: new Date(), atMs: Date.now(), status: 'pending' };   // 不存 openid（单子会下发给业务经理）
+  const r = await db.collection(ORDERS).where({ _id: id, rev: o.rev === undefined || o.rev === null ? _.exists(false) : o.rev }).update({ data: withRev({ salesFix: fix,
+    logs: _.push([logOf(me, '退回补充', '退给业务经理：' + type + '：' + note)]) }) });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  try { await sendApproveNotice([{ openid: String(o.salesOpenid) }], { orderCode: showCode(o), result: '补资料', title: ('补资料 · ' + showCode(o)).slice(0, 20), page: 'pages/detail/index?id=' + id }); } catch (err) {}
+  return done({ id: id, code: showCode(o), salesFix: 'pending' });
+}
+// 2026-09-25 审核 5i 4-1c：业务经理（或休假代办人）「补不了」——写原因，回库管决定（接受缺失 / 标异常）
+async function actCannotFixSales(me, e) {
+  if (!isActive(me) || me.role !== 'sales') return fail(NOPE_MSG);
+  const id = String(e.id || '');
+  const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
+  const o = g && g.data;
+  if (!o || o.mode !== 'out') return fail(NOPE_MSG);
+  if (!(ownsSales(me, o) || await coverOwner(me, 'order', o))) return fail(NOPE_MSG);
+  if (!o.salesFix || o.salesFix.status !== 'pending') return fail('这张单没有在等补的资料');
+  const reason = c8Note(e.reason);
+  if (!reason) return fail('写一句为什么补不了');
+  const fix = Object.assign({}, o.salesFix, { status: 'cannot', cannotReason: reason, cannotBy: String(me.name || ''), cannotAt: new Date() });
+  const r = await db.collection(ORDERS).where({ _id: id, 'salesFix.status': 'pending' }).update({ data: withRev({ salesFix: fix, logs: _.push([logOf(me, '补不了资料', reason)]) }) });
+  if (!r.stats.updated) return fail('这笔业务刚被处理过，请刷新');
+  try { await sendApproveNotice(await keeperAudience(), { orderCode: showCode(o), result: '业务经理补不了', title: ('补不了 · ' + showCode(o)).slice(0, 20), page: 'pages/detail/index?id=' + id }); } catch (err) {}
+  return done({ id: id, salesFix: 'cannot' });
 }
 async function returnOrderToWenxi(me, id, truck0, type, note, groups0) {
   const g = id ? await db.collection(ORDERS).doc(id).get().catch(function () { return null; }) : null;
@@ -8583,7 +8736,8 @@ function custWxTaskOf(j) {
     locked: j.status === 'completed' && !(Array.isArray(j.retakes) ? j.retakes : []).some(function (x) { return x && x.status === 'agreed'; }),
     // 2026-09-24 第 5 批 F6 2-12：当前版通知单作废中 / 已停用、新版还没转来——停用（stopped）+ 锁定行文字服务端给；不借 locked（那是「已完成」段）。
     // 服务端不拒上传，真传进来按旧版提交留存
-    stopped: csStopped(j), lockText: csStopped(j) ? '本车已停用，等库管新通知单' : '',
+    // 2026-09-25 审核 5i F5 暂停（审核定：在 F6 已批例外之内，同一行、服务端下发的字不同）：现场已暂停的这一车锁定，「本车已暂停，等库管通知」
+    stopped: csStopped(j) || !!j.paused, lockText: j.paused ? '本车已暂停，等库管通知' : (csStopped(j) ? '本车已停用，等库管新通知单' : ''),
     // 2026-09-24 第 1-2 批 D6 2-10：车行带司机、电话（全号，闻喜库能拨）；证件号本批不出（D5 收集以后同一位置补出、打码）
     trucks: [(function () {
       // 2026-09-24 第 3-4 批 4-1：库管退回重拍 → 同出库单车行的 retake（闻喜库任务卡现成的「库管要求重拍：…」一行；页面不改）
@@ -8600,6 +8754,7 @@ async function actUploadCustStockWenxi(me, e) {
   if (Object.keys(files).some(function (k) { return !files[k].length; })) return fail('入库/出库单、章面、车头和车尾照片必须传齐');
   const c = await db.collection(CUST_STOCK_JOBS).doc(id).get().catch(function () { return null; });
   const j = c && c.data;
+  if (j && j.paused && ['wenxi_pending', 'keeper_confirm'].indexOf(j.status) >= 0) return fail('本车已暂停，等库管通知');   // 2026-09-25 审核 5i F5 暂停：锁定后上传被挡
   if (j && !wxFilesOk(files, j.code, j)) return fail(WX_PATH_MSG);   // 2026-09-25 审核 5f（隔离）：照片必须传在这张单的 wenxi/<单号>/ 下
   // 2026-09-24 第 3-4 批 4-7 / 4-9（F7）：库管同意的重拍——按组核：选中的组必须是新照片（原样交回旧的拒「车尾还没重拍」），没选的组按原版补齐、不认前端带的；
   // 已完成的单补拍：追加一版、账不变（件数和入账不同另开差异事项）
@@ -10858,6 +11013,25 @@ async function actQTodo(me, e) {
     others = all;                       // 全链，每条自己带 whoName
   } else {
     mine = all.filter(function (x) { return x.who === role; });
+    // 2026-09-25 审核 5i 4-1d：出库单退给业务经理补资料——业务经理一条「补资料」（每张：单号 + 「类型：库管写的说明」）；补不了的回库管一条
+    if (role === 'sales') {
+      const fx = orders.filter(function (o) { return o && o.mode === 'out' && o.salesFix && o.salesFix.status === 'pending'; });
+      if (fx.length) mine.push({ who: 'sales', whoName: ROLE_LABEL.sales, label: '补资料', hint: '', go: 'salesfix', chain: 'sale', n: fx.length, weight: 0,
+        maxDays: Math.max.apply(null, fx.map(function (o) { return daysSince(o.salesFix.at); })),
+        items: fx.slice(0, 10).map(function (o) { return { _id: String(o._id), code: showCode(o), date: '', party: String(o.salesFix.type || '') + '：' + String(o.salesFix.note || '') }; }) });
+    }
+    // 2026-09-25 审核 5i F5 暂停 P-3：库管一行「暂停待处理」——同意了暂停、还没出处理决定的客户存货（没点现场已暂停的也在里面）
+    if (role === 'keeper') {
+      const pz = ((await db.collection(CUST_STOCK_JOBS).where({ status: _.in(['wenxi_pending', 'keeper_confirm']), pauseAgreed: _.exists(true) }).limit(200).get().catch(function () { return { data: [] }; })).data || []).filter(function (x) { return x && x.pauseAgreed; });
+      if (pz.length) mine.push({ who: 'keeper', whoName: ROLE_LABEL.keeper, label: '暂停待处理', hint: '', go: 'custstock', chain: 'sale', n: pz.length, weight: 0,
+        maxDays: Math.max.apply(null, pz.map(function (x) { return daysSince(x.pauseAgreed.at); })),
+        items: pz.slice(0, 10).map(function (x) { return { _id: String(x._id), code: String(x.code || ''), date: '', party: x.paused ? '现场已暂停' : '现场还没确认停手' }; }) });
+    }
+    if (role === 'keeper') {
+      const fc = orders.filter(function (o) { return o && o.mode === 'out' && o.salesFix && o.salesFix.status === 'cannot'; });
+      if (fc.length) mine.push({ who: 'keeper', whoName: ROLE_LABEL.keeper, label: '业务经理补不了资料，等你决定', hint: '', go: 'fixcannot', chain: 'sale', n: fc.length, weight: 0, maxDays: 0,
+        items: fc.slice(0, 10).map(function (o) { return { _id: String(o._id), code: showCode(o), date: '', party: String(o.salesFix.cannotReason || '') }; }) });
+    }
     // 2026-09-25 审核 5f F10：休假代办——代办人「我的」待办里认得出替谁办的：被代办人名下客户提了计划等审核的，单列一行「代 X 办」
     //（代办只管计划，同 api coverOwner：看、认单报领导、退回客户；价格类不下发，这里只给单号、日期、吨数）
     if (role === 'sales' && me.role === 'sales') {
@@ -13151,6 +13325,11 @@ exports.main = async (event) => {
       case 'forceRetire':   return await actForceRetire(me, event);   // 2026-09-24 F10 3-5 / 3-6
       case 'retryReassign': return await actRetryReassign(me, event);
       case 'reassignOne':   return await actReassignOne(me, event);
+      case 'cannotFixSales': return await actCannotFixSales(me, event);   // 2026-09-25 审核 5i 4-1c
+      case 'pauseOnSite':   return await actPauseOnSite(me, event);   // 2026-09-25 审核 5i F5 暂停 P-1
+      case 'resumeOnSite':  return await actResumeOnSite(me, event);   // P-2 恢复执行
+      case 'pauseRevise':   return await actPauseRevise(me, event);   // P-2 按现场已完成的改
+      case 'pauseCancel':   return await actPauseCancel(me, event);   // P-2 整车取消
       case 'qTempGrants':   return await actQTempGrants(me, event);   // 2026-09-25 审核 5f F10：按单转派页面入口
       case 'retireUser':    return await actRetireUser(me, event);   // 2026-09-24 F10-3
       case 'clearCustException': return await actClearCustException(me, event);

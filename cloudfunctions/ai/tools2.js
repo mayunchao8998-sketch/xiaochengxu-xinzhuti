@@ -227,7 +227,7 @@ async function approvals(me, args, today, env) {
     const st = p ? ST12.of('plan', p) : (o ? ST12.of('order', o) : null);
     if (!st) return { text: '没找到这张单，或者不在您能看的范围里。', table: [] };
     // 2026-09-25 审核 5f F7：AI 认「证据未补齐」等小签（同 api stateView.flags；客户只给异常 / 差异 / 改单三类）
-    const fl = (ST12.flags(p ? 'plan' : 'order', p || o, me) || []).filter(f => me.role !== 'guest' || ['exception', 'diff', 'csChange'].indexOf(f.key) >= 0).map(f => f.label);
+    const fl = (ST12.flags(p ? 'plan' : 'order', p || o, me) || []).filter(f => me.role !== 'guest' || ['exception', 'diff', 'csChange', 'paused'].indexOf(f.key) >= 0).map(f => f.label);
     return { text: code + ' 现在是「' + st.label + '」' + (st.next ? '，下一步：' + st.next : '') + (fl.length ? '；' + fl.join('、') : '') + '。', table: [{ 单号: code, 状态: st.label, 标记: fl.join('、') }], data: { code: code, state: st.label, flags: fl } };
   }
   const items = [];

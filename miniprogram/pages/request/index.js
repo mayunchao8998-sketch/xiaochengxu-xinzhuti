@@ -7,8 +7,9 @@ const db = wx.cloud.database();
 // 标签按单据类型取（utils/doclabel.js 那一份，三页共用）：同一张入库单在登记页叫「供货单位」，
 // 到这里却写死成「往来单位」——同一个字段两种叫法，库管看了会懵（2026-09-18 规格③B）。
 const { labelsOf } = require('../../utils/doclabel.js');
+// 2026-09-25 审核 5i 4-1e：司机电话、证件号也能在这里申请改（服务端 EDITABLE 本来就收）——库管退给业务经理补资料就落这一页
 const LABELS = {
-  truck: '车牌号', driver: '司机', ticketNo: '提货申请单号', party: '往来单位',
+  truck: '车牌号', driver: '司机', driverPhone: '司机电话', driverIdNo: '证件号', ticketNo: '提货申请单号', party: '往来单位',
   warehouse: '提货仓库', date: '业务日期', opTime: '装卸时间', remark: '备注'
 };
 function labelsFor(mode) {
@@ -60,7 +61,8 @@ Page({
     if (!R.guardPage(['keeper', 'purchase', 'sales', 'admin'])) return;
     const _t = ['edit', 'void', 'unsettle', 'unseal'].indexOf(q.type) >= 0 ? q.type : 'edit';
     const _n = { edit: '申请修改', void: '申请作废', unsettle: '申请撤销结算', unseal: '申请解封' }[_t];
-    this.setData({ id: q.id || '', type: _t, typeText: _n });
+    // 2026-09-25 审核 5i 4-1e：从「补资料」待办进来（fix=1）只摆司机那几格，库管点名缺的标出来
+    this.setData({ id: q.id || '', type: _t, typeText: _n, fixOnly: q.fix === '1' && _t === 'edit' });
     wx.setNavigationBarTitle({ title: _n });
     if (this.data.id) this.load();
     else this.setData({ ready: true, error: '缺少单据标识，请从单据详情进来' });
@@ -80,7 +82,7 @@ Page({
           channel: d.channel || 'internal',
           payStatus: d.payStatus || 'unpaid',
           f: {
-            truck: d.truck || '', driver: d.driver || '', ticketNo: d.ticketNo || '',
+            truck: d.truck || '', driver: d.driver || '', driverPhone: d.driverPhone || '', driverIdNo: d.driverIdNo || '', ticketNo: d.ticketNo || '',
             party: d.party || '', warehouse: d.warehouse || '',
             date: d.date || '', opTime: d.opTime || '', remark: d.remark || ''
           },
@@ -99,6 +101,7 @@ Page({
           // 封账且没解封：只能改不动账的字段（司机、车牌、单号、仓库、装卸时间、备注），
           // 吨数/价格/客户名/日期先申请解封。服务端 applyRequest 同口径再卡一道。
           sealedOnly: settleFrozen(d) && d.unsealed !== true,
+          fixMiss: ((d.salesFix && d.salesFix.fields) || []).reduce((a, k) => { a[k] = true; return a; }, {}),
           ready: true
         }, () => this.calc());
         // 2026-09-24 第 1-2 批 F4：单子读出来的样子就是「空白表单」（清掉回到原单）；再把这张单上次没交的改动接回来
@@ -338,6 +341,17 @@ Page({
     return { changes: { fields: fields, items: changedItems }, diffs: diffs };
   },
 
+  // 2026-09-25 审核 5i 4-1c：业务经理补不了——写原因，回库管（服务端 cannotFixSales 只认这张单的业务经理 / 休假代办人）
+  cannotFix() {
+    if (this._cfBusy || !this.data.id) return;
+    modal({ title: '补不了', editable: true, placeholderText: '原因', confirmText: '交给库管',
+      success: m => {
+        const why = String((m && m.content) || '').trim();
+        if (!m.confirm || why.length < 2) return;
+        this._cfBusy = true;
+        submitFlow('cannotFixSales', { id: this.data.id, reason: why }).then(() => { this._cfBusy = false; wx.navigateBack({ fail: () => {} }); }, err => { this._cfBusy = false; alert('没能交回库管', err); });
+      } });
+  },
   submit() {
     const d = this.data;
     if (d.saving || this._busy) return;

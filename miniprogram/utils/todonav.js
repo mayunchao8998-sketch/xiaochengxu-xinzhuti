@@ -20,6 +20,8 @@ const PAGE_OF = {
   verify:      '/pages/list/index',
   recon:       '/pages/import/index?recon=1',            // 库房台账对不上（2026-09-23 待办 4.3）：导入页上半段列着，就地处理
   custstock:   '/pages/custstock/index',                  // 2026-09-24 第 3-4 批：差异事项、缺证例外（客户存货页）
+  salesfix:    '/pages/request/index?type=edit&fix=1',    // 2026-09-25 审核 5i 4-1d：补资料——落修改申请页，只摆司机那几格（带那一张的 id）
+  fixcannot:   '/pages/detail/index',                     // 2026-09-25 审核 5i 4-1d：业务经理补不了——库管落那张出库单详情
   list:        '/pages/list/index'
 };
 
@@ -82,6 +84,13 @@ function goTodo(go, ds) {
     const rg = (ds && (ds.from || ds.to)) ? { from: ds.from || '', to: ds.to || '' } : 1;
     try { wx.setStorageSync('openDocRange', rg); } catch (e) {}
     _nav('switchTab', '/pages/list/index', '流水页');
+    return true;
+  }
+  // 2026-09-25 审核 5i 4-1d：补资料 / 补不了是按张的事——直接开那一张（多张时开最早的一张，办完回来待办里接着是下一张）
+  if (g === 'salesfix' || g === 'fixcannot') {
+    const it = ((ds && ds.items) || [])[0] || {};
+    if (!it._id) { wx.showToast({ title: '该待办暂无处理入口', icon: 'none' }); return false; }
+    _nav('navigateTo', g === 'salesfix' ? PAGE_OF.salesfix + '&id=' + it._id : PAGE_OF.fixcannot + '?id=' + it._id, g === 'salesfix' ? '修改申请页' : '单据详情');
     return true;
   }
   {

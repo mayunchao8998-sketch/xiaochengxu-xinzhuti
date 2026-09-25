@@ -74,7 +74,12 @@ const KINDS = {
       reviewCustChange: j => { j.changePending = { kind: 'pause', at: new Date(), reason: '演练' }; return { id: j._id, pass: false, note: '演练退回', seenRev: Number(j.rev) || 0 }; },
       stopNotice: j => { j.notices = [{ ver: 1, status: 'voiding' }]; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
       fixBatchUnknown: j => { j.direction = 'out'; j.batchUnknown = true; j.batchAlloc = [{ spec: 'Φ16×9000', batch: '批次不明', slot: '', weight: 10, pieces: 5 }]; return { id: j._id, batches: [{ spec: 'Φ16×9000', batch: 'KH-RK-演练-1', weight: 10, pieces: 5 }] }; },   // 2026-09-24 第 6 批 D1
-      exportNoticeV2: j => { j.notices = [{ ver: 1, status: 'void' }, { ver: 2, status: 'draft', fileID: 'cloud://n2' }]; return { id: j._id, seenRev: Number(j.rev) || 0 }; }
+      exportNoticeV2: j => { j.notices = [{ ver: 1, status: 'void' }, { ver: 2, status: 'draft', fileID: 'cloud://n2' }]; return { id: j._id, seenRev: Number(j.rev) || 0 }; },
+      // 2026-09-25 审核 5i F5 暂停 P-1 / P-2：同意了暂停（pauseOnSite 要没点过；三个处理决定要已暂停）
+      pauseOnSite: j => { j.pauseAgreed = { by: '演练', at: new Date() }; delete j.paused; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
+      resumeOnSite: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; return { id: j._id, how: '电话', who: '闻喜库 · 演练', reason: '演练恢复', seenRev: Number(j.rev) || 0 }; },
+      pauseRevise: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; const r0 = (j.rows || [])[0] || { spec: 'Φ16×9000', pieces: 4, weight: 8 }; return { id: j._id, rows: [{ spec: r0.spec, pieces: Math.max(0, Number(r0.pieces || 0) - 1), weight: Number((Number(r0.weight || 0) / 2).toFixed(3)) }], reason: '演练按已完成改', seenRev: Number(j.rev) || 0 }; },
+      pauseCancel: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; return { id: j._id, reason: '演练整车取消', seenRev: Number(j.rev) || 0 }; }
     }
   },
   plan: {
