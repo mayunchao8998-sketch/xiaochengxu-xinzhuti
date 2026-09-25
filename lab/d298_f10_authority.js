@@ -163,12 +163,30 @@ const NOPE = '无权限或不存在';
   // 2026-09-25 审核 5f F10：代办人在「我的」待办、AI 里认得出替谁办
   console.log('\n七 · 代办人的「我的」待办、AI（审核 5f F10）');
   { seed(); Uo('sA').away = { from: T0, to: T9, cover: 'o-sB', coverName: '人sB' };
-    S.plans = [{ _id: 'PC1', schemeCode: 'JH-C1', _openid: 'o-g', salesOpenid: 'o-sA', status: 'customer_submitted', totalWeight: 8, planDate: T0, rows: [{ spec: 'Φ16×9000', quotePrice: 3456 }], createTime: new Date() },
+    S.plans = [{ _id: 'PC1', schemeCode: 'JH-C1', _openid: 'o-g', salesOpenid: 'o-sA', status: 'customer_submitted', totalWeight: 8, planDate: T0, rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 8, pieces: 4, quotePrice: 3456 }], createTime: new Date() },
       { _id: 'PC2', schemeCode: 'JH-C2', _openid: 'o-g', salesOpenid: 'o-sA', status: 'pending', totalWeight: 5, planDate: T0, rows: [], createTime: new Date() },
       { _id: 'PC3', schemeCode: 'JH-C3', _openid: 'o-g', salesOpenid: 'o-sA', status: 'approved', exported: true, totalWeight: 5, planDate: T0, rows: [], createTime: new Date() }];
+    S.orders = [{ _id: 'IN0', code: 'RK-0', mode: 'in', date: '2026-09-01', voided: false, verified: true, items: [{ spec: 'Φ16×9000', cat: '螺纹钢', weight: 500, pieces: 250 }], totalWeight: 500, logs: [] }];
+    S.prices = [{ _id: 'PR', date: T0, spread: 100, items: [{ diameter: 16, category: '螺纹钢', mill: 3300 }] }];
     as('o-sB'); let t = await api.main({ action: 'qTodo' });
     const cv = ((t.data && t.data.mine) || []).find(x => x.coverFor === '人sA');
-    ok(t.ok && cv && cv.label === '代人sA办：客户提了计划，等你审核' && cv.n === 1 && cv.items[0].code === 'JH-C1' && !/3456/.test(JSON.stringify(cv)), 'F10-1 代办人「我的」待办：单列「代人sA办」一行（只算客户提了等审核的 1 张，不带价格）');
+    const cvx = ((t.data && t.data.mine) || []).find(x => x.go === 'coverplan');
+    ok(t.ok && cvx && cvx.label === '代电商分公司 · 人sA办：客户提了计划' && cvx.hint === '' && cvx.n === 1 && cvx.items[0].code === 'JH-C1' && !/3456/.test(JSON.stringify(cvx)), 'F10-1 代办人「我的」待办：单列「代 单位 · 姓名 办」一行（只算客户提了等审核的 1 张，不带价格；提示语不照抄本人那行）');
+    // 2026-09-25 返修 41（审核 5m）：这一行点进去（带 id 进计划详情）真能办——看得到、有「确认报领导」、报得上去
+    as('o-sB'); const pd = await api.main({ action: 'qPlanDoc', id: cvx.items[0]._id });
+    const TNJ = fs.readFileSync(path.join(__dirname, '../miniprogram/utils/todonav.js'), 'utf8');
+    ok(pd.ok && pd.data.plan.coverFor && (pd.data.plan.acts || []).indexOf('confirmPlan') >= 0 && pd.data.plan.quoteReady === true && /coverplan:\s+'\/pages\/detail\/index'/.test(TNJ) && /PAGE_OF\.coverplan \+ '\?plan=' \+ it\._id/.test(TNJ),
+      '★ 41-1 点进去：那张计划详情（?plan=），代办看得到、有「确认报领导」（报价齐）');
+    as('o-sB'); const cf = await api.main({ action: 'confirmPlan', planId: 'PC1', projectName: '项目', address: '山西省运城市闻喜县', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', weight: 8, pieces: 4 }] });
+    ok(cf.ok && S.plans.find(p => p._id === 'PC1').status === 'pending' && S.plans.find(p => p._id === 'PC1').salesOpenid === 'o-sA', '★ 41-2 代办报领导：成功，归属仍是原人（' + (cf.msg || 'ok') + '）');
+    S.plans.find(p => p._id === 'PC1').status = 'customer_submitted';
+    // 页面真开一次：代办从待办点进来，详情页照常出，主按钮「确认报领导」
+    { const { mkPage } = require('./mpload');
+      as('o-sB'); const me = (await api.main({ action: 'me' })).data.user;
+      global.wx.setStorageSync('user_role', 'sales');
+      const pg = mkPage('pages/detail/index.js', { me: me, modal() {}, alert() {}, call: async (a, d) => { as('o-sB'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; } });
+      pg.onLoad({ plan: 'PC1' }); pg.onShow(); for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 20));
+      ok(!pg.data.error && pg.data.planPri && pg.data.planPri.key === 'confirm' && pg.data.planPri.label === '确认报领导', '★ 41-3 详情页（代办、?plan=）照常出，主按钮「确认报领导」（' + (pg.data.error || JSON.stringify(pg.data.planPri)) + '）'); }
     Uo('sA').away = { from: '2020-01-01', to: '2020-01-02', cover: 'o-sB', coverName: '人sB' };
     as('o-sB'); t = await api.main({ action: 'qTodo' });
     ok(t.ok && !((t.data && t.data.mine) || []).some(x => x.coverFor), 'F10-2 休假期已过：不再列');
@@ -177,9 +195,9 @@ const NOPE = '无权限或不存在';
     const env = { plans: async () => [], orders: async () => [], prices: async () => [], config: async () => ({}) };
     const sB = { _id: 'u-sB', _openid: 'o-sB', role: 'sales', status: 'active' };
     let a = await asst.answer(sB, 'myPlans', {}, T0, env);
-    ok(/代人sA办 2 张在途/.test(a.text || '') && JSON.stringify(a.table).indexOf('JH-C1') >= 0 && JSON.stringify(a.table).indexOf('JH-C3') < 0 && !/3456/.test(JSON.stringify(a)), 'F10-3 AI「我的计划」：代办的在途计划另列、标「代人sA」，已导出的不算，不带价格（' + a.text + '）');
+    ok(/代电商分公司 · 人sA办 2 张在途/.test(a.text || '') && JSON.stringify(a.table).indexOf('JH-C1') >= 0 && JSON.stringify(a.table).indexOf('JH-C3') < 0 && !/3456/.test(JSON.stringify(a)), 'F10-3 AI「我的计划」：代办的在途计划另列、标「代人sA」，已导出的不算，不带价格（' + a.text + '）');
     a = await asst.answer(sB, 'docStatus', {}, T0, env);
-    ok(/代人sA办：待确认客户计划 1 单/.test(a.text || ''), 'F10-4 AI「我名下待办」：认得出替谁办（' + a.text + '）');
+    ok(/代电商分公司 · 人sA办：待确认客户计划 1 单/.test(a.text || ''), 'F10-4 AI「我名下待办」：认得出替谁办（' + a.text + '）');
     a = await asst.answer({ _id: 'u-w', _openid: 'o-w', role: 'wenxi', status: 'active' }, 'docStatus', {}, T0, env);
     ok(!/代/.test(a.text || ''), 'F10-5 别人问：没有代办那一句'); }
 

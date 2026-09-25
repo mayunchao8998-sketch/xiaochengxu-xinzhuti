@@ -200,7 +200,7 @@ async function coverPlans(me, today) {
   rows.forEach(p => {
     if (!p || (p.status === 'approved' && p.exported === true)) return;
     const u = owners.filter(x => [x._openid, x.oldOpenid].filter(Boolean).map(String).indexOf(String(p.salesOpenid || '')) >= 0)[0];
-    if (u) out.push({ schemeCode: String(p.schemeCode || ''), status: String(p.status || ''), exported: p.exported === true, totalWeight: Number(p.totalWeight || 0), planDate: String(p.planDate || ''), coverFor: String(u.name || '') });
+    if (u) out.push({ schemeCode: String(p.schemeCode || ''), status: String(p.status || ''), exported: p.exported === true, totalWeight: Number(p.totalWeight || 0), planDate: String(p.planDate || ''), coverFor: require('./custname.js').whoLabel(u.name, u.role, u.company, u.orgUnit) });   // 2026-09-25 5m D28：称呼「单位 · 姓名」
   });
   return out;
 }

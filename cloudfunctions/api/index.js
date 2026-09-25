@@ -1528,8 +1528,11 @@ async function reqRootReply(root) {
   return { none: true };
 }
 // 不办、只回话的新编号落一条别名（aliasOf 根），以后 renewOf 指到它、或同一编号再来，都顺着链回根的结果；已有同编号记录的不覆盖
+// 2026-09-25 返修 44（审核 5l 第三轮）：失败不许静默吞掉——同编号已有记录（-502001）是正常的，别的错至少记一笔日志
 async function reqAlias(id, doc, rootId) {
-  await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: id }, doc, { code: 'alias', aliasOf: String(rootId) }) }).catch(function () {});
+  await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: id }, doc, { code: 'alias', aliasOf: String(rootId) }) }).catch(function (err) {
+    if (!(err && Number(err.errCode) === -502001)) console.error('[F11] 别名没落上', id, '→', rootId, err && err.message);
+  });
 }
 function reqBizId(d) {
   if (!d || typeof d !== 'object') return '';
@@ -1602,7 +1605,8 @@ async function reqBegin(me, action, e) {
     const old = String(e.renewOf);
     if (!REQ_ID_RE.test(old) || old === id) return { reply: fail('提交编号不对，请重新提交') };
     const rt = await reqRoot(old);
-    if (rt.err) return { reply: reqUnknown() };
+    // 2026-09-25 返修 44：查链出错也先给新编号落别名（指旧编号），不然下一次再交一次查不到它，又当新的办（审查员复现一）
+    if (rt.err) { await reqAlias(id, doc, old); return { reply: reqUnknown() }; }
     const x0 = rt.x;
     if (x0) {
       const why0 = String(x0.openid) !== doc.openid ? '提交人对不上' : x0.action !== action ? '动作对不上' : !reqDigestOk(x0, e, digest) ? '内容对不上' : '';
@@ -1611,9 +1615,9 @@ async function reqBegin(me, action, e) {
       const rr = await reqRootReply(rt);
       if (rr.reply) { await reqAlias(id, doc, rt.id); return rr; }
       const v0 = await db.collection(REQ_RESULTS).where({ _id: rt.id, code: x0.code, atMs: x0.atMs }).update({ data: { code: 'void', msg: '没有受理，请重新提交', renewedTo: id, at: new Date(), atMs: Date.now() } }).catch(function () { return null; });
-      if (!(v0 && v0.stats && v0.stats.updated)) return { reply: reqUnknown() };   // 旧的那条这时被别的请求改过：不抢
+      if (!(v0 && v0.stats && v0.stats.updated)) { await reqAlias(id, doc, rt.id); return { reply: reqUnknown() }; }   // 旧的那条这时被别的请求改过：不抢（返修 44：抢输的也落别名，审查员复现二）
     } else {
-      try { await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: old }, doc, { code: 'void', msg: '没有受理，请重新提交', renewedTo: id }) }); } catch (err) { return { reply: reqUnknown() }; }
+      try { await db.collection(REQ_RESULTS).add({ data: Object.assign({ _id: old }, doc, { code: 'void', msg: '没有受理，请重新提交', renewedTo: id }) }); } catch (err) { await reqAlias(id, doc, old); return { reply: reqUnknown() }; }   // 返修 44：补 void 失败也落别名
     }
   }
   try {
@@ -9092,30 +9096,41 @@ async function actResolveDiff(me, e) {
   const result = String(e.result || '').trim(), reason = c8Note(e.reason);
   if (DIFF_RESULTS.indexOf(result) < 0) return fail('选一种处置');
   if (!reason) return fail('写一句原因');
-  let adj = 0;
-  // 2026-09-24 返修 24（审核 5e-24）：退库、调整的件数必填，不取冻结数当默认
-  if (result === '退库') adj = Math.round(Number(e.pieces) || 0);
-  if (result === '调整') adj = Math.round(Number(e.pieces) || 0);
-  if ((result === '退库' && !(adj > 0)) || (result === '调整' && !adj)) return fail('写调整几件');
-  if (d.revertPending) await diffRevert(d, me);
-  const nth = (Number(d.resolveN) || 0) + 1, fid = 'dfx_' + d._id + '_' + nth;
-  // 新流水：客户存货台账追加一条 kind:'diffCase'（维持 / 补发件数记 0——补发的实物在原单已扣过账；退库记入库 +N；调整按正负记入 / 出）
-  let flowId = '', flow = null;
+  let adj = 0, wAdj = 0;
+  // 2026-09-25 返修 42（审核 5m）：盘螺行（确认件数 0）按吨处置——原来 perW = 0，台账记成「1 件 0 吨」。先读单子，按那一行认是不是盘螺
+  let j = null, row = {};
   if (d.bizType === 'custstock') {
     const jg = await db.collection(CUST_STOCK_JOBS).doc(d.bizId).get().catch(function () { return null; });
-    const j = jg && jg.data;
+    j = jg && jg.data;
     if (!j) return fail(NOPE_MSG);
+    row = (j.actualRows || []).filter(function (x) { return x && x.spec === d.spec; })[0] || {};
+  }
+  const coil = !!j && !(Number(row.pieces) > 0);
+  // 2026-09-24 返修 24（审核 5e-24）：退库、调整的件数必填，不取冻结数当默认（盘螺：吨数必填）
+  if (coil) {
+    if (result === '退库' || result === '调整') wAdj = Number((Number(e.weight) || 0).toFixed(3));
+    if ((result === '退库' && !(wAdj > 0)) || (result === '调整' && !wAdj)) return fail('写调整几吨');
+  } else {
+    if (result === '退库') adj = Math.round(Number(e.pieces) || 0);
+    if (result === '调整') adj = Math.round(Number(e.pieces) || 0);
+    if ((result === '退库' && !(adj > 0)) || (result === '调整' && !adj)) return fail('写调整几件');
+  }
+  if (d.revertPending) await diffRevert(d, me);
+  const nth = (Number(d.resolveN) || 0) + 1, fid = 'dfx_' + d._id + '_' + nth;
+  // 新流水：客户存货台账追加一条 kind:'diffCase'（维持 / 补发件数记 0——补发的实物在原单已扣过账；退库记入库 +N；调整按正负记入 / 出；盘螺件数记 0、按吨）
+  let flowId = '', flow = null;
+  if (d.bizType === 'custstock') {
     // 2026-09-24 返修 26（审核 5e-26）：单子还没入账的不许「调整」写台账（审查员复现过给出库单写 in +50）
     if (result === '调整' && !(j.status === 'completed' && j.ledgered === true)) return fail('这张单还没入账，不能调整');
-    const row = (j.actualRows || []).filter(function (x) { return x && x.spec === d.spec; })[0] || {};
     const perW = Number(row.pieces) > 0 ? Number(row.weight || 0) / Number(row.pieces) : 0;
-    const n = Math.abs(adj), dir = adj > 0 ? 'in' : (adj < 0 ? 'out' : 'diffNote'), w = Number((perW * n).toFixed(3));
+    const sg = coil ? wAdj : adj;
+    const n = coil ? 0 : Math.abs(adj), dir = sg > 0 ? 'in' : (sg < 0 ? 'out' : 'diffNote'), w = coil ? Math.abs(wAdj) : Number((perW * n).toFixed(3));
     const fresh = await diffLedgerAdd(fid, 'diffCase', Object.assign({}, d, { result: result }), j, dir, n, w, reason, me);
     if (!fresh) return fail('这件刚被处理过，请刷新');
     flowId = fid; flow = { flowId: fid, dir: dir, pieces: n, weight: w, nth: nth };
   }
   const ev = { t: '处置', by: String(me.name || ''), role: me.role, at: new Date(), result: result, note: reason };
-  const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: result, resultNote: reason, resultPieces: adj,
+  const u = await db.collection(DIFF_CASES).where({ _id: d._id, status: 'open' }).update({ data: { rev: _.inc(1), status: 'review', result: result, resultNote: reason, resultPieces: adj, resultWeight: coil ? wAdj : null,
     resolveN: nth, flow: flow,
     resolvedBy: String(me.name || ''), resolvedByOpenid: String(me._openid || ''), resolvedAt: db.serverDate(), flowId: flowId,
     handler: d.handler || String(me.name || ''), handlerOpenid: d.handlerOpenid || String(me._openid || ''), handlerRole: d.handlerRole || me.role, events: _.push([ev]) } });
@@ -9156,7 +9171,8 @@ async function actQWenxiLocate(me, e) {
   if (!/^[a-f0-9]{24}$/.test(scene)) return fail(LOCATE_NO);
   const cur = await db.collection(CUST_STOCK_JOBS).where({ qrScene: scene }).limit(1).get().catch(function () { return { data: [] }; });
   const j = (cur.data || [])[0];
-  if (j && j.exported === true && ['wenxi_pending', 'keeper_confirm', 'completed'].indexOf(j.status) >= 0 && !csStopped(j)) {
+  // 2026-09-25 返修 43（审核 5m）：异常、且原状态是待现场核实的也认（csAtWenxi，同上传那一支）——照返修 1 这时本来允许上传，原来回「码已失效」会让现场以为通知单作废了
+  if (j && j.exported === true && (['wenxi_pending', 'keeper_confirm', 'completed'].indexOf(j.status) >= 0 || csAtWenxi(j)) && !csStopped(j)) {
     const t = custWxTaskOf(j), tr = (t.trucks || [])[0] || {};
     const again = (tr.retake && tr.retake.status === 'agreed');
     return done({ seg: (!again && (t.locked || t.wxStatus === 'done' || t.wxStatus === 'kconfirm')) ? 'done' : 'pending', taskId: t._id, truck: String(j.truck || '') });
@@ -9417,13 +9433,17 @@ async function actConfirmCustStock(me, e) {
     // 2026-09-24 第 3-4 批 4-3 后半 / 4-5：照实入账**不变**（事后只能记），另开差异事项——现场与申请不一致按规格一件、超账面出库按规格一件（没冻结：都是已发生的事实）
     if (!out.already) {
       const J0 = out.job, byP = function (list, sp) { const x = (list || []).filter(function (r) { return r && r.spec === sp; })[0]; return x ? Math.round(Number(x.pieces) || 0) : null; };
+      // 2026-09-25 返修 42：盘螺行（件数记 0）按吨开——比吨数、三方数记吨（unit:'吨'），同客户报的那一支
+      const byW = function (list, sp) { const x = (list || []).filter(function (r) { return r && r.spec === sp; })[0]; return x ? Number(Number(x.weight || 0).toFixed(3)) : null; };
+      const coilSp = function (sp) { const x = (out.rows || []).filter(function (r) { return r && r.spec === sp; })[0]; return !!x && !(Number(x.pieces) > 0); };
       const wb0 = curWxBill(J0.wenxiBills);
       if (out.mismatch) {
         for (const r of (out.rows || [])) {
-          const plan = byP(J0.rows, r.spec);
-          if (plan !== null && plan === Math.round(Number(r.pieces) || 0)) continue;
+          const cl = coilSp(r.spec);
+          const plan = cl ? byW(J0.rows, r.spec) : byP(J0.rows, r.spec);
+          if (plan !== null && (cl ? Math.abs(plan - Number(r.weight || 0)) < 0.0005 : plan === Math.round(Number(r.pieces) || 0))) continue;
           await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: r.spec, kind: '现场与申请不一致', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
-            sources: { apply: plan, wenxi: byP(wb0 && wb0.rows, r.spec), keeper: Math.round(Number(r.pieces) || 0) } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+            sources: cl ? { unit: '吨', apply: plan, wenxi: byW(wb0 && wb0.rows, r.spec), keeper: Number(Number(r.weight || 0).toFixed(3)) } : { apply: plan, wenxi: byP(wb0 && wb0.rows, r.spec), keeper: Math.round(Number(r.pieces) || 0) } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
         }
       }
       if (out.over > 0.0005 && out.bal) {
@@ -9437,11 +9457,11 @@ async function actConfirmCustStock(me, e) {
       // 2026-09-24 F13：超送多出的、破损的——各按规格开一件并冻结那部分（关了才解冻）
       for (const x of (out.overRows || [])) {
         await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: x.spec, kind: '超送待处理', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
-          sources: { apply: byP(J0.rows, x.spec), keeper: byP(out.rows, x.spec) }, freeze: { spec: x.spec, weight: x.weight, pieces: x.pieces } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+          sources: coilSp(x.spec) ? { unit: '吨', apply: byW(J0.rows, x.spec), keeper: byW(out.rows, x.spec) } : { apply: byP(J0.rows, x.spec), keeper: byP(out.rows, x.spec) }, freeze: { spec: x.spec, weight: x.weight, pieces: x.pieces } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
       }
       for (const x of (out.dmgRows || [])) {
         await openDiff(me, { bizType: 'custstock', bizId: J0._id, code: J0.code, truck: J0.truck, spec: x.spec, kind: '货损', companyKey: docCoKey(J0), customerOpenid: J0.customerOpenid,
-          sources: { keeper: x.pieces }, freeze: { spec: x.spec, weight: x.weight, pieces: x.pieces } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
+          sources: coilSp(x.spec) ? { unit: '吨', keeper: Number(Number(x.weight || 0).toFixed(3)) } : { keeper: x.pieces }, freeze: { spec: x.spec, weight: x.weight, pieces: x.pieces } }).catch(function (err) { console.error('[差异] 没开上', err && err.message); });
       }
       // 2026-09-24 第 6 批 D1（规格 §1.3）：实取批次和系统建议不一样——照实入账，按规格开一件「换批次」交人核（原因选填，没写的单上挂「库管未写原因」）；
       // 某批次按实取扣成负数（规格总账没超）——照实记、开「批次超账面」（事后只能记，不走 F9 暂停）。批次不明不开（审核 #249：进待补认）
@@ -11040,8 +11060,11 @@ async function actQTodo(me, e) {
         const list = plans0.filter(function (p) { return p.status === 'customer_submitted' && p.salesOpenid && uids.indexOf(String(p.salesOpenid)) >= 0; });
         if (!list.length) continue;
         const ds = list.map(function (p) { return daysSince(p.date || p.createTime || ''); });
-        mine.push({ who: 'sales', whoName: ROLE_LABEL.sales, label: '代' + String(u.name || '') + '办：客户提了计划，等你审核', hint: '通过即到领导审批；不通过直接驳回', go: 'plan', chain: 'sale',
-          coverFor: String(u.name || ''), n: list.length, weight: Number(list.reduce(function (a, p) { return a + Number(p.totalWeight || 0); }, 0).toFixed(3)),
+        // 2026-09-25 返修 41（审核 5m）：点进去直接是那张计划的详情（代办能看、能认单报领导、能退回客户），不再落认领池（那里把被代办人的计划滤掉了，是死路）；
+        // 称呼「单位 · 姓名」；提示语不照抄本人那一行
+        const cw = CN.whoLabel(u.name, u.role, u.company, u.orgUnit);
+        mine.push({ who: 'sales', whoName: ROLE_LABEL.sales, label: '代' + cw + '办：客户提了计划', hint: '', go: 'coverplan', chain: 'sale',
+          coverFor: cw, n: list.length, weight: Number(list.reduce(function (a, p) { return a + Number(p.totalWeight || 0); }, 0).toFixed(3)),
           maxDays: ds.length ? Math.max.apply(null, ds) : 0, items: list.slice(0, 10).map(function (p) { return { _id: String(p._id || ''), code: p.schemeCode || p.code || '', date: p.date || p.createTime || '', party: '' }; }) });
       }
     }

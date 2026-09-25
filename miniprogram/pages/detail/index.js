@@ -1112,7 +1112,9 @@ Page({
             return { id: d._id, code: d.code || '', t: (d.spec ? specShort(d.spec) + ' ' : '') + (d.kind || ''), src: src,
               st: this._guest ? (d.statusLabel || '') : ({ open: '待处置', review: '待复核', closed: '已关闭' }[d.status] || ''),
               who: this._guest ? '' : (d.handler || ''), res: d.result ? d.result + (d.resultNote ? '：' + d.resultNote : '') : '',
-              canResolve: !!d.canResolve, canReview: !!d.canReview };
+              canResolve: !!d.canResolve, canReview: !!d.canReview,
+              // 2026-09-25 返修 42：盘螺行（确认件数 0）的处置按吨（同服务端按那一行认）
+              coil: s0.unit === '吨' || (j.actualRows || []).some(r => r && r.spec === d.spec && !(Math.round(Number(r.pieces) || 0) > 0)) };
           }),
           // 2026-09-24 第 5 批 F5：改单记录（第 2 版起；客户看只岗位名——服务端白名单只给 who）、被退回的一行；F6：通知单版本条（内部多「方式 · 通知了谁」）
           vers: (j.versions || []).filter(v => Number(v.version) > 1).map(v => ({ ver: v.version, who: v.who || (v.byRole === 'guest' ? '客户' : (v.by || '')),
@@ -1296,7 +1298,7 @@ Page({
   dfAct(e) {
     const d = ((this.data.cs && this.data.cs.diffs) || [])[e.currentTarget.dataset.i];   // tapfuzz 抓到：单还没取到时直接点
     if (!d || this.data.csBusy) return;
-    if (d.canResolve) { this.setData({ dfOpen: true, dfId: d.id, dfT: d.code + ' ' + d.t, dfRes: '', dfN: '', dfWhy: '' }); return; }
+    if (d.canResolve) { this.setData({ dfOpen: true, dfId: d.id, dfT: d.code + ' ' + d.t, dfCoil: !!d.coil, dfRes: '', dfN: '', dfWhy: '' }); return; }
     if (!d.canReview) return;
     wx.showActionSheet({ itemList: ['复核通过', '退回重办'], success: r => {
       const pass = r.tapIndex === 0;
@@ -1313,11 +1315,12 @@ Page({
   onDfN(e) { this.setData({ dfN: e.detail.value }); },
   onDfWhy(e) { this.setData({ dfWhy: e.detail.value }); },
   dfSubmit() {
-    const d = this.data, why = String(d.dfWhy || '').trim(), n = Math.round(Number(d.dfN) || 0);
+    // 2026-09-25 返修 42：盘螺按吨（可带小数、调整可负）
+    const d = this.data, why = String(d.dfWhy || '').trim(), n = d.dfCoil ? Number((Number(d.dfN) || 0).toFixed(3)) : Math.round(Number(d.dfN) || 0);
     if (!d.dfId || !d.dfRes || why.length < 2 || d.csBusy) return;
     if ((d.dfRes === '退库' && !(n > 0)) || (d.dfRes === '调整' && !n)) return;
     this.setData({ csBusy: true });
-    submitFlow('resolveDiff', { id: d.dfId, result: d.dfRes, reason: why, pieces: n || undefined }).then(() => { this.setData({ csBusy: false, dfOpen: false }); this.okSign('已处置'); this.load(); })
+    submitFlow('resolveDiff', Object.assign({ id: d.dfId, result: d.dfRes, reason: why }, d.dfCoil ? { weight: n || undefined } : { pieces: n || undefined })).then(() => { this.setData({ csBusy: false, dfOpen: false }); this.okSign('已处置'); this.load(); })
       .catch(err => { this.setData({ csBusy: false }); alert('没办成', err); });
   },
   csPrimary() {

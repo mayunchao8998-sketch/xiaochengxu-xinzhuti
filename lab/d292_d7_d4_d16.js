@@ -72,6 +72,15 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   await call('o-k', { action: 'reviewRetake', id: 'cs_t1', truck: '晋测·t1', agree: true, groups: ['tail'] });
   r = await call('o-w', { action: 'qWenxiLocate', scene: sc1 });
   ok(r.ok && r.data.seg === 'pending', '同意重拍后：回待上传段');
+  // 2026-09-25 返修 43（审核 5m）：异常期间（原状态待现场核实）扫当前通知单：照常定位到待上传段，不说「码已失效」
+  seed();
+  S.customer_stock_jobs = [job('t3', 'out', 'keeper_export', 6)];
+  as('o-k'); await ex.main({ type: 'custstocknotice', jobId: 't3' });
+  const sc3 = S.customer_stock_jobs[0].qrScene;
+  await call('o-k', { action: 'exportCustStock', id: 't3' });
+  Object.assign(S.customer_stock_jobs[0], { status: 'exception', prevState: 'wenxi_pending', excType: '资料缺失', excNote: '演练' });
+  r = await call('o-w', { action: 'qWenxiLocate', scene: sc3 });
+  ok(r.ok && r.data.seg === 'pending' && r.data.taskId === 'cs_t3', '★ 43-1 异常期间扫当前通知单：待上传段、这一车（不说码已失效）（' + (r.msg || 'ok') + '）');
   const r1 = await call('o-w', { action: 'qWenxiLocate', scene: 'NOPE' });
   const r2 = await call('o-w', { action: 'qWenxiLocate', scene: 'a'.repeat(24) });
   const r3 = await call('o-g', { action: 'qWenxiLocate', scene: sc1 });

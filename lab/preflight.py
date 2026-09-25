@@ -703,6 +703,7 @@ _HOL_OK = {
     'cloudfunctions/api/holiday.js': '镜像副本',
     'cloudfunctions/ai/price.js': 'price.js 的副本', 'cloudfunctions/ai/holiday.js': '镜像副本',
     # 2026-09-25（d266b 漂日期查出，报审核）：AI 价格序列只认「真发布过价」的日子——就是算哪天的价（补班日算、节假日镜像不算），不拦任何动作
+    # 2026-09-25 审核 5o-1 认：扩这一条的依据——AI 价格序列原来按周六日滤，补班那天挂的价被丢（d266b 按工作日造数扫出来的真毛病，改动清单 §174）；以后照旧只许缩不许扩
     'cloudfunctions/ai/core.js': 'AI 价格序列（publishedSeries）：只认工作日历上的发布日',
     'cloudfunctions/dailyExportMail/price.js': 'price.js 的副本',
     'cloudfunctions/dailyExportMail/holiday.js': '镜像副本',

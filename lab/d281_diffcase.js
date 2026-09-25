@@ -135,6 +135,15 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   ok(!r.ok && S.diff_cases.length === 0 && /10 吨/.test(r.msg), '34-3 盘螺行上限按确认吨数（报多 10.5 > 10 拒：' + r.msg + '）');
   coilJob(); as('o-g'); r = await api.main({ action: 'reportDiff', id: 'cs1', spec: CO, kind: '少', pieces: 2 });
   ok(!r.ok && r.msg === '写差几吨' && S.diff_cases.length === 0, '34-4 盘螺行只写件数：回「写差几吨」');
+  // 2026-09-25 返修 42（审核 5m）：盘螺差异处置按吨——台账吨数等于填的吨数、件数不变（原来记成「1 件 0 吨」）
+  coilJob(); as('o-g'); await api.main({ action: 'reportDiff', id: 'cs1', spec: CO, kind: '少', weight: 0.5 });
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '调整', reason: '过磅少了', pieces: 1 });
+  ok(!r.ok && r.msg === '写调整几吨' && !S.customer_stock_ledger.some(x => x.kind === 'diffCase'), '42-1 盘螺处置只写件数：回「写调整几吨」，台账不动');
+  as('o-k'); r = await api.main({ action: 'resolveDiff', id: D()._id, result: '调整', reason: '过磅少了', weight: -0.5 });
+  const lf = S.customer_stock_ledger.filter(x => x.kind === 'diffCase');
+  ok(r.ok && lf.length === 1 && lf[0].direction === 'out' && lf[0].weight === 0.5 && lf[0].pieces === 0 && D().resultWeight === -0.5, '★ 42-2 盘螺调整 -0.5 吨：台账一条出 0.5 吨、件数 0（' + JSON.stringify(lf.map(x => [x.direction, x.pieces, x.weight])) + '）');
+  const PG42 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8'), WX42 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.wxml'), 'utf8');
+  ok(/d\.dfCoil \? \{ weight: n \|\| undefined \} : \{ pieces: n \|\| undefined \}/.test(PG42) && /dfCoil \? '调整几吨' : '件数'/.test(WX42), '42-3 详情页处置框：盘螺问「调整几吨」、按吨交');
   const PG34 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.js'), 'utf8'), WX34 = require('fs').readFileSync(path.join(__dirname, '../miniprogram/pages/detail/index.wxml'), 'utf8');
   ok(/coil: !\(Math\.round\(Number\(x\.pieces\) \|\| 0\) > 0\)/.test(PG34) && /d\.c8Coil \? \{ weight: n \} : \{ pieces: n \}/.test(PG34) && /c8Coil \? '差几吨' : '差几件'/.test(WX34), '34-5 页面：确认件数 0 的规格问「差几吨」、按吨交');
   seed();
@@ -192,6 +201,13 @@ const REP = { action: 'reportDiff', id: 'cs1', spec: SP, kind: '少', pieces: 2 
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', zone: 'A1' });
   ok(r.ok && J().status === 'completed' && S.diff_cases.length === 1 && D().kind === '现场与申请不一致' && D().sources.apply === 36 && D().sources.wenxi === 34 && D().sources.keeper === 34 && !D().frozen,
     '现场与申请不一致：照实入账，另开 1 件（类型对、申请 36 / 闻喜库 34 / 库管 34，不冻结）');
+  // 2026-09-25 返修 42：库管这边开的盘螺差异按吨（比吨数、三方数记吨）
+  seed();
+  Object.assign(J(), { direction: 'in', status: 'keeper_confirm', ledgered: false, mismatch: true, rows: [{ spec: '盘螺Φ8', pieces: 0, weight: 10 }], actualRows: [{ spec: '盘螺Φ8', pieces: 0, weight: 9.2 }],
+    wenxiBills: [{ ver: 1, current: true, rows: [{ spec: '盘螺Φ8', pieces: 0, weight: 9.2 }], bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], by: '闻喜库', at: new Date() }] });
+  as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1', zone: 'A1' });
+  ok(r.ok && S.diff_cases.length === 1 && D().kind === '现场与申请不一致' && D().sources.unit === '吨' && D().sources.apply === 10 && D().sources.keeper === 9.2 && D().sources.wenxi === 9.2,
+    '42-4 盘螺现场与申请不一致：按吨开（申请 10 / 闻喜库 9.2 / 库管 9.2 吨）（' + (r.msg || JSON.stringify(D().sources)) + '）');
   seed();
   Object.assign(J(), { status: 'keeper_confirm', ledgered: false, rows: [{ spec: SP, pieces: 30, weight: W(30) }], actualRows: [{ spec: SP, pieces: 30, weight: W(30) }] });
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs1' });

@@ -85,16 +85,19 @@ function renewReq(rid) {
   renewed[k] = true;
   if (!s0) return;
   call(s0.action, Object.assign({}, s0.data, { reqId: k })).then(d => {
-    dropCache(); modal({ title: '已提交上', content: origText(d && d.orig), showCancel: false });
+    // 2026-09-25 5m D28：撞上「已办成」时 orig 可能没有，弹窗下面至少给单号
+    dropCache(); modal({ title: '已提交上', content: origText(d && d.orig) || (d && (d.code || d.schemeCode) ? '单号 ' + (d.code || d.schemeCode) : ''), showCancel: false });
   }, err => alert('没有办成', err));
 }
+// 2026-09-25 返修 44：renewOf 始终带本地链的根（最早那个编号），服务端顺链查到的是同一处，中间哪一环没落上记录也不会被当成新的
+const rootOf = {};   // 新编号 → 它那条链的根（重发的那一次又没回音、再从新编号点「再交一次」时用）
 function resolveRenew(rid) {
-  let cur = String(rid || ''), prev = '';
+  let cur = String(rid || ''), prev = '', root = rootOf[String(rid || '')] || String(rid || '');
   for (let i = 0; i < 20 && cur && Object.prototype.hasOwnProperty.call(renewed, cur); i++) {
-    if (renewed[cur] === true) return { pending: cur };
+    if (renewed[cur] === true) return { pending: cur, root: root };
     prev = cur; cur = renewed[cur];
   }
-  return { id: cur, prev: prev };
+  return { id: cur, prev: prev ? root : '' };
 }
 // 所有写操作走这一个云函数，前端只管调
 function call(action, data) {
@@ -108,8 +111,8 @@ function call(action, data) {
     if (rv.pending) {
       return newReqId().then(nid => {
         if (!nid) return call_(action, Object.assign({}, data || {}), '');
-        renewed[rv.pending] = nid;
-        return call_(action, Object.assign({}, data || {}, { reqId: nid, renewOf: rv.pending }), nid);
+        renewed[rv.pending] = nid; rootOf[nid] = rv.root;
+        return call_(action, Object.assign({}, data || {}, { reqId: nid, renewOf: rv.root }), nid);
       });
     }
     if (rv.prev) return call_(action, Object.assign({}, data || {}, { reqId: rv.id, renewOf: rv.prev }), rv.id);
@@ -158,6 +161,7 @@ function call_(action, data, reqId) {
     if (read && NO_MEMO[action] !== 1) memo[key] = { t: Date.now(), data: Array.isArray(res.data) ? res.data.slice() : res.data };
     else {
       var nc = NARROW_CLEAR[action]; dropCache(nc !== undefined ? nc : null);
+      if (reqId) delete sentReq[String(reqId)];   // 2026-09-25 5m D28：办成了就不用再留请求体
       // 2026-09-23 D17 / I9 全站排查：办完一步，底栏红点 / 待办数要跟着变——原来底栏 loadTodo 有 8～30 秒节流，
       // 刚办完回到页签，角标还挂着旧数。任何写成功就记一笔「待办脏了」，底栏下次刷新绕过节流
       try { getApp().globalData.todoDirtyAt = Date.now(); } catch (e) {}

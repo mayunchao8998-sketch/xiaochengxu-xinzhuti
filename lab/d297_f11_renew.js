@@ -88,6 +88,36 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   S.reqResults[0].atMs = Date.now() - 86400000; S.reqResults[0].dv = 2;
   as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: KO }, FUND));
   ok(!r.ok && nb() === 2, '38-3 新格式记录（dv:2）不走旧算法');
+  // 2026-09-25 5m D28：38 车牌那一半——老记录的对象里是车牌原文，也要认
+  seed();
+  const KT = RID('old-truck'), EV = { action: 'applyRetake', id: 'O-x', truck: '晋测·A0001', reason: '车尾糊了' };
+  S.reqResults.push({ _id: KT, openid: 'o-boss', action: 'applyRetake', obj: 'O-x|晋测·A0001', digest: cr.createHash('sha256').update(stj(EV)).digest('hex').slice(0, 40), seenRev: null, code: 'rejected', msg: '老的那次的原话', at: new Date(Date.now() - 86400000), atMs: Date.now() - 86400000 });
+  as('o-boss'); r = await api.main(Object.assign({ reqId: KT }, EV));
+  ok(!r.ok && r.msg === '老的那次的原话', '38-4 老编号、对象里是车牌原文：认得是同一次，回放原话（' + r.msg + '）');
+
+  // 2026-09-25 返修 44（审核 5l 第三轮）：第 39 条剩的三条分支
+  console.log('\n一之二 · 第 39 条剩下的分支（返修 44）');
+  seed();
+  const L1 = RID('b44-1'), L2 = RID('b44-2'), L3 = RID('b44-3');
+  S.__crashAfterWrite = { action: 'addFundBatch' };
+  as('o-boss'); await api.main(Object.assign({ action: 'addFundBatch', reqId: L1 }, FUND));
+  S.__crashAfterWrite = null;
+  S.__throwOn = { reqResults: 'database request timeout' };
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: L2, renewOf: L1 }, FUND));
+  S.__throwOn = null;
+  ok(!r.ok && r.unknown && rec(L2).code === 'alias' && rec(L2).aliasOf === L1, '44-1a 查链出错：结果未明，新编号也落了别名');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: L3, renewOf: L2 }, FUND));
+  ok(!r.ok && nb() === 2, '★ 44-1 读出错以后接着再交一次：仍只入一次（' + nb() + ' 批）');
+  seed();
+  const M1 = RID('b44-m1'), M2 = RID('b44-m2'), M3 = RID('b44-m3'), M4 = RID('b44-m4');
+  as('o-boss'); await api.main(Object.assign({ action: 'addFundBatch', reqId: M1 }, FUND));
+  const dgM = rec(M1).digest; S.reqResults.length = 0; S.millstock[0].fundBatches.length = 1; ['reqId', 'lastReqId', 'doneReqId'].forEach(f => delete S.millstock[0][f]);
+  S.reqResults.push({ _id: M1, openid: 'o-boss', action: 'addFundBatch', obj: '', digest: dgM, seenRev: null, code: 'pending', at: new Date(Date.now() - 61000), atMs: Date.now() - 61000, dv: 2 });
+  as('o-boss'); const [ra, rb] = await Promise.all([api.main(Object.assign({ action: 'addFundBatch', reqId: M2, renewOf: M1 }, FUND)), api.main(Object.assign({ action: 'addFundBatch', reqId: M3, renewOf: M1 }, FUND))]);
+  const loser = ra.ok ? M3 : M2;
+  ok([ra, rb].filter(x => x.ok).length === 1 && nb() === 2 && rec(loser).code === 'alias', '44-2a 两个同时 renewOf 同一个旧编号：只办成一个，抢输的落了别名（' + [ra, rb].map(x => x.ok ? 'ok' : x.msg).join(' / ') + '）');
+  as('o-boss'); r = await api.main(Object.assign({ action: 'addFundBatch', reqId: M4, renewOf: loser }, FUND));
+  ok(r.ok && r.again && nb() === 2, '★ 44-2 抢输以后接着再交一次：回办成那次的结果，仍只入一次（' + nb() + ' 批）');
 
   seed();
   const K7 = RID('renew-7'), K8 = RID('renew-8');
@@ -160,6 +190,16 @@ const FUND = { date: '2026-09-24', amount: 500000 };
   await A.submit('uploadWenxiBill', { reqId: OLD, id: 'cs_1', bill: ['b'] });
   const w3 = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
   ok(w3.reqId === w2.reqId && w3.renewOf === OLD, '2-7b 同一页再用旧编号点一次：还是那个新编号（不会每点一次换一个，服务端按新编号回原结果）');
+  // 2026-09-25 返修 44：链上第二次「再交一次」，renewOf 带本地链的根（最早那个编号），不是上一环
+  mode = 'fail'; sheet = null;
+  const OLD3 = RID('wx-old3');
+  await A.submit('uploadWenxiBill', { reqId: OLD3, id: 'cs_3', bill: ['d'] });
+  A.alert('还没确认是否提交上', ''); sheet.success({ tapIndex: 1 }); await flush(); await flush();
+  const n1 = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
+  sheet.success({ tapIndex: 1 }); await flush(); await flush();   // 重发又没回音：共用层自己弹的是新编号那张两条出路，再点一次
+  const n2 = sent.filter(x => x.action === 'uploadWenxiBill').pop() || {};
+  ok(n1.renewOf === OLD3 && n2.reqId !== n1.reqId && n2.renewOf === OLD3, '★ 44-3 连着两次再交一次：第二次 renewOf 还是链的根（' + String(n2.renewOf).slice(0, 8) + '）');
+  mode = 'ok';
   const WX = fs.readFileSync(path.join(MP, 'pages/wxtask/index.js'), 'utf8');
   ok(/submitReq\('uploadWenxiBill'/.test(WX) && /alert\('还没确认是否提交上', ''\)/.test(WX), '2-8 wxtask 走的正是这两处共用层入口（api.submit、api.alert）');
 

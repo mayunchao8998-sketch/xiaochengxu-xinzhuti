@@ -904,7 +904,7 @@
   <view class="c8chips">
     <text class="c8chip {{item === dfRes ? 'on' : ''}}" wx:for="{{['维持', '补发', '退库', '调整']}}" wx:key="*this" data-t="{{item}}" bindtap="dfPick">{{item}}</text>
   </view>
-  <input wx:if="{{dfRes === '退库' || dfRes === '调整'}}" class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{dfN}}" placeholder="件数" placeholder-class="sph" bindinput="onDfN" bindblur="kbBlur" bindfocus="kbFocus" />
+  <input wx:if="{{dfRes === '退库' || dfRes === '调整'}}" class="fixwhy c8n" type="digit" cursor-spacing="160" value="{{dfN}}" placeholder="{{dfCoil ? '调整几吨' : '件数'}}" placeholder-class="sph" bindinput="onDfN" bindblur="kbBlur" bindfocus="kbFocus" />
   <textarea bindblur="kbBlur" bindfocus="kbFocus" class="fixwhy" cursor-spacing="160" maxlength="60" value="{{dfWhy}}" placeholder="原因" placeholder-class="sph" bindinput="onDfWhy" />
   <view slot="foot" class="foot">
     <view class="fixsub {{csBusy || !dfRes || dfWhy.length < 2 || ((dfRes === '退库' || dfRes === '调整') && !dfN) ? 'off' : ''}}" bindtap="dfSubmit">{{csBusy ? '提交中…' : '处置'}}</view>
