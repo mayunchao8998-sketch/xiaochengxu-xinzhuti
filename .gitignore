@@ -13,3 +13,4 @@ project.private.config.json
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 *.bak-*
+.claude/hooks/__pycache__/
