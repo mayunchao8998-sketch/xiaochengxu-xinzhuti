@@ -38,6 +38,44 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/ensure-skills.sh\"",
+            "timeout": 120,
+            "statusMessage": "补装视频 skill"
+          }
+        ]
+      }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "lemolab": {
+      "source": {
+        "source": "github",
+        "repo": "lemomo-ai/lemo-opuscar"
+      }
+    },
+    "animate": {
+      "source": {
+        "source": "github",
+        "repo": "cth9191/animate"
+      }
+    },
+    "opus-video-skills": {
+      "source": {
+        "source": "github",
+        "repo": "tuzhechen2005/opus-video-skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "lemo-opuscar@lemolab": true,
+    "animate@animate": true,
+    "painted-animation@opus-video-skills": true,
+    "kinetic-reel@opus-video-skills": true
   }
 }
