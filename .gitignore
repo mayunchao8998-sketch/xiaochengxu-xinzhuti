@@ -13,3 +13,6 @@ project.private.config.json
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 *.bak-*
+
+# hook 脚本运行时生成的 Python 缓存
+__pycache__/
