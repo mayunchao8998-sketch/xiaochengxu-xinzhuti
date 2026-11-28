@@ -1,83 +1,282 @@
 /* AI 使用统计：沿用看板 KPI 卡与分组列表 */
 .page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); background:transparent; }   /* 走查 P3：底部留出安全区 */
-.hd{ padding:24rpx 8rpx 24rpx; }
-.ht{ font-size:56rpx; font-weight:600; color:var(--numink); letter-spacing:-1rpx; }
-.seg{ display:flex; border-radius:28rpx; padding:8rpx; margin-bottom:24rpx; background:rgba(118,112,104,.12); }
-.seg .s{ flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:30rpx; font-weight:500; color:var(--gray); }   /* 走查 C33：分段控件统一（外框 8/28，每段 24/20/30rpx/500） */
-.seg .s.on{ color:var(--numink); font-weight:600;
-  background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白（设计交接 ③） */;
-  box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04); }
-.tip{ text-align:center; color:var(--gray); font-size:26rpx; padding:96rpx 0; }
+.hd{ padding:24rpx 0; }
+.ht{ font-size:var(--fs-num); font-weight:600; color:var(--numink); letter-spacing:-1rpx; }
+.seg{ margin-bottom:24rpx; }
 .kgrid{ display:flex; flex-wrap:wrap; justify-content:space-between; }
-.kcard{ width:calc(50% - 8rpx); box-sizing:border-box; padding:32rpx; margin-bottom:16rpx; border-radius:40rpx;
-  /* 走查 X1：循环里的卡片不用毛玻璃 */
-  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78)); border:none;
-  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
-.kk{ font-size:26rpx; color:var(--ink2); }
-.kv{ margin-top:16rpx; font-size:56rpx; font-weight:600; color:var(--numink); letter-spacing:-2rpx; line-height:1; font-variant-numeric:tabular-nums; }
-.ks{ margin-top:16rpx; font-size:22rpx; color:var(--gray); }
-.glabel{ font-size:24rpx; font-weight:400; color:var(--gray2); margin:32rpx 8rpx 16rpx; }   /* 走查 C34 */
-.card{ border-radius:40rpx; padding:8rpx 32rpx;
-  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
-  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none;
-  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
-.lrow{ display:flex; align-items:center; min-height:96rpx; border-bottom:1rpx solid var(--line); }
+.kk{ font-size:var(--fs-2); color:var(--ink2); }
+.kv{ margin-top:16rpx; white-space:nowrap; font-size:var(--fs-num); font-weight:600; color:var(--numink); letter-spacing:-2rpx; line-height:1; font-variant-numeric:tabular-nums; }
+.ks{ margin-top:16rpx; font-size:var(--fs-1); color:var(--gray); }
+.glabel{ font-size:var(--fs-1); font-weight:400; color:var(--gray2); margin:32rpx 0 16rpx; }   /* 走查 C34 */
+.card{ padding:8rpx 40rpx; }
+.lrow{ display:flex; flex-wrap:wrap; row-gap:8rpx; align-items:center; min-height:96rpx; border-bottom:1rpx solid var(--line); }
 .lrow:last-child{ border-bottom:none; }
-.lk{ flex:1; min-width:0; font-size:30rpx; color:var(--ink2); }
-.ln{ width:120rpx; text-align:right; font-size:30rpx; font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
-.lo{ max-width:40%; margin-left:24rpx; font-size:24rpx;   /* 走查 W26 */
+.lhead{ min-height:56rpx; }
+.lhead .ln,.lhead .lo{ font-size:var(--fs-1); font-weight:600; color:var(--gray); }
+.lk{ flex:1 1 160rpx; min-width:120rpx; font-size:var(--fs-3); color:var(--ink2); }
+.ln{ min-width:120rpx; flex:none; white-space:nowrap; text-align:right; font-size:var(--fs-3); font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; }
+.lo{ max-width:40%; margin-left:24rpx; font-size:var(--fs-1);   /* 走查 W26 */
   color:var(--gray); text-align:right; }
-.lempty{ padding:40rpx 0; text-align:center; font-size:26rpx; color:var(--gray); }
-.metrics{ margin-top:32rpx; padding:0 8rpx; }
-.mt{ font-size:22rpx; line-height:1.6; color:var(--gray); margin-bottom:8rpx; }
+.lempty{ padding:40rpx 0; text-align:center; font-size:var(--fs-2); color:var(--gray); }
+.metrics{ margin-top:32rpx; padding:0; }
+.mt{ font-size:var(--fs-1); line-height:1.4; color:var(--gray); margin-bottom:8rpx; }
 
 /* ══ 岗位额度（2026-09-18 用户：除库管、领导外每天限量）═══════════════════
    行的骨架沿用本页 .lrow/.lk/.lo，这里只加「第二行已用量」和底部修改层。 */
-.sec{ display:flex; align-items:baseline; padding:24rpx 28rpx 8rpx;
-  font-size:28rpx; font-weight:600; color:var(--ink); }
-.secx{ margin-left:auto; font-size:22rpx; color:var(--gray); font-weight:400; }
+.sec{ display:flex; align-items:baseline; padding:24rpx 32rpx 8rpx;
+  font-size:var(--fs-2); font-weight:600; color:var(--ink); }
+.secx{ margin-left:auto; font-size:var(--fs-1); color:var(--gray); font-weight:400; }
 .qrow{ position:relative; }
 .qrow .lo.free{ color:var(--gray); }
-.qrow .lo{ white-space:nowrap; flex-shrink:0; }
+.qrow .lo{ flex:0 1 auto; min-width:0; overflow-wrap:anywhere; }
 /* 「已用完」跟在岗位名后面，不跟额度挤一行（设计复核 2026-09-18：挤在「›」旁会折成两行） */
-.qtag{ margin-left:12rpx; padding:2rpx 12rpx; border-radius:12rpx; flex-shrink:0;
-  font-size:22rpx; color:var(--red); background:rgba(178,74,56,.10); }
-.qsub{ padding:0 28rpx 20rpx; margin-top:-10rpx; font-size:22rpx; color:var(--gray); }
-.qsub.warn{ color:var(--warnfg); }
-.qsub.over{ color:var(--red); }
+.qtag{margin-left:16rpx; padding:8rpx 16rpx; border-radius:16rpx; flex-shrink:0; font-size:var(--fs-1); color:var(--in); background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); text-shadow:none; box-shadow:var(--sh-glass),var(--sh-float); border:none; position:relative; isolation:isolate; overflow:hidden;}
+.qtag::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
 
 .qmask{ position:fixed; left:0; top:0; right:0; bottom:0;
-  background:rgba(30,26,22,.42); z-index:120; }
+  background:transparent; z-index:120; }
 .qsheet{ position:fixed; left:0; right:0; bottom:0; z-index:121;
-  box-sizing:border-box; background:#FFFDF9; border-radius:40rpx 40rpx 0 0;
+  box-sizing:border-box; background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.74)); border-radius:44rpx 44rpx 0 0;
+  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
   padding:40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom));
-  box-shadow:0 -8rpx 40rpx rgba(60,50,40,.16); }
-.qhd{ font-size:34rpx; font-weight:600; color:var(--numink); }
+  box-shadow:var(--sh-glass),var(--sh-sheet); }
+.lite .qsheet{ background:#F6F6F4; border:1rpx solid var(--sand-6); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.qhd{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
 .frow{ display:flex; align-items:center; padding:24rpx 0;
-  border-top:1rpx solid rgba(60,50,40,.08); }
-.fin{ flex:1; text-align:right; font-size:30rpx; color:var(--numink);
+  border-top:1rpx solid var(--sand-a3); }
+.fin{ flex:1; min-width:0; text-align:right; font-size:var(--fs-3); color:var(--numink);
   font-variant-numeric:tabular-nums; }
-.fu{ margin-left:12rpx; font-size:26rpx; color:var(--gray); }
-.qact{ display:flex; margin-top:40rpx; }
-.qbtn{ flex:1; height:92rpx; line-height:92rpx; border-radius:46rpx;
-  font-size:30rpx; padding:0; margin:0; }
-.qbtn + .qbtn{ margin-left:24rpx; }   /* 走查 X7：不用 gap */
-.qbtn.ghost{ background:transparent; color:var(--ink2);
-  box-shadow:inset 0 0 0 2rpx rgba(60,50,40,.16); }
-.qbtn.main{ background:var(--in); color:var(--ondark); }   /* 走查：--brand 未定义，主按钮底色回退失效 */
+.fu{ margin-left:16rpx; font-size:var(--fs-2); color:var(--gray); }
+.qact{ display:flex; flex-wrap:wrap; margin:40rpx 0 -16rpx -24rpx; }
+.qbtn{flex:1 1 240rpx; min-width:0; margin:0 0 16rpx 24rpx; height:92rpx; line-height:92rpx; border-radius:999rpx; font-size:var(--fs-3); padding:0; background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); color:var(--in); text-shadow:none; box-shadow:var(--sh-glass),var(--sh-float); border:none; position:relative; isolation:isolate; overflow:hidden;}
+.qbtn::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
 
 /* 岗位额度卡：右侧百分比与卡底说明（设计 2026-09-18） */
-.qpct{ float:right; }
 
 /* 2026-09-23 待办 4.8：AI 查询审计 */
 .card.au{ padding:24rpx 32rpx; }
 .auin{ display:flex; gap:16rpx; }
-.auf{ flex:1; min-width:0; height:72rpx; padding:0 20rpx; border-radius:16rpx; background:rgba(118,112,104,.08); font-size:26rpx; }
-.aubtn{ margin-top:16rpx; height:80rpx; line-height:80rpx; text-align:center; border-radius:40rpx; background:rgba(118,112,104,.12); font-size:28rpx; color:var(--ink); }
+.auf{ flex:1; min-width:0; height:72rpx; padding:0 24rpx; border-radius:16rpx; background:rgba(118,112,104,.08); font-size:var(--fs-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .aubtn.off{ opacity:.45; }
-.auerr{ margin-top:12rpx; font-size:24rpx; color:var(--red); }
-.aurow{ padding:20rpx 0; border-bottom:1rpx solid rgba(80,70,60,.08); }
+.aurow{ padding:24rpx 0; border-bottom:1rpx solid var(--sand-a3); }
 .aurow:last-child{ border-bottom:0; }
-.aut{ font-size:26rpx; color:var(--ink2); }
-.aus{ font-size:22rpx; color:var(--gray); }
-.aud{ margin-top:6rpx; font-size:24rpx; color:var(--gray); line-height:1.5; word-break:break-all; }
+.aut{ font-size:var(--fs-2); color:var(--ink2); }
+.aud{ margin-top:8rpx; font-size:var(--fs-1); color:var(--gray); line-height:1.4; word-break:break-all; }
+/* ═══ V2 页内样式（24～26 号页，照《新版视觉-tokens与组件规格》）：玻璃内容块、着色玻璃块、胶囊、数格、状态行；.lite 降级实色 ═══ */
+.g3{ border-radius:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);
+  backdrop-filter:blur(22px) saturate(1.7); -webkit-backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:var(--sh-glass),var(--sh-float); }
+.tint{ border-radius:32rpx; color:var(--cel-ink); background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);
+  backdrop-filter:blur(24px) saturate(1.7); -webkit-backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:var(--sh-glass),var(--sh-float); }
+.cap{position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; height:96rpx; padding:0 24rpx; line-height:1.3; white-space:normal; word-break:break-all; border-radius:999rpx; font-size:var(--fs-3); font-weight:600; text-align:center; box-sizing:border-box; background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); color:var(--in); text-shadow:none; box-shadow:var(--sh-glass),var(--sh-float); border:none; isolation:isolate;}
+.cap::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.cap.main{color:var(--cel-ink); text-shadow:none; background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); box-shadow:var(--sh-glass),var(--sh-float); border:none; position:relative; isolation:isolate; overflow:hidden;}
+.cap.main::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.cap.main::before{ content:''; position:absolute; left:0; right:0; top:0; height:54%; background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0)); pointer-events:none; }
+.cap.sub{color:var(--in); background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); box-shadow:var(--sh-glass),var(--sh-float); text-shadow:none; border:none; position:relative; isolation:isolate; overflow:hidden;}
+.cap.sub::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.cap:active{ transform:scale(.97); transition:var(--pr); }
+.nq{ display:flex; flex-wrap:wrap; row-gap:8rpx; }
+.nc{ flex:1 1 0; min-width:-webkit-max-content; min-width:max-content; padding:0 24rpx; border-left:1rpx solid var(--sand-a4); }
+.nc:first-child{ padding-left:0; border-left:none; }
+.nl{ font-size:var(--fs-1); font-weight:600; color:var(--sand-11); }
+.nv{ white-space:nowrap; font-size:var(--fs-3); font-weight:600; color:var(--sand-12); line-height:1.2; font-variant-numeric:tabular-nums; }
+.nv.s{ font-size:var(--fs-3); }
+.nu{ font-size:var(--fs-1); font-weight:600; color:var(--sand-11); margin-left:8rpx; }
+.err{ display:flex; align-items:center; padding:24rpx 32rpx; margin-bottom:24rpx; border-radius:24rpx; font-size:var(--fs-2); line-height:1.4; color:var(--red-11); background:transparent;
+  box-shadow:none; padding-left:0; padding-right:0; }   /* 渲染返修 94：页面级错误条改灰字一行，不再红底 */
+.edot{ width:16rpx; height:16rpx; border-radius:8rpx; background:#B0584A; margin-right:16rpx; flex-shrink:0; }
+.etx{ flex:1; min-width:0; }
+.bead{ width:20rpx; height:20rpx; border-radius:8rpx; flex-shrink:0; background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #6F8C7B 55%, #4B6657 100%); box-shadow:var(--sh-float);color:var(--cel-ink);}
+.bead.no{ background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #A6AAAE 55%, #7F848A 100%); }
+.lite .g3{ background:#F6F6F4; border:1rpx solid var(--sand-6); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.lite .tint{ background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none;color:var(--cel-ink);}
+.lite .cap.main{ background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); color:var(--cel-ink); box-shadow:none; text-shadow:none; }
+.lite .cap.main::before{ display:none; }
+.lite .cap.sub{ background:#F6F6F4; border:1rpx solid var(--sand-6); box-shadow:none; }
+.lite .err{ background:transparent; box-shadow:none; }
+
+/* ═══ V2：AI 使用统计页内样式（26 号） ═══ */
+.kgrid{ display:flex; flex-wrap:wrap; padding:32rpx 32rpx 8rpx; margin-bottom:16rpx; }
+.kcard{ flex:0 1 50%; min-width:-webkit-min-content; min-width:min-content; max-width:100%; box-sizing:border-box; padding:0 8rpx 32rpx 0; }
+.kgrid .kk{ font-size:var(--fs-1); color:var(--sand-11); }
+.kgrid .kv{ color:var(--sand-12); }
+.kcard .ks{ margin-top:16rpx; }
+.kcard .nl,.kcard .nu{ color:var(--sand-11); }
+.kcard .nv{ color:var(--sand-12); }
+.kcard .nc{ border-left-color:var(--sand-a4); }
+.lrow .lsub{ flex:0 0 auto; margin-left:24rpx; }
+.lrow .lsub .nc{ padding:0 16rpx; }
+.lrow .lsub .nv{ font-size:var(--fs-2); }
+.qsub{ padding:0 0 24rpx; }
+.qsub .nc{ padding:0 16rpx; }
+.bar{ height:8rpx; border-radius:8rpx; background:rgba(60,66,72,.14); margin-top:16rpx; overflow:hidden; }
+.barin{height:100%; border-radius:8rpx; background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); color:var(--cel-ink); text-shadow:none;}
+.barin.warn{ background:#C2A05E; }
+.barin.over{ background:#B0584A; }
+.qrow .qtag{ color:var(--red); background:rgba(176,88,72,.20); }
+.aubtn{ margin-top:16rpx; }
+.aubtn.off{ opacity:.45; }
+.qbtn.cap{height:92rpx; line-height:normal; border-radius:999rpx; background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); color:var(--in); text-shadow:none; box-shadow:var(--sh-glass),var(--sh-float); border:none; position:relative; isolation:isolate; overflow:hidden;}
+.qbtn.cap::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.qbtn.cap.main{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); color:var(--cel-ink); text-shadow:none; box-shadow:var(--sh-glass),var(--sh-float); border:none; position:relative; isolation:isolate; overflow:hidden;}
+.qbtn.cap.main::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.qbtn.cap.sub{ color:var(--in); }
+.qbtn::after{ border:none; }
+.lite .kgrid{ background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);color:var(--cel-ink);}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+
+/* 运行状态（E18）：行＝名称｜状态胶囊｜处理键，下接数格；.lite 卡面 #FAF8F4＋描边 */
+.card.rs{ padding:8rpx 0; }
+.rrow{ padding:24rpx 40rpx; border-top:1rpx solid var(--sand-a3); }
+.rrow:first-child{ border-top:none; }
+.rtop{ display:flex; flex-wrap:wrap; row-gap:8rpx; align-items:center; margin:0 0 16rpx -16rpx; }
+.rtop .lk{ flex:1 1 200rpx; min-width:160rpx; margin-left:16rpx; font-size:var(--fs-3); font-weight:600; }
+.tg{ font-size:var(--fs-1); font-weight:600; padding:8rpx 16rpx; border-radius:24rpx; margin-left:16rpx; }
+.tg.ok{ color:var(--cel-ink); background:rgba(67,110,77,.16); }
+.tg.am{ color:var(--warnfg); background:rgba(196,138,52,.20); }
+.tg.gr{ color:var(--sand-11); background:rgba(120,126,132,.18); }
+.go{ white-space:nowrap; font-size:var(--fs-2); font-weight:600; color:var(--sand-11); margin-left:16rpx; }
+.rcells .nc:first-child{ flex:1.6 1 0; }
+.rsmask{ position:fixed; left:0; top:0; right:0; bottom:0; background:transparent; z-index:120; }
+.rsheet{ position:fixed; left:0; right:0; bottom:0; z-index:121; box-sizing:border-box; border-radius:44rpx 44rpx 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.74)); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  padding:24rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); box-shadow:var(--sh-glass),var(--sh-sheet); }
+.grab{ width:72rpx; height:8rpx; border-radius:8rpx; background:rgba(60,50,40,.22); margin:0 auto 32rpx; }
+.rsheet .qhd{ display:flex; align-items:center; margin-bottom:32rpx; }
+.rsheet .rcells{ margin-bottom:16rpx; }
+.lite .rs{ background:#FAF8F4; border:1rpx solid var(--sand-6); }
+.lite .rsheet{ background:#FAF8F4; border:1rpx solid var(--sand-6); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.rsheet .nc{ padding:0 16rpx; }
+.rsheet .nc:first-child{ flex:1.5; padding-left:0; }
+.rsheet .nc:nth-child(2){ flex:1.2; }
+.rsheet .nc:nth-child(3){ flex:.8; }
+
+/* 2026-10-10 P062（定稿）：「没有查到」居中；审计行标题加粗 */
+.aud.nofind{ text-align:center; padding:24rpx 0 8rpx; }
+.aut{ font-weight:600; }
+
+/* 2026-10-17 Q10 模型考试：题集胶囊（选中＝绿环），卡面沿用运行状态那套 */
+.exchips{ display:flex; margin-bottom:32rpx; }
+.exchip{margin-right:24rpx; padding:16rpx 40rpx; border-radius:999rpx; font-size:var(--fs-2); color:var(--in); background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); box-shadow:var(--sh-glass),var(--sh-float); text-shadow:none; border:none; position:relative; isolation:isolate;}
+.exchip::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.exchip.on{color:var(--in); font-weight:600; background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(252,252,250,.92),rgba(244,244,241,.80)); box-shadow:var(--sh-glass),var(--sh-float); text-shadow:none; border:none; position:relative; isolation:isolate;}
+.exchip.on::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#2a2824 30%,#2a2824 70%,transparent 100%);}
+.lite .exchip{ background:#FAF8F4; }
+.rs .bar{ margin-top:24rpx; }
+
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.qrow::after{ content:''; position:absolute; left:0; right:0; top:-26rpx; bottom:-26rpx; }
+.aubtn{ position:relative; }
+.aubtn::after{ content:''; position:absolute; left:0; right:0; top:-26rpx; bottom:-26rpx; }
+.go{ position:relative; }
+.go::after{ content:''; position:absolute; left:-20rpx; right:-20rpx; top:-28rpx; bottom:-28rpx; }
+.exchip{ position:relative; }
+.exchip::after{ content:''; position:absolute; left:0; right:0; top:-10rpx; bottom:-10rpx; }
+
+/* 10-17 间距：长数据不挤不叠（数列保最小宽可换行） */
+.lk{ overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.tg,.go{ flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; }
+
+/* 10-17 间距·压测：窄屏（320pt 级）数格允许换行——每行两格，数字本身不断行 */
+@media (max-width:360px){
+  .nq{ flex-wrap:wrap; row-gap:8rpx; }
+  .nq .nc, .lrow .lsub .nc{ flex:1 1 50%; border-left:0; padding-left:0; }
+  .nq:not(.rcells) .nc:last-child:nth-child(odd){ flex:0 0 50%; max-width:50%; }   /* 奇数格落单：落第一列，不居中不拉宽 */
+  .lrow .lsub{ flex:1 1 auto; min-width:0; }
+  .nq.rcells .nc, .nq.rcells .nc:first-child, .rsheet .nc, .rsheet .nc:first-child{ flex:1 1 100%; border-left:0; padding-left:0; padding-right:0; }
+}
+/* 问071：弹回曲线统一 */
+.cap{transition:var(--rl)}
+.nq.aut{ padding:0 0 8rpx; }
+
+/* 问088 P72 返修：数格行自身可横滑，.nc 的最小宽不再把页面撑宽；页面不横滑 */
+.page{ max-width:100vw; overflow-x:hidden; }
+.nq{ max-width:100%; box-sizing:border-box; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+.lrow .lsub{ max-width:100%; }
+.kcard .nq{ max-width:100%; }
+
+/* 2026-10-19 问088 L167 token 成本日表：玻璃块里一格三数、两张对齐表；「异常」是琥珀染色玻璃小胶囊；.lite 降级实色 */
+.costcard{ padding:24rpx 32rpx; }
+.costday{ display:inline-block; margin-bottom:16rpx; padding:0 24rpx; height:48rpx; line-height:48rpx; border-radius:24rpx; font-size:var(--fs-1); color:var(--sand-11); background:rgba(120,130,140,.16); }
+.costcard .lrow{ min-height:88rpx; }
+.costcard .lhead{ margin-top:16rpx; min-height:56rpx; }
+.costcard .lhead .ln{ font-size:var(--fs-1); font-weight:600; color:var(--gray); }
+.costcard .ln{ min-width:176rpx; }
+.sumrow .lk,.sumrow .ln{ font-weight:600; }
+.abn{ display:inline-block; margin-left:16rpx; padding:0 16rpx; height:40rpx; line-height:40rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--warnfg); background:rgba(214,160,60,.2); border:0.5px solid var(--amber-a3); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+.lite .abn{ backdrop-filter:none; -webkit-backdrop-filter:none; background:#F3E6CC; border:0.5px solid var(--amber-7); }
+.lite .costday{ background:#ECECE8; }
+
+/* 问088 L311 已降档标 */
+.sf-chip{ display:inline-flex; align-items:center; height:44rpx; padding:0 24rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; white-space:nowrap; }
+.sf-cw{ color:var(--warnfg); background:linear-gradient(158deg,rgba(224,180,80,.34),rgba(224,180,80,.16) 52%,rgba(255,255,255,.42)); box-shadow:var(--sh-glass),var(--sh-ring); }
+.lite .sf-cw{ background:#F6EBCB; box-shadow:var(--sh-ring); }
+
+/* 2026-10-25 问088补 L317 按编号查（qb-） */
+.qb-eq{ margin:16rpx 0 24rpx; }
+.qb-eql{ font-size:var(--fs-1); color:var(--sand-10); margin-bottom:8rpx; }
+.qb-eqr{ display:flex; align-items:center; }
+.qb-eqi{ flex:1; min-height:88rpx; padding:0 32rpx; border-radius:44rpx; font-size:var(--fs-2); background:rgba(255,255,255,.7); }
+.qb-eqg{ min-width:88rpx; min-height:88rpx; margin-left:16rpx; display:flex; align-items:center; justify-content:center; border-radius:44rpx; color:var(--cel-ink); background:var(--kbp,#CDE5E4); }
+.qb-eqres{ margin-top:16rpx; padding:16rpx 32rpx 24rpx; border-radius:32rpx; background:rgba(255,255,255,.62); -webkit-backdrop-filter:blur(20rpx); backdrop-filter:blur(20rpx); }
+.qb-eq.lite .qb-eqres{ background:#FAFAF8; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.qb-eqh{ display:flex; align-items:center; }
+.qb-eqt{ padding:0 16rpx; margin-right:16rpx; border-radius:999rpx; font-size:var(--fs-1); line-height:40rpx; color:var(--cel-ink); background:var(--kbf,#EAF2F2); }
+.qb-eqa{ font-size:var(--fs-1); color:var(--sand-10); font-variant-numeric:tabular-nums; }
+.qb-eqc{ display:flex; margin-top:16rpx; }
+.qb-eqk{ flex:1; text-align:center; border-left:1rpx solid var(--sand-a5); }
+.qb-eqk:first-child{ border-left:none; }
+.qb-eqkk{ display:block; font-size:var(--fs-1); color:var(--sand-10); }
+.qb-eqkv{ display:block; margin-top:8rpx; font-size:var(--fs-4); font-weight:600; color:var(--sand-12); font-variant-numeric:tabular-nums; }
+.qb-eqalt{ margin-top:24rpx; padding-top:24rpx; border-top:1rpx solid var(--sand-a5); }
+.qb-eqlog{ margin:16rpx 0 0 auto; width:176rpx; min-height:88rpx; display:flex; align-items:center; justify-content:center; border-radius:44rpx; color:var(--cel-ink); background:var(--kbp,#CDE5E4); }
+
+/* 10-25 列对齐：成本日表与按功能表的表头行、数据行共用同一套列类，每列固定宽、不换行；总宽超出时整表在 scroll-view 里横滑，首列固定宽不被裁 */
+.tbw{ width:100%; white-space:nowrap; }
+.tbi{ display:block; }
+.tbi.tcost{ width:872rpx; }
+.tbi.tfn{ width:728rpx; }
+.tbi .lrow{ display:flex; flex-wrap:nowrap; row-gap:0; width:100%; }
+.tbi .lk{ flex:0 0 280rpx; width:280rpx; min-width:0; max-width:none; box-sizing:border-box; display:block; -webkit-line-clamp:unset; overflow:visible; overflow-wrap:normal; white-space:nowrap; }
+.tbi.tcost .lk{ flex:0 0 360rpx; width:360rpx; }
+.tbi .ln{ flex:0 0 256rpx; width:256rpx; min-width:0; padding-left:16rpx; box-sizing:border-box; white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums; }
+.tbi.tfn .ln{ flex:0 0 144rpx; width:144rpx; min-width:0; }
+.tbi .lo{ flex:0 0 304rpx; width:304rpx; min-width:0; max-width:none; margin-left:0; box-sizing:border-box; white-space:nowrap; text-align:right; }
+.tbi .lrow .lsub{ flex:0 0 400rpx; width:400rpx; min-width:0; max-width:none; margin-left:0; box-sizing:border-box; flex-wrap:nowrap; justify-content:flex-end; }
+.tbi .lrow .lsub .nc{ flex:0 0 auto; min-width:0; }
+.rty{ display:flex; align-items:center; justify-content:center; flex-shrink:0; min-width:176rpx; min-height:88rpx; margin-left:16rpx; font-size:var(--fs-2); font-weight:600; color:var(--red); }
+
+/* 2026-10-31 问282-64a 岗位额度五格：三列网格按列对齐（第一行 已用／额度／被拒（次），第二行 已用／额度（万 token）），不出现末行一格落单错列 */
+.qsub .nq.qg3{ display:grid; grid-template-columns:auto auto auto; justify-content:space-between; row-gap:16rpx; overflow-x:visible; }
+/* 续合并4-6：标签不折行（列宽按最长标签「已用（万 token）」定），已用／额度两列上下同列对齐 */
+.qsub .nq.qg3 .nc{ min-width:0; padding:0 16rpx; border-left:1rpx solid var(--sand-a4); }
+.qsub .nq.qg3 .nl{ white-space:nowrap; }
+.qsub .nq.qg3 .nc:nth-child(3n+1){ padding-left:0; border-left:none; }
+.sec{ padding-left:0; padding-right:0; }   /* 查询审计等节标题左缘与「岗位额度」（.glabel）对齐 */
+
+/* 问205-64a／问282 反证（落地B2 行65／71）：*/
+.kcard .nq{ flex-wrap:nowrap; overflow-x:visible; }
+.kcard .nq .nc{ flex:0 0 auto; min-width:0; padding:0 0 0 16rpx; border-left:1rpx solid var(--sand-a4); }
+.kcard .nq .nc:first-child{ padding-left:0; border-left:none; }
+.kcard .nq .nc:last-child:nth-child(odd){ flex:0 0 auto; max-width:none; }
+.kcard .nq .nl{ white-space:nowrap; }
+/* 问282-64a 定稿（问320 通过；B 组 65/71）：左半「车牌不符（次）」一行、「审批（次）」第二行左对齐；右半「已到期（条）｜共（条）」同一行 */
+.kcard .nq.kcol{ flex-direction:column; row-gap:16rpx; }
+.kcard .nq.kcol .nc, .kcard .nq.kcol .nc:first-child{ padding-left:0; border-left:none; }
+
+/* 问385-08：用量成本日表头部数格走两列网格，第三格不落单到半宽 */
+.costcard > .nq.cg2{ display:grid; grid-template-columns:1fr 1fr; row-gap:16rpx; overflow-x:visible; }
+.costcard > .nq.cg2 .nc{ min-width:0; }
+.costcard > .nq.cg2 .nc:nth-child(odd){ padding-left:0; border-left:none; }
+
+/* 问385-17：按功能表行尾的「一致／平均」小数格不再在格内横滑裁掉末位，随表一起横滑 */
+.tbi .lrow .lsub{ overflow-x:visible; }
+.tbi .lrow .lsub .nc{ min-width:-webkit-max-content; min-width:max-content; }
+
+/* 问385-17 补：按功能表末列放宽到 400rpx（表总宽 824rpx，横滑看），「一致／平均」两格完整显示 */
+.tbi.tfn{ width:824rpx; }
+.tbi.tfn .lo{ flex:0 0 400rpx; width:400rpx; }
+.kgrid.tint.tint view,.kgrid.tint.tint text{color:var(--cel-ink)}

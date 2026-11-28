@@ -2,13 +2,17 @@
 <!-- ① 计划池（客户提交的待认领） ② 我的计划（节点卡） ③ 底部录入入口 -->
 
 <!-- 走查 R19 / C24：页面始终渲染，载入动画盖在上面，不再整页替换 -->
-<view class="page">
-  <brandload show="{{loading}}" tip="正在载入计划…" />
-  <view class="bglow"><view class="bgin"></view></view>
+<view class="v30 page v2 {{lite ? 'lite' : ''}} {{mo}}">
+  <!-- 2026-10-05 甲-2 D09（定稿 各岗首屏化.png · 业务经理）：今天要处理 -->
+  <todaycard wx:if="{{todayOk}}" card greet="{{greet}}" cells="{{todayCells}}" row="{{todayRow}}" bind:cell="onTodayCell" bind:row="onTodayRow" />
+  <remind-strip wx:if="{{aip.length}}" items="{{aip}}" bind:act="onAip" />
+  <!-- 问112-L03：问候句与数格之下；10-04 待办 T07：山晋智能体建议入口行（22 §4） -->
+  <ai-entry for="sales,admin" />
+
 
   <!-- ─── 计划池 ─── -->
   <view class="sec" wx:if="{{pool.length}}">
-    <view class="sec-hd">客户提交的计划 · 待你确认</view>
+    <view class="sec-hd">计划池<text class="live-n"> {{pool.length}}</text></view>
 
     <view class="{{focusCode && (focusCode === item.code || focusCode === item.schemeCode) ? 'todofocus-wrap' : ''}}" wx:for="{{pool}}" wx:key="_id">
     <!-- 2026-09-23 待办 C1（规格-C1 §三 表）：卡只留摘要 + 一颗高频动作（确认报领导，与详情钉底栏同一个函数 utils/planActs.js）+ 看详情；
@@ -21,13 +25,13 @@
         <text class="ctime">{{item.t}}</text>
       </view>
       <view class="card-sum">
-        <text>{{item.code ? item.code + ' · ' : ''}}合计 {{item.w}} 吨 · {{item.rows.length}} 项</text>
+        <view class="pool-metrics"><text class="pool-code">{{item.code}}</text><view class="pool-stat"><text class="pool-label">吨数</text><text class="pool-value">{{item.w}}<text class="pool-unit">吨</text></text></view><view class="pool-stat"><text class="pool-label">明细</text><text class="pool-value">{{item.rows.length}}<text class="pool-unit">项</text></text></view></view>
       </view>
       <view class="c1done" wx:if="{{item.done}}"><text class="c1dot"></text>{{item.done}}</view>
       <view class="c1act">
-        <view class="c1go" data-id="{{item._id}}" catchtap="openFullDoc">{{item.done ? '看这一单' : '看详情'}} ›</view>
-        <view class="btn-claim c1claim {{busyId === item._id ? 'busy' : ''}}" wx:if="{{item.canClaim && !item.done}}"
-              data-id="{{item._id}}" catchtap="claim">{{item.needQuote ? '填报价再报' : '确认报领导'}}</view>
+        <view class="c1go" data-id="{{item._id}}" catchtap="openFullDoc">查看 <text class="zf"></text></view>
+        <view class="btn-claim c1claim gcap {{busyId === item._id ? 'busy' : ''}}" wx:if="{{item.canClaim && !item.done}}"
+              data-id="{{item._id}}" catchtap="claim"><view class="gcap-b"><text class="zk gi"></text>{{item.needQuote ? '填报价再报' : '确认报领导'}}</view></view>
       </view>
     </view>
     </view>
@@ -36,10 +40,11 @@
   <!-- ─── 我的计划 ─── -->
   <view class="sec">
     <view class="sec-hd">我的计划<text class="live-n" wx:if="{{mineLive}}"> {{mineLive}}</text></view>
+  <skel show="{{loading}}" />
 
     <!-- 走查 V8：接口失败不能显示成「暂无计划」 -->
-    <view wx:if="{{error}}" class="empty" bindtap="retry">没加载出来，点此重试</view>
-    <emptydraw show="{{!loading && !mine.length && !error}}" text="暂无计划" />
+    <view wx:if="{{error}}" class="empty" bindtap="retry">加载失败，重试</view>
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!loading && !mine.length && !error}}" text="暂无计划" />
 
     <!-- 2026-09-23 待办 2.3：服务通知 / 待办定位的那一张，外包一层柔光（设计线资产，包在卡外面，不加在卡上） -->
     <view class="{{focusCode && (focusCode === item.code || focusCode === item.schemeCode) ? 'todofocus-wrap' : ''}}" wx:for="{{mine}}" wx:key="_id">
@@ -69,7 +74,7 @@
       </view>
 
       <view class="card-sum">
-        <text>{{item.code}} · {{item.w}} 吨</text>
+        <view class="mine-metrics"><text class="mine-code">{{item.code}}</text><view class="mine-weight"><text class="pool-label">吨数</text><text class="pool-value">{{item.w}}<text class="pool-unit">吨</text></text></view></view>
       </view>
 
       <!-- 展开明细 -->
@@ -87,7 +92,7 @@
           <text class="r-q" wx:if="{{r.quoteText}}">{{r.quoteText}}</text>
         </view>
         <!-- 2026-09-23 待办 3.3（规格-统一详情页模板 §六之二，设计定方案②）：卡片最底一行进详情；点卡身照旧展开 -->
-        <view class="fulldoc" data-id="{{item._id}}" catchtap="openFullDoc">查看完整单据 ›</view>
+        <view class="fulldoc" data-id="{{item._id}}" catchtap="openFullDoc">查看完整单据 <text class="zf"></text></view>
       </view>
     </view>
     </view>
@@ -106,22 +111,22 @@
     <view class="card entrycard">
       <view class="erow" bindtap="goOutImport">
         <view class="et">出库清单导入</view>
-        <view class="earr">›</view>
+        <view class="earr"><text class="zf"></text></view>
       </view>
       <!-- 直发：不走出入库，提交即计入销售（马超 2026-09-11） -->
       <view class="erow" bindtap="goDirect">
         <view class="et">直发录入</view>
-        <view class="earr">›</view>
+        <view class="earr"><text class="zf"></text></view>
       </view>
     </view>
   </view>
 
   <!-- ─── 底部录入入口 ─── -->
-  <view class="bottom-entry" bindtap="goPlan">
-    <text>＋ 录入计划</text>
-  </view>
+  <fade-blur bar="{{true}}" anchor="156" />
+  <view class="bottom-entry" bindtap="goPlan"><text>录入计划</text></view>
 
 </view>
 
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
 <custom-tab-bar id="tabbar" />
 <oksign id="ok" />

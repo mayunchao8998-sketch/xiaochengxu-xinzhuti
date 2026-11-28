@@ -1,8 +1,10 @@
+@import "./styles/icons.wxss";
 page {
   --bg:      #F5F3EE;   /* 页面底色，暖白 */
   --card:    #FFFDFA;   /* 卡片 */
   --ink:     #1F1E1D;   /* 主文字，近黑不是纯黑 */
   --numink:  #2A251C;   /* 数字/内容用的暖调近黑（全局：detail/prices/register 曾因本页未定义而回退失效）*/
+  --xink:    #2A251C;   /* 问806：半屏关闭钮 ✕ 专用色，不进 .v7～.v33 主题覆盖，渲染恒为 #2A251C */
   --ink2:    #3D3A35;
   --gray:    #766F65;   /* 二级文字（小字必须用它，对比度 4.5）2026-09-17 */
   --gray2:   #8C867C;   /* 三级文字，只用于 24rpx 及以上 */
@@ -13,9 +15,28 @@ page {
   --out:     #BC5A36;   /* 出库 */
   --direct:  #516180;   /* 直发 */
   --red:     #B24A38;
+  /* 问1143 全站颜色规范：一个语义一个令牌一个色值（规范 /渲染/问1140-02/spec.html），各页只引令牌；红绿琥珀复用 Radix 语义阶 --red-11/--grn-11/--amber-11（色值与规范一致）*/
+  --c-blue:#2F6FE0;--c-indigo:#3B4FC4;
+  --c-ink:#25272A;--c-ink2:#5F6368;--c-ink3:#80848A;
+  --c-indigo-bg:rgba(59,79,196,.16);--c-amber-bg:rgba(255,200,0,.16);--c-green-bg:rgba(48,164,108,.16);
+  --up:      #B24A38;   /* 涨（问810c 专用涨跌 token，与 --red 分开） */
+  --down:    #436E4D;   /* 跌 */
   --warnbg:  #FBF1E3;
   --warnfg:  #96601F;
   --ondark:  #FDFBF7;   /* 深底上的字：暖白，不用纯白 #FFF —— 纯白偏冷、发飘 */
+  /* 问112-L01／问113-P1／P2（10-25 预览通过）：Radix sand 中性灰十二阶 + 自定义青瓷十二阶。只用于文字和细线，不做页面底色、卡片底色、实心色块。 */
+  --sand-1:#fdfdfc;--sand-2:#f9f9f8;--sand-3:#f1f0ef;--sand-4:#e9e8e6;--sand-5:#e2e1de;--sand-6:#dad9d6;
+  --sand-7:#cfceca;--sand-8:#bcbbb5;--sand-9:#8d8d86;--sand-10:#82827c;--sand-11:#63635e;--sand-12:#21201c;
+  --cel-1:#FAFEFE;--cel-2:#F4FAFB;--cel-3:#E3F6F7;--cel-4:#D1F1F1;--cel-5:#BEE7E8;--cel-6:#A9DADC;
+  --cel-7:#8EC9CB;--cel-8:#5CAAAC;--cel-9:#429296;--cel-10:#307578;--cel-11:#1F5A5C;--cel-12:#1F3738;--cel-ink:#4A4F4E;
+  /* 问113-F1：Radix 补阶——文字与线用；Alpha 阶只叠在玻璃上做染色，不做面。 */
+  --amber-11:#ab6400;--amber-12:#7A5416;--amber-6:#f3d673;--amber-7:#e9c162;--amber-a3:rgba(255,222,0,0.24);--amber-a7:rgba(220,155,0,0.616);--cel-a3:rgba(25,181,189,0.122);--cel-a4:rgba(25,185,185,0.2);--cel-a5:rgba(22,169,172,0.278);--cel-a6:rgba(22,155,160,0.369);--cel-a7:rgba(23,144,148,0.486);--cel-a8:rgba(13,129,132,0.675);--grn-11:#2a7e3b;--red-11:#ce2c31;--red-6:#fdbdbe;--red-7:#f4a9aa;--red-8:#eb8e90;--red-9:#e5484d;--red-a3:rgba(243,0,13,0.078);--red-a4:rgba(255,0,8,0.141);--red-a5:rgba(255,0,6,0.196);--sand-a3:rgba(32,16,0,0.063);--sand-a4:rgba(31,21,0,0.098);--sand-a5:rgba(31,24,0,0.129);--sand-a6:rgba(25,19,0,0.161);--sand-a7:rgba(25,20,0,0.208);--sand-a8:rgba(25,21,1,0.29);--sand-a9:rgba(15,15,0,0.475);--white-a1:rgba(255,255,255,0.05);--white-a10:rgba(255,255,255,0.8);--white-a11:rgba(255,255,255,0.9);--white-a2:rgba(255,255,255,0.1);--white-a3:rgba(255,255,255,0.15);--white-a4:rgba(255,255,255,0.2);--white-a5:rgba(255,255,255,0.3);--white-a6:rgba(255,255,255,0.4);--white-a7:rgba(255,255,255,0.5);--white-a8:rgba(255,255,255,0.6);--white-a9:rgba(255,255,255,0.7);
+  /* 问370：光晕补三档 focus（聚焦格 44rpx）／glow（流水数格 36rpx）／halo（半屏格 32rpx）、out 描边；.lite 平色降级；通用档共 8。
+  问113-G：阴影四档——全站 box-shadow 只许引用这四档、K 系列 --ksh*、或 none；.lite 帧里 glass／float／sheet 归零，ring 是描边不归零。--sh-sheet 与 glass_sheet.css 同值。 */
+  --sh-glass:inset 0 2rpx 0 rgba(255,255,255,.7),inset 0 0 0 2rpx rgba(255,255,255,.45);--sh-ring:0 0 0 1rpx rgba(120,108,92,.16);
+  --sh-float:0 6rpx 20rpx rgba(60,50,40,.12);--sh-focus:inset 0 0 0 1rpx rgba(255,255,255,.9),0 0 0 2rpx rgba(66,146,150,.34),0 0 44rpx rgba(92,170,172,.34),0 8rpx 24rpx rgba(40,44,52,.10);--sh-halo:inset 0 0 0 1rpx rgba(255,255,255,.9),0 0 0 1rpx rgba(60,66,72,.08),0 0 32rpx rgba(92,170,172,.20),0 8rpx 24rpx rgba(40,44,52,.10);--sh-glow:0 0 36rpx rgba(25,181,189,.16);--sh-out:inset 0 0 0 1rpx rgba(66,146,150,.34);--ts-dark:0 1rpx 2rpx rgba(16,30,22,.4);--sh-sheet:0 -1rpx 0 rgba(255,255,255,.95) inset,0 1rpx 0 rgba(255,255,255,.55) inset,0 0 0 1rpx rgba(255,255,255,.38) inset,0 -18rpx 48rpx rgba(40,44,52,.16);
+  /* 问113-H：字号五档——非冻结页字号只许 24／28／32／40／56rpx（72／76／84 为数字展示大字，单列不计档）；最小 24。 */
+  --fs-1:24rpx;--fs-2:28rpx;--fs-3:32rpx;--fs-4:40rpx;--fs-num:56rpx;--fs-num-l:64rpx;--fs-pick:30rpx;
 
   font-variant-numeric: tabular-nums;   /* 走查 W2：数字等宽，上下对齐、跳动不抖 */
   /* 底色直接用光斑层那张渐变的底（app.wxss .bgin 最后一层，逐字一致）：
@@ -23,11 +44,15 @@ page {
      单色 var(--bg) 仍留给不铺光斑的组件/弹层取用。 */
   background: linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%) fixed;
   color: var(--ink);
-  font-size: 30rpx;   /* 正文档位(body 15px)，与 7 档字阶一致 */
+  font-size: var(--fs-3);   /* 正文档位(body 15px)，与 7 档字阶一致 */
   -webkit-font-smoothing: antialiased;
 }
+/* 问113-G：降级帧（.lite）阴影归零；ring 是描边，不归零 */
+.lite{--sh-glass:none;--sh-float:none;--sh-sheet:none;--ts-dark:none;--sh-focus:0 0 0 2rpx rgba(66,146,150,.5);--sh-halo:0 0 0 1rpx rgba(60,50,40,.16);--sh-out:inset 0 0 0 1rpx rgba(66,146,150,.5);}
 
 button::after { border: none; }
+
+
 
 
 /* ==================== 底色光斑层 · 全项目一份 ====================
@@ -99,18 +124,14 @@ button::after { border: none; }
    字距用正值（压制的方块字本来就分开排）；中文只是不许负字距，正的没问题。 */
 .plate {
   display: inline-block;
-  font-size: 26rpx; font-weight: 600; letter-spacing: 2rpx;
+  font-size: var(--fs-2); font-weight: 600; letter-spacing: 2rpx;
   color: var(--ondark);
   padding: 8rpx 16rpx; border-radius: 8rpx;
   white-space: nowrap; flex-shrink: 0;
   background: linear-gradient(180deg, #3B74C0 0%, #1F5099 52%, #17427F 100%);
-  text-shadow: 0 1rpx 0 rgba(0,0,0,.40), 0 -1rpx 0 rgba(255,255,255,.20);
+  text-shadow: var(--ts-dark);
   box-shadow:
-    inset 0 0 0 2rpx #23539C,                  /* 先盖一圈牌色，把白线顶进去 */
-    inset 0 0 0 3.5rpx rgba(255,255,255,.62),  /* 压制的白边框 */
-    inset 0 2rpx 1rpx rgba(255,255,255,.20),
-    inset 0 -2rpx 2rpx rgba(0,0,0,.26),
-    0 2rpx 5rpx rgba(28,48,88,.26);
+    var(--sh-glass),var(--sh-ring),var(--sh-float);
 }
 
 
@@ -125,31 +146,24 @@ button::after { border: none; }
    为什么不用「提货方式」那种分段控件：那个是选项，这个是会动账的开关，
    手感上就该有区别。 */
 .payrow{ margin-top:32rpx; }
-.lever{ flex:1; position:relative; height:80rpx; border-radius:20rpx; display:flex;
+.lever{ flex:1; position:relative; height:80rpx; border-radius:16rpx; display:flex;
   background:linear-gradient(180deg, rgba(226,221,212,.9) 0%, rgba(240,236,229,.78) 100%);
-  box-shadow:inset 0 4rpx 8rpx rgba(70,60,50,.16), inset 0 -2rpx 0 rgba(255,255,255,.7),
-             inset 0 0 0 1rpx rgba(120,110,96,.12); }
+  box-shadow:var(--sh-glass),var(--sh-ring); }
 .knob{ position:absolute; top:8rpx; left:8rpx; width:calc(50% - 8rpx); height:64rpx; border-radius:16rpx;
   transition:left .22s cubic-bezier(.3,.8,.3,1);
   background:linear-gradient(180deg,#FDFBF7 0%,#F2EEE6 52%,#E8E3D9 100%);
-  box-shadow:0 4rpx 10rpx rgba(70,60,50,.20), 0 1rpx 3rpx rgba(70,60,50,.14),
-             inset 0 2rpx 0 rgba(255,255,255,.96), inset 0 -2rpx 0 rgba(255,255,255,.6),
-             inset 0 0 0 1rpx rgba(120,110,96,.14); }
+  box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); }
 .lever.r .knob{ left:50%; }
 /* 滑块中间三道压纹 */
-.knob::after{ content:''; position:absolute; left:50%; top:50%; width:24rpx; height:16rpx; margin:-8rpx 0 0 -12rpx;
+.knob::after{ content:''; position:absolute; left:50%; top:50%; width:24rpx; height:16rpx; margin:-8rpx 0 0 -16rpx;
   background:repeating-linear-gradient(90deg, rgba(120,110,96,.18) 0 2rpx, transparent 2rpx 10rpx); }
-.lv{ flex:1; position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
-  font-size:26rpx; color:var(--gray2); }
-.lv.on{ color:var(--numink); font-weight:600; }
+.lever .lv{ flex:1; position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
+  font-size:var(--fs-2); color:var(--gray2); margin:-4rpx 0; }  /* 问395 G4：拨杆项本体 88rpx（透明负外边距），拨杆外观仍 80 */
+.lever .lv.on{ color:var(--numink); font-weight:600; }
 .lever.r .lv.on{ color:var(--warnfg); }
 /* 提示条：淡琥珀玻璃底 + 深中性字（规矩 18，小字整句不许染语义色）。
    原来是整句琥珀 + 左缩进 128rpx + 下边距 0 —— 缩进是第四条左轴，
    下边距 0 让它紧贴着下面那张卡，看着就是挤在一起。 */
-.paytip{ font-size:24rpx; color:var(--ink2); line-height:1.6;
-  margin:0 0 24rpx; padding:16rpx 24rpx; border-radius:16rpx;
-  background:linear-gradient(180deg, rgba(251,241,227,.9) 0%, rgba(251,244,233,.7) 100%);
-  box-shadow:inset 0 0 0 1rpx rgba(150,96,31,.14); }
 
 /* 一键导出现货图的入口药丸。看板「规格结存」和库存页两处共用一份样式——
    同一份数字两处显示，导出也是同一张图，样式各写一份迟早分叉。
@@ -157,13 +171,13 @@ button::after { border: none; }
    跟说明文字长得一样。加了图标和淡玻璃底，重量比正文重一档，但不抢库存数字。 */
 .expbtn{ flex:none; display:flex; align-items:center;
   height:56rpx; padding:0 24rpx; border-radius:999rpx;
-  font-size:24rpx; color:var(--warnfg); font-weight:500; line-height:56rpx;
+  font-size:var(--fs-1); color:var(--warnfg); font-weight:600; line-height:56rpx;
   background:linear-gradient(180deg, rgba(253,246,234,.95) 0%, rgba(251,241,227,.75) 100%);
-  box-shadow: inset 0 0 0 1rpx rgba(150,96,31,.16), 0 2rpx 6rpx rgba(60,50,40,.05); }
-.expbtn:active{ transform:scale(.97); }
+  box-shadow: var(--sh-ring),var(--sh-float); }
+.expbtn:active{ transform:scale(.97);transition:var(--pr);}
 /* 相片图标：一个圆角框 + 里面一座小山，纯 CSS 画，不另加图片资源 */
 .expi{ position:relative; flex:none; width:26rpx; height:22rpx; margin-right:8rpx;
-  border-radius:5rpx; box-shadow:inset 0 0 0 2rpx var(--warnfg); }
+  border-radius:8rpx; box-shadow:var(--sh-ring); }
 .expi::after{ content:''; position:absolute; left:4rpx; bottom:3rpx;
   border-left:7rpx solid transparent; border-right:7rpx solid transparent;
   border-bottom:9rpx solid var(--warnfg); }
@@ -266,15 +280,15 @@ button::after { border: none; }
    v2 换成 linear-gradient 遮罩斜扫，便宜但没有「沿轮廓」的感觉。这是 v3。 */
 .sjh-dotwrap{ position:absolute; pointer-events:none; }
 .sjh-dot{ position:absolute; left:0; top:0; width:14rpx; height:14rpx;
-  margin:-7rpx 0 0 -7rpx; border-radius:50%;
+  margin:-8rpx 0 0 -8rpx; border-radius:50%;
   animation-duration:26s; animation-timing-function:linear;
   animation-iteration-count:infinite; }
 .sjh-dot-a{ background:radial-gradient(circle, #B0603F 0%, #B0603F 38%, rgba(176,96,63,0) 72%);
-  box-shadow:0 0 16rpx 4rpx #B0603F; opacity:.85; animation-delay:0s; }
+  box-shadow:var(--sh-float); opacity:.85; animation-delay:0s; }
 .sjh-dot-b{ background:radial-gradient(circle, #4E7050 0%, #4E7050 38%, rgba(176,96,63,0) 72%);
-  box-shadow:0 0 16rpx 4rpx #4E7050; opacity:.85; animation-delay:-8.7s; }
+  box-shadow:var(--sh-float); opacity:.85; animation-delay:-8.7s;color:var(--cel-ink);}
 .sjh-dot-c{ background:radial-gradient(circle, #516180 0%, #516180 38%, rgba(176,96,63,0) 72%);
-  box-shadow:0 0 16rpx 4rpx #516180; opacity:.85; animation-delay:-17.3s; }
+  box-shadow:var(--sh-float); opacity:.85; animation-delay:-17.3s; }
 
 /* 鹳雀楼 */
 .sjh-dw-pav{ right:24rpx; bottom:-26rpx; width:560rpx; height:461rpx; }
@@ -455,10 +469,10 @@ button::after { border: none; }
    左上那块本来就是空的，字和主体各占一头，两个都能放开。
    浅底用深墨，不加任何压暗层 —— 加了就等于又给图套了个框。 */
 .sjh-txt{ position:absolute; left:44rpx; top:52rpx; right:44rpx; text-align:center; }
-.sjh-kicker{ font-size:22rpx; letter-spacing:6rpx; color:var(--gray); margin-bottom:24rpx; }
+.sjh-kicker{ font-size:var(--fs-1); letter-spacing:6rpx; color:var(--gray); margin-bottom:24rpx; }
 .sjh-wm{ width:100%; height:74rpx; background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-4%206%20444%20100%22%20fill%3D%22none%22%20stroke%3D%22%232A251C%22%20stroke-opacity%3D%22.88%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20transform%3D%22translate%280%2C0%29%22%3E%3Cpath%20d%3D%22M14%2080%20L86%2080%22%2F%3E%3Cpath%20d%3D%22M20%2046%20L20%2080%22%2F%3E%3Cpath%20d%3D%22M50%2014%20L50%2080%22%2F%3E%3Cpath%20d%3D%22M80%2042%20L80%2080%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28112%2C0%29%22%3E%3Cpath%20d%3D%22M10%2014%20L90%2014%22%2F%3E%3Cpath%20d%3D%22M26%2014%20L26%2038%20L46%2038%20L46%2014%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2038%20L74%2038%20L74%2014%22%2F%3E%3Cpath%20d%3D%22M28%2046%20L72%2046%20L72%2090%20L28%2090%20Z%22%2F%3E%3Cpath%20d%3D%22M28%2068%20L72%2068%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28224%2C0%29%22%3E%3Cpath%20d%3D%22M14%2012%20L86%2012%20L86%2088%20L14%2088%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2032%20L68%2032%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%22%2F%3E%3Cpath%20d%3D%22M26%2070%20L74%2070%22%2F%3E%3Cpath%20d%3D%22M50%2032%20L50%2070%22%2F%3E%3Cpath%20d%3D%22M62%2060%20L66%2064%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate%28336%2C0%29%22%3E%3Cpath%20d%3D%22M30%2012%20L18%2044%22%2F%3E%3Cpath%20d%3D%22M13%2025%20L30%2025%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L72%2014%20L72%2030%22%2F%3E%3Cpath%20d%3D%22M54%2014%20L54%2044%22%2F%3E%3Cpath%20d%3D%22M32%2052%20L68%2052%20L68%2076%20L32%2076%20Z%22%2F%3E%3Cpath%20d%3D%22M32%2064%20L68%2064%22%2F%3E%3Cpath%20d%3D%22M40%2076%20L28%2092%22%2F%3E%3Cpath%20d%3D%22M60%2076%20L72%2092%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center center;
   background-size:auto 100%; }
-.sjh-creed{ margin-top:24rpx; font-size:26rpx; letter-spacing:6rpx; color:var(--gray); }
+.sjh-creed{ margin-top:24rpx; font-size:var(--fs-2); letter-spacing:6rpx; color:var(--gray); }
 
 /* ━━ 新场景 6：宝塔（七层） ━━ */
 /* 应县木塔 —— 照片外轮廓描摹（简化版）*/
@@ -483,30 +497,419 @@ button::after { border: none; }
 
 /* ===== 2026-09-23 待办 1.14（D15）每日指导价 · 报价 / 客户「今日报价」：看板和现货页共用（设计规格 docs/规格-看板每日指导价-20260923.md 片段）。
    列名加 dp 前缀（片段里的 c1–c5 太泛，放全局会撞别的页） ===== */
-.dp{ padding:32rpx 28rpx 20rpx; margin-bottom:32rpx; }
-.dp-hd{ display:flex; align-items:baseline; justify-content:space-between; padding:0 4rpx; }
+.dp{ padding:32rpx 32rpx 24rpx; margin-bottom:32rpx; }
+.dp-hd{ display:flex; align-items:baseline; justify-content:space-between; padding:0 8rpx; }
 .dp-t{ font-size:32rpx; font-weight:600; color:var(--ink); }
-.dp-date{ font-size:22rpx; color:var(--gray); }
+.dp-date{ font-size:24rpx; color:var(--gray); }
 .dp-date.stale{ color:var(--warnfg); font-weight:500; }
-.dp-seg{ display:flex; margin:24rpx 0 16rpx; padding:6rpx; border-radius:20rpx; background:rgba(118,112,104,.12); }
-.dp-s{ flex:1; text-align:center; font-size:26rpx; color:var(--ink2); padding:12rpx 0; border-radius:16rpx; }
+.dp-seg{ display:flex; margin:24rpx 0 16rpx; padding:8rpx; border-radius:24rpx; background:rgba(118,112,104,.12); }
+.dp-s{ flex:1; text-align:center; font-size:28rpx; color:var(--ink2); padding:16rpx 0; border-radius:16rpx; }
 .dp-s.on{ background:#FDFBF7; color:var(--ink); font-weight:600; box-shadow:0 2rpx 6rpx rgba(60,50,40,.12); }
-.dp-bar{ display:flex; align-items:center; padding:8rpx 4rpx 16rpx; font-size:24rpx; color:var(--gray); }
-.dp-region{ margin:0 12rpx; padding:8rpx 20rpx; border-radius:999rpx; background:rgba(118,112,104,.10); color:var(--ink); font-size:24rpx; }
-.dp-region::after{ content:' ▾'; color:var(--gray); }
-.dp-th, .dp-row{ display:flex; align-items:center; padding:0 4rpx; }
-.dp-th{ font-size:22rpx; color:var(--gray); padding-bottom:10rpx; border-bottom:1rpx solid rgba(90,78,62,.14); }
+.dp-bar{ display:flex; align-items:center; padding:8rpx 8rpx 16rpx; font-size:24rpx; color:var(--gray); }
+.dp-region{ margin:0 16rpx; padding:8rpx 24rpx; border-radius:999rpx; background:rgba(118,112,104,.10); color:var(--ink); font-size:24rpx; }
+.dp-region::after{ content:'';margin-left:8rpx;display:inline-block;width:1em;height:1em;background:currentColor;-webkit-mask:var(--zd); color:var(--gray); }
+.dp-th, .dp-row{ display:flex; align-items:center; padding:0 8rpx; }
+.dp-th{ font-size:24rpx; color:var(--gray); padding-bottom:8rpx; border-bottom:1rpx solid rgba(90,78,62,.14); }
 .dp-row{ min-height:84rpx; border-bottom:1rpx solid rgba(90,78,62,.08); font-size:28rpx; color:var(--ink); font-variant-numeric:tabular-nums; }
 .dp-row:last-of-type{ border-bottom:none; }
 .dpc1{ flex:1.25; font-weight:500; }
 .dpc2, .dpc3, .dpc4, .dpc5{ flex:1; text-align:right; }
 .dp-row .dpc2, .dp-row .dpc3{ color:var(--ink2); }
 .dp-row .dpc4, .dp-row .dpc5{ font-weight:600; color:var(--numink); }
-.dp-chg{ display:block; font-size:20rpx; font-weight:500; line-height:1.2; }
-.dp-chg.up{ color:var(--red); }
-.dp-chg.dn{ color:var(--in); }
-.dp-more{ text-align:center; font-size:24rpx; color:var(--direct); padding:16rpx 0 4rpx; }
-.dp-ft{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 4rpx 4rpx; }
-.dp-note{ font-size:22rpx; color:var(--gray); flex:1; min-width:0; }
-.dp-act{ flex-shrink:0; margin-left:16rpx; padding:14rpx 24rpx; border-radius:999rpx; font-size:24rpx; font-weight:500; color:#FDFBF7; background:linear-gradient(180deg,#6E5C47,#4E4136); }
-.dp-act:active{ transform:scale(.97); }
+.dp-chg{ display:block; font-size:24rpx; font-weight:500; line-height:1.2; }
+.dp-chg.up{ color:var(--up); }
+.dp-chg.dn{ color:var(--down); }
+.dp-more{ text-align:center; font-size:24rpx; color:var(--direct); padding:16rpx 0 8rpx; }
+.dp-ft{ display:flex; align-items:center; justify-content:space-between; padding:24rpx 8rpx 8rpx; }
+.dp-act{ flex-shrink:0; margin-left:16rpx; padding:16rpx 24rpx; border-radius:999rpx; font-size:24rpx; font-weight:500; color:#FDFBF7; background:linear-gradient(180deg,#6E5C47,#4E4136); }
+.dp-act:active{ transform:scale(.97);transition:var(--pr);}
+
+/* 2026-10-09 数格（预览 19 全站数串标准排法；以 18 批次明细为准）：标签在上、等宽数字在下、列对齐、竖线分隔，单位降为小字。两个以上的数一律用它，不用「·」串。
+   用法：<view class="nmg"><view class="nmc"><text class="nmk">标签</text><text class="nmv">12<text class="nmu">吨</text></text></view>…</view>；.nmg.nm-p 为紧凑（弹层/行内）。 */
+.nmg{ display:flex; align-items:stretch; }
+.nmc{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; padding:0 24rpx; }
+.nmc:first-child{ padding-left:0; }
+.nmc + .nmc{ border-left:1rpx solid var(--sand-a4); }
+.nmk{ font-size:var(--fs-1); color:var(--gray); white-space:nowrap; }
+.nmv{ margin-top:8rpx; font-size:var(--fs-2); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.nmu{ margin-left:8rpx; font-size:var(--fs-1); font-weight:400; color:var(--gray); }
+/* ==V2 全局 begin（lab/v2skin.py 生成，别手改）== */
+/* V2-17 胶囊 / V2-15 圆点徽章：全站唯一一份（lab/v2skin.py 生成，别手改）。.lite 降级只改变量。页根标记类：v1=pages/add-tool/sheets/arrival-sheet v2=@pages/add-tool/sheets/inbound-hold-sheet v3=@pages/add-tool/sheets/invoice-sheet v4=@pages/add-tool/sheets/saleinvoice-sheet v5=@pages/add-tool/sheets/settle-sheet v6=components/verify-sheet v7=pages/add v8=pages/aiask v9=pages/binder v10=pages/browse v11=pages/climit v12=pages/detail v13=pages/import v14=pages/inventory v15=pages/invoice v16=pages/list v17=pages/mine v18=pages/myplan v19=pages/outimport v20=pages/plan v21=pages/planapprove v22=pages/planexport v23=pages/prices v24=pages/profit v25=pages/register v26=pages/report v27=pages/request v28=pages/reqverify v29=pages/saleinvoice v30=pages/salesplan v31=pages/settle v32=pages/sfc v33=pages/unitstock */
+.lite{--ts:none;--phl:none;--shl:none;--pbg:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);--psh:none;--sbg:#F6F6F4;--ssh:inset 0 0 0 2rpx #D2D4D2;--af:none;--lsh:none;--an:none;--bE:#A5483C;--bW:#A88D4E;--bI:#4F7360;--bG:#7A7E84;--bbg:#A5483C;--bsh:none;}
+.v1.v1 .dbtn.in,.v26.v26 .wgo,.v2.v2 .ihok,.v4.v4 .fb,.v4.v4 .dbtn,.v6.v6 .vfsub,.v7.v7 .save,.v8.v8 .dtsub,.v9.v9 .save:not(.wht),.v10.v10 .cta,.v11.v11 .save,.v12.v12 .abtn:not(.sub),.v12.v12 .fixsub:not(.ghost),.v13.v13 .pd,.v13.v13 .submit,.v13.v13 .dbtn:not(.ghost),.v15.v15 .apply,.v16.v16 .dbtn.out,.v16.v16 .dbtn.in,.v17.v17 .fixsub,.v19.v19 .submit,.v19.v19 .fb,.v20.v20 .pbtn.main,.v20.v20 .pldb.main,.v21.v21 .c1pass,.v22.v22 .pbtn.main,.v23.v23 .submit,.v25.v25 .submit,.v25.v25 .go:not(.ghost),.v27.v27 .rqdb,.v29.v29 .fb,.v30.v30 .btn-claim,.v31.v31 .apply,.v32.v32 .save{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts,0 2rpx 3rpx rgba(16,30,22,.40));background:var(--ksn),var(--phl,linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%)) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--pbg,linear-gradient(180deg,rgba(98,128,112,.99),rgba(48,74,60,.99)));box-shadow:var(--psh,var(--kshp));}
+.v1.v1 .dbtn.in::after,.v26.v26 .wgo::after,.v2.v2 .ihok::after::after,.v4.v4 .fb::after,.v4.v4 .dbtn::after::after,.v6.v6 .vfsub::after,.v7.v7 .save::after,.v8.v8 .dtsub::after,.v9.v9 .save:not(.wht)::after,.v10.v10 .cta::after,.v11.v11 .save::after,.v12.v12 .abtn:not(.sub)::after,.v12.v12 .fixsub:not(.ghost)::after,.v13.v13 .pd::after,.v13.v13 .submit::after,.v13.v13 .dbtn:not(.ghost)::after,.v15.v15 .apply::after,.v16.v16 .dbtn.out::after,.v16.v16 .dbtn.in::after,.v17.v17 .fixsub::after,.v19.v19 .submit::after,.v19.v19 .fb::after,.v20.v20 .pbtn.main::after,.v20.v20 .pldb.main::after,.v21.v21 .c1pass::after,.v22.v22 .pbtn.main::after,.v23.v23 .submit::after,.v25.v25 .submit::after,.v25.v25 .go:not(.ghost)::after::after,.v27.v27 .rqdb::after::after,.v29.v29 .fb::after::after,.v30.v30 .btn-claim::after,.v31.v31 .apply::after,.v32.v32 .save::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.v1.v1 .dbtn.in,.v26.v26 .wgo,.v2.v2 .ihok,.v4.v4 .fb,.v4.v4 .dbtn,.v6.v6 .vfsub,.v7.v7 .save,.v9.v9 .save:not(.wht),.v10.v10 .cta,.v11.v11 .save,.v12.v12 .abtn:not(.sub),.v12.v12 .fixsub:not(.ghost),.v13.v13 .pd,.v13.v13 .submit,.v13.v13 .dbtn:not(.ghost),.v15.v15 .apply,.v16.v16 .dbtn.out,.v16.v16 .dbtn.in,.v17.v17 .fixsub,.v19.v19 .submit,.v19.v19 .fb,.v20.v20 .pbtn.main,.v20.v20 .pldb.main,.v21.v21 .c1pass,.v22.v22 .pbtn.main,.v23.v23 .submit,.v25.v25 .submit,.v25.v25 .go:not(.ghost),.v27.v27 .rqdb,.v29.v29 .fb,.v30.v30 .btn-claim,.v31.v31 .apply,.v32.v32 .save{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.v8.v8 .dtsub{--pbg:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);--ts:0 1rpx 0 rgba(255,255,255,.6);color:var(--cel-ink);}
+.v2.v2 .ihno,.v26.v26 .wask,.v9.v9 .save.wht,.v12.v12 .fixsub.ghost,.v13.v13 .dbtn.ghost,.v16.v16 .sbtn,.v16.v16 .dbtn.xls,.v16.v16 .dbtn.rc,.v20.v20 .pbtn,.v20.v20 .pldb.sub,.v22.v22 .pbtn,.v25.v25 .go.ghost,.v28.v28 .b{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts,0 2rpx 0 rgba(255,255,255,.6));background:var(--shl,linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,0) 50%)) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--sbg,linear-gradient(180deg,rgba(252,252,250,.99),rgba(244,244,241,.99)));box-shadow:var(--ssh,var(--sh-glass),var(--sh-float));}
+.v2.v2 .ihno::after,.v26.v26 .wask::after,.v9.v9 .save.wht::after,.v12.v12 .fixsub.ghost::after,.v13.v13 .dbtn.ghost::after,.v16.v16 .sbtn::after,.v16.v16 .dbtn.xls::after,.v16.v16 .dbtn.rc::after,.v20.v20 .pbtn::after,.v20.v20 .pldb.sub::after,.v22.v22 .pbtn::after,.v25.v25 .go.ghost::after,.v28.v28 .b::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+/* 2026-10-05 修件：次级键退出主胶囊组（27-binder/27-register/29/05 规格：导出、换一个、回去改、处置等为白色次级玻璃胶囊、深绿字）；撤销装订为深红危险胶囊（27-binder 新在）；.lite 走 --sbg/--ssh 白底 1px 线 */
+.v9.v9 .save.wht,.v12.v12 .fixsub.ghost,.v13.v13 .dbtn.ghost,.v16.v16 .dbtn.xls,.v16.v16 .dbtn.rc,.v25.v25 .go.ghost{color:var(--in);border:none;}
+.v9.v9 .save.dg{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--red);}
+.lite.lite.v9 .save.dg{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--red);}
+/* 2026-10-09 预览 17 三态落地：危险=红玻璃（详情「确认驳回」、审批计划池「驳回」）；禁用=灰玻璃材质（不只降透明度）；按下=深一层玻璃。 */
+.v21.v21 .pbtn.rej{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts,0 2rpx 3rpx rgba(16,30,22,.40));background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,0) 48%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--pbg,linear-gradient(180deg,rgba(98,128,112,.99),rgba(48,74,60,.99)));box-shadow:var(--psh,var(--sh-glass),var(--sh-float));}
+.v21.v21 .pbtn.rej::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.v12.v12 .fixsub.rej,.v21.v21 .pbtn.rej{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--red);}
+.v9.v9 .save.dg,.v12.v12 .fixsub.rej,.v21.v21 .pbtn.rej,.v12.v12 .fixsub.off,.v21.v21 .pbtn.off{--ts:0 2rpx 3rpx rgba(16,30,22,.40);}
+.lite.lite.v12.v12 .fixsub.rej,.lite.lite.v21.v21 .pbtn.rej{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--red);}
+.v12.v12 .fixsub:not(.ghost):active,.v21.v21 .c1pass:active{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.lite.lite.v12.v12 .fixsub:not(.ghost):active,.lite.lite.v21.v21 .c1pass:active{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.v12.v12 .fixsub.rej:active,.v21.v21 .pbtn.rej:active{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--red);}
+.lite.lite.v12.v12 .fixsub.rej:active,.lite.lite.v21.v21 .pbtn.rej:active{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--red);}
+.v12.v12 .fixsub.off,.v21.v21 .pbtn.off{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;}
+.lite.lite.v12.v12 .fixsub.off,.lite.lite.v21.v21 .pbtn.off{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;}
+.v13.v13 .edot,.v14.v14 .edot,.v17.v17 .tgi .tdot,.v20.v20 .dot.dr,.v21.v21 .dot.dr,.v22.v22 .dot.dr,.v24.v24 .edot,.v31.v31 .tidot,.v33.v33 .bdot{position:relative;background:var(--bE,radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#D78A7B,#A5483C));box-shadow:var(--lsh,var(--sh-glass),var(--sh-ring),var(--sh-float));}
+.v13.v13 .edot::before,.v14.v14 .edot::before,.v17.v17 .tgi .tdot::before,.v20.v20 .dot.dr::before,.v21.v21 .dot.dr::before,.v22.v22 .dot.dr::before,.v24.v24 .edot::before,.v31.v31 .tidot::before,.v33.v33 .bdot::before{display:var(--af,block);content:'';position:absolute;left:50%;top:50%;width:68rpx;height:68rpx;margin:-32rpx 0 0 -32rpx;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(176,88,72,.55) 0,rgba(255,255,255,0) 66%);opacity:.45;transform:scale(.85);}
+.v13.v13 .edot::after,.v14.v14 .edot::after,.v17.v17 .tgi .tdot::after,.v20.v20 .dot.dr::after,.v21.v21 .dot.dr::after,.v22.v22 .dot.dr::after,.v24.v24 .edot::after,.v33.v33 .bdot::after{display:var(--af,block);content:'';position:absolute;left:calc(-80% - 10.4rpx);top:calc(-80% - 10.4rpx);right:calc(-80% - 10.4rpx);bottom:calc(-80% - 10.4rpx);border-radius:50%;pointer-events:none;--rc:176,88,72;background:radial-gradient(circle closest-side,transparent calc(100% - 3rpx*var(--s1)),rgba(var(--rc),calc(.55*var(--a1))) calc(100% - 3rpx*var(--s1)),rgba(var(--rc),calc(.55*var(--a1))) 100%,transparent 100%) center/calc(var(--s1)*38.4615%) calc(var(--s1)*38.4615%) no-repeat,radial-gradient(circle closest-side,transparent calc(100% - 3rpx*var(--s2)),rgba(var(--rc),calc(.55*var(--a2))) calc(100% - 3rpx*var(--s2)),rgba(var(--rc),calc(.55*var(--a2))) 100%,transparent 100%) center/calc(var(--s2)*38.4615%) calc(var(--s2)*38.4615%) no-repeat;}
+@media (prefers-reduced-motion:no-preference){
+.v13.v13 .edot::before,.v14.v14 .edot::before,.v17.v17 .tgi .tdot::before,.v20.v20 .dot.dr::before,.v21.v21 .dot.dr::before,.v22.v22 .dot.dr::before,.v24.v24 .edot::before,.v31.v31 .tidot::before,.v33.v33 .bdot::before{animation:var(--an,v2halo 2.4s ease-in-out infinite);}
+.v13.v13 .edot::after,.v14.v14 .edot::after,.v17.v17 .tgi .tdot::after,.v20.v20 .dot.dr::after,.v21.v21 .dot.dr::after,.v22.v22 .dot.dr::after,.v24.v24 .edot::after,.v33.v33 .bdot::after{animation:var(--an,v2ringa 2.4s cubic-bezier(.2,.8,.2,1) infinite,v2ringb 2.4s cubic-bezier(.2,.8,.2,1) -1.2s infinite);}
+}
+.cu-mine-dot.cu-mine-dot,.mboard-dot.mboard-dot,.cu-mine-dot.cu-mine-dot,.mboard-dot.mboard-dot,.v17.v17 .u2-foot.todo .u2-dot,.v18.v18 .u2-dot,.v20.v20 .dot.da,.v21.v21 .dot.da,.v22.v22 .dot.da{position:relative;background:var(--bW,radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#E0CB90,#A88D4E));box-shadow:var(--lsh,var(--sh-glass),var(--sh-ring),var(--sh-float));}
+.cu-mine-dot.cu-mine-dot::before,.mboard-dot.mboard-dot::before,.cu-mine-dot.cu-mine-dot::before,.mboard-dot.mboard-dot::before,.v17.v17 .u2-foot.todo .u2-dot::before,.v18.v18 .u2-dot::before,.v20.v20 .dot.da::before,.v21.v21 .dot.da::before,.v22.v22 .dot.da::before{display:var(--af,block);content:'';position:absolute;left:50%;top:50%;width:68rpx;height:68rpx;margin:-32rpx 0 0 -32rpx;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(181,155,98,.55) 0,rgba(255,255,255,0) 66%);opacity:.45;transform:scale(.85);}
+.cu-mine-dot.cu-mine-dot::after,.mboard-dot.mboard-dot::after,.cu-mine-dot.cu-mine-dot::after,.mboard-dot.mboard-dot::after{display:var(--af,block);content:'';position:absolute;left:-4rpx;top:-4rpx;right:-4rpx;bottom:-4rpx;border-radius:50%;pointer-events:none;border:3rpx solid var(--sand-a8);opacity:0;transform:scale(.9);}
+.v17.v17 .u2-foot.todo .u2-dot::after,.v18.v18 .u2-dot::after,.v20.v20 .dot.da::after,.v21.v21 .dot.da::after,.v22.v22 .dot.da::after{display:var(--af,block);content:'';position:absolute;left:calc(-80% - 10.4rpx);top:calc(-80% - 10.4rpx);right:calc(-80% - 10.4rpx);bottom:calc(-80% - 10.4rpx);border-radius:50%;pointer-events:none;--rc:181,155,98;background:radial-gradient(circle closest-side,transparent calc(100% - 3rpx*var(--s1)),rgba(var(--rc),calc(.55*var(--a1))) calc(100% - 3rpx*var(--s1)),rgba(var(--rc),calc(.55*var(--a1))) 100%,transparent 100%) center/calc(var(--s1)*38.4615%) calc(var(--s1)*38.4615%) no-repeat,radial-gradient(circle closest-side,transparent calc(100% - 3rpx*var(--s2)),rgba(var(--rc),calc(.55*var(--a2))) calc(100% - 3rpx*var(--s2)),rgba(var(--rc),calc(.55*var(--a2))) 100%,transparent 100%) center/calc(var(--s2)*38.4615%) calc(var(--s2)*38.4615%) no-repeat;}
+@media (prefers-reduced-motion:no-preference){
+.v17.v17 .u2-foot.todo .u2-dot::before,.v18.v18 .u2-dot::before,.v20.v20 .dot.da::before,.v21.v21 .dot.da::before,.v22.v22 .dot.da::before{animation:var(--an,v2halo 2.4s ease-in-out infinite);}
+.cu-mine-dot.cu-mine-dot::before,.mboard-dot.mboard-dot::before,.cu-mine-dot.cu-mine-dot::before,.mboard-dot.mboard-dot::before{animation:var(--an,v2halo 3.2s cubic-bezier(.4,0,.2,1) infinite);}
+.v17.v17 .u2-foot.todo .u2-dot::after,.v18.v18 .u2-dot::after,.v20.v20 .dot.da::after,.v21.v21 .dot.da::after,.v22.v22 .dot.da::after{animation:var(--an,v2ringa 2.4s cubic-bezier(.2,.8,.2,1) infinite,v2ringb 2.4s cubic-bezier(.2,.8,.2,1) -1.2s infinite);}
+.cu-mine-dot.cu-mine-dot::after,.mboard-dot.mboard-dot::after,.cu-mine-dot.cu-mine-dot::after,.mboard-dot.mboard-dot::after{animation:var(--an,v2ringf 3.2s cubic-bezier(.4,0,.2,1) infinite);}
+}
+.v20.v20 .dot.dg,.v21.v21 .dot.dg,.v22.v22 .dot.dg,.v30.v30 .c1dot{position:relative;background:var(--bI,radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#A9C6B4,#4F7360));box-shadow:var(--lsh,var(--sh-glass),var(--sh-ring),var(--sh-float));color:var(--cel-ink);}
+.v20.v20 .dot.dv,.v22.v22 .dot.dv{position:relative;background:var(--bG,radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#B4B7BC,#7A7E84));box-shadow:var(--lsh,var(--sh-glass),var(--sh-ring),var(--sh-float));}
+.mboard-dot.mboard-dot{animation:none;}
+@keyframes v2halo{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.35)}}
+@keyframes v2ring{0%{opacity:.85;transform:scale(.6)}80%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes v2ringf{0%{opacity:.85;transform:scale(.9)}70%,100%{opacity:0;transform:scale(2.3)}}
+@property --s1{syntax:'<number>';inherits:false;initial-value:.6}
+@property --a1{syntax:'<number>';inherits:false;initial-value:0}
+@property --s2{syntax:'<number>';inherits:false;initial-value:.6}
+@property --a2{syntax:'<number>';inherits:false;initial-value:0}
+@keyframes v2ringa{0%{--s1:.6;--a1:.85}80%,100%{--s1:2.6;--a1:0}}
+@keyframes v2ringb{0%{--s2:.6;--a2:.85}80%,100%{--s2:2.6;--a2:0}}
+@keyframes v2bdb{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* V2-14 入库录入页 A 版（照 docs/设计/逐页规格-20261002/14-入库录入页.md；手写源，lab/v2skin.py 并入 app.wxss；只在入库录入页根（v7：pages/add、pages/add-tool）生效。2026-10-05 审核：原写 .page.v7 泄漏到全站 v2 页（台账行宽不齐、卡片内边距归零），改 .page.v7，特异性不变） */
+.page.v7{--v2i3:#6B6E72;--v2i4:#9A9DA1;--v2ln:rgba(60,66,72,.10);padding-bottom:calc(192rpx + env(safe-area-inset-bottom));}
+.page.v7 .gl{position:relative;border-radius:44rpx;margin-bottom:24rpx;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.18));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-sheet);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);}
+.page.v7 .gl.nb2{backdrop-filter:none;-webkit-backdrop-filter:none;}
+.page.v7 .gh{font-size:var(--fs-2);font-weight:600;color:var(--v2i3);padding:8rpx 16rpx 16rpx;}
+/* 入口 */
+.page.v7 .mcards{display:block;margin:0 0 8rpx;}
+.page.v7 .hero2{display:flex;gap:24rpx;margin-bottom:24rpx;}
+.page.v7 .mrow{position:relative;display:flex;align-items:center;gap:24rpx;min-height:108rpx;padding:0 32rpx 0 24rpx;box-sizing:border-box;font-size:var(--fs-3);color:var(--sand-12);font-weight:600;}
+.page.v7 .mrow + .mrow::before{content:'';position:absolute;left:116rpx;right:0;top:0;height:1rpx;background:var(--v2ln);}
+.page.v7 .mrow:active{transform:scale(.97);transition:var(--pr);}
+.page.v7 .mic{position:relative;flex:none;width:68rpx;height:68rpx;border-radius:999rpx;background-repeat:no-repeat;background-position:center;background-size:36rpx 36rpx;background-color:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:none;}
+.page.v7 .mt{flex:1;min-width:0;font-size:var(--fs-3);font-weight:600;color:var(--sand-12);text-shadow:none;}
+.page.v7 .marr{display:block;margin-left:auto;color:var(--v2i4);font-size:var(--fs-4);flex-shrink:0;}
+.page.v7 .mbadge{position:static;flex:none;display:flex;align-items:center;gap:8rpx;height:48rpx;line-height:48rpx;min-width:0;padding:0 24rpx 0 16rpx;margin-left:auto;border-radius:24rpx;font-size:var(--fs-2);font-weight:600;color:var(--sand-12);background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.34));border:1rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .mbadge::before{content:'';width:16rpx;height:16rpx;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#E0CB90,#A88D4E);}
+.page.v7 .mbadge + .marr{margin-left:16rpx;}
+.page.v7 .hero2 .mrow.big{flex:1;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:0;height:200rpx;padding:24rpx 32rpx;border-radius:44rpx;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.18));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-sheet);}
+.page.v7 .hero2 .mrow.big .mic{width:84rpx;height:84rpx;border-radius:999rpx;--isz:42rpx;}
+.page.v7 .hero2 .mrow.big .mt{flex:none;font-size:var(--fs-3);font-weight:600;}
+/* 提示条 */
+.page.v7 .settle-tip,.page.v7 .dbar{border-radius:44rpx;padding:16rpx 32rpx;min-height:88rpx;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.18));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .st0,.page.v7 .st3{color:var(--ink2);}
+.page.v7 .st1{color:var(--sand-12);}
+.page.v7 .st2,.page.v7 .dbar-t{color:var(--v2i3);}
+.page.v7 .dbar-b{color:var(--ink2);}
+/* 基本信息：车牌升主位 + 两列信息格 */
+.page.v7 .card{display:flex;flex-wrap:wrap;padding:0;border-radius:44rpx;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.18));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-sheet);backdrop-filter:none;-webkit-backdrop-filter:none;}
+.page.v7 .card > picker,.page.v7 .card > .field:not(.fplate):not(.wide){width:50%;box-sizing:border-box;}
+.page.v7 .card > .field.fplate,.page.v7 .card > .field.wide,.page.v7 .card > .thint,.page.v7 .card > .prmk{width:100%;box-sizing:border-box;}
+.page.v7 .field{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:116rpx;padding:24rpx 32rpx 24rpx;border-bottom:1rpx solid var(--v2ln);width:100%;box-sizing:border-box;}
+.page.v7 .field.last{border-bottom:none;}
+.page.v7 .field.nou{padding-right:32rpx;}
+.page.v7 .field .k{width:auto;margin-bottom:8rpx;font-size:var(--fs-1);color:var(--v2i3);font-weight:400;}
+.page.v7 .field .v{flex:none;width:100%;font-size:var(--fs-3);font-weight:600;color:var(--sand-12);text-align:left;}
+.page.v7 .field .input{height:44rpx;line-height:44rpx;text-align:left;}
+.page.v7 .field .v.input{font-size:var(--fs-3);}
+.page.v7 .field .ph{color:var(--v2i4);font-weight:400;}
+.page.v7 .field .arrow{right:28rpx;top:56rpx;height:auto;color:var(--v2i4);font-size:var(--fs-3);}
+.page.v7 .field .unit{right:28rpx;top:auto;bottom:22rpx;width:auto;height:auto;padding:0;font-size:var(--fs-2);color:var(--v2i3);}
+.page.v7 .field.fplate{min-height:136rpx;padding-top:24rpx;}
+/* 2026-10-10 Pd P016（定稿 14 直发录入）：非入库时车牌与交货地区并排各半，字号同其它信息格；直发的对方单位单独一整行 */
+.page.v7 .card > .field.fplate.fp-half{width:50%;min-height:116rpx;padding-top:24rpx;}
+.page.v7 .field.fplate.fp-half .v.input{height:88rpx;line-height:88rpx;margin:-22rpx 0;font-size:var(--fs-3);letter-spacing:0;}
+.page.v7 .card > .field.f-party.fp-full{width:100%;}
+.page.v7 .field.fplate .v.input{height:88rpx;line-height:88rpx;margin:-14rpx 0;font-size:var(--fs-num);font-weight:600;letter-spacing:2rpx;color:var(--sand-12);}
+.page.v7 .field.wide{align-items:stretch;}
+.page.v7 .field.wide .fseg{width:100%;flex:none;}
+.page.v7 .thint{margin:0;padding:0 32rpx 24rpx;border-radius:0;background:transparent;display:flex;align-items:center;border-bottom:1rpx solid var(--v2ln);}
+.page.v7 .thl{flex:none;display:inline-flex;align-items:center;max-width:100%;height:60rpx;padding:0 16rpx 0 24rpx;border-radius:999rpx;font-size:var(--fs-1);color:var(--ink2);line-height:1.15;background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.28));border:1rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .thb{display:inline-block;padding:24rpx 24rpx;margin:-24rpx -16rpx -24rpx 16rpx;height:44rpx;line-height:44rpx;box-sizing:content-box;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--sand-12);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));background-clip:content-box;box-shadow:none;}
+/* 聚焦：信息格抬起，无彩框 */
+.page.v7 .field:focus-within{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.70));box-shadow:var(--sh-float);z-index:2;}
+.page.v7 .fseg{background:rgba(70,76,82,.12);box-shadow:var(--sh-glass);border-radius:32rpx;padding:8rpx;}
+.page.v7 .fseg .fs{font-size:var(--fs-2);padding:16rpx 0;border-radius:24rpx;color:var(--v2i3);font-weight:600;}
+.page.v7 .fseg .fs.on{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.62));color:var(--sand-12);font-weight:600;box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .fseg .fs.warn.on{color:var(--warnfg);}
+/* 常用客户：玻璃胶囊，选中白亮 + in 点 */
+.page.v7 .pills .pill2{height:60rpx;padding:0 32rpx;border-radius:999rpx;font-size:var(--fs-2);color:var(--ink2);background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.28));border:1rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);align-items:center;}
+.page.v7 .pills .pill2.on{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(255,255,255,.80));font-weight:600;color:var(--sand-12);}
+.page.v7 .pills .pdot{width:16rpx;height:16rpx;background:var(--v2i4);}
+.page.v7 .pills .pill2.on .pdot{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#A9C6B4,#4F7360);box-shadow:none;color:var(--cel-ink);}
+/* 货物明细 */
+.page.v7 .items-head{padding:8rpx 16rpx 24rpx;font-size:var(--fs-4);font-weight:600;color:var(--sand-12);}
+.page.v7 .items-head .grade{font-size:var(--fs-1);color:var(--v2i3);font-weight:400;}
+.page.v7 .card.item{padding:0;}
+.page.v7 .item-top{order:0;width:100%;box-sizing:border-box;padding:24rpx 32rpx 0;}
+.page.v7 .item-top .no{font-size:var(--fs-1);color:var(--v2i3);}
+.page.v7 .item-top .del-row{font-size:var(--fs-2);color:var(--red);}
+.page.v7 .item > .f-spec{order:1;}
+.page.v7 .item > .f-wt{order:2;}
+.page.v7 .item > .f-pc{order:3;}
+.page.v7 .item > .f-price{order:4;}
+.page.v7 .item > .f-heat{order:6;}
+.page.v7 .item > .qhint{order:5;width:100%;box-sizing:border-box;padding:16rpx 32rpx;}
+.page.v7 .item .f-wt .v.input{height:88rpx;line-height:88rpx;margin:-20rpx 0;font-size:var(--fs-num);font-weight:600;font-variant-numeric:tabular-nums;}
+.page.v7 .item .f-wt .unit{bottom:26rpx;}
+.page.v7 .qs,.page.v7 .qno{color:var(--v2i3);}
+.page.v7 .qfill{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));color:var(--sand-12);border-radius:24rpx;box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .qbelow{background:linear-gradient(180deg,rgba(224,203,144,.34),rgba(224,203,144,.16));color:var(--ink2);}
+.page.v7 .qbelow::before{content:'';position:static;display:inline-block;width:16rpx;height:16rpx;border-radius:50%;margin-right:16rpx;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#E0CB90,#A88D4E);}
+.page.v7 .add-item{height:88rpx;line-height:88rpx;padding:0;border-radius:44rpx;font-size:var(--fs-3);font-weight:600;color:var(--ink2);background:linear-gradient(180deg,rgba(255,255,255,.68),rgba(255,255,255,.28));border:1rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);}
+/* 凭证 */
+.page.v7 .photo-card{display:block;padding:32rpx 32rpx 0;}
+.page.v7 .photo-head .k{color:var(--sand-12);font-size:var(--fs-2);font-weight:600;}
+.page.v7 .thumb{width:152rpx;height:152rpx;border-radius:44rpx;margin-right:24rpx;margin-bottom:24rpx;isolation:isolate;background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass);overflow:visible;color:var(--cel-ink);}
+.page.v7 .thumb::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:32rpx;height:40rpx;transform:translate(-50%,-50%);box-sizing:border-box;border:3rpx solid var(--cel-11);border-radius:8rpx;background:linear-gradient(#1F5A5C,#1F5A5C) 6rpx 8rpx/16rpx 3rpx no-repeat,linear-gradient(#1F5A5C,#1F5A5C) 6rpx 18rpx/10rpx 3rpx no-repeat;color:var(--cel-ink);}
+.page.v7 .thumb image{border-radius:44rpx;}
+.page.v7 .thumb .del{top:-12rpx;right:-12rpx;width:44rpx;height:44rpx;line-height:44rpx;border-radius:999rpx;background:rgba(37,39,42,.62);color:var(--sand-1);font-size:var(--fs-1);}
+.page.v7 .add-thumb{background:rgba(255,255,255,.28);border:3rpx dashed var(--v2i4);box-shadow:none;color:var(--v2i4);font-size:var(--fs-num);}
+.page.v7 .add-thumb::before{display:none;}
+.page.v7 .prmk{display:flex;flex-direction:row;align-items:center;min-height:0;height:84rpx;margin:8rpx 0 32rpx;padding:0 32rpx;border:none;border-radius:999rpx;background:rgba(70,76,82,.08);box-shadow:var(--sh-glass);}
+.page.v7 .prmk .k{display:none;}
+.page.v7 .prmk .v.input{height:88rpx;line-height:88rpx;margin:-2rpx 0;font-size:var(--fs-3);text-align:left;}
+/* 提交坞 */
+.page.v7 .dock{position:fixed;left:24rpx;right:24rpx;bottom:calc(28rpx + env(safe-area-inset-bottom));height:136rpx;border-radius:999rpx;z-index:30;display:flex;flex-direction:row;align-items:center;padding:0 24rpx 0 48rpx;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.30));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-sheet);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);}
+.page.v7 .dock .sm{flex:1;min-width:0;line-height:1.15;}
+.page.v7 .dock .smn{font-size:var(--fs-4);font-weight:600;color:var(--sand-12);font-variant-numeric:tabular-nums;}
+.page.v7 .dock .save{flex:none;width:auto;height:96rpx;min-width:200rpx;padding:0 64rpx;margin:0;border-radius:999rpx;font-size:var(--fs-3);}
+.page.v7 .dock .save.off{opacity:.5;}
+/* .lite 降级帧（规格 §4） */
+.page.v7.lite .gl,.page.v7.lite .card,.page.v7.lite .settle-tip,.page.v7.lite .dbar,.page.v7.lite .hero2 .mrow.big,.page.v7.lite .dock,.page.v7.lite .add-item,.page.v7.lite .pills .pill2,.page.v7.lite .thl{background:#FAF8F4;backdrop-filter:none;-webkit-backdrop-filter:none;border:1rpx solid var(--sand-6);box-shadow:none;}
+.page.v7.lite .mic{box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.page.v7.lite .mbadge{background:rgba(255,255,255,1);border:1rpx solid var(--sand-7);box-shadow:none;}
+.page.v7.lite .fseg{background:#F3F0EB;box-shadow:none;}
+.page.v7.lite .fseg .fs.on,.page.v7.lite .thb,.page.v7.lite .qfill{background:rgba(255,255,255,1);box-shadow:var(--sh-ring);}
+.page.v7.lite .field:focus-within{background:rgba(255,255,255,1);box-shadow:none;outline:2rpx solid #D9D5CC;}
+.page.v7.lite .prmk{background:#F3F0EB;box-shadow:none;}
+.page.v7.lite .pills .pill2.on{background:rgba(255,255,255,1);}
+.page.v7.lite .qbelow{background:#F3EEDD;}
+/* 业务经理视角：无色玻璃 hero、乳白玻璃卡栈、分组流水 */
+.page.v7 .sa-hero{margin:0 0 24rpx;padding:32rpx 32rpx;border-radius:44rpx;background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.18));border:1rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-sheet);}
+.page.v7 .sa-label{color:var(--v2i3);}
+.page.v7 .sa-big{font-size:var(--fs-num);font-weight:600;color:var(--sand-12);}
+.page.v7 .sa-aux-label{color:var(--v2i3);}
+.page.v7 .sa-aux-num{color:var(--sand-12);}
+.page.v7 .s-card{border-radius:44rpx;padding:24rpx 32rpx;background:linear-gradient(180deg,rgba(250,250,248,.97),rgba(238,238,235,.94));border:1rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .s-card-title{color:var(--sand-12);font-weight:600;}
+.page.v7 .s-card-count{height:44rpx;line-height:44rpx;padding:0 24rpx;border-radius:999rpx;color:var(--sand-12);background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.55));box-shadow:var(--sh-glass),var(--sh-float);}
+.page.v7 .s-card-party{color:var(--ink2);}
+.page.v7 .s-card-info,.page.v7 .s-card-more{color:var(--v2i3);}
+.page.v7 .s-recent{padding:0;}
+.page.v7 .s-sec-title{color:var(--sand-12);font-weight:600;padding:8rpx 16rpx 16rpx;}
+.page.v7 .s-sec-more{color:var(--v2i3);}
+.page.v7 .s-flows{padding:0;}
+.page.v7 .s-flow-row{padding:24rpx 32rpx;border-bottom:1rpx solid var(--v2ln);}
+.page.v7 .s-flow-row:last-child{border-bottom:none;}
+.page.v7 .s-flow-party,.page.v7 .s-flow-weight{color:var(--sand-12);}
+.page.v7 .s-flow-spec{color:var(--v2i3);}
+.page.v7 .s-flow-status{display:flex;align-items:center;background:none;padding:0;color:var(--v2i3);}
+.page.v7 .s-flow-status::before{content:'';width:16rpx;height:16rpx;border-radius:50%;margin-right:8rpx;background:var(--v2i4);}
+.page.v7 .s-flow-status.done::before{background:#4F7360;color:var(--cel-ink);}
+.page.v7 .s-flow-status.done{color:var(--cel-ink);}
+.page.v7 .s-flow-status.pending::before{background:#A88D4E;}
+.page.v7.lite .s-card{background:#F6F6F4;border:1rpx solid var(--sand-6);box-shadow:none;}
+.page.v7.lite .sa-hero{background:#FAF8F4;border:1rpx solid var(--sand-6);box-shadow:none;}
+.page.v7.lite .s-card-count{background:rgba(255,255,255,1);box-shadow:var(--sh-ring);}
+.page.v7 .s-boot-err{color:var(--red-11);}
+/* ==V2 全局 end== */
+/* ==V2 动效 begin（lab/v2fx.py 生成，别手改）== */
+/* 01 主按钮 02 次要胶囊/玻璃行 04 列表卡入场 08 待办卡栈（设计 a23b3d6）；.lite 只改变量；全部包在 reduced-motion 里 */
+.lite{--fx:none;}
+@media (prefers-reduced-motion:no-preference){
+.v1.v1 .dbtn.in,.v2.v2 .ihok,.v3.v3 .apply,.v4.v4 .fb,.v4.v4 .dbtn,.v5.v5 .apply,.v7.v7 .save,.v8.v8 .dtsub,.v9.v9 .save:not(.wht),.v10.v10 .cta,.v11.v11 .save,.v12.v12 .abtn:not(.sub),.v12.v12 .fixsub:not(.ghost),.v13.v13 .pd,.v13.v13 .submit,.v13.v13 .dbtn:not(.ghost),.v15.v15 .apply,.v16.v16 .dbtn.out,.v16.v16 .dbtn.in,.v17.v17 .fixsub,.v19.v19 .submit,.v19.v19 .fb,.v20.v20 .pbtn.main,.v20.v20 .pldb.main,.v21.v21 .c1pass,.v22.v22 .pbtn.main,.v23.v23 .submit,.v25.v25 .submit,.v25.v25 .go:not(.ghost),.v26.v26 .wgo,.v27.v27 .save,.v27.v27 .rqdb,.v28.v28 .b.ok,.v29.v29 .fb,.v29.v29 .dbtn,.v30.v30 .btn-claim,.v31.v31 .apply,.v32.v32 .save{transition:transform 440ms cubic-bezier(.2,1.8,.4,1);}
+.v1.v1 .dbtn.in:active,.v2.v2 .ihok:active,.v3.v3 .apply:active,.v4.v4 .fb:active,.v4.v4 .dbtn:active,.v5.v5 .apply:active,.v7.v7 .save:active,.v8.v8 .dtsub:active,.v9.v9 .save:not(.wht):active,.v10.v10 .cta:active,.v11.v11 .save:active,.v12.v12 .abtn:not(.sub):active,.v12.v12 .fixsub:not(.ghost):active,.v13.v13 .pd:active,.v13.v13 .submit:active,.v13.v13 .dbtn:not(.ghost):active,.v15.v15 .apply:active,.v16.v16 .dbtn.out:active,.v16.v16 .dbtn.in:active,.v17.v17 .fixsub:active,.v19.v19 .submit:active,.v19.v19 .fb:active,.v20.v20 .pbtn.main:active,.v20.v20 .pldb.main:active,.v21.v21 .c1pass:active,.v22.v22 .pbtn.main:active,.v23.v23 .submit:active,.v25.v25 .submit:active,.v25.v25 .go:not(.ghost):active,.v26.v26 .wgo:active,.v27.v27 .save:active,.v27.v27 .rqdb:active,.v28.v28 .b.ok:active,.v29.v29 .fb:active,.v29.v29 .dbtn:active,.v30.v30 .btn-claim:active,.v31.v31 .apply:active,.v32.v32 .save:active{transform:var(--fx,scale(.97));transition:transform 120ms cubic-bezier(.2,0,0,1);}
+.v1.v1 .dbtn.in::before,.v2.v2 .ihok::before,.v3.v3 .apply::before,.v4.v4 .fb::before,.v4.v4 .dbtn::before,.v5.v5 .apply::before,.v7.v7 .save::before,.v8.v8 .dtsub::before,.v9.v9 .save:not(.wht)::before,.v10.v10 .cta::before,.v11.v11 .save::before,.v12.v12 .abtn:not(.sub)::before,.v12.v12 .fixsub:not(.ghost)::before,.v13.v13 .pd::before,.v13.v13 .submit::before,.v13.v13 .dbtn:not(.ghost)::before,.v15.v15 .apply::before,.v16.v16 .dbtn.out::before,.v16.v16 .dbtn.in::before,.v17.v17 .fixsub::before,.v19.v19 .submit::before,.v19.v19 .fb::before,.v20.v20 .pbtn.main::before,.v20.v20 .pldb.main::before,.v21.v21 .c1pass::before,.v22.v22 .pbtn.main::before,.v23.v23 .submit::before,.v25.v25 .submit::before,.v25.v25 .go:not(.ghost)::before,.v26.v26 .wgo::before,.v27.v27 .save::before,.v27.v27 .rqdb::before,.v28.v28 .b.ok::before,.v29.v29 .fb::before,.v29.v29 .dbtn::before,.v30.v30 .btn-claim::before,.v31.v31 .apply::before,.v32.v32 .save::before{display:var(--af,block);content:'';position:absolute;z-index:-1;top:0;bottom:0;left:0;width:55%;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.62),rgba(255,255,255,0));transform:translateX(300%) skewX(-18deg);}
+.v1.v1 .dbtn.in:active::before,.v2.v2 .ihok:active::before,.v3.v3 .apply:active::before,.v4.v4 .fb:active::before,.v4.v4 .dbtn:active::before,.v5.v5 .apply:active::before,.v7.v7 .save:active::before,.v8.v8 .dtsub:active::before,.v9.v9 .save:not(.wht):active::before,.v10.v10 .cta:active::before,.v11.v11 .save:active::before,.v12.v12 .abtn:not(.sub):active::before,.v12.v12 .fixsub:not(.ghost):active::before,.v13.v13 .pd:active::before,.v13.v13 .submit:active::before,.v13.v13 .dbtn:not(.ghost):active::before,.v15.v15 .apply:active::before,.v16.v16 .dbtn.out:active::before,.v16.v16 .dbtn.in:active::before,.v17.v17 .fixsub:active::before,.v19.v19 .submit:active::before,.v19.v19 .fb:active::before,.v20.v20 .pbtn.main:active::before,.v20.v20 .pldb.main:active::before,.v21.v21 .c1pass:active::before,.v22.v22 .pbtn.main:active::before,.v23.v23 .submit:active::before,.v25.v25 .submit:active::before,.v25.v25 .go:not(.ghost):active::before,.v26.v26 .wgo:active::before,.v27.v27 .save:active::before,.v27.v27 .rqdb:active::before,.v28.v28 .b.ok:active::before,.v29.v29 .fb:active::before,.v29.v29 .dbtn:active::before,.v30.v30 .btn-claim:active::before,.v31.v31 .apply:active::before,.v32.v32 .save:active::before{animation:fxsweep 900ms cubic-bezier(.2,.8,.2,1);}
+.v2.v2 .ihno,.v9.v9 .save.wht,.v12.v12 .fixsub.ghost,.v13.v13 .dbtn.ghost,.v16.v16 .sbtn,.v16.v16 .dbtn.xls,.v16.v16 .dbtn.rc,.v20.v20 .pbtn,.v20.v20 .pldb.sub,.v22.v22 .pbtn,.v25.v25 .go.ghost,.v26.v26 .wask,.v28.v28 .b,.v16.v16 .bl-row,.v17.v17 .tgi,.v17.v17 .mrow,.v18.v18 .mp-card{transition:transform 440ms cubic-bezier(.2,1.8,.4,1);}
+.v2.v2 .ihno:active,.v9.v9 .save.wht:active,.v12.v12 .fixsub.ghost:active,.v13.v13 .dbtn.ghost:active,.v16.v16 .sbtn:active,.v16.v16 .dbtn.xls:active,.v16.v16 .dbtn.rc:active,.v20.v20 .pbtn:active,.v20.v20 .pldb.sub:active,.v22.v22 .pbtn:active,.v25.v25 .go.ghost:active,.v26.v26 .wask:active,.v28.v28 .b:active{transform:var(--fx,scale(.97));transition:transform 120ms cubic-bezier(.2,0,0,1);}
+.v16.v16 .bl-row:active,.v17.v17 .tgi:active,.v17.v17 .mrow:active,.v18.v18 .mp-card:active{transform:var(--fx,scale(.985));transition:transform 120ms cubic-bezier(.2,0,0,1);}
+.v16.v16 .bl-row,.v17.v17 .mrow,.v18.v18 .mp-card{isolation:isolate;}
+.v2.v2 .ihno::before,.v9.v9 .save.wht::before,.v12.v12 .fixsub.ghost::before,.v13.v13 .dbtn.ghost::before,.v16.v16 .sbtn::before,.v16.v16 .dbtn.xls::before,.v16.v16 .dbtn.rc::before,.v20.v20 .pbtn::before,.v20.v20 .pldb.sub::before,.v22.v22 .pbtn::before,.v25.v25 .go.ghost::before,.v26.v26 .wask::before,.v28.v28 .b::before,.v16.v16 .bl-row::before,.v17.v17 .mrow::before,.v18.v18 .mp-card::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%);opacity:0;transition:opacity 426ms cubic-bezier(.2,.8,.2,1);}
+.v2.v2 .ihno:active::before,.v9.v9 .save.wht:active::before,.v12.v12 .fixsub.ghost:active::before,.v13.v13 .dbtn.ghost:active::before,.v16.v16 .sbtn:active::before,.v16.v16 .dbtn.xls:active::before,.v16.v16 .dbtn.rc:active::before,.v20.v20 .pbtn:active::before,.v20.v20 .pldb.sub:active::before,.v22.v22 .pbtn:active::before,.v25.v25 .go.ghost:active::before,.v26.v26 .wask:active::before,.v28.v28 .b:active::before,.v16.v16 .bl-row:active::before,.v17.v17 .mrow:active::before,.v18.v18 .mp-card:active::before{opacity:.8;transition:opacity 94ms cubic-bezier(.2,.8,.2,1);}
+.v3.v3 .card,.v4.v4 .card,.v5.v5 .card,.v7.v7 .card,.v9.v9 .card,.v11.v11 .card,.v12.v12 .card,.v13.v13 .card,.v15.v15 .card,.v16.v16 .card,.v17.v17 .card,.v18.v18 .mp-card,.v19.v19 .card,.v20.v20 .card,.v21.v21 .card,.v22.v22 .card,.v23.v23 .card,.v24.v24 .card,.v25.v25 .card,.v26.v26 .card,.v27.v27 .card,.v28.v28 .card,.v29.v29 .card,.v30.v30 .card,.v31.v31 .card,.v32.v32 .card{animation:var(--an,fxrise 440ms cubic-bezier(.2,.8,.2,1) backwards);}
+.v3.v3 .card:nth-child(2),.v4.v4 .card:nth-child(2),.v5.v5 .card:nth-child(2),.v7.v7 .card:nth-child(2),.v9.v9 .card:nth-child(2),.v11.v11 .card:nth-child(2),.v12.v12 .card:nth-child(2),.v13.v13 .card:nth-child(2),.v15.v15 .card:nth-child(2),.v16.v16 .card:nth-child(2),.v17.v17 .card:nth-child(2),.v18.v18 .mp-card:nth-child(2),.v19.v19 .card:nth-child(2),.v20.v20 .card:nth-child(2),.v21.v21 .card:nth-child(2),.v22.v22 .card:nth-child(2),.v23.v23 .card:nth-child(2),.v24.v24 .card:nth-child(2),.v25.v25 .card:nth-child(2),.v26.v26 .card:nth-child(2),.v27.v27 .card:nth-child(2),.v28.v28 .card:nth-child(2),.v29.v29 .card:nth-child(2),.v30.v30 .card:nth-child(2),.v31.v31 .card:nth-child(2),.v32.v32 .card:nth-child(2){animation-delay:70ms;}
+.v3.v3 .card:nth-child(3),.v4.v4 .card:nth-child(3),.v5.v5 .card:nth-child(3),.v7.v7 .card:nth-child(3),.v9.v9 .card:nth-child(3),.v11.v11 .card:nth-child(3),.v12.v12 .card:nth-child(3),.v13.v13 .card:nth-child(3),.v15.v15 .card:nth-child(3),.v16.v16 .card:nth-child(3),.v17.v17 .card:nth-child(3),.v18.v18 .mp-card:nth-child(3),.v19.v19 .card:nth-child(3),.v20.v20 .card:nth-child(3),.v21.v21 .card:nth-child(3),.v22.v22 .card:nth-child(3),.v23.v23 .card:nth-child(3),.v24.v24 .card:nth-child(3),.v25.v25 .card:nth-child(3),.v26.v26 .card:nth-child(3),.v27.v27 .card:nth-child(3),.v28.v28 .card:nth-child(3),.v29.v29 .card:nth-child(3),.v30.v30 .card:nth-child(3),.v31.v31 .card:nth-child(3),.v32.v32 .card:nth-child(3){animation-delay:140ms;}
+.v3.v3 .card:nth-child(4),.v4.v4 .card:nth-child(4),.v5.v5 .card:nth-child(4),.v7.v7 .card:nth-child(4),.v9.v9 .card:nth-child(4),.v11.v11 .card:nth-child(4),.v12.v12 .card:nth-child(4),.v13.v13 .card:nth-child(4),.v15.v15 .card:nth-child(4),.v16.v16 .card:nth-child(4),.v17.v17 .card:nth-child(4),.v18.v18 .mp-card:nth-child(4),.v19.v19 .card:nth-child(4),.v20.v20 .card:nth-child(4),.v21.v21 .card:nth-child(4),.v22.v22 .card:nth-child(4),.v23.v23 .card:nth-child(4),.v24.v24 .card:nth-child(4),.v25.v25 .card:nth-child(4),.v26.v26 .card:nth-child(4),.v27.v27 .card:nth-child(4),.v28.v28 .card:nth-child(4),.v29.v29 .card:nth-child(4),.v30.v30 .card:nth-child(4),.v31.v31 .card:nth-child(4),.v32.v32 .card:nth-child(4){animation-delay:210ms;}
+.v3.v3 .card:nth-child(5),.v4.v4 .card:nth-child(5),.v5.v5 .card:nth-child(5),.v7.v7 .card:nth-child(5),.v9.v9 .card:nth-child(5),.v11.v11 .card:nth-child(5),.v12.v12 .card:nth-child(5),.v13.v13 .card:nth-child(5),.v15.v15 .card:nth-child(5),.v16.v16 .card:nth-child(5),.v17.v17 .card:nth-child(5),.v18.v18 .mp-card:nth-child(5),.v19.v19 .card:nth-child(5),.v20.v20 .card:nth-child(5),.v21.v21 .card:nth-child(5),.v22.v22 .card:nth-child(5),.v23.v23 .card:nth-child(5),.v24.v24 .card:nth-child(5),.v25.v25 .card:nth-child(5),.v26.v26 .card:nth-child(5),.v27.v27 .card:nth-child(5),.v28.v28 .card:nth-child(5),.v29.v29 .card:nth-child(5),.v30.v30 .card:nth-child(5),.v31.v31 .card:nth-child(5),.v32.v32 .card:nth-child(5){animation-delay:280ms;}
+.v3.v3 .card:nth-child(6),.v4.v4 .card:nth-child(6),.v5.v5 .card:nth-child(6),.v7.v7 .card:nth-child(6),.v9.v9 .card:nth-child(6),.v11.v11 .card:nth-child(6),.v12.v12 .card:nth-child(6),.v13.v13 .card:nth-child(6),.v15.v15 .card:nth-child(6),.v16.v16 .card:nth-child(6),.v17.v17 .card:nth-child(6),.v18.v18 .mp-card:nth-child(6),.v19.v19 .card:nth-child(6),.v20.v20 .card:nth-child(6),.v21.v21 .card:nth-child(6),.v22.v22 .card:nth-child(6),.v23.v23 .card:nth-child(6),.v24.v24 .card:nth-child(6),.v25.v25 .card:nth-child(6),.v26.v26 .card:nth-child(6),.v27.v27 .card:nth-child(6),.v28.v28 .card:nth-child(6),.v29.v29 .card:nth-child(6),.v30.v30 .card:nth-child(6),.v31.v31 .card:nth-child(6),.v32.v32 .card:nth-child(6){animation-delay:350ms;}
+.v3.v3 .card:nth-child(n+7),.v4.v4 .card:nth-child(n+7),.v5.v5 .card:nth-child(n+7),.v7.v7 .card:nth-child(n+7),.v9.v9 .card:nth-child(n+7),.v11.v11 .card:nth-child(n+7),.v12.v12 .card:nth-child(n+7),.v13.v13 .card:nth-child(n+7),.v15.v15 .card:nth-child(n+7),.v16.v16 .card:nth-child(n+7),.v17.v17 .card:nth-child(n+7),.v18.v18 .mp-card:nth-child(n+7),.v19.v19 .card:nth-child(n+7),.v20.v20 .card:nth-child(n+7),.v21.v21 .card:nth-child(n+7),.v22.v22 .card:nth-child(n+7),.v23.v23 .card:nth-child(n+7),.v24.v24 .card:nth-child(n+7),.v25.v25 .card:nth-child(n+7),.v26.v26 .card:nth-child(n+7),.v27.v27 .card:nth-child(n+7),.v28.v28 .card:nth-child(n+7),.v29.v29 .card:nth-child(n+7),.v30.v30 .card:nth-child(n+7),.v31.v31 .card:nth-child(n+7),.v32.v32 .card:nth-child(n+7){animation-delay:350ms;}
+.v7.v7 .s-card{animation:var(--an,fxunstack 520ms cubic-bezier(.34,1.45,.5,1) backwards);}
+.v7.v7 .s-card:nth-child(1){--o:0rpx;--sc:1;}
+.v7.v7 .s-card:nth-child(2){--o:-120rpx;--sc:.95;animation-delay:40ms;}
+.v7.v7 .s-card:nth-child(3){--o:-240rpx;--sc:.9;animation-delay:80ms;}
+.v7.v7 .s-card:nth-child(n+4){--o:-240rpx;--sc:.9;animation-delay:120ms;}
+.v7.v7 .s-stack.s-close .s-card{animation:var(--an,fxrestack 400ms cubic-bezier(.2,.8,.2,1) backwards);}
+.v7.v7 .s-stack.s-close .s-card:nth-child(1){--o:0rpx;animation-delay:120ms;}
+.v7.v7 .s-stack.s-close .s-card:nth-child(2){--o:-120rpx;animation-delay:80ms;}
+.v7.v7 .s-stack.s-close .s-card:nth-child(3){--o:-240rpx;animation-delay:40ms;}
+.v7.v7 .s-stack.s-close .s-card:nth-child(n+4){--o:-240rpx;animation-delay:0ms;}
+}
+@media (prefers-reduced-motion:reduce){.v3.v3 .card,.v4.v4 .card,.v5.v5 .card,.v7.v7 .card,.v9.v9 .card,.v11.v11 .card,.v12.v12 .card,.v13.v13 .card,.v15.v15 .card,.v16.v16 .card,.v17.v17 .card,.v18.v18 .mp-card,.v19.v19 .card,.v20.v20 .card,.v21.v21 .card,.v22.v22 .card,.v23.v23 .card,.v24.v24 .card,.v25.v25 .card,.v26.v26 .card,.v27.v27 .card,.v28.v28 .card,.v29.v29 .card,.v30.v30 .card,.v31.v31 .card,.v32.v32 .card,.v7.v7 .s-card{animation:none;}}
+@keyframes fxrise{from{opacity:0;transform:translateY(36rpx)}to{opacity:1;transform:translateY(0)}}
+@keyframes fxsweep{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(300%) skewX(-18deg)}}
+@keyframes fxunstack{from{transform:translateY(var(--o)) scale(var(--sc))}to{transform:translateY(0) scale(1)}}
+@keyframes fxrestack{from{transform:translateY(calc(var(--o) * -1)) scale(1)}to{transform:translateY(0) scale(1)}}
+/* ==V2 动效 end== */
+/* 问1024-02 动效三档 */
+.lite.mo-mid{--fx:scale(.97);}
+@media (prefers-reduced-motion:no-preference){
+.page.mo-low .card,.page.mo-low .card:nth-child(n){animation-name:cardinlo;animation-duration:.16s;animation-delay:0s;}
+}
+@keyframes cardinlo{ from{ opacity:0; } to{ opacity:1; } }
+/* 2026-10-10 P082/P084（Codex 0003 §二第 7 项）：新版作用域 token 一份，挂在新版页根标记类上（名单即上方 v2skin 页根标记里的 pages：.v7～.v33；冻结页没有这些标记）。
+   page{} 根上的旧值一字不动：冻结页不被连带重色。页面自己 wxss 里另写的同名变量照旧优先（同级选择器，页面样式在后）。 */
+.v7,.v8,.v9,.v10,.v11,.v12,.v13,.v14,.v15,.v16,.v17,.v18,.v19,.v20,.v21,.v22,.v23,.v24,.v25,.v26,.v27,.v28,.v29,.v30,.v31,.v32,.v33{--ink:#25272A;--ink2:#43464A;--ink3:#5F6368;--ink4:#80848A;--gray:#5F6368;--gray2:#80848A;--in:#3E5A4A;--out:#8F4F43;--red:#8F4F43;--warnfg:#7A6540;--direct:#5A6679;--line:rgba(60,66,72,.12);--numink:#25272A;--faint:#80848A;}
+/* 降级帧（规格 §6）：.lite 不模糊、不叠多层动画，动效直接落到末态。只认根上同时有 page（欢迎页是 wrap）和 lite 的——冻结页根上不挂 lite（看板用自己那份 b4.lite），不连带 */
+.page.lite view,.page.lite text,.page.lite image,.page.lite scroll-view,.wrap.lite view,.wrap.lite text,.wrap.lite image{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+.page.lite view,.page.lite text,.page.lite image,.wrap.lite view,.wrap.lite text,.wrap.lite image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-duration:0s !important;}
+/* 问071：按压两条曲线（按下 120ms／弹回 440ms），各页 :active 与松手规则引用 */
+page{--pr:transform 120ms cubic-bezier(.2,0,0,1);--rl:transform 440ms cubic-bezier(.2,1.8,.4,1);}
+/* 问001 K 系列青瓷 token（照 K 预览 _src/kover.js 搬：主 p／选中 s／雾 f／次 c 四档；.lite 降级＝实色浅染、无模糊无亮边）。用法：背景 var(--kbp|--kbs|--kbf|--kbc)，阴影 var(--kshp|--ksht|--kshf|--kshc)，亮边伪元素用 var(--kep|--kec) 与 var(--kmask) */
+page{--kgp:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);--kgs:linear-gradient(158deg,rgba(92,170,172,.26) 0%,rgba(66,146,150,.12) 52%,rgba(255,255,255,.42) 100%);--kgf:linear-gradient(158deg,rgba(92,170,172,.22) 0%,rgba(66,146,150,.11) 52%,rgba(255,255,255,.48) 100%);--kgc:linear-gradient(180deg,rgba(252,252,250,.72),rgba(244,246,246,.46));--kink:#1F5A5C;--kink2:#3E5A4A;
+--krh:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%);--khp:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat;--khw:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,0) 50%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat;
+--ksn:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.66) 50%,transparent 62%) 150% 0/250% 100% no-repeat;--kbp:var(--ksn),var(--khp),var(--krh),var(--kgp);--kbs:var(--ksn),var(--khp),var(--krh),var(--kgs);--kbf:var(--ksn),var(--khp),var(--krh),var(--kgf);--kbc:var(--ksn),var(--khw),var(--krh),var(--kgc);
+--kshp:inset 0 3rpx 0 rgba(255,255,255,.55),inset 0 -2rpx 0 rgba(31,90,92,.20),inset 0 0 0 2rpx rgba(66,146,150,.42),0 12rpx 28rpx rgba(48,120,124,.22),0 2rpx 4rpx rgba(30,36,40,.08);--ksht:inset 0 3rpx 0 rgba(255,255,255,.7),inset 0 -2rpx 0 rgba(31,90,92,.14),inset 0 0 0 2rpx rgba(255,255,255,.7),0 12rpx 28rpx rgba(48,120,124,.22),0 2rpx 4rpx rgba(30,36,40,.08);--kshf:inset 0 3rpx 0 rgba(255,255,255,.7),inset 0 -2rpx 0 rgba(31,90,92,.12),inset 0 0 0 2rpx rgba(255,255,255,.6),0 12rpx 28rpx rgba(40,50,52,.10),0 2rpx 4rpx rgba(30,36,40,.08);--kshc:inset 0 3rpx 0 rgba(255,255,255,.95),inset 0 -2rpx 0 rgba(60,76,68,.18),inset 0 0 0 2rpx rgba(255,255,255,.7),0 12rpx 28rpx rgba(30,36,40,.12),0 2rpx 4rpx rgba(30,36,40,.08);
+--kep:inset 8rpx 0 8rpx -6rpx rgba(255,255,255,.95),inset -8rpx 0 8rpx -6rpx rgba(255,255,255,.95),inset 0 -12rpx 16rpx -12rpx rgba(255,255,255,.35);--kec:inset 8rpx 0 8rpx -6rpx rgba(255,255,255,.95),inset -8rpx 0 8rpx -6rpx rgba(255,255,255,.95),inset 0 -12rpx 16rpx -12rpx rgba(60,76,68,.18);--kmask:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);--kbd:blur(14px) saturate(1.2);}
+.lite{--ksn:none;--kbp:#CDE5E4;--kbs:#E1F0EF;--kbf:#EAF2F2;--kbc:#F7F9F9;--kshp:inset 0 0 0 2rpx rgba(66,146,150,.42);--ksht:inset 0 0 0 1rpx rgba(24,88,92,.32);--kshf:inset 0 0 0 1rpx rgba(24,88,92,.32);--kshc:inset 0 0 0 1rpx rgba(24,88,92,.32);--kbd:none;}
+@keyframes kpress{0%{transform:scale(1)}35%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes ksheen{0%{background-position-x:150%,2rpx,0,0}100%{background-position-x:-50%,2rpx,0,0}}
+/* 问073：减少动态效果时入场只做不透明度淡入 180ms */
+@keyframes rmin{from{opacity:0}to{opacity:1}}
+/* iOS「减少动态效果」：新版页同样直接落到末态（其余非冻结页在各自 wxss 里写同一段） */
+@media (prefers-reduced-motion:reduce){
+.v7 view,.v7 text,.v7 image,.v8 view,.v8 text,.v8 image,.v9 view,.v9 text,.v9 image,.v10 view,.v10 text,.v10 image,.v11 view,.v11 text,.v11 image,.v12 view,.v12 text,.v12 image,.v13 view,.v13 text,.v13 image,.v14 view,.v14 text,.v14 image,.v15 view,.v15 text,.v15 image,.v16 view,.v16 text,.v16 image,.v17 view,.v17 text,.v17 image,.v18 view,.v18 text,.v18 image,.v19 view,.v19 text,.v19 image,.v20 view,.v20 text,.v20 image,.v21 view,.v21 text,.v21 image,.v22 view,.v22 text,.v22 image,.v23 view,.v23 text,.v23 image,.v24 view,.v24 text,.v24 image,.v25 view,.v25 text,.v25 image,.v26 view,.v26 text,.v26 image,.v27 view,.v27 text,.v27 image,.v28 view,.v28 text,.v28 image,.v29 view,.v29 text,.v29 image,.v30 view,.v30 text,.v30 image,.v31 view,.v31 text,.v31 image,.v32 view,.v32 text,.v32 image,.v33 view,.v33 text,.v33 image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .v7,.v8,.v9,.v10,.v11,.v12,.v13,.v14,.v15,.v16,.v17,.v18,.v19,.v20,.v21,.v22,.v23,.v24,.v25,.v26,.v27,.v28,.v29,.v30,.v31,.v32,.v33{animation:rmin 180ms ease both;}
+}
+
+/* ==V2 按钮扩展 begin（lab/v2btnx.py 生成，别手改）== */
+/* P019 危险=红玻璃、禁用=灰玻璃、按下=深一层；P090② 主按钮扫光压回弹。材质数值取自上面主胶囊／次胶囊／红玻璃／灰玻璃规则，.lite 与减弱动态降级照旧 */
+.vb1.vb1 .acts>.pass,.vb1.vb1 .rs-foot>.pass,.vb1.vb1 .rs-ok,.vb2.vb2 .qbtn.main,.vb2.vb2 .aubtn,.vb3.vb3 .btn,.vb4.vb4 .btn,.vb5.vb5 .btn,.vb6.vb6 .btn,.v12.v12 .actconfirm-btn.primary,.vb1.vb1 .acts>.deny:not(.c1go),.vb1.vb1 .rs-ok.red,.vb4.vb4 .btn.danger,.vb6.vb6 .btn.danger,.v12.v12 .actconfirm-btn.danger,.v12.v12 .btn.ghost.red-text,.v12.v12 .fixsub.rej,.v25.v25 .go.dgr,.v9.v9 .save.dg,.v21.v21 .pbtn.rej,.vb1.vb1 .rs-ok.off,.vb1.vb1 .pass.off,.vb2.vb2 .aubtn.off,.vb3.vb3 .btn.off,.vb4.vb4 .btn.off,.vb5.vb5 .btn.off,.vb6.vb6 .btn.off,.v12.v12 .abtn.off,.v12.v12 .fixsub.off,.v25.v25 .submit.off,.v25.v25 .go.off,.v9.v9 .save.off,.v11.v11 .save.off,.v32.v32 .save.off,.v20.v20 .pbtn.off,.v22.v22 .pbtn.off,.v21.v21 .pbtn.off,.v1.v1 .dbtn.off,.v2.v2 .ihok.off,.v2.v2 .ihno.off,.v4.v4 .fb.off,.v29.v29 .fb.off,.v27.v27 .save.off,.v28.v28 .b.off,.v8.v8 .dtsub.off,.v17.v17 .fixsub.off{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts,0 2rpx 3rpx rgba(16,30,22,.40));background:var(--ksn),var(--phl,linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%)) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--pbg,linear-gradient(180deg,rgba(98,128,112,.99),rgba(48,74,60,.99)));box-shadow:var(--psh,var(--kshp));}
+.vb1.vb1 .acts>.pass::after,.vb1.vb1 .rs-foot>.pass::after,.vb1.vb1 .rs-ok::after,.vb2.vb2 .qbtn.main::after,.vb2.vb2 .aubtn::after,.vb3.vb3 .btn::after,.vb4.vb4 .btn::after,.vb5.vb5 .btn::after,.vb6.vb6 .btn::after,.v12.v12 .actconfirm-btn.primary::after,.vb1.vb1 .acts>.deny:not(.c1go)::after,.vb1.vb1 .rs-ok.red::after,.vb4.vb4 .btn.danger::after,.vb6.vb6 .btn.danger::after,.v12.v12 .actconfirm-btn.danger::after,.v12.v12 .btn.ghost.red-text::after,.v12.v12 .fixsub.rej::after,.v25.v25 .go.dgr::after,.v9.v9 .save.dg::after,.v21.v21 .pbtn.rej::after,.vb1.vb1 .rs-ok.off::after,.vb1.vb1 .pass.off::after,.vb2.vb2 .aubtn.off::after,.vb3.vb3 .btn.off::after,.vb4.vb4 .btn.off::after,.vb5.vb5 .btn.off::after,.vb6.vb6 .btn.off::after,.v12.v12 .abtn.off::after,.v12.v12 .fixsub.off::after,.v25.v25 .submit.off::after,.v25.v25 .go.off::after,.v9.v9 .save.off::after,.v11.v11 .save.off::after,.v32.v32 .save.off::after,.v20.v20 .pbtn.off::after,.v22.v22 .pbtn.off::after,.v21.v21 .pbtn.off::after,.v1.v1 .dbtn.off::after,.v2.v2 .ihok.off::after,.v2.v2 .ihno.off::after,.v4.v4 .fb.off::after,.v29.v29 .fb.off::after,.v27.v27 .save.off::after,.v28.v28 .b.off::after,.v8.v8 .dtsub.off::after,.v17.v17 .fixsub.off::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.vb1.vb1 .acts>.pass,.vb1.vb1 .rs-foot>.pass,.vb1.vb1 .rs-ok,.vb2.vb2 .qbtn.main,.vb2.vb2 .aubtn,.vb3.vb3 .btn,.vb4.vb4 .btn,.vb5.vb5 .btn,.vb6.vb6 .btn,.v12.v12 .actconfirm-btn.primary,.vb1.vb1 .acts>.deny:not(.c1go),.vb1.vb1 .rs-ok.red,.vb4.vb4 .btn.danger,.vb6.vb6 .btn.danger,.v12.v12 .actconfirm-btn.danger,.v12.v12 .btn.ghost.red-text,.v12.v12 .fixsub.rej,.v25.v25 .go.dgr,.v9.v9 .save.dg,.v21.v21 .pbtn.rej,.vb1.vb1 .rs-ok.off,.vb1.vb1 .pass.off,.vb2.vb2 .aubtn.off,.vb3.vb3 .btn.off,.vb4.vb4 .btn.off,.vb5.vb5 .btn.off,.vb6.vb6 .btn.off,.v12.v12 .abtn.off,.v12.v12 .fixsub.off,.v25.v25 .submit.off,.v25.v25 .go.off,.v9.v9 .save.off,.v11.v11 .save.off,.v32.v32 .save.off,.v20.v20 .pbtn.off,.v22.v22 .pbtn.off,.v21.v21 .pbtn.off,.v1.v1 .dbtn.off,.v2.v2 .ihok.off,.v2.v2 .ihno.off,.v4.v4 .fb.off,.v29.v29 .fb.off,.v27.v27 .save.off,.v28.v28 .b.off,.v8.v8 .dtsub.off,.v17.v17 .fixsub.off{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.vb2.vb2 .qbtn.ghost,.v12.v12 .actconfirm-btn.cancel{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts,0 2rpx 0 rgba(255,255,255,.6));background:var(--shl,linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,0) 50%)) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--sbg,linear-gradient(180deg,rgba(252,252,250,.99),rgba(244,244,241,.99)));box-shadow:var(--ssh,var(--sh-glass),var(--sh-float));}
+.vb2.vb2 .qbtn.ghost::after,.v12.v12 .actconfirm-btn.cancel::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.v1.v1 .dbtn.in:active,.v26.v26 .wgo:active,.v2.v2 .ihok:active,.v4.v4 .fb:active,.v4.v4 .dbtn:active,.v6.v6 .vfsub:active,.v7.v7 .save:active,.v8.v8 .dtsub:active,.v9.v9 .save:not(.wht):active,.v10.v10 .cta:active,.v11.v11 .save:active,.v12.v12 .abtn:not(.sub):active,.v13.v13 .pd:active,.v13.v13 .submit:active,.v13.v13 .dbtn:not(.ghost):active,.v15.v15 .apply:active,.v16.v16 .dbtn.out:active,.v16.v16 .dbtn.in:active,.v17.v17 .fixsub:active,.v19.v19 .submit:active,.v19.v19 .fb:active,.v20.v20 .pbtn.main:active,.v20.v20 .pldb.main:active,.v22.v22 .pbtn.main:active,.v23.v23 .submit:active,.v25.v25 .submit:active,.v25.v25 .go:not(.ghost):active,.v27.v27 .rqdb:active,.v29.v29 .fb:active,.v30.v30 .btn-claim:active,.v31.v31 .apply:active,.v32.v32 .save:active,.vb1.vb1 .acts>.pass:active,.vb1.vb1 .rs-foot>.pass:active,.vb1.vb1 .rs-ok:active,.vb2.vb2 .qbtn.main:active,.vb2.vb2 .aubtn:active,.vb3.vb3 .btn:active,.vb4.vb4 .btn:active,.vb5.vb5 .btn:active,.vb6.vb6 .btn:active,.v12.v12 .actconfirm-btn.primary:active{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.lite.lite.v1.v1 .dbtn.in:active,.lite.lite.v26.v26 .wgo:active,.lite.lite.v2.v2 .ihok:active,.lite.lite.v4.v4 .fb:active,.lite.lite.v4.v4 .dbtn:active,.lite.lite.v6.v6 .vfsub:active,.lite.lite.v7.v7 .save:active,.lite.lite.v8.v8 .dtsub:active,.lite.lite.v9.v9 .save:not(.wht):active,.lite.lite.v10.v10 .cta:active,.lite.lite.v11.v11 .save:active,.lite.lite.v12.v12 .abtn:not(.sub):active,.lite.lite.v13.v13 .pd:active,.lite.lite.v13.v13 .submit:active,.lite.lite.v13.v13 .dbtn:not(.ghost):active,.lite.lite.v15.v15 .apply:active,.lite.lite.v16.v16 .dbtn.out:active,.lite.lite.v16.v16 .dbtn.in:active,.lite.lite.v17.v17 .fixsub:active,.lite.lite.v19.v19 .submit:active,.lite.lite.v19.v19 .fb:active,.lite.lite.v20.v20 .pbtn.main:active,.lite.lite.v20.v20 .pldb.main:active,.lite.lite.v22.v22 .pbtn.main:active,.lite.lite.v23.v23 .submit:active,.lite.lite.v25.v25 .submit:active,.lite.lite.v25.v25 .go:not(.ghost):active,.lite.lite.v27.v27 .rqdb:active,.lite.lite.v29.v29 .fb:active,.lite.lite.v30.v30 .btn-claim:active,.lite.lite.v31.v31 .apply:active,.lite.lite.v32.v32 .save:active,.lite.lite.vb1.vb1 .acts>.pass:active,.lite.lite.vb1.vb1 .rs-foot>.pass:active,.lite.lite.vb1.vb1 .rs-ok:active,.lite.lite.vb2.vb2 .qbtn.main:active,.lite.lite.vb2.vb2 .aubtn:active,.lite.lite.vb3.vb3 .btn:active,.lite.lite.vb4.vb4 .btn:active,.lite.lite.vb5.vb5 .btn:active,.lite.lite.vb6.vb6 .btn:active,.lite.lite.v12.v12 .actconfirm-btn.primary:active{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.vb1.vb1 .acts>.deny:not(.c1go),.vb1.vb1 .rs-ok.red,.vb4.vb4 .btn.danger,.vb6.vb6 .btn.danger,.v12.v12 .actconfirm-btn.danger,.v12.v12 .btn.ghost.red-text,.v12.v12 .fixsub.rej,.v25.v25 .go.dgr,.v9.v9 .save.dg,.v21.v21 .pbtn.rej{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--red);}
+.lite.lite.vb1.vb1 .acts>.deny:not(.c1go),.lite.lite.vb1.vb1 .rs-ok.red,.lite.lite.vb4.vb4 .btn.danger,.lite.lite.vb6.vb6 .btn.danger,.lite.lite.v12.v12 .actconfirm-btn.danger,.lite.lite.v12.v12 .btn.ghost.red-text,.lite.lite.v12.v12 .fixsub.rej,.lite.lite.v25.v25 .go.dgr,.lite.lite.v9.v9 .save.dg,.lite.lite.v21.v21 .pbtn.rej{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--red);}
+.vb1.vb1 .acts>.deny:not(.c1go):active,.vb1.vb1 .rs-ok.red:active,.vb4.vb4 .btn.danger:active,.vb6.vb6 .btn.danger:active,.v12.v12 .actconfirm-btn.danger:active,.v12.v12 .btn.ghost.red-text:active,.v12.v12 .fixsub.rej:active,.v25.v25 .go.dgr:active,.v9.v9 .save.dg:active,.v21.v21 .pbtn.rej:active{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--red);}
+.lite.lite.vb1.vb1 .acts>.deny:not(.c1go):active,.lite.lite.vb1.vb1 .rs-ok.red:active,.lite.lite.vb4.vb4 .btn.danger:active,.lite.lite.vb6.vb6 .btn.danger:active,.lite.lite.v12.v12 .actconfirm-btn.danger:active,.lite.lite.v12.v12 .btn.ghost.red-text:active,.lite.lite.v12.v12 .fixsub.rej:active,.lite.lite.v25.v25 .go.dgr:active,.lite.lite.v9.v9 .save.dg:active,.lite.lite.v21.v21 .pbtn.rej:active{--pbg:var(--g3);--psh:var(--g2);--ts:none;color:var(--red);}
+.vb1.vb1 .rs-ok.off,.vb1.vb1 .pass.off,.vb2.vb2 .aubtn.off,.vb3.vb3 .btn.off,.vb4.vb4 .btn.off,.vb5.vb5 .btn.off,.vb6.vb6 .btn.off,.v12.v12 .abtn.off,.v12.v12 .fixsub.off,.v25.v25 .submit.off,.v25.v25 .go.off,.v9.v9 .save.off,.v11.v11 .save.off,.v32.v32 .save.off,.v20.v20 .pbtn.off,.v22.v22 .pbtn.off,.v21.v21 .pbtn.off,.v1.v1 .dbtn.off,.v2.v2 .ihok.off,.v2.v2 .ihno.off,.v4.v4 .fb.off,.v29.v29 .fb.off,.v27.v27 .save.off,.v28.v28 .b.off,.v8.v8 .dtsub.off,.v17.v17 .fixsub.off{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;opacity:1;}
+.lite.lite.vb1.vb1 .rs-ok.off,.lite.lite.vb1.vb1 .pass.off,.lite.lite.vb2.vb2 .aubtn.off,.lite.lite.vb3.vb3 .btn.off,.lite.lite.vb4.vb4 .btn.off,.lite.lite.vb5.vb5 .btn.off,.lite.lite.vb6.vb6 .btn.off,.lite.lite.v12.v12 .abtn.off,.lite.lite.v12.v12 .fixsub.off,.lite.lite.v25.v25 .submit.off,.lite.lite.v25.v25 .go.off,.lite.lite.v9.v9 .save.off,.lite.lite.v11.v11 .save.off,.lite.lite.v32.v32 .save.off,.lite.lite.v20.v20 .pbtn.off,.lite.lite.v22.v22 .pbtn.off,.lite.lite.v21.v21 .pbtn.off,.lite.lite.v1.v1 .dbtn.off,.lite.lite.v2.v2 .ihok.off,.lite.lite.v2.v2 .ihno.off,.lite.lite.v4.v4 .fb.off,.lite.lite.v29.v29 .fb.off,.lite.lite.v27.v27 .save.off,.lite.lite.v28.v28 .b.off,.lite.lite.v8.v8 .dtsub.off,.lite.lite.v17.v17 .fixsub.off{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;}
+.vb1.vb1 .rs-ok.off:active,.vb1.vb1 .pass.off:active,.vb2.vb2 .aubtn.off:active,.vb3.vb3 .btn.off:active,.vb4.vb4 .btn.off:active,.vb5.vb5 .btn.off:active,.vb6.vb6 .btn.off:active,.v12.v12 .abtn.off:active,.v12.v12 .fixsub.off:active,.v25.v25 .submit.off:active,.v25.v25 .go.off:active,.v9.v9 .save.off:active,.v11.v11 .save.off:active,.v32.v32 .save.off:active,.v20.v20 .pbtn.off:active,.v22.v22 .pbtn.off:active,.v21.v21 .pbtn.off:active,.v1.v1 .dbtn.off:active,.v2.v2 .ihok.off:active,.v2.v2 .ihno.off:active,.v4.v4 .fb.off:active,.v29.v29 .fb.off:active,.v27.v27 .save.off:active,.v28.v28 .b.off:active,.v8.v8 .dtsub.off:active,.v17.v17 .fixsub.off:active{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;}
+.lite.lite.vb1.vb1 .rs-ok.off:active,.lite.lite.vb1.vb1 .pass.off:active,.lite.lite.vb2.vb2 .aubtn.off:active,.lite.lite.vb3.vb3 .btn.off:active,.lite.lite.vb4.vb4 .btn.off:active,.lite.lite.vb5.vb5 .btn.off:active,.lite.lite.vb6.vb6 .btn.off:active,.lite.lite.v12.v12 .abtn.off:active,.lite.lite.v12.v12 .fixsub.off:active,.lite.lite.v25.v25 .submit.off:active,.lite.lite.v25.v25 .go.off:active,.lite.lite.v9.v9 .save.off:active,.lite.lite.v11.v11 .save.off:active,.lite.lite.v32.v32 .save.off:active,.lite.lite.v20.v20 .pbtn.off:active,.lite.lite.v22.v22 .pbtn.off:active,.lite.lite.v21.v21 .pbtn.off:active,.lite.lite.v1.v1 .dbtn.off:active,.lite.lite.v2.v2 .ihok.off:active,.lite.lite.v2.v2 .ihno.off:active,.lite.lite.v4.v4 .fb.off:active,.lite.lite.v29.v29 .fb.off:active,.lite.lite.v27.v27 .save.off:active,.lite.lite.v28.v28 .b.off:active,.lite.lite.v8.v8 .dtsub.off:active,.lite.lite.v17.v17 .fixsub.off:active{--pbg:var(--g3);--psh:none;--ts:none;color:var(--cel-ink);opacity:.4;}
+@media (prefers-reduced-motion:no-preference){
+.vb1.vb1 .acts>.pass,.vb1.vb1 .rs-foot>.pass,.vb1.vb1 .rs-ok,.vb2.vb2 .qbtn.main,.vb2.vb2 .aubtn,.vb3.vb3 .btn,.vb4.vb4 .btn,.vb5.vb5 .btn,.vb6.vb6 .btn,.v12.v12 .actconfirm-btn.primary,.vb1.vb1 .acts>.deny:not(.c1go),.vb1.vb1 .rs-ok.red,.vb4.vb4 .btn.danger,.vb6.vb6 .btn.danger,.v12.v12 .actconfirm-btn.danger,.v12.v12 .btn.ghost.red-text,.v12.v12 .fixsub.rej,.v25.v25 .go.dgr,.v9.v9 .save.dg,.v21.v21 .pbtn.rej{transition:transform 440ms cubic-bezier(.2,1.8,.4,1);}
+.vb1.vb1 .acts>.pass:active,.vb1.vb1 .rs-foot>.pass:active,.vb1.vb1 .rs-ok:active,.vb2.vb2 .qbtn.main:active,.vb2.vb2 .aubtn:active,.vb3.vb3 .btn:active,.vb4.vb4 .btn:active,.vb5.vb5 .btn:active,.vb6.vb6 .btn:active,.v12.v12 .actconfirm-btn.primary:active,.vb1.vb1 .acts>.deny:not(.c1go):active,.vb1.vb1 .rs-ok.red:active,.vb4.vb4 .btn.danger:active,.vb6.vb6 .btn.danger:active,.v12.v12 .actconfirm-btn.danger:active,.v12.v12 .btn.ghost.red-text:active,.v12.v12 .fixsub.rej:active,.v25.v25 .go.dgr:active,.v9.v9 .save.dg:active,.v21.v21 .pbtn.rej:active{transform:var(--fx,scale(.97));transition:transform 120ms cubic-bezier(.2,0,0,1);}
+.vb1.vb1 .acts>.pass::before,.vb1.vb1 .rs-foot>.pass::before,.vb1.vb1 .rs-ok::before,.vb2.vb2 .qbtn.main::before,.vb2.vb2 .aubtn::before,.vb3.vb3 .btn::before,.vb4.vb4 .btn::before,.vb5.vb5 .btn::before,.vb6.vb6 .btn::before,.v12.v12 .actconfirm-btn.primary::before,.vb1.vb1 .acts>.deny:not(.c1go)::before,.vb1.vb1 .rs-ok.red::before,.vb4.vb4 .btn.danger::before,.vb6.vb6 .btn.danger::before,.v12.v12 .actconfirm-btn.danger::before,.v12.v12 .btn.ghost.red-text::before,.v12.v12 .fixsub.rej::before,.v25.v25 .go.dgr::before,.v9.v9 .save.dg::before,.v21.v21 .pbtn.rej::before{display:var(--af,block);content:'';position:absolute;z-index:-1;top:0;bottom:0;left:0;width:55%;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.62),rgba(255,255,255,0));transform:translateX(300%) skewX(-18deg);transition:transform 900ms cubic-bezier(.2,.8,.2,1);}
+.vb1.vb1 .acts>.pass:active::before,.vb1.vb1 .rs-foot>.pass:active::before,.vb1.vb1 .rs-ok:active::before,.vb2.vb2 .qbtn.main:active::before,.vb2.vb2 .aubtn:active::before,.vb3.vb3 .btn:active::before,.vb4.vb4 .btn:active::before,.vb5.vb5 .btn:active::before,.vb6.vb6 .btn:active::before,.v12.v12 .actconfirm-btn.primary:active::before,.vb1.vb1 .acts>.deny:not(.c1go):active::before,.vb1.vb1 .rs-ok.red:active::before,.vb4.vb4 .btn.danger:active::before,.vb6.vb6 .btn.danger:active::before,.v12.v12 .actconfirm-btn.danger:active::before,.v12.v12 .btn.ghost.red-text:active::before,.v12.v12 .fixsub.rej:active::before,.v25.v25 .go.dgr:active::before,.v9.v9 .save.dg:active::before,.v21.v21 .pbtn.rej:active::before{transform:translateX(-140%) skewX(-18deg);transition:none;}
+.vb2.vb2 .qbtn.ghost,.v12.v12 .actconfirm-btn.cancel{transition:transform 440ms cubic-bezier(.2,1.8,.4,1);}
+.vb2.vb2 .qbtn.ghost:active,.v12.v12 .actconfirm-btn.cancel:active{transform:var(--fx,scale(.97));transition:transform 120ms cubic-bezier(.2,0,0,1);}
+.vb2.vb2 .qbtn.ghost::before,.v12.v12 .actconfirm-btn.cancel::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.8),rgba(255,255,255,0) 70%);opacity:0;transition:opacity 426ms cubic-bezier(.2,.8,.2,1);}
+.vb2.vb2 .qbtn.ghost:active::before,.v12.v12 .actconfirm-btn.cancel:active::before{opacity:.8;transition:opacity 94ms cubic-bezier(.2,.8,.2,1);}
+.vb1.vb1 .rs-ok.off:active,.vb1.vb1 .pass.off:active,.vb2.vb2 .aubtn.off:active,.vb3.vb3 .btn.off:active,.vb4.vb4 .btn.off:active,.vb5.vb5 .btn.off:active,.vb6.vb6 .btn.off:active,.v12.v12 .abtn.off:active,.v12.v12 .fixsub.off:active,.v25.v25 .submit.off:active,.v25.v25 .go.off:active,.v9.v9 .save.off:active,.v11.v11 .save.off:active,.v32.v32 .save.off:active,.v20.v20 .pbtn.off:active,.v22.v22 .pbtn.off:active,.v21.v21 .pbtn.off:active,.v1.v1 .dbtn.off:active,.v2.v2 .ihok.off:active,.v2.v2 .ihno.off:active,.v4.v4 .fb.off:active,.v29.v29 .fb.off:active,.v27.v27 .save.off:active,.v28.v28 .b.off:active,.v8.v8 .dtsub.off:active,.v17.v17 .fixsub.off:active{transform:none;}
+.vb1.vb1 .rs-ok.off:active::before,.vb1.vb1 .pass.off:active::before,.vb2.vb2 .aubtn.off:active::before,.vb3.vb3 .btn.off:active::before,.vb4.vb4 .btn.off:active::before,.vb5.vb5 .btn.off:active::before,.vb6.vb6 .btn.off:active::before,.v12.v12 .abtn.off:active::before,.v12.v12 .fixsub.off:active::before,.v25.v25 .submit.off:active::before,.v25.v25 .go.off:active::before,.v9.v9 .save.off:active::before,.v11.v11 .save.off:active::before,.v32.v32 .save.off:active::before,.v20.v20 .pbtn.off:active::before,.v22.v22 .pbtn.off:active::before,.v21.v21 .pbtn.off:active::before,.v1.v1 .dbtn.off:active::before,.v2.v2 .ihok.off:active::before,.v2.v2 .ihno.off:active::before,.v4.v4 .fb.off:active::before,.v29.v29 .fb.off:active::before,.v27.v27 .save.off:active::before,.v28.v28 .b.off:active::before,.v8.v8 .dtsub.off:active::before,.v17.v17 .fixsub.off:active::before{transform:translateX(300%) skewX(-18deg);opacity:0;}
+}
+/* ==V2 按钮扩展 end== */
+
+/* 2026-10-15 E04：列表页统一的「导出」胶囊（.lite 降级描边版） */
+.glx{display:flex;align-items:center;justify-content:space-between;}
+.xrow{display:flex;justify-content:flex-end;padding:0 8rpx 16rpx;}
+.xbtn{display:inline-flex;align-items:center;gap:8rpx;padding:8rpx 24rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--sand-11);background:rgba(255,255,255,.55);border:1rpx solid var(--sand-a6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.xbtn.vx{margin-left:auto;align-self:center;}
+.xic{font-size:var(--fs-1);line-height:1;}
+.lite .xbtn{background:#F3F3F1;border-color:var(--sand-6);backdrop-filter:none;-webkit-backdrop-filter:none;}
+.xbtn.xo,.n3-x.xo{display:inline-flex !important;align-items:center;justify-content:center;flex:none;width:88rpx !important;height:88rpx !important;min-height:88rpx !important;padding:0 !important;gap:0;box-sizing:border-box;border-radius:50% !important;color:var(--sand-11) !important;background:rgba(255,255,255,.55) !important;border:1rpx solid var(--sand-a6) !important;box-shadow:none !important;backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important;position:relative;}
+.xbtn.xo .zdl,.n3-x.xo .n3-ic{font-size:var(--fs-4);width:1em;height:1em;vertical-align:baseline;margin:0;}
+.lite .xbtn.xo{background:#F3F3F1 !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+
+/* 10-17 间距尺（1pt=2rpx，8rpx 倍数）：页边 32｜卡内 32/紧凑 24｜同组 16｜卡间 24｜段间 48～64｜标题 16｜数格标签 8｜热区 88；lab/spacing_scan.py 守 */
+/* 问086：撤掉全局 .page{overflow-x:clip} 与 .page text{overflow-wrap:anywhere}（波及冻结页根节点，且让数字断行）；改在各页名称类上加 overflow-wrap */
+/* 问071：弹回曲线统一 */
+.expbtn,.dp-act,.page.v7 .mrow{transition:var(--rl)}
+/* 问044 拍照识别：整格染色只给要人处理的格——待核对（琥珀）、已改（靛蓝）；识别出的格只挂小标，不整格染色，同色整格不连成大片（问078）。 */
+.ocf{position:relative;isolation:isolate;}
+.ocf-low::before,.ocf-edit::before,.ocf-miss::before{content:'';position:absolute;z-index:-1;left:8rpx;top:8rpx;right:8rpx;bottom:8rpx;border-radius:24rpx;pointer-events:none;}
+.ocf-low::before{background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(214,168,76,.40) 0%,rgba(214,168,76,.20) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring);}
+.ocf-edit::before{background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(120,138,176,.36) 0%,rgba(120,138,176,.18) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring);}
+.ocf-miss::before{box-shadow:var(--sh-ring);}
+
+/* 问351-8 主按钮复用类 .btnk；问419 横扫：黑色实心改青瓷染色玻璃（同 8bf01582），.lite 青瓷实底降级 */   /* PURE-OK 降级白中性钮 */
+/* 问329 分段控件（定稿 问329 同类15处）：灰色半透明轨道＋选中白玻璃浮起；独立胶囊 .segc 同材质。互斥单选一律用这三个类，不再用青瓷实心 */
+.segt{ display:flex; align-items:stretch; padding:8rpx; box-sizing:border-box; border-radius:999rpx; background:linear-gradient(180deg,rgba(120,120,128,.16),rgba(120,120,128,.10)); -webkit-backdrop-filter:blur(30px) saturate(1.4); backdrop-filter:blur(30px) saturate(1.4); box-shadow:var(--sh-glass); }
+.segi{ position:relative; flex:1 1 0; min-width:0; min-height:88rpx; display:flex; align-items:center; justify-content:center; box-sizing:border-box; border-radius:44rpx; font-size:var(--fs-2); font-weight:400; color:var(--sand-11); white-space:nowrap; background:transparent; }
+.segi.on,.segc.on{ color:var(--sand-12); font-weight:600; background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(250,250,252,.86)); box-shadow:var(--sh-glass),var(--sh-float); }
+.segc{ position:relative; display:inline-flex; align-items:center; justify-content:center; min-height:88rpx; padding:0 32rpx; box-sizing:border-box; border-radius:44rpx; font-size:var(--fs-2); font-weight:400; color:var(--sand-11); white-space:nowrap; background:rgba(120,120,128,.12); }
+.lite .segt{ background:#E6E5E3; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; }
+.lite .segc{ background:#E6E5E3; }
+.lite .segi.on,.lite .segc.on{ background:#FFFFFF; box-shadow:var(--sh-ring); }   /* PURE-OK 低端机降级选中块白底（同全站 lite） */
+
+/* 问351-8 主按钮色；问419 横扫：这几页主钮由定稿黑改青瓷染色玻璃（同 8bf01582 plan 主钮），字走 --cel-ink；K 系列（AI 页）不在此列。.lite 青瓷实底 */
+.v9.v9 .save:not(.wht):not(.dg),.v13.v13 .pd,.v21.v21 .c1pass,.v22.v22 .pbtn.main,.v20.v20 .pbtn.main,.v20.v20 .pldb.main,.v31.v31 .apply{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+.lite.v9.v9 .save:not(.wht):not(.dg),.lite.v13.v13 .pd,.lite.v21.v21 .c1pass,.lite.v22.v22 .pbtn.main,.lite.v20.v20 .pbtn.main,.lite.v20.v20 .pldb.main,.lite.v31.v31 .apply{--pbg:var(--g1);--psh:var(--g2);--ts:none;color:var(--cel-ink);}
+/* 问396-A 分类色点：同一类别全站同一色（色表见 docs 回信-作图-问396）。数字不染色，只在标签前加 12rpx 色点（照定稿并排图实测 12 像素；派活单写「12px（24rpx）」与图不符，按图）；寄存货只建令牌、本次不上页面 */
+page{--cat-stock:#5B8DB8;--cat-occ:#C58B52;--cat-worth:#B8A042;--cat-quota:#B86B8C;--cat-used:#C0705E;--cat-notice:#7F78B5;--cat-task:#5E9A78;--cat-consign:#5C9A9C;--cat-age1:#6BA27F;--cat-age2:#B8A042;--cat-age3:#C58B52;--cat-age4:#C0705E;}
+.cd::before{ content:''; display:inline-block; width:12rpx; height:12rpx; margin-right:8rpx; border-radius:50%; vertical-align:middle; position:relative; top:-2rpx; background:var(--cd); }
+.cd-stock{--cd:var(--cat-stock);} .cd-occ{--cd:var(--cat-occ);} .cd-worth{--cd:var(--cat-worth);} .cd-quota{--cd:var(--cat-quota);} .cd-used{--cd:var(--cat-used);} .cd-notice{--cd:var(--cat-notice);} .cd-task{--cd:var(--cat-task);} .cd-consign{--cd:var(--cat-consign);}
+.cd-age1{--cd:var(--cat-age1);} .cd-age2{--cd:var(--cat-age2);} .cd-age3{--cd:var(--cat-age3);} .cd-age4{--cd:var(--cat-age4);}
+.cd-tc-mine,.cd-tc-exception{--cd:var(--cat-used);} .cd-tc-waiting{--cd:var(--cat-stock);} .cd-tc-started{--cd:var(--cat-notice);} .cd-tc-completed{--cd:var(--cat-task);}
+
+/* 问806：半屏右上关闭钮的整套数（共用 sheet 与自写半屏同一份，照定稿预览 /Volumes/尿袋/渲染/问806 量）：
+   钮 88×88 白→灰渐变圆＋细灰环，顶距 40、右距 32；叉＝.zx 同一路径、线宽 2.25/24×32rpx＝3rpx、色 --numink（#2A251C）；
+   .sxh 挂在半屏容器上：顶内距 40、横条拖手改绝对定位（原样式不变）；.sxt 挂在标题行：与钮中线对齐、行高 88、到下一块 16；.sxsp 是无标题半屏留的一行 */
+.sxb,.sheet-x{ display:flex; align-items:center; justify-content:center; flex:none; width:88rpx; height:88rpx; border-radius:999rpx; background:linear-gradient(180deg,#FFFEFD,#F0EDE8); box-shadow:var(--sh-ring); }
+.sxb .zx,.sheet-x .zx{ font-size:var(--fs-3); color:var(--xink); vertical-align:0; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/100% no-repeat; }
+.sxb.sxb{ position:absolute; top:40rpx; right:32rpx; z-index:3; }
+.sxh.sxh{ padding-top:40rpx !important; }
+.sxh .grab,.sxh .hgrab,.sxh .shandle,.sxh .kshandle,.sxh .bd-grab{ position:absolute !important; top:16rpx; left:50%; margin:0 0 0 -36rpx !important; }
+.sxt.sxt{ display:flex; align-items:center; justify-content:flex-start; min-height:88rpx; margin:0 0 16rpx !important; padding:0 128rpx 0 0 !important; box-sizing:border-box; }
+.sxt.sxc{ justify-content:center; padding-left:128rpx !important; }
+.sxt.sxj{ justify-content:space-between; }
+.sxh.sxo{ display:flex !important; flex-direction:column; overflow:hidden !important; }
+.sxs{ flex:1 1 auto; min-height:0; overflow-y:auto; }
+.sxsp{ height:88rpx; margin-bottom:16rpx; }
+.sxt.sxt + view,.sxt.sxt + scroll-view,.sxt.sxt + text,.sxt.sxt + form,.sxt.sxt + input,.sxt.sxt + textarea,.sxt.sxt + button,.sxt.sxt + picker,.sxsp + view,.sxsp + scroll-view,.sxsp + text,.sxsp + form,.sxsp + input,.sxsp + textarea,.sxsp + button,.sxsp + picker{ margin-top:0 !important; }
+/* 数据为空时前一块不占位，下一块上距照样归 0（钮到内容仍是 16） */
+.sxt.sxt + view:empty,.sxt.sxt + scroll-view:empty{ display:none !important; }
+.sxt.sxt + view:empty + view,.sxt.sxt + view:empty + scroll-view,.sxt.sxt + view:empty + text,.sxt.sxt + view:empty + form,.sxt.sxt + view:empty + input,.sxt.sxt + view:empty + textarea,.sxt.sxt + view:empty + button,.sxt.sxt + view:empty + picker,.sxt.sxt + scroll-view:empty + view,.sxt.sxt + scroll-view:empty + scroll-view,.sxt.sxt + scroll-view:empty + text,.sxt.sxt + scroll-view:empty + form,.sxt.sxt + scroll-view:empty + input,.sxt.sxt + scroll-view:empty + textarea,.sxt.sxt + scroll-view:empty + button,.sxt.sxt + scroll-view:empty + picker{ margin-top:0 !important; }
+.sxt.sxt + .srloc{ display:flex !important; width:fit-content; }
+/* 问805：规格批次半屏面板用不透明暖白（照预览 #FAF9F5），不模糊、不叠光学层；仅 tone="solid" 的半屏 */
+.sheet.sheet.tone-solid{ background:#FAF9F5; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.sheet.tone-solid::before,.sheet.tone-solid::after{ display:none; }
+
+/* ===== 问1044（用户令：照 Claude App 做法，全站统一）中性液态玻璃胶囊／圆钮，里面放线性图标 =====
+   .gcap：胶囊容器，高 88rpx，并排的操作合进一个胶囊；.gcap-b：胶囊里的一格（热区 ≥88rpx），两格间距 16rpx、不加竖线；
+   .gcir：单个圆钮 88rpx。图标用 .zk .zx .zf 等线性图标，深灰；驳回、删除用 .red（系统红图标加红字，不做红块）。
+   玻璃只靠半透明高光加细环，不开 backdrop-filter（循环卡里不开）。 */
+.gcap{ display:inline-flex; align-items:center; height:88rpx; padding:0 8rpx; box-sizing:border-box; border-radius:999rpx; background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.7)); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); }
+.gcap.full{ display:flex; width:100%; }
+.gcap.full .gcap-b{ flex:1; }
+.gcap-b{ white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; min-width:88rpx; height:88rpx; padding:0 24rpx; box-sizing:border-box; border-radius:999rpx; font-size:var(--fs-2); font-weight:600; line-height:1; color:var(--cel-ink); background:none; border:none; box-shadow:none; white-space:nowrap; }
+.gcap-b + .gcap-b{ margin-left:16rpx; }
+.gcap-b .zk,.gcap-b .zx,.gcap-b .zf,.gcap-b .zb,.gcap-b .zd,.gcap-b .zdl,.gcap-b .zu,.gcap-b .zl,.gcap-b .zn,.gcap-b .zt,.gcap-b .zq,.gcap-b .zr,.gcap-b .zm,.gcap-b .zw,.gcap-b .zp,.gcap-b .zs{ font-size:var(--fs-3); vertical-align:middle; }
+.gcap-b .gi{ margin-right:8rpx; }
+.gcap-b .go{ margin-left:8rpx; }
+.gcap-b.red{ color:var(--red); }
+.gcap-b.off,.gcap.off{ opacity:.4; pointer-events:none; }
+.gcap-b:active,.gcir:active{ opacity:.6; }
+.gcir{ display:inline-flex; align-items:center; justify-content:center; width:88rpx; height:88rpx; border-radius:50%; box-sizing:border-box; color:var(--cel-ink); font-size:var(--fs-3); background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.7)); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); }
+.gcir.red{ color:var(--red); }
+.lite .gcap,.lite .gcir{ background:#FAF8F4; box-shadow:var(--sh-ring); }
+
+page{--g1:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.7));--g2:var(--sh-glass),var(--sh-ring),var(--sh-float);--g3:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.56));}
+/* 问1044：主包各页玻璃面共用一份（按页根类限定），页内不再各写一遍 */
+.v20 .pldb.main,.v20 .sbtn,.v17 .fxb.gcap,.v16 .sbtn,.v16 .siact,.v16 .ubtn,.v30 .btn-claim.btn-claim,.v7 .save.save{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float)}

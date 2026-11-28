@@ -1,0 +1,9 @@
+const fs=require('fs'),path=require('path'),assert=require('assert');const {chromium}=require('playwright');
+const root=path.join(__dirname,'../../miniprogram');const css=s=>s.replace(/(-?[\d.]+)rpx/g,'$1px').replace(/(^|\})\s*page\s*\{/g,'$1body{');
+let w=fs.readFileSync(path.join(root,'pages/invoice/index.wxml'),'utf8').replace(/<!--[\s\S]*?-->/g,'').replace(/\{\{[\s\S]*?\}\}/g,'').replace(/\b(view|block)\b(?=[\s>])/g,'div').replace(/<\/(view|block)>/g,'</div>').replace(/<text\b/g,'<span').replace(/<\/text>/g,'</span>');
+(async()=>{const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});try{
+ const pg=await b.newPage({viewport:{width:750,height:1334}});await pg.setContent('<style>body{margin:0}div{display:block}'+css(fs.readFileSync(path.join(root,'app.wxss'),'utf8'))+css(fs.readFileSync(path.join(root,'pages/invoice/index.wxss'),'utf8'))+'</style>'+w);
+ const r=await pg.evaluate(()=>{const btn=document.querySelector('[bindtap="apply"]'),fade=document.querySelector('.fadeb');const a=btn.getBoundingClientRect();return {height:a.height,bottom:a.bottom,fade:!!fade,fadePointer:fade&&getComputedStyle(fade).pointerEvents,fadeZ:fade&&getComputedStyle(fade).zIndex,btnZ:getComputedStyle(btn).zIndex,pad:parseFloat(getComputedStyle(document.querySelector('.page')).paddingBottom),sw:document.documentElement.scrollWidth};});
+ assert(r.fade,'26号预览标注的页底fadeb不能遗漏');assert.strictEqual(r.fadePointer,'none','淡出层不挡点击');assert(Number(r.fadeZ)<Number(r.btnZ));assert.strictEqual(r.height,104);assert.strictEqual(r.bottom,1302);assert(r.pad>=200);assert.strictEqual(r.sw,750);
+ await pg.screenshot({path:'/tmp/closeout-invoice-layout-20261009.png',fullPage:true});console.log('发票页悬浮核销胶囊/页底淡出/留白，实际CSS浏览器布局通过，非微信真机');
+ }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

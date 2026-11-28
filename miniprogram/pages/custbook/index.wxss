@@ -1,0 +1,46 @@
+@import "./v3.wxss";
+/* 问597 客户额度：数格、玻璃块、半屏沿用 pages/climit 的写法（.hstats／.card／sheet neutral） */
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));background:transparent;}
+.card{position:relative;border-radius:44rpx;padding:32rpx;margin-bottom:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:none;box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.lite .card{background:rgba(250,248,244,.96);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring);}
+.tip{text-align:center;color:var(--gray);font-size:var(--fs-2);padding:96rpx 0;}
+.tip.err{color:var(--red);padding:32rpx 24rpx;line-height:1.6;text-align:left;}
+.ph{color:var(--faint);font-weight:400;}
+.hstats{display:flex;margin-top:24rpx;}
+.hs1{flex:1;min-width:0;}
+.hs1 + .hs1{padding-left:24rpx;border-left:1rpx solid var(--line);}
+.hk{font-size:var(--fs-1);color:var(--gray);white-space:nowrap;}
+.hn{margin-top:8rpx;font-size:var(--fs-2);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.hn.big{font-size:var(--fs-num);line-height:1.1;}
+.over{color:var(--red) !important;}
+.near{color:var(--amber-11) !important;}
+.seg{display:flex;border-radius:999rpx;}
+.si{flex:1;text-align:center;height:72rpx;line-height:72rpx;border-radius:999rpx;font-size:var(--fs-2);color:var(--gray);position:relative;}
+.si::after{content:'';position:absolute;top:-8rpx;bottom:-8rpx;left:0;right:0;}
+.si.on{font-weight:600;}
+.sec0{display:flex;justify-content:space-between;font-size:var(--fs-1);color:var(--gray);margin:0 8rpx 16rpx;}
+.cust{padding:32rpx 0;border-bottom:1rpx solid var(--line);}
+.cust:first-child{padding-top:8rpx;}
+.cust:last-child{border-bottom:none;padding-bottom:8rpx;}
+.cnm{display:flex;align-items:center;min-height:48rpx;}
+.cnt{font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+.ftag{margin-left:16rpx;font-size:var(--fs-1);font-weight:600;padding:0 16rpx;border-radius:999rpx;line-height:40rpx;}
+.ftag.near{background:rgba(176,112,24,.12);}
+.ftag.over{background:rgba(169,72,42,.12);}
+.chev{margin-left:auto;color:var(--gray2);font-size:var(--fs-2);}
+.bkr{display:flex;align-items:flex-end;margin-top:24rpx;}
+.bkt{flex:0 0 72rpx;font-size:var(--fs-2);font-weight:600;color:var(--ink2);padding-bottom:0;line-height:1.4;}
+.bkr .nmg{flex:1;min-width:0;}
+.bkr .nmv{font-size:var(--fs-1);}
+.bkr .nmc:first-child{padding-left:24rpx;border-left:1rpx solid var(--sand-a4);}
+/* 问1004-70：窄屏（320）下「已占用＋应收」标签不压住「可用」；375 及以上不变 */
+@media (max-width:360px){ .bkr .nmc{ flex:1 1 0; min-width:max-content; padding:0 8rpx 0 16rpx; } .bkr .nmc:first-child{ padding-left:16rpx; } }
+.cust:active{opacity:.7;transition:var(--pr);}
+/* ===== 问1044（照问1024e custbook 右栏）：单位名、超额/接近标签去底纯字；分段去灰槽，选中中性玻璃胶囊 88rpx ===== */
+.ftag.ftag{background:none !important;padding:0;}
+.ftag.near{color:var(--amber-11);}
+.ftag.over{color:var(--red-11);}
+.seg,.lite .seg{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;margin-bottom:48rpx;}
+.si.si{flex:0 0 auto;min-width:176rpx;padding:0 32rpx;height:88rpx;line-height:88rpx;}
+.si.on{color:var(--cel-ink);background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.lite .si.on{background:#FFFEFC;box-shadow:var(--sh-ring);}

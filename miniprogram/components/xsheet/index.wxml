@@ -1,0 +1,15 @@
+<sheet neutral="{{true}}" show="{{show}}" title="{{title}}" lite="{{lite}}" has-foot="{{true}}" bind:close="onClose">
+  <slot></slot>
+  <view class="xsn" wx:if="{{val}}"><text class="xsv {{neg ? 'neg' : ''}}">{{val}}</text><text class="xsu" wx:if="{{unit}}">{{unit}}</text></view>
+  <xplain part="why" ws="{{ws}}" bar="{{bar}}" src="{{src}}" lite="{{lite}}" wx:if="{{ws || bar || src}}" />
+  <view class="xtb gs-pane {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{tbl && tbl.rows.length}}">
+    <view class="xtr xth"><text class="xtc {{index ? 'r' : ''}}" wx:for="{{tbl.heads}}" wx:key="index">{{item}}</text></view>
+    <view class="xtr" wx:for="{{tbl.rows}}" wx:for-item="row" wx:key="index"><text class="xtc {{ci ? 'r' : ''}}" wx:for="{{row}}" wx:for-item="cell" wx:for-index="ci" wx:key="ci">{{cell}}</text></view>
+    <view class="xtr xtf" wx:if="{{tbl.foot}}"><text class="xtc {{index ? 'r' : ''}}" wx:for="{{tbl.foot}}" wx:key="index">{{item}}</text></view>
+  </view>
+  <view class="xrk gs-pane {{lite ? 'lite' : ''}}" wx:for="{{ranks}}" wx:key="k">
+    <view class="xrh">{{item.k}}</view>
+    <view class="xrr" wx:for="{{item.segs}}" wx:for-item="g" wx:key="lab"><view class="xrl"><text class="xrn">{{g.lab}}</text><text class="xrv {{item.neg ? 'neg' : ''}}">{{g.v}}</text></view><view class="xrt"><view class="xrf {{item.neg ? 'neg' : ''}}" style="width:{{g.pct}}%"></view></view></view>
+  </view>
+  <view slot="foot" class="xsok" bindtap="onClose" aria-role="button">完成</view>
+</sheet>

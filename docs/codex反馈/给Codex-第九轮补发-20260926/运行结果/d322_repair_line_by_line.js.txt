@@ -1,0 +1,124 @@
+
+【d322】57 补账逐行核齐
+
+一、正常补
+  ✅ ▲ 前提：已完成未入账的单开出一件「状态与台账不一致」，台账 0 行
+  ✅ 【S39】补前：运维详情页这件差异带 canRepair 和逐行表（Φ20×12「少」）；库管带同一张逐行表、不带 canRepair（5cb）（{"canRepair":true,"lc":[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":0,"weight":0},"state":"少"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]} / 库管 {"lc":[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":0,"weight":0},"state":"少"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]}）
+  ✅ 【S40】公司领导打开差异详情：拿得到逐行表（Φ20×12「少」）、没有 canRepair（回第 28 条）（{"lc":[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":0,"weight":0},"state":"少"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]}）
+  ✅ 【S41】分公司领导：拿不到这件差异、拿不到逐行表（无权限或不存在 / 无权限或不存在）
+  ✅ 【S1】两行逐行补齐：每行净额 = 原单（[{"p":64,"w":25.6},{"p":50,"w":20.35}]）
+  ✅ 【S2】全部核齐才设 ledgered、差异进待复核
+  ✅ 【S3】每一行一个业务键，两行不同，都带原单（repair_cs1_Le26b9ba161e0417c / repair_cs1_Lbb42b3b418a0ff8b）
+  ✅ 【S4】业务键不含第几次、不含请求编号、不含差异号
+  ✅ 【S5】入库补账的批次 = 本车单号、货位 = 单上库区（同确认入账）（KH-T-01@A3,KH-T-01@A3）
+  ✅ 【S6】客户看到的账面：Φ22×12 50 件 20.350 吨（{"p":50,"w":20.35}）
+  ✅ 【S7】审计一条（谁、依据、逐行补了多少）
+
+二、第 2 行写失败
+[57] 补账这一行没写上 repair_cs1_Lbb42b3b418a0ff8b database request timeout (d322 inject)
+  ✅ ▲ 前提：第 2 行确实写失败，第 1 行已写（补账 1 行）
+  ✅ 【S8】没写全：不回成功、ledgered 不设、差异仍待处理（补账没写全，请再点一次）
+  ✅ 【S9】回话「补账没写全，请再点一次」（补账没写全，请再点一次）
+  ✅ 【S10】再补：只补第 2 行、第 1 行不重（补账 2 行，净 [{"p":64,"w":25.6},{"p":50,"w":20.35}]）
+  ✅ 【S11】核齐后才 ledgered、差异进待复核
+  ✅ 【S12】审计只在核齐那次记一条（半截那次不记「补了」）（1 条）
+
+三、重复点
+  ✅ 【S13】核齐后再点两次：回 again，台账行数不变（2）
+  ✅ 【S14】不多记审计、单上 rev 不跳
+
+四、复核退回
+  ✅ 【S15】退回：两行逐行冲回（净 0）、ledgered 放回 false、差异回待处理
+  ✅ 【S16】冲回一一配对（每行补账恰有一笔冲回）
+  ✅ 【S17】客户账面回到补账前（Φ20×12 0 件）
+  ✅ 【S18】退回后重补：净额 = 原单（不是两倍）、ledgered、待复核（[{"p":64,"w":25.6},{"p":50,"w":20.35}]）
+  ✅ 【S19】重补沿用同一业务键（原单 + 原始行不变，键不变）（{"Φ20×12":"repair_cs1_Le26b9ba161e0417c","Φ22×12":"repair_cs1_Lbb42b3b418a0ff8b"}）
+  ✅ 【S20】重补后再点：again，不多一行
+
+四-b、退回冲回写到一半
+[api] reviewDiff Error: database request timeout (d322 inject)
+    at QP.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d322_repair_line_by_line.js:36:41)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at repairRevert (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:10124:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async actReviewDiff (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:9962:26)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14265:36
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d322_repair_line_by_line.js:180:3 {
+  errCode: -501001
+}
+  ✅ ▲ 前提：冲回第 2 行确实写失败，只冲了 1 行（冲回 1 行）
+  ✅ 【S21】冲回半截后再补：先补完冲回再补账，净额 = 原单（[{"p":64,"w":25.6},{"p":50,"w":20.35}]）
+  ✅ 【S22】冲完后只剩两行有效补账（每行一笔）
+
+五、两人同时补
+  ✅ ▲ 前提：两个请求都在第一笔补账写入前读过台账（真交错）（A 读 #0、B 读 #1、首写 #2）
+  ✅ 【S23】只一份：每行净额 = 原单（补账 2 行）
+  ✅ 【S24】ledgered、待复核，审计只一条（1）
+  ✅ 【S25】最多一人回「补了」，另一人回 again 或「刚被处理过」（补了 / again）
+
+六、出库单
+  ✅ ▲ 前提：出库单已完成未入账，差异已开，台账 0 行
+  ✅ 【S26】出库补账按确认时分到的批次、货位扣（KH-IN-09@B2）
+
+七、已有脏账
+  ✅ ▲ 前提（台账比原单多）：差异已开、台账已有 2 行
+  ✅ 【S27】台账比原单多：不自动补（台账仍 2 行、ledgered 不动、差异仍待处理）（台账和原单对不上，已列差异，不自动补）
+  ✅ 　回话「台账和原单对不上，已列差异，不自动补」（台账和原单对不上，已列差异，不自动补）
+  ✅ 　运维看差异详情：逐行核对，Φ20×12 标「多」（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":70,"weight":28},"state":"多"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":50,"weight":20.35},"state":"齐"}]）
+  ✅ 　库管拿得到同一张逐行表（Φ20×12「多」）、但没有 canRepair（5cb：只看不按）（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":70,"weight":28},"state":"多"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":50,"weight":20.35},"state":"齐"}]）
+  ✅ 　运维详情页：同一张逐行表、不给「补账」按钮（canRepair 不为 true）
+  ✅ 　客户看不到逐行核对（差异是内部类，列表里也不带）
+  ✅ ▲ 前提（台账比原单少）：差异已开、台账已有 1 行
+  ✅ 【S28】台账比原单少：不自动补（台账仍 1 行、ledgered 不动、差异仍待处理）（台账和原单对不上，已列差异，不自动补）
+  ✅ 　回话「台账和原单对不上，已列差异，不自动补」（台账和原单对不上，已列差异，不自动补）
+  ✅ 　运维看差异详情：逐行核对，Φ20×12 标「少」（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":30,"weight":12},"state":"少"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]）
+  ✅ 　库管拿得到同一张逐行表（Φ20×12「少」）、但没有 canRepair（5cb：只看不按）（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":30,"weight":12},"state":"少"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]）
+  ✅ 　运维详情页：同一张逐行表、不给「补账」按钮（canRepair 不为 true）
+  ✅ 　客户看不到逐行核对（差异是内部类，列表里也不带）
+  ✅ ▲ 前提（冲销不配对）：差异已开、台账已有 1 行
+  ✅ 【S29】冲销不配对：不自动补（台账仍 1 行、ledgered 不动、差异仍待处理）（台账和原单对不上，已列差异，不自动补）
+  ✅ 　回话「台账和原单对不上，已列差异，不自动补」（台账和原单对不上，已列差异，不自动补）
+  ✅ 　运维看差异详情：逐行核对，Φ20×12 标「冲销不配对」（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":-64,"weight":-25.6},"state":"冲销不配对"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]）
+  ✅ 　库管拿得到同一张逐行表（Φ20×12「冲销不配对」）、但没有 canRepair（5cb：只看不按）（[{"spec":"Φ20×12","batch":"","slot":"","want":{"pieces":64,"weight":25.6},"have":{"pieces":-64,"weight":-25.6},"state":"冲销不配对"},{"spec":"Φ22×12","batch":"","slot":"","want":{"pieces":50,"weight":20.35},"have":{"pieces":0,"weight":0},"state":"少"}]）
+  ✅ 　运维详情页：同一张逐行表、不给「补账」按钮（canRepair 不为 true）
+  ✅ 　客户看不到逐行核对（差异是内部类，列表里也不带）
+  ✅ 【S30】台账有原单没有的一行：不自动补，逐行表里这一行标「多」
+
+八、读台账 / 读原单失败
+  ✅ ▲ 前提（补账时读台账出错）：读 customer_stock_ledger 的故障确实打进去了（打到 1 次）
+  ✅ 【S35】补账时读台账出错：拒、台账 0→0 行、ledgered 不动、差异不动、不记审计（暂时办不了，请稍后再试）
+  ✅ 　回话「暂时办不了，请稍后再试」（暂时办不了，请稍后再试）
+[57] 补账这一行没写上 repair_cs1_Lbb42b3b418a0ff8b database request timeout (d322 inject)
+  ✅ ▲ 前提：已补了半截（第 1 行在台账上）
+  ✅ ▲ 前提（补了半截、再补时读台账出错）：读 customer_stock_ledger 的故障确实打进去了（打到 1 次）
+  ✅ 【S36】补了半截、再补时读台账出错：拒、台账 1→1 行、ledgered 不动、差异不动、不记审计（暂时办不了，请稍后再试）
+  ✅ 　回话「暂时办不了，请稍后再试」（暂时办不了，请稍后再试）
+[api] reviewDiff Error: database request timeout (d322 inject)
+    at QP.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d322_repair_line_by_line.js:36:41)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at repairRevert (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:10124:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async actReviewDiff (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:9962:26)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14265:36
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d322_repair_line_by_line.js:275:3 {
+  errCode: -501001
+}
+  ✅ ▲ 前提：冲回写了半截（冲回 1 行）
+[57] 收尾冲回没办成 database request timeout (d322 inject)
+  ✅ ▲ 前提（冲回半截、再补时读台账出错（读冲回））：读 customer_stock_ledger 的故障确实打进去了（打到 1 次）
+  ✅ 【S37】冲回半截、再补时读台账出错（读冲回）：拒、台账 3→3 行、ledgered 不动、差异不动、不记审计（暂时办不了，请稍后再试）
+  ✅ 　回话「暂时办不了，请稍后再试」（暂时办不了，请稍后再试）
+  ✅ ▲ 前提（补账时读原单出错）：读 customer_stock_jobs 的故障确实打进去了（打到 1 次）
+  ✅ 【S38】补账时读原单出错：拒、台账 0→0 行、ledgered 不动、差异不动、不记审计（暂时办不了，请稍后再试）
+  ✅ 　回话「暂时办不了，请稍后再试」（暂时办不了，请稍后再试）
+
+九、护栏
+  ✅ 【S31】o-k 补账：拒（只运维，U21 未定前）
+  ✅ 【S31】o-g 补账：拒（只运维，U21 未定前）
+  ✅ 【S32】不写依据：拒
+  ✅ 【S33】不改原确认时间、不重发通知
+  ✅ 【S34】补账的运维自己复核：拒
+
+✅ d322 全部通过（75 条）

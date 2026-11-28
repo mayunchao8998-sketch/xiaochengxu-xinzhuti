@@ -1,11 +1,19 @@
 {
   "navigationBarTitleText": "计划",
   "usingComponents": {
+    "skel": "/components/skel/index",
+    "fade-blur": "/components/fade-blur/index",
+    "ai-entry": "/components/ai-entry/index",
     "nodecard": "/components/nodecard/index",
     "emptydraw": "/components/emptydraw/index",
-    "brandload": "/components/brandload/index",
     "oksign": "/components/oksign/index",
-    "custom-tab-bar": "/custom-tab-bar/index"
+    "custom-tab-bar": "/custom-tab-bar/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index"
+  },
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view"
   },
   "enablePullDownRefresh": true
 }

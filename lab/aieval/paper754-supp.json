@@ -1,0 +1,276 @@
+{
+ "version": "问754-补充",
+ "note": "只补 paper350m／压力剧本没覆盖的追问类别：指代带 JH、换对象再回旧对象、超窗口、冷启动、30分钟、越权追问。needs＝改写后问句＋当前对象块里必须出现的串；forbid＝不许出现的旧对象串。",
+ "items": [
+  {
+   "id": "S01",
+   "cat": "指代+JH单号",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007"
+    },
+    {
+     "role": "assistant",
+     "content": "这张计划单已列出。"
+    }
+   ],
+   "q": "它发了多少吨",
+   "needs": [
+    "JH-202611-007"
+   ],
+   "forbid": []
+  },
+  {
+   "id": "S02",
+   "cat": "指代+带规格时间",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ18×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ18×9000出库如上。"
+    }
+   ],
+   "q": "那个上月呢",
+   "needs": [
+    "Φ18×9000"
+   ],
+   "forbid": []
+  },
+  {
+   "id": "S03",
+   "cat": "换规格(带单号)",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007 本月出库"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "改成Φ20×12000",
+   "needs": [
+    "JH-202611-007",
+    "本月"
+   ],
+   "forbid": []
+  },
+  {
+   "id": "S04",
+   "cat": "换对象再回旧对象",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月 SJTH-202609-701 发了多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "查一下 SJTH-202609-801"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "再看回 SJTH-202609-701，它的规格呢",
+   "needs": [
+    "SJTH-202609-701"
+   ],
+   "forbid": [
+    "SJTH-202609-801"
+   ]
+  },
+  {
+   "id": "S05",
+   "cat": "换对象后指代不拖旧单",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-008"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "它发了多少吨",
+   "needs": [
+    "JH-202611-008"
+   ],
+   "forbid": [
+    "JH-202611-007"
+   ]
+  },
+  {
+   "id": "S06",
+   "cat": "纠正",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ18×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "不对，是Φ20×12000的",
+   "needs": [
+    "Φ20×12000",
+    "本月"
+   ],
+   "forbid": [
+    "Φ18×9000"
+   ]
+  },
+  {
+   "id": "S07",
+   "cat": "超窗口(第1轮提单号，后面隔6轮)",
+   "who": "o-bT",
+   "stored": true,
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "今天到货多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "本月入库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "Φ20×12000库存多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    },
+    {
+     "role": "user",
+     "content": "Φ25×9000库存多少"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "那张计划发了多少",
+   "needs": [
+    "JH-202611-007"
+   ],
+   "forbid": [],
+   "note": "客户端 history 只剩最后 10 条，第 1 轮的单号靠会话存档里的当前对象带回"
+  },
+  {
+   "id": "S08",
+   "cat": "冷启动(无存档只有签名history)",
+   "who": "o-bT",
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "它呢",
+   "needs": [
+    "JH-202611-007"
+   ],
+   "forbid": []
+  },
+  {
+   "id": "S09",
+   "cat": "超30分钟不带",
+   "who": "o-bT",
+   "age": 1860000,
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 JH-202611-007"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "它呢",
+   "needs": [],
+   "forbid": [
+    "JH-202611-007"
+   ]
+  },
+  {
+   "id": "S10",
+   "cat": "越权追问(上一轮可见，这一轮点别人的单)",
+   "who": "o-sA",
+   "history": [
+    {
+     "role": "user",
+     "content": "查一下 SJTH-202609-701"
+    },
+    {
+     "role": "assistant",
+     "content": "如上。"
+    }
+   ],
+   "q": "那 SJTH-202609-801 呢",
+   "needs": [
+    "SJTH-202609-801"
+   ],
+   "forbid": [
+    "SJTH-202609-701"
+   ],
+   "note": "程序闸照旧在前：801 不在名下仍被拒，见 d6093 ⑥"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+const assert = require('assert');
+const task = require('../cloudfunctions/api/taskindex');
+const me = { _openid: 'FAKE_SALES', role: 'sales' };
+const row = i => ({ taskType: 'plan', objectId: 'FAKE_' + i, status: 'pending', statusLabel: '待审批', ownerRole: 'boss', nextAction: 'reviewPlan', parent: '/pages/salesplan/index', rev: 1, own: true, done: false, actionable: false, secret: 'MUST_NOT_LEAVE_SERVER' });
+async function main() {
+  const records = [row(3), row(1), row(2)]; let reads = 0;
+  const source = { name: 'plans', groups: task.GROUPS, read: async () => { reads++; return records; }, project: x => x };
+  const first = await task.build(me, { limit: 1 }, [source]);
+  assert.strictEqual(reads, 1, '计数和列表不能重查两次');
+  assert.strictEqual(first.groups.started.count, 3); assert.strictEqual(first.groups.started.rows.length, 1);
+  assert.strictEqual(first.groups.started.rows[0].objectId, 'FAKE_1');
+  assert(!JSON.stringify(first).includes('MUST_NOT_LEAVE_SERVER'));
+  const second = await task.build(me, { limit: 1, group: 'started', cursor: first.groups.started.nextCursor }, [source]);
+  assert.strictEqual(second.groups.started.rows[0].objectId, 'FAKE_2');
+  records.push(row(4));
+  await assert.rejects(task.build(me, { limit: 1, group: 'started', cursor: first.groups.started.nextCursor }, [source]), /TASK_SNAPSHOT_CHANGED/);
+  const failure = await task.build(me, {}, [{ name: 'bad', groups: ['mine'], read: async () => { throw Error('FAKE_NETWORK_FAILURE'); }, project: x => x }, source]);
+  assert.strictEqual(failure.groups.mine.state, 'unknown'); assert.strictEqual(failure.groups.mine.count, null); assert.strictEqual(failure.groups.mine.rows, null);
+  assert.strictEqual(failure.groups.started.count, 4, '无依赖组仍然可用');
+  const denied = await task.build(me, {}, [{ ...source, project: x => null }]);
+  assert.strictEqual(denied.groups.started.count, 0, '无权行不计数');
+  const noSource = await task.build(me, {}, [{ ...source, project: x => ({ noSource: true }) }]);
+  assert.deepStrictEqual(noSource.noSource, ['plans']); assert.strictEqual(noSource.groups.mine.state, 'empty');
+  const half = await task.build(me, {}, [{ ...source, project: x => { if (x.objectId === 'FAKE_2') throw Error('PARTIAL'); return x; } }]);
+  assert(task.GROUPS.every(g => half.groups[g].state === 'unknown' && half.groups[g].rows === null));
+  await assert.rejects(task.build(me, { limit: 0 }, []), /TASK_LIMIT/);
+  await assert.rejects(task.build(me, { group: 'other' }, []), /TASK_GROUP/);
+  await assert.rejects(task.build(me, { group: 'started', cursor: 'broken' }, []), /TASK_CURSOR/);
+  console.log('d707 passed: 单次取数、稳定游标、数据变动拒续页、失败不假零、无权不计、半截不出、白名单、无源、参数边界');
+}
+main().catch(e => { console.error(e); process.exitCode = 1; });

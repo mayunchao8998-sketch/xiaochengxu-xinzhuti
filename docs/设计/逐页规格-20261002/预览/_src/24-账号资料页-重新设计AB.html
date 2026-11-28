@@ -1,0 +1,305 @@
+<!doctype html><html><head><meta charset="utf-8"><title>24-账号资料页-重新设计AB</title><link rel="stylesheet" href="v2.css"><style>
+.gut{position:absolute;left:0;top:0;width:1px;height:1px;z-index:70;pointer-events:none}.ann{position:absolute;width:24px;height:24px;border-radius:6px;background:#2F6FEB;color:#fff;font:700 13px/24px -apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}.ann-l{position:absolute;height:0;border-top:1.5px dashed #2F6FEB}.ann-d{position:absolute;width:9px;height:9px;border-radius:50%;border:1.5px solid #2F6FEB;background:rgba(255,255,255,.7);margin:-4.5px 0 0 -4.5px}
+.col{position:relative;padding-right:46px}
+.lg{width:375px;font-size:12px;line-height:1.5;color:#3A3D41}.lg div{display:flex;gap:6px;margin-bottom:3px}.lg i{flex:none;width:16px;height:16px;border-radius:4px;background:#2F6FEB;color:#fff;font-style:normal;text-align:center;line-height:16px;font-size:11px;font-weight:700;margin-top:1px}
+
+.pg{position:absolute;top:48px;left:0;right:0;bottom:0;overflow:hidden;padding:0 16px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px;vertical-align:1px}
+.d-e{background:#B0584A}.d-w{background:#B59B62}.d-i{background:#6F8C7B}.d-g{background:#80848A}
+.tint-e{background:rgba(176,88,72,.14)}.tint-w{background:rgba(122,101,64,.14)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:var(--chip);color:var(--ink3);margin-left:6px}
+.tag.e{background:rgba(176,88,72,.16);color:var(--out)}.tag.w{background:var(--warnbg);color:var(--warnfg)}
+.an{position:absolute;z-index:60;font-size:11px;line-height:1.35;font-weight:600;color:#fff;background:#1F1E1D;padding:3px 8px;border-radius:8px;max-width:190px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.an::before{content:'';position:absolute;left:12px;top:-5px;border:5px solid transparent;border-top:0;border-bottom-color:#1F1E1D}
+.an.up::before{top:auto;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#1F1E1D}
+.card2{position:relative;border-radius:20px;overflow:hidden;margin-bottom:12px;border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 10px 28px rgba(0,0,0,.07)}
+.lite .card2{box-shadow:none;border:1px solid #D2D4D4}
+.card2 .hd{display:flex;align-items:center;padding:12px 16px 4px;font-size:13px;color:var(--ink3);gap:8px}
+.card2 .hd b{font-size:16px;color:var(--ink);font-weight:700}
+.card2 .hd .r{margin-left:auto;color:var(--ink4);font-size:18px}
+.card2 .ln{display:flex;align-items:center;padding:6px 16px;font-size:14px;color:var(--ink2);gap:8px}
+.card2 .ln .big{font-weight:700;color:var(--ink);font-size:15px}
+.card2 .ln.s{color:var(--ink3);font-size:13px}
+.card2 .acts{display:flex;gap:10px;padding:10px 14px 14px;align-items:center}
+.card2 .acts .lk{flex:1;font-weight:600;color:var(--ink-g);font-size:14px}
+.btn.s{height:40px;font-size:14px;padding:0 18px}
+.btn.dg{background:linear-gradient(180deg,#8F4F43,#7C4338)}
+.lite .btn.dg{background:#7C4338}
+.lite .tab div,.lite .tab{color:var(--ink)}
+.sbar::before{display:none!important}
+.sec{font-size:13px;font-weight:600;color:var(--ink4);padding:10px 6px 6px;letter-spacing:.5px}
+.skel{height:14px;border-radius:7px;background:rgba(60,66,72,.10);margin:8px 16px}
+.c3,.nb{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--noise),linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.18))!important;border:1px solid rgba(255,255,255,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 1px 0 0 rgba(255,255,255,.55),0 14px 32px rgba(40,44,48,.09)!important}
+.lite .c3,.lite .nb{background:#FAF8F4!important;background-image:none!important;border:1px solid #D9D5CC!important;box-shadow:none!important}
+
+/* ===== 10-02 晚 用户退回：全站覆盖层 ===== */
+/* 背景光斑：仅预览用，让玻璃折射可见；实机是页面真实内容 */
+.ph{background:radial-gradient(260px 220px at 88% 18%,rgba(111,140,123,.22),transparent 70%),radial-gradient(300px 260px at 6% 62%,rgba(181,155,98,.18),transparent 70%),radial-gradient(240px 200px at 80% 92%,rgba(120,134,150,.18),transparent 70%),linear-gradient(165deg,#F2F0EC 0%,#EAE7E2 58%,#E3DFD8 100%)}
+.lite.ph{background:linear-gradient(165deg,#F2F0EC 0%,#EAE7E2 58%,#E3DFD8 100%)}
+/* 胶囊：横向内边距≥半字宽，高度加到 22–24 */
+.tag{padding:3px 11px;border-radius:12px;line-height:16px;height:22px}
+.chip{height:24px;padding:0 12px;border-radius:12px}
+.seg b i{min-width:24px;height:22px;border-radius:11px;line-height:22px;padding:0 9px;margin-left:8px}
+.tab div em{min-width:22px;height:20px;line-height:20px;border-radius:10px;padding:0 7px;top:1px;right:calc(50% - 26px)}
+.row.err .a{padding:3px 12px;border-radius:12px}
+/* 圆点＝玻璃珠＋光晕；待办/异常类呼吸，完成类静止 */
+.dot{position:relative;width:8px;height:8px;border-radius:50%;--c1:#B4B7BC;--c2:#7A7E84;--gl:rgba(128,132,138,.30);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,var(--c1),var(--c2));box-shadow:inset 0 -1px 1px rgba(0,0,0,.20),inset 0 0 0 .5px rgba(255,255,255,.55),0 0 0 1.5px rgba(255,255,255,.62),0 0 8px 1px var(--gl)}
+.dot.d-e,.dot.d-w,.dot.d-i,.dot.d-g{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,var(--c1),var(--c2))}
+.d-e{--c1:#D78A7B;--c2:#A5483C;--gl:rgba(176,88,72,.55)}
+.d-w{--c1:#E0CB90;--c2:#A88D4E;--gl:rgba(181,155,98,.55)}
+.d-i{--c1:#A9C6B4;--c2:#4F7360;--gl:rgba(111,140,123,.45)}
+.d-g{--c1:#B4B7BC;--c2:#7A7E84;--gl:rgba(128,132,138,.25)}
+.dot.d-e::after,.dot.d-w::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid var(--gl);animation:dpulse 2.4s cubic-bezier(.4,0,.2,1) infinite;animation-play-state:paused;animation-delay:-.95s}
+.dot.d-w::after{animation-duration:3.2s;animation-delay:-1.3s}
+@keyframes dpulse{0%{transform:scale(.9);opacity:.85}70%{transform:scale(2.3);opacity:0}100%{transform:scale(2.3);opacity:0}}
+@keyframes dbreath{0%,100%{box-shadow:inset 0 -1px 1px rgba(0,0,0,.2),0 0 0 1.5px rgba(255,255,255,.62),0 0 5px 0 var(--gl)}50%{box-shadow:inset 0 -1px 1px rgba(0,0,0,.2),0 0 0 1.5px rgba(255,255,255,.62),0 0 11px 3px var(--gl)}}
+.dot.d-e,.dot.d-w{animation:dbreath 2.4s cubic-bezier(.4,0,.2,1) infinite;animation-play-state:paused;animation-delay:-1.2s}
+.lite .dot{background:var(--c2)!important;box-shadow:none;animation:none!important}.lite .dot::after{display:none}
+.row.err::before,.fr.err::before{width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%),radial-gradient(circle at 50% 55%,#D78A7B,#A5483C);box-shadow:0 0 0 1.5px rgba(255,255,255,.62),0 0 9px 2px rgba(176,88,72,.55)}
+.lite .row.err::before,.lite .fr.err::before{background:#A5483C;box-shadow:none}
+/* 计数胶囊＝着色玻璃 */
+.tab div em,.seg b i,.mb{background:linear-gradient(180deg,rgba(204,128,114,.95),rgba(165,88,74,.88));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,30,20,.25),0 0 0 1px rgba(255,255,255,.45),0 0 9px rgba(176,88,72,.5);font-weight:600}
+.tab div em.u{background:linear-gradient(180deg,rgba(204,180,120,.95),rgba(150,122,66,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(255,255,255,.45),0 0 9px rgba(181,155,98,.5)}
+.lite .tab div em,.lite .seg b i,.lite .mb{background:#A5483C;box-shadow:none}
+@keyframes bpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){.dot,.dot::after,.tab div em{animation:none!important}.dot::after{display:none}}
+/* 着色玻璃行：错误／驳回／提示／低于成本／草稿 */
+.ge,.tint-e,.row.err,.fr.err,.sbar.er{background:var(--noise),linear-gradient(180deg,rgba(190,104,90,.34),rgba(176,88,72,.18))!important;border:1px solid rgba(255,225,218,.7)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(143,79,67,.20),0 6px 18px rgba(176,88,72,.14)!important}
+.gw,.tint-w,.sbar.un{background:var(--noise),linear-gradient(180deg,rgba(196,170,110,.36),rgba(181,155,98,.20))!important;border:1px solid rgba(255,240,205,.7)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(122,101,64,.20),0 6px 18px rgba(181,155,98,.14)!important}
+.gi{background:var(--noise),linear-gradient(180deg,rgba(130,164,142,.34),rgba(111,140,123,.18))!important;border:1px solid rgba(225,245,232,.7)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(62,90,74,.18),0 6px 18px rgba(111,140,123,.14)!important}
+.gn{background:var(--noise),linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.18))!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(60,66,72,.10),0 6px 18px rgba(40,44,48,.08)!important}
+.ge,.gw,.gi,.gn,.tint-e,.tint-w{position:relative}
+.ge::after,.gw::after,.gi::after,.gn::after{content:'';position:absolute;left:0;right:0;top:0;height:46%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none}
+.lite .ge,.lite .tint-e,.lite .row.err,.lite .fr.err{background:#F0D6CF!important;border:1px solid #D9B8B0!important;box-shadow:none!important}
+.lite .gw,.lite .tint-w{background:#EFE5CC!important;border:1px solid #D8C9A0!important;box-shadow:none!important}
+.lite .gi{background:#DCE8DF!important;border:1px solid #BCCFC2!important;box-shadow:none!important}
+.lite .gn{background:#FAF8F4!important;border:1px solid #D9D5CC!important;box-shadow:none!important}
+.lite .ge::after,.lite .gw::after,.lite .gi::after,.lite .gn::after{display:none}
+/* 深色块＝深着色液态玻璃（透底、边光、高光、底沿亮线） */
+.dk,.brand,.ac .top,.tile{position:relative;background:var(--noise),radial-gradient(120% 90% at 12% 0%,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(145deg,rgba(46,60,64,.82),rgba(40,52,58,.66))!important;backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:1px solid rgba(255,255,255,.50)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 1px 0 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.22),0 12px 30px rgba(36,48,52,.20)!important;color:#fff;text-shadow:0 1px 2px rgba(20,30,34,.35)}
+.ac .top{border:0!important;border-bottom:1px solid rgba(255,255,255,.28)!important;border-radius:0}
+.dk::before,.tile::before{content:'';position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0))}
+.dk .strip{margin:0 -16px -14px;padding:10px 16px;background:rgba(255,255,255,.12);border-top:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);font-size:13px;display:flex;align-items:center}
+.lite .dk,.lite .brand,.lite .ac .top,.lite .tile{background:#4E5A5E!important;backdrop-filter:none;border:0!important;box-shadow:none!important;text-shadow:none}
+.lite .dk .strip{background:#44504F;border-top:1px solid #5E6A68}
+.ib{background:var(--noise),linear-gradient(145deg,rgba(255,255,255,.52),rgba(255,255,255,.18))!important;border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(90,112,100,.18),0 3px 10px rgba(70,89,78,.12);position:relative}
+.lite .ib{background:#EDEBE6!important;border:1px solid #D2D4D4;box-shadow:none}
+/* 空状态：透明液态玻璃块＋线描图标，不斜、不用纯灰 */
+.eg{width:100px;height:100px;border-radius:30px;margin:0 auto;display:flex;align-items:center;justify-content:center;position:relative;background:var(--noise),radial-gradient(90% 70% at 22% 8%,rgba(255,255,255,.62),rgba(255,255,255,0) 60%),linear-gradient(145deg,rgba(120,150,134,.26),rgba(255,255,255,.10));backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1.5px 0 #fff,inset 1px 0 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(70,100,84,.22),0 14px 30px rgba(60,80,70,.14)}
+.lite .eg{background:#E6EAE5;backdrop-filter:none;border:1px solid #CBD2CB;box-shadow:none}
+.ph .tile{background:var(--noise),radial-gradient(120% 90% at 12% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),linear-gradient(145deg,rgba(78,104,92,.62),rgba(70,92,86,.42))!important}
+/* 钱包卡栈 */
+.wal{position:relative;margin:0 0 10px}
+.wc{isolation:isolate;position:relative;height:150px;border-radius:24px;padding:14px 18px;color:#fff;overflow:hidden;border:1px solid rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(20,24,28,.30);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2),0 -8px 16px rgba(30,36,40,.16)}
+.wc::before{content:'';position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.04));border-radius:inherit}
+.wc::after{content:'';position:absolute;right:-30px;top:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),rgba(255,255,255,0) 70%)}
+.wc.e{background:linear-gradient(135deg,#BE7062,#86463C)}
+.wc.w{background:linear-gradient(135deg,#BEA66C,#80683A)}
+.wc.n{background:linear-gradient(135deg,#687A8A,#465462)}
+.wc .h{position:relative;z-index:1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.wc .h .c{margin-left:auto;font-size:12px;font-weight:600;height:22px;line-height:22px;padding:0 11px;border-radius:11px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.wc .b{position:relative;z-index:1;font-size:13px;margin-top:8px;color:rgba(255,255,255,.92);line-height:1.6}
+.wc .b b{font-size:22px;font-weight:700;margin-right:6px}
+.wc .dot{box-shadow:inset 0 -1px 1px rgba(0,0,0,.2),0 0 0 1.5px rgba(255,255,255,.8),0 0 9px 2px rgba(255,255,255,.6)}
+.lite .wc{background:#7A5A52!important;border:0;box-shadow:none;text-shadow:none}.lite .wc.w{background:#7D6B44!important}.lite .wc.n{background:#56606A!important}.lite .wc::before,.lite .wc::after{display:none}
+
+.uk{margin:0;border-radius:24px;padding:14px 16px 0;overflow:hidden}
+.uk .top{display:flex;align-items:center;min-height:24px}
+.uk .br{font-size:13px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.92)}
+.uk .rl{margin-left:auto;height:24px;line-height:24px;padding:0 13px;border-radius:12px;font-size:12px;font-weight:600;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.uk .mid{display:flex;align-items:center;gap:12px;margin-top:12px}
+.uk .av{flex:none;width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.4),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.uk .id{min-width:0;flex:1}
+.uk .og{font-size:13px;color:rgba(255,255,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uk .nm{font-size:22px;font-weight:700;line-height:1.25;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uk .strip{margin:14px -16px 0;justify-content:space-between}
+.lite .uk .rl{background:#5C6A6C;border:0;box-shadow:none}.lite .uk .av{background:#5C6A6C;border:0;box-shadow:none}
+
+.ph{background:radial-gradient(200px 180px at 78% 8%,rgba(255,255,255,.85),transparent 70%),radial-gradient(240px 200px at 10% 26%,rgba(96,124,110,.38),transparent 70%),radial-gradient(260px 220px at 92% 40%,rgba(255,255,255,.70),transparent 70%),radial-gradient(300px 260px at 6% 70%,rgba(181,155,98,.30),transparent 70%),radial-gradient(240px 200px at 80% 94%,rgba(100,116,136,.30),transparent 70%),linear-gradient(165deg,#F2F0EC 0%,#E8E5E0 58%,#DEDAD3 100%)}
+.dk,.brand,.ac .top,.tile{background:var(--noise),radial-gradient(70% 55% at 14% 0%,rgba(255,255,255,.34),rgba(255,255,255,0) 70%),radial-gradient(60% 50% at 92% 100%,rgba(255,255,255,.14),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 42%,rgba(10,14,18,.26) 100%),linear-gradient(160deg,rgba(78,92,98,.74),rgba(48,60,66,.66))!important;backdrop-filter:blur(14px) saturate(1.9);-webkit-backdrop-filter:blur(14px) saturate(1.9);border:1px solid rgba(255,255,255,.55)!important;box-shadow:inset 0 2.5px 0 rgba(255,255,255,.80),inset 0 3.5px 3px rgba(255,255,255,.22),inset 1px 0 0 rgba(255,255,255,.34),inset -1px 0 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(8,12,16,.40),inset 0 -8px 12px rgba(8,12,16,.14),0 14px 30px rgba(30,40,46,.24)!important}
+.dk::before,.tile::before{left:6%;right:6%;top:1px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,1) 25%,rgba(255,255,255,.9) 70%,rgba(255,255,255,0))}
+.dk .strip{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(8,12,16,.16));border-top:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.ph .tile{background:var(--noise),radial-gradient(70% 55% at 14% 0%,rgba(255,255,255,.40),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(255,255,255,.22),rgba(10,14,18,.22)),linear-gradient(160deg,rgba(92,116,104,.60),rgba(66,84,80,.46))!important}
+.wc.e{background:linear-gradient(135deg,#A98078,#7B544D)}
+.lite .wc.e{background:#755851!important}
+
+.ac.soft .top{background:var(--noise),radial-gradient(70% 55% at 14% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.04) 50%,rgba(10,14,18,.12)),linear-gradient(160deg,rgba(110,124,130,.42),rgba(84,98,104,.34))!important;box-shadow:inset 0 2.5px 0 rgba(255,255,255,.75),inset 0 -2px 0 rgba(8,12,16,.28),0 8px 20px rgba(30,40,46,.12)!important}
+.lite .ac.soft .top{background:#7C878A!important}
+
+.btn,.save{position:relative;isolation:isolate;overflow:hidden;color:#fff;text-shadow:0 1px 1.5px rgba(16,30,22,.40);
+ background:linear-gradient(180deg,rgba(98,128,112,.60),rgba(48,74,60,.64));
+ backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(10,26,18,.28),inset 0 0 0 1px rgba(255,255,255,.26),0 8px 18px rgba(30,36,40,.16),0 1px 3px rgba(30,36,40,.12);transition:none}
+.btn::before,.save::before{content:'';position:absolute;z-index:-1;inset:1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,0) 48%)}
+.btn::after,.save::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:inherit;box-shadow:inset 4px 0 4px -3px rgba(255,255,255,.95),inset -4px 0 4px -3px rgba(255,255,255,.95),inset 0 -6px 8px -6px rgba(255,255,255,.35)}
+.card2 .btn,.gl .btn,.c3 .btn,.nb .btn,.card2 .save,.gl .save,.c3 .save,.dock .save{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(180deg,rgba(98,128,112,.99),rgba(48,74,60,.99))}
+.btn.dg{background:linear-gradient(180deg,rgba(150,72,58,.62),rgba(108,42,32,.66));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.50),inset 0 -1px 0 rgba(48,14,10,.34),inset 0 0 0 1px rgba(255,255,255,.24),0 8px 18px rgba(60,30,26,.18),0 1px 3px rgba(30,36,40,.12)}
+.card2 .btn.dg,.gl .btn.dg,.c3 .btn.dg,.nb .btn.dg{background:linear-gradient(180deg,rgba(150,72,58,.99),rgba(108,42,32,.99))}
+.btn.line{color:var(--ink-g);text-shadow:0 1px 0 rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.44),rgba(255,255,255,.34));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(60,76,68,.18),inset 0 0 0 1px rgba(255,255,255,.7),0 6px 14px rgba(30,36,40,.12),0 1px 2px rgba(30,36,40,.08)}
+.btn.out{color:var(--out);text-shadow:0 1px 0 rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,232,226,.46),rgba(214,150,138,.24));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(120,50,40,.20),inset 0 0 0 1px rgba(255,255,255,.65),0 6px 14px rgba(60,30,26,.10),0 1px 2px rgba(30,36,40,.08)}
+.card2 .btn.line,.gl .btn.line,.c3 .btn.line,.nb .btn.line{background:linear-gradient(180deg,rgba(252,252,250,.99),rgba(244,244,241,.99))}
+.btn.line::before,.btn.out::before{background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,0) 50%)}
+.btn.line::after,.btn.out::after{box-shadow:inset 4px 0 4px -3px #fff,inset -4px 0 4px -3px #fff,inset 0 -6px 8px -6px rgba(60,76,68,.18)}
+.btn.dis,.save.off{opacity:1;text-shadow:none;color:rgba(255,255,255,.88);background:linear-gradient(180deg,rgba(128,136,132,.46),rgba(96,104,100,.50));filter:saturate(.3) contrast(.86);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(30,36,34,.18),inset 0 0 0 1px rgba(255,255,255,.22),0 2px 6px rgba(30,36,40,.08)}
+.btn.dis::before,.save.off::before{opacity:.65}.btn.dis::after,.save.off::after{opacity:.6}
+.btn.press{transform:scale(.97);background:linear-gradient(180deg,rgba(78,106,92,.74),rgba(40,64,52,.76));box-shadow:inset 0 2px 4px rgba(10,26,18,.30),inset 0 0 0 1px rgba(255,255,255,.18),0 2px 5px rgba(30,36,40,.12)}
+.btn.press::before{display:none}
+.btn.press::after{box-shadow:inset 2px 0 2px -1.5px rgba(255,255,255,.55),inset -2px 0 2px -1.5px rgba(255,255,255,.55)}
+.btn.dg.press{background:linear-gradient(180deg,rgba(128,58,46,.76),rgba(92,34,26,.78))}
+.seg{background:rgba(255,255,255,.30);box-shadow:inset 0 1px 3px rgba(40,44,48,.16),inset 0 0 0 1px rgba(255,255,255,.45)}
+.seg b.on,.tab div.on{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.30));backdrop-filter:blur(12px) saturate(1.8);-webkit-backdrop-filter:blur(12px) saturate(1.8);box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(60,76,68,.16),inset 0 0 0 1px rgba(255,255,255,.7),0 4px 12px rgba(40,44,48,.18),0 1px 2px rgba(40,44,48,.10)}
+.seg b.on::before,.tab div.on::before{content:'';position:absolute;z-index:-1;inset:1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0) 50%)}
+.seg b.on::after,.tab div.on::after{content:'';position:absolute;z-index:-1;inset:0;border-radius:inherit;box-shadow:inset 4px 0 4px -3px #fff,inset -4px 0 4px -3px #fff}
+.lite .btn,.lite .save{background:#46594E;backdrop-filter:none;-webkit-backdrop-filter:none;filter:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.42);text-shadow:none;color:#fff}.lite .btn::before,.lite .btn::after,.lite .save::before,.lite .save::after,.lite .seg b.on::before,.lite .seg b.on::after,.lite .tab div.on::before,.lite .tab div.on::after{display:none}
+.lite .btn.dg{background:#7C4338}
+.lite .btn.line{color:var(--ink-g)}.lite .btn.out{color:var(--out)}
+.lite .btn.line,.lite .btn.out{background:#F6F6F4;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #D2D4D2}
+.lite .btn.dis,.lite .save.off{opacity:.5;filter:none}
+.lite .seg{background:#F3F0EB;box-shadow:none}
+.lite .seg b.on,.lite .tab div.on{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #C4C6C6}
+
+/* 卡内不透底（审核 10-03）：整颗盖住背后字，玻璃感靠高光/内亮边/端弧 */
+.card2 .btn.dis,.gl .btn.dis,.c3 .btn.dis,.nb .btn.dis,.card2 .save.off,.gl .save.off,.c3 .save.off,.dock .save.off{background:linear-gradient(180deg,rgba(160,168,164,.99),rgba(132,140,136,.99))}
+.card2 .btn.press,.gl .btn.press,.c3 .btn.press,.nb .btn.press{background:linear-gradient(180deg,rgba(78,106,92,.97),rgba(40,64,52,.98))}
+.card2 .btn.dg.press,.gl .btn.dg.press,.c3 .btn.dg.press,.nb .btn.dg.press{background:linear-gradient(180deg,rgba(128,58,46,.97),rgba(92,34,26,.98))}
+.btn.press,.btn.dg.press{box-shadow:inset 0 3px 6px rgba(10,26,18,.38),inset 0 0 0 1px rgba(255,255,255,.18),0 1px 3px rgba(30,36,40,.12)}
+.fadeb{position:absolute;left:0;right:0;bottom:0;height:150px;z-index:15;pointer-events:none;background:linear-gradient(180deg,rgba(228,224,217,0),rgba(228,224,217,.97) 62%)}
+.lite .card2 .btn,.lite .gl .btn,.lite .c3 .btn,.lite .nb .btn,.lite .dock .save,.lite .card2 .save,.lite .gl .save{background:#46594E}
+.lite .card2 .btn.dg,.lite .gl .btn.dg,.lite .c3 .btn.dg,.lite .nb .btn.dg{background:#7C4338}
+.lite .card2 .btn.line,.lite .gl .btn.line,.lite .c3 .btn.line,.lite .nb .btn.line{background:#F6F6F4}
+.lite .card2 .btn.dis,.lite .gl .btn.dis,.lite .c3 .btn.dis,.lite .nb .btn.dis,.lite .card2 .save.off,.lite .gl .save.off,.lite .dock .save.off{background:#46594E;opacity:.5}
+.lite .card2 .btn.press,.lite .gl .btn.press,.lite .c3 .btn.press,.lite .nb .btn.press{background:#3A4C42}
+.lite .card2 .btn.dg.press,.lite .gl .btn.dg.press,.lite .c3 .btn.dg.press,.lite .nb .btn.dg.press{background:#6B382F}
+.lite .fadeb{background:linear-gradient(180deg,rgba(228,224,217,0),rgba(228,224,217,.98) 62%)}
+.lite .card2 .btn.out,.lite .gl .btn.out,.lite .c3 .btn.out,.lite .nb .btn.out{background:#F6F6F4}
+.btn::after,.save::after,.seg b.on::after,.tab div.on::after{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%)}
+
+.board{flex-direction:column;gap:30px;padding:36px 40px 40px;background:#CFCFCC}
+.row{display:flex;gap:34px;align-items:flex-start}
+.rt{font-size:22px;font-weight:700;color:#2A2D31;letter-spacing:1px;margin:0 0 -6px}
+.rt small{font-size:14px;font-weight:500;color:#5F6368;margin-left:12px;letter-spacing:.5px}
+.col{padding-right:0}
+.phw{position:relative}
+.cap{width:375px;text-align:center}
+.lg{width:375px}
+.ann{left:395px}
+.ann-l{left:378px;width:17px}
+/* 屏内公共：导航栏（微信原生，不属于设计） */
+.nv{position:absolute;top:48px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+.nv i{position:absolute;left:14px;font-style:normal;font-weight:400;font-size:28px;line-height:1;top:6px}
+.pg.p2{top:96px;padding:0 16px}
+.hi{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:rgba(30,32,36,.78);z-index:50}
+/* 小件 */
+.lock{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.lock::before{content:'';width:8px;height:6px;border-radius:1.5px;background:currentColor;box-shadow:0 -4px 0 -2.4px transparent;margin-top:3px;position:relative}
+.lock::after{content:'';position:absolute}
+.lk2{display:inline-block;position:relative;width:9px;height:11px;margin-right:1px}
+.lk2::before{content:'';position:absolute;left:0;bottom:0;width:9px;height:6.5px;border-radius:2px;background:currentColor}
+.lk2::after{content:'';position:absolute;left:1.8px;top:0;width:5.4px;height:6px;border:1.5px solid currentColor;border-bottom:0;border-radius:3px 3px 0 0;box-sizing:border-box}
+.lock::before{display:none}
+.ok{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:600;color:#355A45;white-space:nowrap;background:var(--noise),linear-gradient(180deg,rgba(150,186,166,.46),rgba(111,140,123,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 1px rgba(255,255,255,.55),0 0 8px rgba(111,140,123,.28)}
+.ok::before{content:'';width:5px;height:9px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-1px,-1px);margin-right:7px;margin-top:-2px}
+.caret{display:inline-block;width:2px;height:1.05em;background:#3E5A4A;vertical-align:-3px;margin-left:2px;border-radius:1px;box-shadow:0 0 6px rgba(62,90,74,.5)}
+.ph-t{color:var(--ink4);font-weight:500}
+/* ---------- 现在 ---------- */
+.now .pg{padding:0 12px}
+.now .cd{margin-top:16px;border-radius:20px;padding:0 20px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.54) 55%,rgba(255,255,255,.46));backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.78),0 0 0 .5px rgba(120,108,92,.16),0 10px 30px -6px rgba(60,50,40,.10)}
+.now .fd{display:flex;align-items:center;min-height:52px;border-bottom:.5px solid #F0ECE4;font-size:15px}
+.now .fd.last{border-bottom:0}
+.now .fd .k{width:100px;color:#7a7870;flex:none}
+.now .fd .v{flex:1;text-align:right;color:#2A251C}
+.now .fd .v b{font-weight:500}
+.now .tg{font-size:11px;color:var(--in);margin-left:6px;padding:2px 7px;border-radius:5px;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(242,243,245,.3));box-shadow:inset 0 .5px .25px rgba(255,255,255,.7),inset 0 0 0 .5px rgba(255,255,255,.5)}
+.now .lm{font-size:11px;color:#7a7870}
+.now .rev{display:block;text-align:right;font-size:15px;font-weight:500;color:var(--in);padding:0 0 8px}
+.now .sub{margin:16px 12px;height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;letter-spacing:1px;color:#fff;background:linear-gradient(180deg,#5E785E,#486048);opacity:.45;box-shadow:inset 0 .75px 0 rgba(255,255,255,.26),0 3px 9px rgba(72,96,72,.28)}
+.now .sub.on{opacity:1}
+.lite.now .cd{background:#F6F6F4;border:1px solid #D2D4D4;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* ---------- A：Apple 账户页（居中身份 + 分格玻璃） ---------- */
+.gx{position:relative;border-radius:24px;overflow:hidden;background:var(--noise),radial-gradient(90% 70% at 20% 0%,rgba(255,255,255,.62),rgba(255,255,255,0) 62%),linear-gradient(160deg,rgba(255,255,255,.40),rgba(255,255,255,.16));backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);border:1px solid rgba(255,255,255,.72);box-shadow:inset 0 1.5px 0 #fff,inset 1px 0 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(60,66,72,.10),0 12px 28px rgba(40,44,48,.09)}
+.gx::after{content:'';position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0))}
+.A .orb{position:relative;width:92px;height:92px;margin:6px auto 0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(20,30,34,.35);background:var(--noise),radial-gradient(70% 60% at 30% 14%,rgba(255,255,255,.62),rgba(255,255,255,0) 66%),linear-gradient(160deg,rgba(92,116,104,.78),rgba(60,78,76,.72));border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 2.5px 0 rgba(255,255,255,.78),inset 0 -2px 0 rgba(8,12,16,.30),0 0 0 6px rgba(255,255,255,.32),0 0 0 7px rgba(255,255,255,.55),0 14px 30px rgba(40,56,52,.28)}
+.A.t-w .orb{background:var(--noise),radial-gradient(70% 60% at 30% 14%,rgba(255,255,255,.62),rgba(255,255,255,0) 66%),linear-gradient(160deg,rgba(150,128,84,.74),rgba(104,88,60,.70))}
+.A.t-n .orb{background:var(--noise),radial-gradient(70% 60% at 30% 14%,rgba(255,255,255,.62),rgba(255,255,255,0) 66%),linear-gradient(160deg,rgba(96,110,128,.76),rgba(66,76,92,.70))}
+.A.t-s .orb{background:var(--noise),radial-gradient(70% 60% at 30% 14%,rgba(255,255,255,.62),rgba(255,255,255,0) 66%),linear-gradient(160deg,rgba(104,112,120,.78),rgba(72,78,86,.72))}
+.A .nm{margin-top:18px;padding:9px 18px 10px}
+.A .lb{font-size:11px;font-weight:600;color:var(--ink3);letter-spacing:.5px}
+.A .nm .val{font-size:24px;font-weight:700;line-height:1.25;margin-top:1px;letter-spacing:1px}
+.A .nm.ed{border-color:rgba(255,255,255,.95);box-shadow:inset 0 1.5px 0 #fff,0 0 0 2px rgba(111,140,123,.55),0 0 18px 2px rgba(111,140,123,.38),0 12px 28px rgba(40,44,48,.09)}
+.A .ph2{margin-top:10px;display:flex;align-items:center;padding:10px 10px 10px 16px;gap:6px}
+.A .ph2 .l{flex:1;min-width:0}
+.A .ph2 .num{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:16px;font-weight:700;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:17px;font-size:12px;font-weight:600;color:var(--ink-g);white-space:nowrap;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.30));box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(60,76,68,.16),inset 0 0 0 1px rgba(255,255,255,.7),0 4px 10px rgba(40,44,48,.12)}
+.pill::before{content:'';position:absolute;z-index:-1;inset:1px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0) 50%)}
+.A .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.A .tl{padding:11px 14px 12px;min-height:66px}
+.A .tl.w{grid-column:1/3}
+.A .tl .hd2{display:flex;align-items:center;justify-content:space-between}
+.A .tl .val{font-size:16px;font-weight:600;margin-top:3px;line-height:1.3}
+.A .tl .ch{font-size:20px;color:var(--ink4);line-height:1}
+.A .rs2{margin-top:10px;padding:11px 14px 8px}
+.A .rs2 .ta{font-size:15px;color:var(--ink4);font-weight:500;height:46px;margin-top:4px}
+.A .dock2{position:absolute;left:0;right:0;bottom:0;height:104px;z-index:20;background:linear-gradient(180deg,rgba(228,224,217,0),rgba(228,224,217,.94) 55%)}
+.A .sv{position:absolute;left:16px;right:16px;bottom:30px;height:54px;border-radius:27px;font-size:17px;font-weight:600;letter-spacing:2px;display:flex;align-items:center;justify-content:center;z-index:21}
+/* ---------- B：Wallet 通行证（整张证件，字段上标签下值） ---------- */
+.B .pass{position:relative;border-radius:28px;overflow:hidden;color:#fff;padding:0 20px;text-shadow:0 1px 2px rgba(20,28,32,.32);background:var(--noise),radial-gradient(80% 50% at 12% 0%,rgba(255,255,255,.40),rgba(255,255,255,0) 70%),radial-gradient(60% 40% at 96% 100%,rgba(255,255,255,.16),rgba(255,255,255,0) 70%),linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.02) 40%,rgba(10,14,18,.26)),linear-gradient(160deg,var(--p1),var(--p2));backdrop-filter:blur(16px) saturate(1.9);-webkit-backdrop-filter:blur(16px) saturate(1.9);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 2.5px 0 rgba(255,255,255,.8),inset 1px 0 0 rgba(255,255,255,.34),inset 0 -2px 0 rgba(8,12,16,.38),0 22px 44px -8px rgba(30,40,46,.34)}
+.B{--p1:rgba(86,106,100,.80);--p2:rgba(52,66,66,.72)}
+.B.t-w{--p1:rgba(122,108,84,.80);--p2:rgba(78,68,56,.72)}
+.B.t-n{--p1:rgba(84,98,116,.80);--p2:rgba(52,60,74,.72)}
+.B.t-s{--p1:rgba(92,100,108,.82);--p2:rgba(56,62,68,.74)}
+.B .pass::before{content:'';position:absolute;left:6%;right:6%;top:1px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 25%,rgba(255,255,255,.9) 70%,rgba(255,255,255,0))}
+.B .pt{display:flex;align-items:center;padding-top:18px}
+.B .br{font-size:14px;font-weight:700;letter-spacing:3px;color:rgba(255,255,255,.94);flex:1}
+.B .rc{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 12px;border-radius:14px;font-size:13px;font-weight:700;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.B .rc em{font-style:normal;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.82);display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;background:rgba(8,12,16,.22)}
+.B .rc em .lk2{width:8px;height:10px}
+.B .f{padding:0}
+.B .fl{font-size:11px;font-weight:600;color:rgba(255,255,255,.72);letter-spacing:.8px}
+.B .fv{font-size:17px;font-weight:600;margin-top:3px;line-height:1.3;display:flex;align-items:center;gap:6px}
+.B .nmf{margin-top:30px}
+.B .nmf .fv{font-size:38px;font-weight:700;letter-spacing:5px;line-height:1.15;margin-top:4px}
+.B .nmf.ed .fv{text-shadow:0 0 14px rgba(190,230,206,.7)}
+.B .nmf.ed .fl{color:#CFE8D8}
+.B .nmf .caret{background:#DDF2E5;box-shadow:0 0 8px rgba(190,230,206,.9)}
+.B .sep{height:1px;margin:20px 0 16px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.B .g2c{display:grid;grid-template-columns:1fr;gap:14px}
+.B .g2c .f2{display:flex;align-items:flex-end;justify-content:space-between}
+.B .ch{font-size:22px;color:rgba(255,255,255,.7);line-height:1}
+.B .lock{color:rgba(255,255,255,.7)}
+.B .strip2{margin:20px -20px 0;padding:13px 20px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(8,12,16,.20));border-top:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.B .strip2 .l{flex:1 1 100%}.B .strip2 .pill2{flex:1 1 100%;justify-content:center;height:36px}
+.B .strip2 .fv{font-size:17px;gap:8px}
+.B .okw{display:inline-flex;align-items:center;white-space:nowrap;height:22px;padding:0 10px;border-radius:11px;font-size:11.5px;font-weight:600;color:#E4F5EA;background:rgba(150,200,170,.28);border:1px solid rgba(215,245,226,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 8px rgba(150,200,170,.34)}
+.B .okw::before{content:'';width:4.5px;height:8px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-1px,-1px);margin-right:6px;margin-top:-2px}
+.B .pill2{display:inline-flex;align-items:center;height:32px;padding:0 13px;border-radius:16px;font-size:12.5px;font-weight:600;color:#fff;white-space:nowrap;background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.14));border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6)}
+.B .rs3{margin-top:12px;position:relative;border-radius:22px;padding:11px 16px 8px;background:var(--noise),linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.20));backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1.5px 0 #fff,0 10px 24px rgba(40,44,48,.09)}
+.B .rs3 .lb{font-size:11px;font-weight:600;color:var(--ink3)}
+.B .rs3 .ta{font-size:15px;color:var(--ink4);font-weight:500;height:42px;margin-top:4px}
+.B .sv2{margin-top:16px;height:54px;border-radius:27px;font-size:17px;font-weight:600;letter-spacing:2px;display:flex;align-items:center;justify-content:center}
+/* ---------- lite 降级：无 backdrop-filter，实色 ---------- */
+.lite .gx{background:#F6F6F4;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid #D2D4D4;box-shadow:none}
+.lite .gx::after{display:none}
+.lite .A .orb{background:#59616A;border:0;box-shadow:none;text-shadow:none}
+.lite .A .nm.ed{box-shadow:0 0 0 2px #6F8C7B}
+.lite .ok{background:#DCE8DF;box-shadow:inset 0 0 0 1px #BCCFC2}
+.lite .pill{background:#F6F6F4;box-shadow:inset 0 0 0 1px #D2D4D2;color:var(--ink-g)}
+.lite .pill::before{display:none}
+.lite .A .dock2{background:linear-gradient(180deg,rgba(228,224,217,0),rgba(228,224,217,.98) 55%)}
+.lite .B .pass{background:#59616A;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none;text-shadow:none}
+.lite .B.t-w .pass{background:#6B6253}.lite .B.t-n .pass{background:#56606E}
+.lite .B .pass::before{display:none}
+.lite .B .rc{background:#6E7880;border:0;box-shadow:none}
+.lite .B .rc em{background:#4A5258}
+.lite .B .strip2{background:#4C545B;border-top:1px solid #6A737A;box-shadow:none}
+.lite .B .okw{background:#4F6A5A;border:0;box-shadow:none;color:#fff}
+.lite .B .pill2{background:#6E7880;border:0;box-shadow:none}
+.lite .B .rs3{background:#F6F6F4;backdrop-filter:none;-webkit-backdrop-filter:none;border:1px solid #D2D4D4;box-shadow:none}
+.lite .B .nmf.ed .fv{text-shadow:none}
+.lite .A .save,.lite .B .save{background:#46594E}
+.lite .A .save.off,.lite .B .save.off{background:#46594E;opacity:.5}
+</style></head><body><div class="board"><div class="row"><div class="col"><div class="rt" style="margin:0">账号资料页 · 重新设计 A / B<small>入口：我的 → 账号资料（?mode=edit）。字段、状态、流转与现页一致，只换结构与材质。</small></div></div></div><div class="rt">现在<small>实机现状还原：一张白玻璃卡，左标签右值</small></div><div class="row"><div class="col"><div class="cap">现在 · 运维（照实机还原）</div><div class="phw"><div class="ph now"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg" style="top:96px"><div class="cd">
+<div class="fd"><span class="k">姓名</span><span class="v">马某某</span></div>
+<div class="fd"><span class="k">手机号</span><span class="v"><b>138****5521</b><span class="tg">已验证</span></span></div>
+<span class="rev">换个号：重新验证 ›</span>
+<div class="fd last"><span class="k">岗位</span><span class="v">运维 <span class="lm">不可改</span></span></div></div>
+<div class="sub">提交申请</div></div><div class="hi"></div></div></div></div></div><div class="rt">方向 A<small>参照 Apple「设置 → Apple 账户」页：居中身份头像＋分格玻璃</small></div><div class="row"><div class="col"><div class="cap">A · 运维</div><div class="phw"><div class="ph A t-s"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">马</div><div class="gx nm"><div class="lb">姓名</div><div class="val">马某某</div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">运维</div></div></div><div class="dock2"></div><div class="btn save sv off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">A · 公司领导</div><div class="phw"><div class="ph A t-w"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">李</div><div class="gx nm"><div class="lb">姓名</div><div class="val">李某某</div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">公司全称</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">山西建投物资贸易有限公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">所属单位</span><span class="ch">›</span></div><div class="val">公司领导</div></div><div class="gx tl"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">领导</div></div></div><div class="dock2"></div><div class="btn save sv off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">A · 业务经理（带编号）</div><div class="phw"><div class="ph A"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">张</div><div class="gx nm"><div class="lb">姓名</div><div class="val">张某某</div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">公司全称</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">山西建投物资贸易有限公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">所属单位</span><span class="ch">›</span></div><div class="val">贸易分公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">业务经理</div></div></div><div class="dock2"></div><div class="btn save sv off">提交申请</div></div><div class="hi"></div></div><div class="gut"><div class="ann-l" style="top:175px"></div><div class="ann" style="top:163px">1</div><div class="ann-l" style="top:282px"></div><div class="ann" style="top:270px">2</div><div class="ann-l" style="top:368px"></div><div class="ann" style="top:356px">3</div><div class="ann-l" style="top:760px"></div><div class="ann" style="top:748px">4</div></div></div><div class="lg"><div><i>1</i><span>身份居中：玻璃光球头像＋姓名大字，姓名是输入框（点开改）。</span></div><div><i>2</i><span>手机号单独一条玻璃，号码＋「已验证」玻璃标；「换个号：重新验证 ›」做成玻璃胶囊，同一条里。</span></div><div><i>3</i><span>归属信息拆成独立玻璃格（标签上、值下），不再是一张卡里的表单行；「不可改」带锁；所属单位带 ›。</span></div><div><i>4</i><span>「提交申请」浮在底部，没改动时置灰。</span></div></div></div><div class="col"><div class="cap">A · 客户</div><div class="phw"><div class="ph A t-n"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">王</div><div class="gx nm"><div class="lb">姓名</div><div class="val">王某某</div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">公司全称</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">晋城某某建材有限公司</div></div><div class="gx tl w"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">客户</div></div></div><div class="dock2"></div><div class="btn save sv off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">A · 改动后待提交（业务经理）</div><div class="phw"><div class="ph A"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">张</div><div class="gx nm ed"><div class="lb">姓名</div><div class="val">张某<span class="caret"></span></div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">公司全称</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">山西建投物资贸易有限公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">所属单位</span><span class="ch">›</span></div><div class="val">贸易分公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">业务经理</div></div></div><div class="gx rs2"><div class="lb">为什么要改</div><div class="ta">改名原因</div></div><div class="dock2"></div><div class="btn save sv">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">A · 低端机降级（业务经理）</div><div class="phw"><div class="ph A lite"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="orb">张</div><div class="gx nm"><div class="lb">姓名</div><div class="val">张某某</div></div><div class="gx ph2"><div class="l"><div class="lb">手机号</div><div class="num">138****5521<span class="ok">已验证</span></div></div><span class="pill">换个号：重新验证 ›</span></div><div class="grid"><div class="gx tl w"><div class="hd2"><span class="lb">公司全称</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">山西建投物资贸易有限公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">所属单位</span><span class="ch">›</span></div><div class="val">贸易分公司</div></div><div class="gx tl"><div class="hd2"><span class="lb">岗位</span><span class="lock"><span class="lk2"></span>不可改</span></div><div class="val">业务经理</div></div></div><div class="dock2"></div><div class="btn save sv off">提交申请</div></div><div class="hi"></div></div></div></div></div><div class="rt">方向 B<small>参照 Apple 钱包（Wallet）通行证 / 证件卡：整张证件、标签上值下</small></div><div class="row"><div class="col"><div class="cap">B · 运维</div><div class="phw"><div class="ph B t-s"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">运维<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf"><div class="fl">姓名</div><div class="fv">马某某</div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="fl">岗位</div><div class="fv">运维</div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="btn save sv2 off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">B · 公司领导</div><div class="phw"><div class="ph B t-w"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">领导<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf"><div class="fl">姓名</div><div class="fv">李某某</div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="f2"><div><div class="fl">公司全称</div><div class="fv">山西建投物资贸易有限公司</div></div></div><div style="margin-top:3px"><span class="lock"><span class="lk2"></span>不可改</span></div></div><div class="f"><div class="f2"><div><div class="fl">所属单位</div><div class="fv">公司领导</div></div><span class="ch">›</span></div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="btn save sv2 off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">B · 业务经理（带编号）</div><div class="phw"><div class="ph B"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">业务经理<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf"><div class="fl">姓名</div><div class="fv">张某某</div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="f2"><div><div class="fl">公司全称</div><div class="fv">山西建投物资贸易有限公司</div></div></div><div style="margin-top:3px"><span class="lock"><span class="lk2"></span>不可改</span></div></div><div class="f"><div class="f2"><div><div class="fl">所属单位</div><div class="fv">贸易分公司</div></div><span class="ch">›</span></div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="btn save sv2 off">提交申请</div></div><div class="hi"></div></div><div class="gut"><div class="ann-l" style="top:140px"></div><div class="ann" style="top:128px">1</div><div class="ann-l" style="top:222px"></div><div class="ann" style="top:210px">2</div><div class="ann-l" style="top:330px"></div><div class="ann" style="top:318px">3</div><div class="ann-l" style="top:460px"></div><div class="ann" style="top:448px">4</div><div class="ann-l" style="top:578px"></div><div class="ann" style="top:566px">5</div></div></div><div class="lg"><div><i>1</i><span>整张证件玻璃（Wallet 通行证）：品牌＋岗位胶囊（岗位不可改）。</span></div><div><i>2</i><span>姓名大字占主位，标签在上；字段全是「标签上、值下」，没有左标签右值的行。</span></div><div><i>3</i><span>公司全称带锁、所属单位带 ›；岗位已在顶部胶囊。</span></div><div><i>4</i><span>证件底沿一条深色玻璃条：手机号＋「已验证」＋「换个号：重新验证 ›」。</span></div><div><i>5</i><span>「提交申请」在证件下方，没改动时置灰。</span></div></div></div><div class="col"><div class="cap">B · 客户</div><div class="phw"><div class="ph B t-n"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">客户<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf"><div class="fl">姓名</div><div class="fv">王某某</div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="f2"><div><div class="fl">公司全称</div><div class="fv">晋城某某建材有限公司</div></div></div><div style="margin-top:3px"><span class="lock"><span class="lk2"></span>不可改</span></div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="btn save sv2 off">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">B · 改动后待提交（业务经理）</div><div class="phw"><div class="ph B"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">业务经理<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf ed"><div class="fl">姓名</div><div class="fv">张某<span class="caret"></span></div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="f2"><div><div class="fl">公司全称</div><div class="fv">山西建投物资贸易有限公司</div></div></div><div style="margin-top:3px"><span class="lock"><span class="lk2"></span>不可改</span></div></div><div class="f"><div class="f2"><div><div class="fl">所属单位</div><div class="fv">贸易分公司</div></div><span class="ch">›</span></div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="rs3"><div class="lb">为什么要改</div><div class="ta">改名原因</div></div><div class="btn save sv2">提交申请</div></div><div class="hi"></div></div></div></div><div class="col"><div class="cap">B · 低端机降级（业务经理）</div><div class="phw"><div class="ph B lite"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="nv"><i>‹</i>账号资料</div><div class="pg p2"><div class="pass"><div class="pt"><span class="br">山晋国贸</span><span class="rc">业务经理<em><span class="lk2"></span>不可改</em></span></div><div class="f nmf"><div class="fl">姓名</div><div class="fv">张某某</div></div><div class="sep"></div><div class="g2c"><div class="f"><div class="f2"><div><div class="fl">公司全称</div><div class="fv">山西建投物资贸易有限公司</div></div></div><div style="margin-top:3px"><span class="lock"><span class="lk2"></span>不可改</span></div></div><div class="f"><div class="f2"><div><div class="fl">所属单位</div><div class="fv">贸易分公司</div></div><span class="ch">›</span></div></div></div><div class="strip2"><div class="l"><div class="fl">手机号</div><div class="fv">138****5521<span class="okw">已验证</span></div></div><span class="pill2">换个号：重新验证 ›</span></div></div><div class="btn save sv2 off">提交申请</div></div><div class="hi"></div></div></div></div></div></div></body></html>

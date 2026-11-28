@@ -100,11 +100,13 @@ const upload = (who, id, pcs) => call(who, { action: 'uploadWenxiBill', id: 'cs_
   await toWenxi(outId); await upload('o-w', outId, 2);
   const twice = await Promise.all([call('o-k', { action: 'confirmCustStock', id: outId }), call('o-k', { action: 'confirmCustStock', id: outId })]);
   const outRows = S.customer_stock_ledger.filter(x => x.jobId === outId).length;
-  ok(twice.every(x => x.ok) && outRows === 1, '同时点两下确认：只记一笔（' + outRows + ' 条）');
+  // 2026-09-26 第 78 条（规格-78 §三之二、d338 B4-4）：确认改为事务前占单，并发的第二下没占到时回 already 或「这笔业务刚被处理过，请刷新」
+  ok(twice.filter(x => x.ok && !(x.data && x.data.already)).length === 1 && twice.every(x => x.ok || x.msg === '这笔业务刚被处理过，请刷新') && outRows === 1,
+    '同时点两下确认：只记一笔、一个办成（' + outRows + ' 条；' + twice.map(x => x.ok ? 'ok' + (x.data.already ? '·already' : '') : x.msg).join(' / ') + '）');
   r = await call('o-k', { action: 'confirmCustStock', id: 'no-such-job' });
-  ok(!r.ok && r.msg === '业务不存在', '不存在的单：回「业务不存在」，不冒英文报错：' + r.msg);
+  ok(!r.ok && r.msg === '无权限或不存在', '不存在的单：回「无权限或不存在」，不冒英文报错：' + r.msg); /* 2026-09-24 C7 批 E4 对齐：无权与不存在一律「无权限或不存在」（NOT_YOURS / NOT_UNIT 已撤） */
   r = await call('o-k', { action: 'confirmCustStock', id: '' });
-  ok(!r.ok && r.msg === '业务不存在', '空单号同样：' + r.msg);
+  ok(!r.ok && r.msg === '无权限或不存在', '空单号同样：' + r.msg);
 
   console.log('\n③ 闻喜库同时传两辆车，互不覆盖');
   // ★ 边界：演练桩里的事务是串行执行的，Promise.all 验的是「两次写合起来不丢」，不是真的抢锁。
@@ -124,7 +126,7 @@ const upload = (who, id, pcs) => call(who, { action: 'uploadWenxiBill', id: 'cs_
   const b1 = wb.find(x => x.truck === '晋B12345') || {}, b2 = wb.find(x => x.truck === '晋B67890') || {};
   ok(JSON.stringify(b1).indexOf('bB-') < 0 && JSON.stringify(b2).indexOf('bA-') < 0, '各车照片没串到另一辆上');
   // 客户存货：一车一张，两张同时传
-  S.customer_stock_ledger = [{ customerOpenid: 'o-g', direction: 'in', spec: 'Φ16×9000', pieces: 50, weight: 100 }];
+  S.customer_stock_ledger = [{ _id: 'L151-a', customerOpenid: 'o-g', direction: 'in', spec: 'Φ16×9000', pieces: 50, weight: 100 }];   // 清单 206（审核 205 核后顺手）：台账种子写显式 _id（真库每行都有），LAB_NO_FILL_IDS=1 也要全过
   r = await call('o-g', { action: 'submitCustStock', direction: 'out', truck: '晋C1', rows: rowsOf(2, 4) }); const c1 = r.data.id;
   r = await call('o-g', { action: 'submitCustStock', direction: 'out', truck: '晋C2', rows: rowsOf(3, 6) }); const c2 = r.data.id;
   await toWenxi(c1); await toWenxi(c2);
@@ -135,7 +137,7 @@ const upload = (who, id, pcs) => call(who, { action: 'uploadWenxiBill', id: 'cs_
 
   console.log('\n④ 出库超余额被拒，办理中的出库占用计入');
   seed();
-  S.customer_stock_ledger = [{ customerOpenid: 'o-g', direction: 'in', spec: 'Φ16×9000', pieces: 10, weight: 20 }];
+  S.customer_stock_ledger = [{ _id: 'L151-b', customerOpenid: 'o-g', direction: 'in', spec: 'Φ16×9000', pieces: 10, weight: 20 }];   // 清单 206（审核 205 核后顺手）：台账种子写显式 _id（真库每行都有），LAB_NO_FILL_IDS=1 也要全过
   r = await call('o-g', { action: 'submitCustStock', direction: 'out', truck: '晋D1', rows: rowsOf(11, 22) });
   ok(!r.ok && /不足/.test(r.msg), '一次就超余额：拒');
   r = await call('o-g', { action: 'submitCustStock', direction: 'out', truck: '晋D2', rows: rowsOf(6, 12) });
@@ -209,14 +211,14 @@ const upload = (who, id, pcs) => call(who, { action: 'uploadWenxiBill', id: 'cs_
   ok(!missing.length, 'app.json 里 ' + pages.length + ' 个页面，js/wxml/json 都在' + (missing.length ? '，缺：' + missing.join('、') : ''));
   const onDisk = fs.readdirSync(path.join(MP, 'pages')).filter(d => fs.existsSync(path.join(MP, 'pages', d, 'index.js'))).map(d => 'pages/' + d + '/index');
   const unreg = onDisk.filter(p => pages.indexOf(p) < 0);
-  ok(unreg.indexOf('pages/custstock/index') < 0, 'custstock 已注册' + (unreg.length ? '（另有未注册目录：' + unreg.join('、') + '，不在本条范围）' : ''));
+  ok(pages.indexOf('pages/custstock/index') < 0 && !fs.existsSync(path.join(MP, 'pages/custstock')), 'custstock 页已撤（改单位寄存货），app.json 无残留' + (unreg.length ? '（另有未注册目录：' + unreg.join('、') + '，不在本条范围）' : ''));
   const R = require('../miniprogram/utils/role.js');
   const tabPaths = [];
   Object.keys(R.ROLE_TABS || {}).forEach(k => (R.ROLE_TABS[k] || []).forEach(t => tabPaths.push(t.path.replace(/^\//, ''))));
   ok(tabPaths.every(p => pages.indexOf(p) >= 0), '所有页签指向的页面都已注册');
   // 绑定方法：新增 / 这次动过的页面，wxml 里 bindtap/catchtap 等引用的方法在 Page 里都有
   const bad6 = [];
-  for (const p of ['pages/custstock/index', 'pages/customer/index', 'pages/register/index', 'pages/mine/index', 'pages/wxtask/index', 'pages/approve/index', 'pages/stock/index', 'pages/plan/index']) {
+  for (const p of ['pages/unitstock/index', 'pages/customer/index', 'pages/register/index', 'pages/mine/index', 'pages/wxtask/index', 'pages/approve/index', 'pages/stock/index', 'pages/plan/index']) {
     const w = fs.readFileSync(path.join(MP, p + '.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
     const j = require('./pagesrc').readPageSrc(path.join(MP, p + '.js'));   // 2026-09-24 C2：连带真正 require 的 logic.js（显式读，不拦截加载）
     const names = new Set();

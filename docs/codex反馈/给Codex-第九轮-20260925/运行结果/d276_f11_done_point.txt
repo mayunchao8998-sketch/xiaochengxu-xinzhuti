@@ -1,0 +1,44 @@
+
+【d276】F11 唯一权威完成点 / 60 秒后三分法 / F12 抢先类必带所见版本
+
+① 第一处完成标记成功、第二处失败
+[api] markPlanExported Error: database request timeout (d276 桩：第二处完成标记)
+    at Q.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapCx/小程序-新主体/lab/d276_f11_done_point.js:28:88)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapCx/小程序-新主体/cloudfunctions/api/index.js:70:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapCx/小程序-新主体/cloudfunctions/api/index.js:1725:64)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapCx/小程序-新主体/cloudfunctions/api/index.js:13444:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapCx/小程序-新主体/lab/d276_f11_done_point.js:52:22 {
+  errCode: -501001
+}
+  ✅ 造数到位：orders 有 doneReqId、plans 只有 lastReqId（true / false）
+  ✅ 　当次不回成功（回结果未明（操作没完成·网络超时。请把这句连同下面这行截图发管理员：database request timeout (d276 桩：第二处完成标记)））
+  ✅ ★ 同一 reqId 再交（记的是 error）：回「结果未明」，不能回成功（回结果未明（还没确认是否提交上））
+  ✅ ★ 同一 reqId 再交（pending 超 60 秒）：回「结果未明」，不能回成功（回结果未明（还没确认是否提交上））
+  ✅ ★ qReqResult 不把半截流程报成已完成（code pending / unknown）
+  ✅ 　reqResults 没被改写成 ok（pending）
+
+② 60 秒后三分法
+  ✅ 护栏：完整完成点已落 → 回首次成功（回成功）
+  ✅ 部分痕迹（业务单只有 lastReqId）→ 结果未明、待人工核（回结果未明（还没确认是否提交上））
+[F11] 查业务单出错，按不确定 orders database request timeout
+  ✅ 查业务单出错 → 结果未明（回结果未明（还没确认是否提交上））
+  ✅ 造数到位：业务单上没有这个 reqId 的任何痕迹
+  ✅ ★ pending 超 60 秒、无业务痕迹、原执行未证明失效 → 仍结果未明，不回「没有受理」（回结果未明（还没确认是否提交上））
+  ✅ 　reqResults 不记 void（pending）
+  ✅ ★ 记 error、无业务痕迹，但 markPlanExported 没有逐动作证明（锁、通知等副作用无痕迹）→ 仍结果未明（回结果未明（还没确认是否提交上））
+
+③ F12 抢先类不带 seenRev
+  ✅ ★ 导出 markPlanExported 不带 seenRev：回「请更新小程序后再试」，库不动（请更新小程序后再试）
+  ✅ ★ 审批 reviewPlan 不带 seenRev：回「请更新小程序后再试」，库不动（请更新小程序后再试）
+  ✅ ★ 撤单 cancelMyPlan 不带 seenRev：回「请更新小程序后再试」，库不动（请更新小程序后再试）
+  ✅ ★ 改单 fixCustZone 不带 seenRev：回「请更新小程序后再试」，库不动（请更新小程序后再试）
+
+⑨ reqResults 30 天后留墓碑：第 31 天迟到重试不重办
+[F11] reqResults 过期记录转墓碑 1 条
+  ✅ ★ 第 31 天同键迟到重试：墓碑还在，回原结果、不重办（库区 B2 → 改回 A1 → A1，回成功）
+
+合计 18 ✅ / 0 ❌
+  ✅ 返修 19：完成点写不上就抛（总 catch 回结果未明）
+  ✅ 返修 19：F2 那句注释挂回 REPLAY_OK，REQ_VOID_OK 头上只剩它自己的「逐动作证明」注释
+✅ d276 全部通过

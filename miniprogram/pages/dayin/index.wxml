@@ -1,23 +1,28 @@
-<view class="page">
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
 
-  <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
-  <view class="err" wx:if="{{error}}" bindtap="retry">{{error}}<text class="retry">点此重试</text></view>
+  <skel show="{{loading}}" /><!-- 走查 C23 -->
+  <view class="err" wx:if="{{error}}" bindtap="retry"><view class="edot"></view><view class="etx">{{error}}<text class="retry">点此重试</text></view></view>
   <view class="noperm" wx:if="{{noPerm}}">这一页你看不到</view><!-- 2026-09-23 渲染复核 6.3：无权只一行状态，不当出错 -->
 
-  <block wx:if="{{!loading && !error && !noPerm}}">
-    <view class="hero" wx:if="{{orders.length}}"><!-- 走查 L37：没有记录不显示 ¥0.00 -->
+  <view wx:if="{{!loading && !noPerm && (!error || orders.length)}}" class="{{error ? 'stale' : ''}}"><!-- 2026-10-05 wfc 五（规格 26-dayin 帧 4）：刷新失败留旧列表、降透明度 -->
+    <view class="hero tint" wx:if="{{orders.length}}"><!-- 走查 L37：没有记录不显示 ¥0.00 -->
       <view class="hd">{{date}}</view>
       <view class="hv">¥{{sumAmt}}</view>
-      <view class="hs">{{cars}} 车 · {{sumW}} 吨<text wx:if="{{est}}" class="estflag">含估价</text><text wx:if="{{noPriceAny}}" class="estflag">含待定价</text></view>
+      <view class="nq hq">
+        <view class="nc"><view class="nl">车</view><view class="nv s">{{cars}}</view></view>
+        <view class="nc"><view class="nl">吨</view><view class="nv s">{{sumW}}</view></view>
+      </view>
+      <view class="hflags" wx:if="{{est || noPriceAny}}"><text wx:if="{{est}}" class="estflag">含估价</text><text wx:if="{{noPriceAny}}" class="estflag">含待定价</text></view>
     </view>
 
-    <view class="card" wx:for="{{orders}}" wx:key="id">
+    <view class="card g3" wx:for="{{orders}}" wx:key="id">
       <view class="ohead" data-id="{{item.id}}" bindtap="openOrder">
         <text class="otag {{item.mode}}">{{item.modeText}}</text>
-        <text class="otruck plate">{{item.truck}}</text>
+        <text class="otruck">{{item.truck}}</text>
         <text class="ocode" wx:if="{{item.code}}">{{item.code}}</text>
-        <text class="oarrow">›</text>
+        <text class="oarrow"><text class="zf"></text></text>
       </view>
       <view class="ih"><text class="a">规格</text><text class="b">吨数</text><text class="c">单价</text><text class="d">总价</text></view>
       <view class="ir" wx:for="{{item.items}}" wx:for-item="it" wx:key="index">
@@ -29,6 +34,6 @@
       <view class="isum"><text class="a">小计</text><text class="b">{{item.w}}</text><text class="c"></text><text class="d">{{item.partNo ? '部分待定价' : '¥' + item.amt}}</text></view>
     </view>
 
-    <emptydraw show="{{orders.length === 0}}" text="当天没有入库或直发记录" /><!-- 走查 C26 -->
-  </block>
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{orders.length === 0}}" text="当天没有入库或直发记录" /><!-- 走查 C26 -->
+  </view>
 </view>

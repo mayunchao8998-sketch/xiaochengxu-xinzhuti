@@ -48,17 +48,21 @@ ok(!!lkJs, 'pages/lookup 整页保留不删（回退用）');
 
 console.log('\n⑤ 物采那条线：导发货表和对结算是同一摊事，入口并到结算页');
 const seW = R('pages/settle/index.wxml'), seS = R('pages/settle/index.wxss');
-const impCard = (seW.match(/<navigator[^>]*pages\/import\/index[\s\S]*?<\/navigator>/) || [''])[0];
+// 2026-10-26 分诊（演练过时·A类）：问133 把「入库」与「导入建龙发货表」合成一行，navigator 的 url 改成 {{inUrl}}（物采默认去 /pages/import/index，见 settle/entry.js），不再写死路径；入口卡改按 url="{{inUrl}}" 找，并加判 inUrl 默认值与 entry.js 去向（判定只多不少）
+const impCard = (seW.match(/<navigator[^>]*url="\{\{inUrl\}\}"[\s\S]*?<\/navigator>/) || [''])[0];
+ok(/inUrl: '\/pages\/import\/index'/.test(R('pages/settle/index.js')) && /inUrl/.test(R('utils/settleEntry.js')), '入口去向：settle 默认 inUrl 指导入页，entry.js 管能手工入库岗位的去向（问133）');
 ok(!!impCard, 'settle 上有「导入建龙发货表」入口卡');
 ok(/导入建龙发货表/.test(impCard) && !/钢厂发货明细表，导进来自动入库/.test(impCard), '标题照设计；说明句 1.16 删（D72）'); // 2026-09-23 待办 1.16（用户定「提示语全部删掉」，清单 docs/清单-删除提示语）：这句删了——与本条旧「留」判定冲突，已报审核裁
-ok(/›/.test(impCard), '带 ›（真跳走，可供性总则第 4 条）');
+// 问1000 尾：箭头已由字符 › 改为全站箭头字体图标 .zf（<view class="ar"><text class="zf">），仍是真跳走的可供性；两种写法都认，但必须落在右端 .ar 里
+ok(/›/.test(impCard) || /<view class="ar"><text class="zf"><\/text><\/view>/.test(impCard), '带 ›（或右端 .ar 内的 .zf 箭头图标；真跳走，可供性总则第 4 条）');
 ok(/class="imp"/.test(impCard), '版面照本页现有 .imp 入口卡，不新造');
 ok(/iic-price/.test(impCard) && /\.iic-price\{/.test(seS), '图标复用已定义的 .iic-price，没新写样式');
 ok(/wx:if="\{\{isPurchase\}\}"/.test(impCard), '只给物采');
 ok(/goImport\(\)/.test(R('pages/add/index.js')), 'add 上那行「一键导入」继续留着（两边并存一版，确认新路通了再撤）');
 // 同屏两个入口的说明必须互斥（官方 1.1：避免与决策无关的干扰）——旧说明写着一件 add 根本不做的事
-const inCard = ((seW.match(/<navigator[^>]*pages\/add\/index[\s\S]*?<\/navigator>/) || [''])[0]).replace(/<!--[\s\S]*?-->/g, '');   // 注释里可以引旧文案说明为什么改，看的是渲染出来的字
-ok(inCard && !/一键导入/.test(inCard), '「入库」卡不再说「建龙发货表一键导入」（那件事在 import，add 只做手工记一车）');
+const inCard = ((seW.match(/<navigator[^>]*pages\/add(-tool)?\/index[\s\S]*?<\/navigator>/) || [''])[0])   /* 2026-09-24 C2 R12：入库卡进 add-tool */.replace(/<!--[\s\S]*?-->/g, '');   // 注释里可以引旧文案说明为什么改，看的是渲染出来的字
+// 问133：「入库」卡已并入上面的导入行，不再有单独的入库 navigator；判定改为：不存在指向 add/add-tool 的入口卡，且 settle 渲染文案里没有「一键导入」
+ok(!inCard && !/一键导入/.test(seW.replace(/<!--[\s\S]*?-->/g, '')), '「入库」卡不再说「建龙发货表一键导入」（并入导入行，无单独入库卡，页面渲染文案无「一键导入」）');
 ok(!/到货核实，一车一车登记入库/.test(inCard), '入口卡说明 1.16 删（D72）'); // 2026-09-23 待办 1.16（用户定「提示语全部删掉」，清单 docs/清单-删除提示语）：这句删了——与本条旧「留」判定冲突，已报审核裁
 
 console.log('\n⑦ 依据不许署没核验过的名（2026-09-20 设计查出、审核转办）');
@@ -80,10 +84,10 @@ ok(/if \(action\) return '';/.test(fn), '有按钮的档一律不给（不跟按
 const nts = new Function('STV', fn + '\nreturn nextTextSales;')(require('../miniprogram/utils/stview.js'));
 const ST = (code, label, role, roleName, x) => Object.assign({ code: code, label: label, role: role, roleName: roleName, user: '', done: false, mine: false }, x || {});
 const cases = [
-  [{ status: 'pending', st: ST('pending_approval', '待审批', 'boss', '领导') }, '', '待审批 · 等 领导'],
-  [{ status: 'approved', wbConfirmed: false, st: ST('keeper_export', '待库管导出', 'keeper', '库管') }, '', '待库管导出 · 等 库管'],
-  [{ status: 'locked', st: ST('approved', '已批准（锁货待提）', 'guest', '客户') }, '', '已批准（锁货待提） · 等 客户'],
-  [{ status: 'rejected', st: ST('rejected', '已驳回', 'sales', '业务经理', { reason: '吨数不对' }) }, '', '已驳回 · 吨数不对'],
+  [{ status: 'pending', st: ST('pending_approval', '待审批', 'boss', '领导') }, '', '待审批　待领导处理'],
+  [{ status: 'approved', wbConfirmed: false, st: ST('keeper_export', '待库管导出', 'keeper', '库管') }, '', '待库管导出　待库管处理'],
+  [{ status: 'locked', st: ST('approved', '已批准（锁货待提）', 'guest', '客户') }, '', '已批准（锁货待提）　待客户处理'],
+  [{ status: 'rejected', st: ST('rejected', '已驳回', 'sales', '业务经理', { reason: '吨数不对' }) }, '', '已驳回　吨数不对'],
   [{ status: 'approved', wbConfirmed: true, saleSettled: true, saleInvoiced: false }, '', '已结算，等开销项发票'],
   [{ status: 'approved', wbConfirmed: true, saleSettled: true, saleInvoiced: true }, '', ''],
   [{ status: 'customer_submitted' }, '确认报领导', ''],
@@ -93,7 +97,7 @@ cases.forEach(c => {
   const got = nts(c[0], c[1]);
   ok(got === c[2], (c[0].status + (c[1] ? ' + 按钮「' + c[1] + '」' : '')) + ' → ' + (c[2] ? '「' + c[2] + '」' : '不给') + '　得 ' + (got ? '「' + got + '」' : '空'));
 });
-ok(!/nextText/.test(R('pages/planapprove/index.js')), 'planapprove 不加（领导在那页每张卡都带按钮，加了是噪音——设计判定，审核认）');
+ok(!/nextText/.test(R('pages/planapprove/logic.js')), 'planapprove 不加（领导在那页每张卡都带按钮，加了是噪音——设计判定，审核认）');
 
 console.log(bad ? `\n❌ d118 有 ${bad} 处不对` : '\n✅ d118 全部通过');
 process.exit(bad ? 1 : 0);

@@ -1,0 +1,34 @@
+// d4061 · 问205-17/18 问162-03 对账单逐行对（前端静态核对）：stmt-check 件结构、pages/import 接线、不写说明灰字、不用「·」串数、
+//   数格标签带单位、热区与 4pt 网格、闻喜库与 ROLE_TABS 零差异。末行「结果：…」。
+'use strict';
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const ROOT = path.join(__dirname, '..');
+const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+let bad = 0, n = 0;
+const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
+const C = 'miniprogram/pages/import/components/stmt-check/';
+const wxml = rd(C + 'index.wxml'), js = rd(C + 'index.js'), wxss = rd(C + 'index.wxss'), json = rd(C + 'index.json');
+const imp = rd('miniprogram/pages/import/index.js'), impX = rd('miniprogram/pages/import/index.wxml'), impJ = rd('miniprogram/pages/import/index.json');
+console.log('\n【d4061】问162-03 前端静态核对');
+ok(/"component": true/.test(json) && /sheet/.test(json), '件声明 component、用 sheet 半屏');
+ok(/stmt-check/.test(impJ) && /<stmt-check[^>]*wx:if="\{\{kind === 'stmt'\}\}"/.test(impX), 'pages/import 注册并按 kind==="stmt" 挂件');
+ok(/getRole\(\) === 'boss' \? 'stmtSniff' : 'sniff'/.test(imp), '领导走 stmtSniff，其他岗走 sniff');
+ok(/wr !== 'boss'/.test(imp), '库房台账页面岗位判断放开到公司领导（单位范围领导由服务端拒）');
+ok(/reset\(\)[\s\S]{0,400}stmtPeek: null, stmtFid: ''/.test(imp), 'reset 清掉对账单状态');
+ok(['stmtRecon', 'stmtLog', 'stmtExport'].every(a => js.indexOf("'" + a + "'") >= 0), '件只调 stmtRecon／stmtLog／stmtExport 三个动作');
+ok(!/callFunction\(\{ name: 'api'/.test(js) && !/\.collection\(/.test(js), '件不直连数据库、不走 api 写');
+ok(!/·|•/.test(wxml), '界面里没有「·」串数');
+ok(!/class="[^"]*\b(hint|tip|note)\b/.test(wxml), '没有说明性灰字');
+ok(/对方行数（行）/.test(wxml) && /日期起/.test(wxml) && /对方（吨）/.test(wxml) && /价差（元\/吨）/.test(wxml), '数格与表头标签把单位写进标签');
+ok(/wx:if="\{\{res\.seePrice\}\}"/.test(wxml) && !/res\.priceCol/.test(wxml.split('<sheet')[0].split('sc-bg')[1] || ''), '价差列只在看得到价时出现（库管没有）；单价列未认出时写「—」（问162-40）');
+ok(/diffP: see \? \(pc && /.test(js), '单价列未认出或无值时价差写「—」');
+ok(/ids\b/.test(js) && /stmtLog/.test(js), '记入差异按服务端现算的行 key 传');
+ok(/safe-area-inset-bottom/.test(wxss) && /min-height:96rpx/.test(wxss), '底部按钮条让出安全区、热区 ≥ 88rpx');
+const noFont = wxss.replace(/font-size:\s*\d+rpx;?/g, '').replace(/border[^;}]*;?/g, '');
+const bad8 = (noFont.match(/(\d+)rpx/g) || []).map(x => parseInt(x)).filter(v => v % 8 !== 0);
+ok(bad8.length === 0, '间距、尺寸都是 8 的倍数（字号和 1rpx 线除外）' + (bad8.length ? '：' + bad8.join(',') : ''));
+ok(/lite/.test(wxss) && /lite/.test(wxml), '带低端机降级帧');
+const d = cp.spawnSync('git', ['diff', '--stat', 'HEAD', '--', 'miniprogram/pages/wxtask', 'miniprogram/utils/role.js'], { cwd: ROOT, encoding: 'utf8' });
+ok(d.stdout.trim() === '', '闻喜库页和 ROLE_TABS 零差异');
+console.log('\n结果：' + (bad ? '❌ ' + bad + ' 项失败' : '✅ 全部通过') + '（' + n + ' 条断言）');
+process.exit(bad ? 1 : 0);

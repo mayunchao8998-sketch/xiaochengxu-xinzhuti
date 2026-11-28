@@ -1,0 +1,4 @@
+const assert=require('assert');const {mkPage}=require('./mpload');
+function page(){const dialogs=[];const p=mkPage('pages/register/index.js',{call:async()=>({}),modal:o=>dialogs.push(o)});Object.assign(p.data,{name:'合成姓名',phone:'13000000000',phoneVerified:true,role:'sales',orgUnit:p.data.orgUnits[0],agreed:true});let writes=0;p._submitReg=()=>writes++;return {p,dialogs,writes:()=>writes};}
+for(const finish of ['cancel','fail','confirm']){const {p,dialogs,writes}=page();p.submit();p.submit();assert.strictEqual(dialogs.length,1,'确认层还没选择时只允许一个提交');assert.strictEqual(p.data.saving,true);if(finish==='fail')dialogs[0].fail({errMsg:'合成弹层失败'});else dialogs[0].success({confirm:finish==='confirm'});assert.strictEqual(writes(),finish==='confirm'?1:0);assert.strictEqual(p.data.saving,finish==='confirm');if(finish!=='confirm'){p.submit();assert.strictEqual(dialogs.length,2,'取消或弹层失败可重新提交');}}
+console.log('d1055 注册确认：打开前防重，取消/弹层失败释放，确认只提交一次');

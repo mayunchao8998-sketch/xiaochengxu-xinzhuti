@@ -6,7 +6,7 @@
 // 看到的就是两个数，而且不会有人发现。
 const fs = require('fs');
 const path = require('path');
-const ROOT = require('path').resolve(__dirname, '../..') + '/小程序-新主体';
+const ROOT = require('path').resolve(__dirname, '..');
 const U = ROOT + '/miniprogram/utils';
 const C = ROOT + '/cloudfunctions/dailyExportMail';
 let bad = 0;
@@ -22,44 +22,53 @@ console.log('① 四份镜像一字不差（分叉了领导和小程序就看到
 const { buildBrief } = require(path.join(U, 'brief.js'));
 
 // ---- 造一组能把每条口径都踩到的数据 ----
+// 2026-10-11 夹具补单号 code（=_id）：终审 P1-X2 起先进先出遇无单号即判来源有误、日报利润待核，不再退回旧口径；只补夹具字段，判定条件和期望数不动。
 const P = [
   { date: '2026-08-13', spread: 103, category: '螺纹钢', diameter: 14, mill: 3125 },
   { date: '2026-08-28', spread: 103, category: '螺纹钢', diameter: 14, mill: 3215 },
   { date: '2026-08-13', spread: 103, category: '螺纹钢', diameter: 20, mill: 2945 },
 ];
-const IN1 = { _id: 'i1', mode: 'in', date: '2026-08-13', settleStatus: 'settled', photos: ['x'],
+const IN1 = { _id: 'i1', code: 'i1', mode: 'in', date: '2026-08-13', settleStatus: 'settled', photos: ['x'],
   items: [{ spec: 'Φ14×9000', weight: 100 }] };                       // 100 吨 @3022
-const IN2 = { _id: 'i2', mode: 'in', date: '2026-09-02', settleStatus: 'settled', photos: ['x'],
+const IN2 = { _id: 'i2', code: 'i2', mode: 'in', date: '2026-09-02', settleStatus: 'settled', photos: ['x'],
   items: [{ spec: 'Φ14×9000', weight: 100 }] };                       // 100 吨 @3112（今天进的）
-const OUT1 = { _id: 'o1', mode: 'out', date: '2026-09-02', payStatus: 'paid', totalSale: 320000,
-  truck: '晋A11111', items: [{ spec: 'Φ14×9000', weight: 100, salePrice: 3200, truck: '晋A11111' }] };
+const OUT1 = { _id: 'o1', code: 'o1', mode: 'out', wxStatus: 'done', date: '2026-09-02', payStatus: 'paid', totalSale: 320000,
+  truck: '晋A11111', items: [{ spec: 'Φ14×9000', weight: 100, salePrice: 3200, saleAmount: 320000, truck: '晋A11111' }] };   // 2026-10-03 V1-2：生产写单 salePrice、saleAmount 总是成对写（api 2821/7435、add 822），种子补齐成真数据的样子
 
 console.log('② 车次走 cars.js：一张单派两辆车就是 2 车，不是 1 单');
-const two = { _id: 'o2', mode: 'out', date: '2026-09-02', payStatus: 'paid', totalSale: 0,
+const two = { _id: 'o2', code: 'o2', mode: 'out', wxStatus: 'done', date: '2026-09-02', payStatus: 'paid', totalSale: 0,
   items: [{ spec: 'Φ20×9000', weight: 10, salePrice: 3000, truck: '晋B22222' },
           { spec: 'Φ20×9000', weight: 10, salePrice: 3000, truck: '晋C33333' }] };
 const b2 = buildBrief([IN1, two], P, {}, '2026-09-02');
 ok(b2.out.cars === 2, '一单两车 → 2 车（' + b2.out.cars + '）');
 ok(b2.out.orders === 1, '单数仍是 1，车数和单数分得开');
 
-console.log('③ 出库成本按「截至当日」的均价，今天的进货算进来、明天的不倒改');
+console.log('③ 出库成本按先进先出（V1-2 C3）：先扣最早的层，后来/同日的进货不回填早先的出库');
 const b3 = buildBrief([IN1, IN2, OUT1], P, {}, '2026-09-02');
-// 截至 9-02 的 Φ14×9000 均价 = (100×3022 + 100×3112) / 200 = 3067
-ok(near(b3.out.cost, 100 * 3067), '出库成本 100 吨 × 均价 3067 = ' + (100 * 3067) + '（实得 ' + b3.out.cost + '）');
+// 2026-10-03 V1-2 口径变更（报审核）：原期望 = 截至当日均价 (3022+3112)/2 = 3067 × 100 = 306,700；
+// 先进先出下 100 吨全扣 8-13 那层 @3022 = 302,200。不是为变绿改数，是口径换了，手算如上。
+ok(near(b3.out.cost, 100 * 3022), '出库成本 100 吨 × 最早层 3022 = ' + (100 * 3022) + '（实得 ' + b3.out.cost + '）');
 ok(near(b3.out.sale, 320000), '销售额逐行算 = 320,000');
-ok(near(b3.out.gross, 320000 - 306700), '毛利 = 销售额 − 出库成本');
+ok(near(b3.out.gross, 320000 - 302200), '毛利 = 销售额 − 出库成本');
 const b3b = buildBrief([IN1, OUT1], P, {}, '2026-09-02');
-ok(near(b3b.out.cost, 100 * 3022), '把明天的进货拿掉，成本回到 3022 —— 说明确实按末日截断');
+ok(near(b3b.out.cost, 100 * 3022), '把当天的进货拿掉，成本不变 3022 —— 当天/以后的进货不倒改');
 
-console.log('④ 采购总额 − 出库成本 = 在库货值（这条不平就是口径分叉了）');
+console.log('④ 采购总额 − 先进先出出库成本 = 先进先出剩余层（这条不平就是引擎漏扣或多扣）');
 const buy = 100 * 3022 + 100 * 3112;
 ok(near(b3.fund.used, buy, 0.05), '已用（采购总额）= ' + buy + '（实得 ' + b3.fund.used + '）');
-ok(near(buy - b3.out.cost, b3.stock.cost, 1), '采购 ' + buy + ' − 出库成本 ' + b3.out.cost
-   + ' = 在库货值 ' + b3.stock.cost);
+const FF = require(path.join(U, 'fifo.js'));
+const { lineCost } = require(path.join(U, 'price.js'));
+const L3 = FF.fifoLeft(FF.fifoBuild([IN1, IN2, OUT1], (it, o) => lineCost(it, o.date, P)));
+const left3 = Object.keys(L3).reduce((t, k) => t + L3[k].costFen, 0) / 100;
+ok(near(buy - b3.out.cost, left3, 0.01), '采购 ' + buy + ' − 出库成本 ' + b3.out.cost + ' = 剩余层 ' + left3);
+// 2026-10-11 用户令②（在库货值全改先进先出，剩余入库层）：原期望 = 旧均价 (3022+3112)/2 = 3067 × 100 = 306,700（V1-2 时货值不动、差额挂残留）；
+// 新期望 = 剩余层手算：进 100 吨@3022 + 100 吨@3112，出 100 吨先扣最早层（8-13 那 100 吨@3022 全扣光），剩 9-02 那 100 吨@3112 → 100 × 3112 = 311,200；
+// 与上一条用引擎算出的 left3 对得上（311,200），残留差从此为 0。手算值定期望，不是抄实得值。
+ok(near(b3.stock.cost, 100 * 3112, 1) && near(b3.stock.cost, left3, 0.01), '在库货值＝先进先出剩余层 = 100 × 3112 = 311,200（原旧均价 306,700，2026-10-11 用户令②改；与剩余层 ' + left3 + ' 无差）');
 ok(near(b3.stock.tons, 100), '在库吨 = 200 进 − 100 出 = 100');
 
 console.log('⑤ 没有销售单价：不瞎补价，销售额少算要说破，并进异常清单');
-const nop = { _id: 'o3', mode: 'out', date: '2026-09-02', payStatus: 'unpaid', totalSale: 0,
+const nop = { _id: 'o3', code: 'o3', mode: 'out', wxStatus: 'done', date: '2026-09-02', payStatus: 'unpaid', totalSale: 0,
   code: 'SJTH-202608-006', truck: '晋D44444',
   items: [{ spec: 'Φ20×9000', weight: 37.678, truck: '晋D44444' }] };
 const b5 = buildBrief([IN1, nop], P, {}, '2026-09-02');
@@ -73,7 +82,7 @@ const b6 = buildBrief([IN1, OUT1], P, { fundLimit: 400000 }, '2026-09-02');
 ok(near(b6.fund.used, 302200, 0.05), '已用只认入库+直发的采购额，跟卖没卖掉无关');
 ok(near(b6.fund.avail, 400000 - 302200, 0.05), '可用 = 已预付 − 已用');
 ok(b6.fund.pct === 76, '使用率 76%（' + b6.fund.pct + '）');
-const dir = { _id: 'd1', mode: 'direct', date: '2026-09-02', settleStatus: 'settled', photos: ['x'],
+const dir = { _id: 'd1', code: 'd1', mode: 'direct', date: '2026-09-02', settleStatus: 'settled', photos: ['x'],
   items: [{ spec: 'Φ14×9000', weight: 10 }] };
 const b6b = buildBrief([IN1, dir], P, {}, '2026-09-02');
 // 直发那 10 吨是 9-02 发的，按 8-28 那期取价（3215−103=3112），不是 8-13 的 3022。
@@ -99,7 +108,7 @@ ok(bn.checksOk === false && bn.checks.some(c => !c.ok && /销售单价/.test(c.n
 console.log('⑧ 云函数那头的接线');
 const idx = fs.readFileSync(C + '/index.js', 'utf8');
 ok(/require\('\.\/report\.js'\)/.test(idx), 'index.js 引了 report.js');
-ok(/const bossTo = process\.env\.REPORT_TO \|\| '';/.test(idx),
+ok(/const bossTo = process\.env\[bookCfg\.reportEnv\] \|\| '';/.test(idx) && /reportEnv: 'REPORT_TO'/.test(fs.readFileSync(C + '/mailbook.js', 'utf8')) && /const toBoss = !!bossTo && rep\.ok;/.test(idx),
    '没配 REPORT_TO 就不往外发——用户要先审内容，默认只发给他自己');
 ok(/【待审·未发给领导】/.test(idx), '草稿模式标题打「待审」，一眼看得出没发给领导');
 ok(/cc: toBoss \? to : undefined,/.test(idx), '正式发送时抄送马自己');
@@ -112,7 +121,10 @@ ok(/【数字自检未通过·未发给领导】/.test(idx), '没过时标题写
 ok(/text: head \+ \(toBoss \? rep\.text : rep\.selfText\)/.test(idx),
    '领导那版用 text（不带自检），发给马的用 selfText（带自检明细）');
 ok(/function renderText\(b, forBoss\)/.test(rp2), 'report.js 分两版排版');
-ok(/if \(!forBoss\) \{[\s\S]{0,80}【数字自检】/.test(rp2), '【数字自检】只出现在非领导那一版');
+// 2026-09-26 审核 5ej ⑤ 76d：原来是源码正则（if (!forBoss) { 后 80 字内），改成行为断言——领导版不含、给马那版含
+{ const RP = require('./load').load('cloudfunctions/dailyExportMail/report.js');
+  const bb = buildBrief([], [], { fundDown: true }, '2026-09-26');
+  ok(RP.renderText(bb, true).indexOf('【数字自检】') < 0 && RP.renderText(bb, false).indexOf('【数字自检】') >= 0, '【数字自检】只出现在非领导那一版（renderText 行为）'); }
 {
   // 真跑一遍，别只看源码：领导版里一个「自检」字样都不许有
   // 走 lab 的 load()：report.js 顶上 require 了 wx-server-sdk，裸 require 会 MODULE_NOT_FOUND

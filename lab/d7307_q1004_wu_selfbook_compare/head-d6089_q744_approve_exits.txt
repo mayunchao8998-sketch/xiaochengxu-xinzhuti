@@ -1,0 +1,16 @@
+[ai] 运行告警：AI_HIST_KEY 未配置，多轮对话上下文只在同一个云函数实例内有效，换实例或冷启动后会丢失
+
+【d6089】问744 杨晓锋批的一侧各出口：不含集采
+[ai] 未知操作 bubbles
+/Volumes/尿袋/克隆/工作区/m1113-wu/lab/d6089_q744_approve_exits.js:76
+  { const bt = async w => ((await call(w, { action: 'bubbles' })).data.bubbles || []).map(b => b.text);
+                                                                       ^
+
+TypeError: Cannot read properties of undefined (reading 'bubbles')
+    at bt (/Volumes/尿袋/克隆/工作区/m1113-wu/lab/d6089_q744_approve_exits.js:76:72)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async runAll (/Volumes/尿袋/克隆/工作区/m1113-wu/lab/d6089_q744_approve_exits.js:77:16)
+    at async /Volumes/尿袋/克隆/工作区/m1113-wu/lab/d6089_q744_approve_exits.js:112:16
+
+Node.js v26.8.2
+exit 1

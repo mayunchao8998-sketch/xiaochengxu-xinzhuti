@@ -1,0 +1,84 @@
+<view class="pgbg"></view>
+<view class="sp {{lite ? 'lite' : ''}} {{canAsk ? 'ask' : ''}}">
+  <view class="qc-jmp" wx:if="{{jmp}}">
+    <view class="qc-ar {{jmp.prevOff ? 'off' : ''}}" data-d="-1" bindtap="jumpGo" aria-role="button" aria-label="上一条提问"><text class="zb"></text></view>
+    <view class="qc-g2"><view><view class="k">提问</view><view class="v">{{jmp.cur}}</view></view><view><view class="k">共（条）</view><view class="v">{{jmp.tot}}</view></view></view>
+    <view class="qc-ar {{jmp.nextOff ? 'off' : ''}}" data-d="1" bindtap="jumpGo" aria-role="button" aria-label="下一条提问"><text class="zf"></text></view>
+  </view>
+  <view class="sfrom" wx:if="{{from}}"><view class="pc cel">来自 {{from}}</view></view>
+  <block wx:for="{{items}}" wx:key="id">
+    <view class="sdv" wx:if="{{item.k === 'p'}}"><i></i><view class="pc cel" data-id="{{item.id}}" bindtap="packOpen" aria-role="button">已压缩 {{item.n}} 条</view><i></i></view>
+    <block wx:elif="{{item.k === 'q'}}">
+      <view class="sedt gl" wx:if="{{editIdx === item.i}}">
+        <textarea disable-default-padding class="seta" cursor-spacing="160" value="{{editText}}" bindinput="editInput" maxlength="200" auto-height focus="{{true}}" />
+        <view class="sebn"><view class="pc" bindtap="editCancel" aria-role="button">取消</view><view class="pc cel {{busy ? 'dim' : ''}}" bindtap="reask" aria-role="button">重问</view></view>
+      </view>
+      <view id="{{item.id}}" class="um {{hl === item.id || jhl === item.id ? 'hl' : ''}} {{menu && !menuCopy && item.i >= rl0 && item.i <= rl1 ? 'rl' : ''}}" wx:else data-i="{{item.i}}" data-id="{{item.id}}" data-part="q" bindtap="editQ" bindlongpress="hold">{{item.text}}</view>
+      <view class="sbr" wx:if="{{item.br && editIdx !== item.i}}">
+        <view class="ar3 {{item.br.cur === 1 ? 'off' : ''}}" data-i="{{item.i}}" data-k="{{item.br.c - 1}}" bindtap="brGo" aria-role="button" aria-label="上一个分支"><text class="zb"></text></view>
+        <view class="g2"><view><view class="k">当前分支</view><view class="v">{{item.br.cur}}</view></view><view><view class="k">共</view><view class="v">{{item.br.tot}}</view></view></view>
+        <view class="ar3 {{item.br.cur === item.br.tot ? 'off' : ''}}" data-i="{{item.i}}" data-k="{{item.br.c + 1}}" bindtap="brGo" aria-role="button" aria-label="下一个分支"><text class="zf"></text></view>
+      </view>
+    </block>
+    <view class="sa" wx:else>
+      <ai-orb size="64" lite="{{lite}}"></ai-orb>
+      <view class="ab gl {{hl === item.id ? 'hl' : ''}} {{menu && !menuCopy && item.i >= rl0 && item.i <= rl1 ? 'rl' : ''}}" data-i="{{item.i}}" data-id="{{item.id}}" data-part="a" bindlongpress="hold">
+        <view class="scp" wx:if="{{item.used}}"><i></i>查了：{{item.used}}</view>
+        <view class="sbk" wx:for="{{item.blocks}}" wx:for-item="b" wx:key="*this" wx:for-index="bi"><text wx:for="{{b.segs}}" wx:for-item="s" wx:key="*this" class="{{s.b ? 'b' : ''}} {{b.t === 'h' ? 'h' : ''}} {{s.nw ? 'nw' : ''}}">{{s.s}}</text></view>
+        <view class="gr3" wx:if="{{item.cells.length}}"><view wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="k">{{c.k}}</view><view class="v">{{c.v}}</view></view></view>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{rest}}">
+    <view class="sdv"><i></i><view class="pc cel">{{rest.lbl || '已恢复到这一轮'}}</view><i></i></view>
+    <view class="srm"><view class="gr3 one"><view><view class="k">移除后续（条）</view><view class="v">{{rest.n}}</view></view></view></view>
+  </block>
+  <view class="swt" wx:if="{{busy && !menu}}"><i></i><i></i><i></i></view>
+  <view class="snone" wx:if="{{ready && err}}">这条会话找不到了</view>
+</view>
+<view class="sib {{lite ? 'lite' : ''}}" wx:if="{{ready && !err && canAsk}}">
+  <view class="sbar">
+    <view class="snap" bindtap="snap" aria-role="button" aria-label="拍单据"></view>
+    <input class="stx" cursor-spacing="160" value="{{input}}" confirm-type="send" bindinput="onInput" bindconfirm="send" maxlength="200" />
+    <view class="ssd {{input ? '' : 'dim'}}" bindtap="send" aria-role="button" aria-label="发送"></view>
+  </view>
+  <view class="sft">内容由AI生成</view>
+</view>
+<block wx:if="{{menu}}">
+  <view class="sc3" bindtap="menuClose" catchtouchmove="noop"></view>
+  <view class="sxh shd {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="menuClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <block wx:if="{{menuCopy}}">
+      <view class="sht sxt">这条不是一轮的开头</view>
+      <view class="opr on" bindtap="menuCopyDo" aria-role="button">复制</view>
+    </block>
+    <block wx:else>
+      <view class="sht sxt">回退到这一轮</view>
+      <view class="opr {{menuOn === 0 ? 'on' : ''}}" data-op="rew" bindtap="menuDo" aria-role="button">恢复到这一轮开头<text class="opt">同一轮</text></view>
+      <view class="opr" data-op="before" bindtap="menuDo" aria-role="button">压缩此轮之前</view>
+      <view class="opr" data-op="after" bindtap="menuDo" aria-role="button">压缩此轮之后</view>
+      <view class="opr" data-op="no" bindtap="menuDo" aria-role="button">算了</view>
+    </block>
+  </view>
+</block>
+<block wx:if="{{focusShow}}">
+  <view class="sc3" bindtap="focusCancel" catchtouchmove="noop"></view>
+  <view class="sxh shd {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="focusCancel" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="sht sxt">{{focusDir === 'before' ? '压缩此轮之前' : '压缩此轮之后'}}</view>
+    <input class="sfi" cursor-spacing="160" value="{{focusText}}" placeholder="重点保留什么" placeholder-class="sph" maxlength="40" bindinput="focusInput" aria-label="重点保留什么" />
+    <view class="sfb"><view class="pc" bindtap="focusCancel" aria-role="button">取消</view><view class="pc {{focusText ? 'cel' : ''}} {{busy ? 'dim' : ''}}" bindtap="focusOk" aria-role="button">压缩</view></view>
+  </view>
+</block>
+<block wx:if="{{packShow}}">
+  <view class="sc3" bindtap="packClose" catchtouchmove="noop"></view>
+  <view class="sxh shd {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="packClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="sht sxt">已压缩的内容</view>
+    <view class="gr3 two"><view><view class="k">被压缩（条）</view><view class="v">{{pack.n}}</view></view><view><view class="k">时间</view><view class="v">{{pack.qs[0].at}}</view></view></view>
+    <view class="pkr" wx:for="{{pack.qs}}" wx:key="*this"><text class="pkq">{{item.q}}</text><text class="pkt">{{item.at}}</text></view>
+  </view>
+</block>

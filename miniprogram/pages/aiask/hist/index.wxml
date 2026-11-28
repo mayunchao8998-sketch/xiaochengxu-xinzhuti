@@ -1,0 +1,101 @@
+<view class="pgbg"></view>
+<view class="hp {{lite ? 'lite' : ''}}">
+  <view class="hseg" wx:if="{{ready && !err && segs.length}}">
+    <view class="{{tab === g.t ? 'on' : ''}}" wx:for="{{segs}}" wx:for-item="g" wx:key="t" data-t="{{g.t}}" bindtap="tabGo" aria-role="tab">{{g.n}}</view>
+  </view>
+  <view class="hsrch" wx:if="{{ready && !err && !empty && tab !== 3}}"><view class="hsri"></view><input class="hsrx" value="{{q}}" placeholder="搜索历史对话" placeholder-class="hsrp" confirm-type="search" maxlength="40" bindinput="onSearch" aria-label="搜索历史对话" /></view>
+  <block wx:if="{{ready && !err && !empty && tab !== 3}}">
+    <scroll-view class="x88chips" scroll-x wx:if="{{chips.length}}"><view class="x88chip {{filter === '' ? 'on' : ''}}" data-f="" bindtap="chipTap">全部</view><view class="x88chip {{filter === c ? 'on' : ''}}" wx:for="{{chips}}" wx:for-item="c" wx:key="*this" data-f="{{c}}" bindtap="chipTap">{{c}}</view></scroll-view>
+    <view class="hg" wx:for="{{groups}}" wx:key="key">
+      <view class="hgl">{{item.label}}</view>
+      <view class="hgc">
+        <view class="hrw {{openSid === r.sid ? 'op' : ''}} {{inner ? 'ix' : ''}} {{r.sub ? 'sub' : ''}}" wx:for="{{item.rows}}" wx:for-item="r" wx:key="sid">
+          <view class="hdl" wx:if="{{!inner && tab === 2}}" data-sid="{{r.sid}}" data-title="{{r.title}}" bindtap="askDel" aria-role="button" aria-label="删除">删除</view>
+          <view class="hdl ar" wx:if="{{!inner && tab !== 2}}" data-sid="{{r.sid}}" data-title="{{r.title}}" bindtap="rowAct" aria-role="button" aria-label="归档">归档</view>
+          <view class="hcard" data-sid="{{r.sid}}" bindlongpress="rowPress" bindtap="openRow" bindtouchstart="tStart" bindtouchend="tEnd" aria-role="button">
+            <view class="hic {{r.ic}}"></view>
+            <view class="hmain"><text class="ht">{{r.title}}</text><text class="htm">{{r.t}}</text><text class="x88tg" wx:if="{{r.tag}}">{{r.tag.text}}</text><text class="qc-vo" wx:if="{{r.voice}}">语音</text></view>
+            <view class="x88st {{r.star ? 'on' : ''}}" data-sid="{{r.sid}}" catchtap="starTap" aria-role="button" aria-label="星标"></view>
+            <text class="hnm" wx:if="{{r.nm}}">未用记忆</text>
+            <view class="hnb" wx:if="{{inner && r.nb && openSid !== r.sid}}"><view class="k">分支（个）</view><view class="v">{{r.nb}}</view></view>
+            <view class="hsw" wx:if="{{inner && openSid === r.sid}}">
+              <view class="hsb" data-sid="{{r.sid}}" catchtap="doFork" aria-role="button">另起一支</view>
+              <view class="hsb" wx:if="{{canEx}}" data-sid="{{r.sid}}" data-title="{{r.title}}" catchtap="askEx" aria-role="button">导出</view>
+              <view class="hsb" wx:if="{{canSh}}" data-sid="{{r.sid}}" catchtap="askSh" aria-role="button">分享</view>
+              <view class="hsb {{tab === 2 ? 'rd' : 'ar'}}" data-sid="{{r.sid}}" data-title="{{r.title}}" catchtap="rowAct" aria-role="button">{{tab === 2 ? '删除' : '归档'}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+  <view class="x88clr {{clrArm ? 'arm' : ''}}" wx:if="{{ready && !err && !empty && tab === 2 && !q && groups.length}}" bindtap="clearTap" aria-role="button"><text>{{clrArm ? '再点一次' : '清空历史'}}</text><view class="x88bar3" wx:if="{{clrArm}}"></view></view>
+  <view class="hsnone" wx:if="{{ready && !err && noHit && tab !== 3}}">没有找到相关对话</view>
+  <view class="hsnone" wx:if="{{ready && !err && segNone && tab !== 3}}">暂无对话</view>
+  <view class="hnone" wx:if="{{ready && empty && !err && tab === 0}}"><text class="hnt">还没有聊过</text><view class="hgo" bindtap="goAsk" aria-role="button">去问一个</view></view>
+  <view class="hnone" wx:if="{{ready && err}}"><text class="hnt">暂时没读出来</text><view class="hgo" bindtap="load" aria-role="button">重试</view></view>
+  <block wx:if="{{tab === 3}}">
+    <block wx:if="{{shared.length}}">
+      <view class="hgl hs">共享给我的</view>
+      <view class="hgc hsc">
+        <view class="hrw" wx:for="{{shared}}" wx:key="key">
+          <view class="hcard" data-k="{{item.key}}" bindtap="openShared" aria-role="button">
+            <view class="{{item.ic}} hic"></view>
+            <view class="hmain"><text class="ht hs">{{item.title}}</text><text class="htm hs">{{item.t}}</text></view>
+            <text class="htg">{{item.mode}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+    <view class="hsnone" wx:if="{{shEmpty}}">暂无共享给我的对话</view>
+    <view class="hnone" wx:if="{{shErr}}"><text class="hnt">暂时没读出来</text><view class="hgo" bindtap="loadShared" aria-role="button">重试</view></view>
+  </block>
+</view>
+<view class="htx {{lite ? 'lite' : ''}}" wx:if="{{toastx}}">{{toastx}}</view>
+<block wx:if="{{delShow}}">
+  <view class="hmk hdim" bindtap="delClose" catchtouchmove="noop"></view>
+  <view class="hdg {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <text class="hdt">删除这条对话</text>
+    <view class="hfoot"><view class="hbn" bindtap="delClose" aria-role="button">取消</view><view class="hbn dg {{busy ? 'dim' : ''}}" bindtap="delDo" aria-role="button">删除</view></view>
+  </view>
+</block>
+<block wx:if="{{exShow}}">
+  <view class="hmk" bindtap="exClose" catchtouchmove="noop"></view>
+  <view class="sxh hsh {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <view class="hgrab"></view>
+    <view class="sxb" bindtap="exClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="hsht sxt">导出整段对话</view>
+    <view class="hgr"><view><view class="k">消息（条）</view><view class="v">{{ex.n}}</view></view><view><view class="k">字数（字）</view><view class="v">{{ex.chars}}</view></view></view>
+    <view class="hop" bindtap="exCopy" aria-role="button"><view class="hoi doc"></view>复制文本</view>
+    <view class="hop" bindtap="exFile" aria-role="button"><view class="hoi dl"></view>存为文本文件</view>
+    <view class="hop" wx:if="{{ex.report}}" bindtap="exReport" aria-role="button"><view class="hoi doc"></view>打开研判报告</view>
+  </view>
+</block>
+<block wx:if="{{shShow}}">
+  <view class="hmk" bindtap="shClose" catchtouchmove="noop"></view>
+  <view class="sxh hsh {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+    <view class="hgrab"></view>
+    <view class="sxb" bindtap="shClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="hsht sxt">分享给同事</view>
+    <view class="hop {{pick === index ? 'on' : ''}}" wx:for="{{cands}}" wx:key="id" data-i="{{index}}" bindtap="shPick" aria-role="radio"><view class="hrad {{pick === index ? 'on' : ''}}"></view>{{item.name}}<text class="htg2">{{item.tag}}</text></view>
+    <view class="hseg in">
+      <view class="{{mode === 0 ? 'on' : ''}}" data-m="0" bindtap="shMode" aria-role="tab">仅看</view>
+      <view class="{{mode === 1 ? 'on' : ''}}" data-m="1" bindtap="shMode" aria-role="tab">可编辑</view>
+    </view>
+    <view class="hsgo {{busy || !cands.length ? 'dim' : ''}}" bindtap="shDo" aria-role="button">分享</view>
+  </view>
+</block>
+<block wx:if="{{menuSid}}">
+  <view class="hmk" bindtap="menuClose" catchtouchmove="noop"></view>
+  <view class="x88menu {{lite ? 'lite' : ''}}" catchtouchmove="noop"><view class="x88mi" bindtap="menuStarTap">{{menuStar ? '取消星标' : '星标'}}</view><view class="x88mi" bindtap="menuFileTap">归到…</view><view class="x88mi" wx:if="{{tab === 2}}" bindtap="menuUnarchTap">取消归档</view><view class="x88mi {{tab === 2 ? 'dg' : ''}}" bindtap="menuDelTap">{{tab === 2 ? '删除' : '归档'}}</view></view>
+</block>
+<block wx:if="{{sheet}}">
+  <view class="hmk" bindtap="sheetClose" catchtouchmove="noop"></view>
+  <view class="sxh x88sheet {{lite ? 'lite' : ''}}" catchtouchmove="noop">
+  <view class="sxb" bindtap="sheetClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="hdt sxt sxc">归到…</view>
+    <view class="x88seg"><view class="x88sg {{sheetKind === 'cust' ? 'on' : ''}}" data-k="cust" bindtap="sheetKind">客户</view><view class="x88sg {{sheetKind === 'spec' ? 'on' : ''}}" data-k="spec" bindtap="sheetKind">规格</view></view>
+    <scroll-view class="x88opts" scroll-y><view class="x88op {{sheetPick === o ? 'on' : ''}}" wx:for="{{sheetOpts}}" wx:for-item="o" wx:key="*this" data-v="{{o}}" bindtap="sheetSel">{{o}}</view></scroll-view>
+    <view class="hfoot"><view class="hbn" bindtap="sheetClear" aria-role="button">取消归类</view><view class="hbn ok {{sheetPick ? '' : 'dim'}}" bindtap="sheetOk" aria-role="button">{{sheetPick ? '归到' + sheetPick : '归到…'}}</view></view>
+  </view>
+</block>

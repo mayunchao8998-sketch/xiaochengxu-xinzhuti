@@ -13,7 +13,7 @@ function place(a) { const s = String(a || ''); const m = /([^省自治区]{2,4})
 function shape(h) {
   if (!h) return null;
   const when = mmdd(h.date) + (h.dest ? ' 去' + place(h.dest) : '');
-  return { line1: '上次：' + [h.driver, h.phone, when].filter(Boolean).join(' · '), line2: (h.specs || []).length ? '常拉 ' + h.specs.join('、') : '',
+  return { line1: '上次：' + [h.driver, h.phone, when].filter(Boolean).join('　'), line2: (h.specs || []).length ? '常拉 ' + h.specs.join('、') : '',
            driver: h.driver || '', phone: h.phoneFill || '' };
 }
 const timers = {};

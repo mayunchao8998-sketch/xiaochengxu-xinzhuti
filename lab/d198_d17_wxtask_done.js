@@ -118,7 +118,7 @@ const FILES = { bill: ['cloud://b'], stamp: ['cloud://s'], head: ['cloud://h'], 
     let n = 0;
     const tb = mkPage('custom-tab-bar/index.js', { call: async (a) => { if (a === 'qTodo') n++; return { total: 2, mine: [] }; } });
     const M = tb.methods || {};
-    tb.loadTodo = M.loadTodo; tb.setData = tb.setData.bind(tb);
+    tb.loadTodo = M.loadTodo; tb._sendTodo = M._sendTodo; tb.setData = tb.setData.bind(tb);   // 审核 10-19：问084-⑪ 把发请求拆进 _sendTodo（等首屏 qBoot 后再发），一并挂上
     tb.loadTodo(); await flush();
     tb.loadTodo(); await flush();
     ok(n === 1, '节流照旧：30 秒内再刷不重取（' + n + ' 次）');

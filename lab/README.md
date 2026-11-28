@@ -47,7 +47,12 @@ for f in d*.js drill.js; do echo "== $f"; node $f | tail -3; done
 
 ## 新门槛开关（E8 §十五，2026-09-24）
 
-- **桩默认按开着**：`switches` 里没有 `newGate` 记录时，桩当它 `{ open: true }`（上线结束的样子）；**生产默认关**。
+- **桩默认按关（同生产）**（2026-09-27 第 54 条，审核 09-26 ⑤）：`switches` 里没有 `newGate` 记录、也没写 `S.__newGate = 'on'` 时按关；要开闸必须显式写 `S.switches` 里 `{ _id: 'newGate', open: true }` 或 `S.__newGate = 'on'`。
 - `load.js` 默认给每个事件补 `_fv: 2`（按新前端调）；事件里显式写了 `_fv`（哪怕 `undefined`）就不补——模拟旧前端就写 `_fv: undefined`。
-- 模拟等审核期间：`S.__newGate = 'off'`（没记录按关），或 `S.switches = [{ _id: 'newGate', open: false }]`；`S.__newGate = 'error'` 只让读这一条超时。
-- `node offrun.js dXXX.js`：整份演练在开关关着的世界里跑。`runall.sh` 对隔离、注册、个人信息这几类演练自动再跑一遍关着的（结果里标「(关)」）；钉新门槛行为的 6 份除外，它们关着那一面由 `d234` 逐项核。
+- 模拟等审核期间：不写（默认就按关）、`S.__newGate = 'off'`，或 `S.switches = [{ _id: 'newGate', open: false }]`；`S.__newGate = 'error'` 只让读这一条超时。
+- `node offrun.js dXXX.js`：整份演练在开关关着的世界里跑。`runall.sh` 对隔离、注册、个人信息这几类演练自动再跑一遍关着的（结果里标「(关)」）；钉新门槛行为的 5 份除外（d70、d127、d148、d155、d171，文件头显式开闸），它们关着那一面由 `d234` 逐项核；d193 闻喜库重登两遍都跑（第 54 条）。
+
+## 快跑（问092-1 N18）
+
+`node fastrun.js --sample 30 | --changed [基准] | --list 文件 | --all`，`--jobs N`（默认 4）并行、`--out 文件` 记「名/退出码/末行」；
+并行失败的会再串行复核，通过的照收，不删不改任何演练。改前改后用 `bash fastrun_cmp.sh 改前.tsv 改后.tsv` 逐个比末行。

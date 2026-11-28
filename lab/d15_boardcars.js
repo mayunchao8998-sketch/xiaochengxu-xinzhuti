@@ -47,7 +47,7 @@ console.log((!oldshape ? '  ✓ ' : '  ✗ ') + '没有残留「只按 mode 分�
 const stock = fs.readFileSync(path.join(MP, 'pages', 'stock', 'index.js'), 'utf8');
 const rep = fs.readFileSync(path.join(MP, 'pages', 'report', 'index.js'), 'utf8');
 [['看板用的是公共车数模块', /utils\/cars\.js/.test(stock)],
- ['周报用的是公共车数模块', /utils\/cars\.js/.test(rep)],
+ ['18号五块周报只取服务端，不恢复旧前端车数计算', /call\('qWeeklyReport'/.test(rep) && !/outCars\+\+|inCars\+\+/.test(rep)],
  ['周报里没有第二份内联算法', !/const carsOf\s*=/.test(rep)]
 ].forEach(([n, ok]) => { if (!ok) bad++; console.log((ok ? '  ✓ ' : '  ✗ ') + n); });
 

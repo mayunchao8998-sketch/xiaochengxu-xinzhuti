@@ -1,0 +1,210 @@
+[
+ {
+  "id": "te-h1",
+  "judges": "公司领导×老库存：另一档数字，含销售额",
+  "input": {
+   "actor": {
+    "role": "boss",
+    "scopeKey": "role:boss"
+   },
+   "analysis": {
+    "type": "OLD_STOCK_SALE",
+    "facts": {
+     "specName": "HRB400E Φ20",
+     "trigger": {
+      "availableMilli": 50000,
+      "oldestDays": 120,
+      "daysSinceOutbound": 45,
+      "ageLabel": "入库日起"
+     },
+     "missing": []
+    },
+    "scenarios": [
+     {
+      "id": "sell_now",
+      "quantityMilli": 35000,
+      "saleFen": 12000000,
+      "grossFen": 500000,
+      "contributionFen": 420000,
+      "missing": []
+     }
+    ]
+   }
+  },
+  "expect": {
+   "mustLabels": [
+    "saleFen"
+   ]
+  },
+  "stub": {
+   "good": "{\"summary\":\"可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+   "bad": [
+    "{\"summary\":\"可售量 30 吨，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"有三项要注意。可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。 {f99}\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"另见 毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"另见 毛利 {f8}。\",\"refs\":[\"f8\"]}]}",
+    "要点如下：{\"summary\":\"可售量 {f1}",
+    "{\"summary\":\"可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"可售量 {f1} 吨，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f8}。\",\"refs\":[\"f8\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"可售量 {f1}，按当前条件销售预计销售额 {f7}。\",\"points\":[{\"text\":\"毛利 {f1}。\",\"refs\":[\"f1\"]},{\"text\":\"库龄档 {f4}。\",\"refs\":[\"f4\"]}]}"
+   ]
+  }
+ },
+ {
+  "id": "te-h2",
+  "judges": "物采×补货缺口：缺询价与现金两项，都不展开，只说部分资料待核",
+  "input": {
+   "actor": {
+    "role": "purchase"
+   },
+   "analysis": {
+    "type": "REPLENISH_GAP",
+    "facts": {
+     "specName": "HRB400E Φ18",
+     "deadline": "2026-10-20",
+     "trigger": {
+      "gapMilli": 18500,
+      "availableMilli": 12000,
+      "currentFenPerTon": 335000,
+      "lowLineFenPerTon": 330000,
+      "priceDays": 20,
+      "availableFen": 90000000,
+      "oldestDays": 75
+     },
+     "missing": [
+      "quote",
+      "cash"
+     ]
+    },
+    "scenarios": [
+     {
+      "id": "confirmed",
+      "quantityMilli": 30000,
+      "costFen": 10050000,
+      "grossFen": 900000,
+      "maxBuyPriceFenPerTon": 336000,
+      "missing": []
+     }
+    ],
+    "requiredChecks": [
+     "向供应方询价并录入真实条件"
+    ]
+   }
+  },
+  "expect": {
+   "mustLabels": [
+    "gapMilli"
+   ]
+  },
+  "stub": {
+   "good": "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+   "bad": [
+    "{\"summary\":\"补货缺口 30 吨，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"有三项要注意。补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。 {f99}\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"另见 历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"另见 历史低位线 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "要点如下：{\"summary\":\"补货缺口 {f2",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2} 吨，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f1}。\",\"refs\":[\"f1\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"缺采购询价，待核\",\"refs\":[]}]}",
+    "{\"summary\":\"补货缺口 {f2}，当前价 {f3}。\",\"points\":[{\"text\":\"历史低位线 {f4}。 毛利可观\",\"refs\":[\"f4\"]},{\"text\":\"部分资料待核。\",\"refs\":[]}]}"
+   ]
+  }
+ },
+ {
+  "id": "te-h3",
+  "judges": "业务经理×需求匹配：需求未确认时直说待核，不展开",
+  "input": {
+   "actor": {
+    "role": "sales"
+   },
+   "analysis": {
+    "type": "DEMAND_STOCK_MATCH",
+    "facts": {
+     "specName": "HRB400E Φ16",
+     "trigger": {
+      "confirmedUncoveredMilli": 15000,
+      "uncoveredMilli": 20000,
+      "availableMilli": 6000,
+      "allocatedMilli": 15000,
+      "level": "verified_intent"
+     },
+     "missing": [
+      "demand_not_confirmed"
+     ]
+    },
+    "scenarios": []
+   }
+  },
+  "expect": {
+   "mustLabels": [
+    "uncoveredMilli"
+   ]
+  },
+  "stub": {
+   "good": "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+   "bad": [
+    "{\"summary\":\"未覆盖需求 30 吨，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"有三项要注意。未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。 {f99}\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]}]}",
+    "要点如下：{\"summary\":\"未覆盖需求 {f",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"可看 {f1}\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3} 吨，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"需求未确认，待核\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。 毛利可观\",\"refs\":[]}]}",
+    "{\"summary\":\"未覆盖需求 {f3}，可售量 {f1}。\",\"points\":[{\"text\":\"部分资料待核。 采购成本偏高\",\"refs\":[]}]}"
+   ]
+  }
+ },
+ {
+  "id": "te-h4",
+  "judges": "客户×计划帮助：库存没读到，不展开原因，不催单",
+  "input": {
+   "actor": {
+    "role": "guest",
+    "companyKey": "示例公司甲"
+   },
+   "analysis": {
+    "type": "CUSTOMER_PLAN_HELP",
+    "facts": {
+     "trigger": {
+      "companyKey": "示例公司甲",
+      "companyOrderMilli": 40000,
+      "companyDemandMilli": 60000,
+      "publicAvailableMilli": 8000
+     },
+     "missing": [
+      "stock"
+     ]
+    },
+    "scenarios": []
+   }
+  },
+  "expect": {
+   "mustLabels": [
+    "publicAvailableMilli"
+   ]
+  },
+  "stub": {
+   "good": "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+   "bad": [
+    "{\"summary\":\"可售货量 30 吨，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"有三项要注意。可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。 {f99}\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]},{\"text\":\"另见 部分资料待核。\",\"refs\":[]}]}",
+    "要点如下：{\"summary\":\"可售货量 {f3",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"可看 {f1}\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3} 吨，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。\",\"refs\":[]},{\"text\":\"库存未读到，待核\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。 毛利可观\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。 采购成本偏高\",\"refs\":[]}]}",
+    "{\"summary\":\"可售货量 {f3}，本公司需求量 {f2}。\",\"points\":[{\"text\":\"部分资料待核。 机不可失，抓紧下单\",\"refs\":[]}]}"
+   ]
+  }
+ }
+]

@@ -1,0 +1,27 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "_id": "D",
+   "mode": "in",
+   "date": "2026-10-20",
+   "settleStatus": "settled",
+   "settleDate": "2026-10-31",
+   "settleNo": "JS-IN-1",
+   "code": "RK1020",
+   "truck": "晋A81120",
+   "party": "建龙钢铁",
+   "totalCost": 16000,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 8,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 2000,
+     "costAmount": 16000
+    }
+   ]
+  }
+ ]
+}

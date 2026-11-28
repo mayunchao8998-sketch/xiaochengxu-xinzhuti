@@ -38,6 +38,33 @@
           }
         ]
       }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto|manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/compact_hook.py\"",
+            "timeout": 10,
+            "statusMessage": "压缩前记日志"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/compact_hook.py\"",
+            "timeout": 10,
+            "statusMessage": "压缩后恢复"
+          }
+        ]
+      }
     ]
-  }
+  },
+  "autoCompactWindow": 200000
 }

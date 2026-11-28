@@ -27,6 +27,8 @@ async function bar(r, rt, on) {
     if (r === 'wenxi') { ok(d.aiShow === false, 'wenxi：闻喜库不放「问AI」（马超 09-17）'); continue; }
     ok(d.aiShow === true, r + '：首页（' + HOME[r] + '）显示「问AI」');
     if (r === 'boss') { d = await bar(r, 'pages/stock/index', true); ok(d.aiShow === true, 'boss：看板页也显示「问AI」'); }
+    // 2026-09-24 C2 口径审核 1：领导「审批」挂在 planexport 槽（物理路由 planexport）——按逻辑页认，照样是首页签
+    if (r === 'boss') { d = await bar(r, 'pages/planexport/index', true); ok(d.aiShow === true, 'boss：审批挂在 planexport 槽里，首页签照样显示「问AI」'); }
     if (OTHER[r]) { d = await bar(r, OTHER[r], true); ok(d.aiShow === false, r + '：其他页签（' + OTHER[r] + '）不显示'); }
     d = await bar(r, HOME[r], false);
     ok(d.aiShow === false, r + '：AI 关着 → 不渲染');

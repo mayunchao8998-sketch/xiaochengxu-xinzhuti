@@ -25,7 +25,9 @@ console.log('\n② 静态：快照必须把 ringStyle 一起存（否则秒开�
 // 于是窗口取空、两条断言一起假红 —— **判据被自己的注释长度决定了，这不是判据。**
 // 改成按结构取：从 setStorageSync('boardSnap' 起，括号配平到那一对花括号收尾为止。
 function snapOf(src) {
-  const i = src.indexOf("setStorageSync('boardSnap'");
+  // 2026-10-17 审核：加载提速（eac6b153）快照改成异步 wx.setStorage({ key: 'boardSnap', … data: {…} })，两种写法都认
+  let i = src.indexOf("setStorageSync('boardSnap'");
+  if (i < 0) i = src.indexOf("setStorage({ key: 'boardSnap'");
   if (i < 0) return '';
   let d = 0;
   for (let k = i; k < src.length; k++) {

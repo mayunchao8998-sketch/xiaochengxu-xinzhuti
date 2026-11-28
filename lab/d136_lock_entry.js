@@ -9,6 +9,7 @@
 //      那一行永远渲染成「否（不可改）」，**这个开关自打有它那天起就没人拨得动过。**
 //
 // 这条演练**驱动页面真本**（mkPage），不是静态搜字符串：A 是时序问题，静态断言看不出来。
+require('./rep_gate'); // 问1104-28：反证替换命中闸（.rg＝.replace＋没命中就记红）
 const { mkPage } = require('./mpload');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -78,10 +79,15 @@ async function open(opts, withDraft) {
   // 放弃编辑之后要回到"新建态"，不能留着 'change'
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'miniprogram', 'pages', 'plan', 'index.js'), 'utf8');
   const nc = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');   // 判据只读代码，先剥注释
-  const cancelBlk = (nc.match(/cancelEdit\s*\([\s\S]*?\n  \},/) || [''])[0];
-  ok(!!cancelBlk, '取得到 cancelEdit 的函数体');
-  ok(/editMode:\s*''/.test(cancelBlk) && !/editMode:\s*'change'/.test(cancelBlk),
+  // 问602（11-06）：原正则 /cancelEdit\s*\(…/ 先撞上 :197 的调用 this.cancelEdit()、取错了块；改锚方法定义（行首两格 `cancelEdit() {`），只更准，判据不变
+  const cancelOf = t => (t.match(/\n  cancelEdit\(\) \{[\s\S]*?\n  \},/) || [''])[0];
+  const cancelOk = b => /editMode:\s*''/.test(b) && !/editMode:\s*'change'/.test(b);
+  const cancelBlk = cancelOf(nc);
+  ok(!!cancelBlk && (nc.match(/\n  cancelEdit\(\) \{/g) || []).length === 1, '取得到 cancelEdit 的函数体（锚方法定义，且只有一处定义）');
+  ok(cancelOk(cancelBlk),
      '★ cancelEdit 把 editMode 清回空串（放弃编辑＝回到新建态，留着 change 开关又变只读）');
+  { const bad1 = cancelBlk.replace(/editMode:\s*''/, "editMode: 'change'");
+    ok(bad1 !== cancelBlk && !cancelOk(cancelOf(nc.rg(cancelBlk, bad1))), '反证：cancelEdit 写回 \'change\' → 上条判红'); }
   // 初值也从源码认一次：两处都不许再写 'change'
   const dataBlk = (nc.match(/data:\s*\{[\s\S]*?\n  \},/) || [''])[0];
   ok(/editMode:\s*''/.test(dataBlk), '★ data 初值是空串');
@@ -109,7 +115,8 @@ async function open(opts, withDraft) {
   const before = wxNc.slice(0, wxNc.lastIndexOf('<view', iBar));
   const depth = (before.match(/<view\b/g) || []).length - (before.match(/<\/view>/g) || []).length;
   ok(iBar > 0 && iTab > iBar, '★ 浮层在 custom-tab-bar 之前');
-  ok(depth === 0, '★ 浮层在页面根节点之外（嵌套深度 ' + depth + '，在里面就跟着页面滚，白搬）');
+  // 2026-10-10 wp1 P002：定稿要 .planbar 落在 .v2 根内（.v2 .perr / .pbtn.off 才生效）；根上无 transform/filter，fixed 照样不随页面滚 —— 判据由「深度 0」改为「深度 1（只在根里）」
+  ok(depth === 1, '★ 浮层在 .v2 根节点之内一层（嵌套深度 ' + depth + '；position:fixed，根上无 transform/filter）');
   ok(!/class="ptally2"/.test(wxNc), '原来卡里那两行合计已经搬走（不是复制一份、两处都在）');
 
   // ② 不许浮一条空条：加载中/出错时整条不渲染
@@ -141,11 +148,21 @@ async function open(opts, withDraft) {
   // `.pbtn.main`（plan/index.wxss:106）本来就是深绿，我看的是 `.pbtn` 基类那身白玻璃。
   // 我那条覆盖还把五个页面共用的主按钮配方削掉了。现在反过来钉：
   // **浮层里不许再声明一遍底色和阴影** —— 让它继承 `.pbtn.main`，全 app 的主按钮长一个样。
-  const pbMain = (wsNc.replace(/\s+/g, ' ').match(/\.planbar \.pbtn\.main\{[^}]*\}/) || [''])[0];
+  // 问602（11-06）：问583① 已把主钮从深绿 #486048 改成玻璃（d4083），「认一下」改钉现行主钮配方；主判据「浮层不重写底色和阴影」一字不松
+  const cp = t => t.replace(/\s+/g, ' ').replace(/ ?([{};:,]) ?/g, '$1'); // 问1044 主包压缩后样式为紧凑写法，判据不看空白
+  const pbOf = t => (cp(t).match(/\.planbar \.pbtn\.main\{[^}]*\}/) || [''])[0];
+  const pbOk = b => !!b && !/background|box-shadow/.test(b);
+  const pbMain = pbOf(wsNc);
   ok(!!pbMain, '浮层里给了提交按钮一条规则（外边距）');
-  ok(!/background|box-shadow/.test(pbMain),
-     '★ 但**不重写底色和阴影** —— .pbtn.main 本来就是深绿，重写一遍只会把既有配方削掉');
-  ok(/\.pbtn\.main\{[^}]*#486048/.test(wsNc.replace(/\s+/g, ' ')), '（认一下：.pbtn.main 确实本来就是深绿，判据没读空）');
+  ok(pbOk(pbMain),
+     '★ 但**不重写底色和阴影** —— 让它继承 .pbtn.main 的现行配方，重写一遍只会把既有配方削掉');
+  { const W = cp(wsNc);
+    ok(W.indexOf(cp('.pbtn.main,.sbtn,.pldb.main{ position:relative; isolation:isolate; color:var(--cel-ink); text-shadow:none; background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(160deg,rgba(176,214,203,.7),rgba(214,230,224,.85)) !important; box-shadow:var(--sh-glass),var(--sh-float);')) >= 0
+       && /\.lite \.pbtn\.main,\.lite \.sbtn,\.lite \.pldb\.main\{background:#D6E6E0 !important;box-shadow:none;/.test(W)
+       && !/\.pbtn\.main\{[^}]*#486048/.test(W),
+       '（认一下：.pbtn.main 现行配方＝青瓷玻璃两层渐变＋玻璃阴影，lite #D6E6E0，不再是深绿 #486048，判据没读空）'); }
+  { const bad2 = cp(wsNc).replace('.planbar .pbtn.main{margin-top:16rpx;}', '.planbar .pbtn.main{margin-top:16rpx;background:#486048;}');
+    ok(bad2 !== cp(wsNc) && !pbOk(pbOf(bad2)), '反证：浮层重写底色 → 上条判红'); }
 
   console.log(bad ? '\n❌ d136 有 ' + bad + ' 处不对' : '\n✅ d136 全部通过');
   process.exit(bad ? 1 : 0);

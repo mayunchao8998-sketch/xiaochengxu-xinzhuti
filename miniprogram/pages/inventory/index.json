@@ -1,9 +1,12 @@
 {
   "usingComponents": {
     "oksign": "/components/oksign/index",
-    "brandload": "/components/brandload/index",
+    "skel": "/components/skel/index",
     "sheet": "/components/sheet/index",
-    "ai-note": "/components/ai-note/index"
+    "ai-note": "/components/ai-note/index",
+    "remind-strip": "/components/remind-strip/index",
+    "emptydraw": "/components/emptydraw/index",
+    "bookbar": "/components/bookbar/index"
   },
   "navigationBarTitleText": "库存",
   "enablePullDownRefresh": true

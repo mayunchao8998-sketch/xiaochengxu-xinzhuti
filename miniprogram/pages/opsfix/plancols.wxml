@@ -1,0 +1,34 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded && !err}}">
+    <view class="col" wx:for="{{rows}}" wx:for-item="c" wx:for-index="ci" wx:key="key">
+      <view class="ch">
+        <view class="n">{{c.name}}<text class="rq" wx:if="{{c.need}}">必需</text></view>
+        <view class="ctl" wx:if="{{!c.need}}" data-ci="{{ci}}" bindtap="clear">清空</view>
+      </view>
+      <view class="chips">
+        <view class="al {{c.need ? 'req' : ''}} {{a.lock ? 'lock' : ''}}" wx:for="{{c.items}}" wx:for-item="a" wx:for-index="j" wx:key="t">
+          <text>{{a.t}}</text>
+          <text class="lk" wx:if="{{a.lock}}">必留</text>
+          <view class="x" wx:else data-ci="{{ci}}" data-j="{{j}}" bindtap="del"><text class="zx"></text></view>
+        </view>
+        <view class="al add" wx:if="{{c.canAdd}}" data-ci="{{ci}}" bindtap="openAdd"><text class="zp"></text> 别名</view>
+      </view>
+    </view>
+    <view class="sec2" wx:if="{{log.length}}">改动记录</view>
+    <view class="lg" wx:for="{{log}}" wx:key="index">
+      <view class="nmg"><view class="nmc"><text class="nmk">谁</text><text class="nmv">{{item.by}}</text></view><view class="nmc wide"><text class="nmk">何时</text><text class="nmv">{{item.at}}</text></view><view class="nmc"><text class="nmk">列</text><text class="nmv">{{item.col}}</text></view></view>
+      <view class="nmg"><view class="nmc"><text class="nmk">改前</text><text class="nmv wrap">{{item.before || '（空）'}}</text></view><view class="nmc"><text class="nmk">改后</text><text class="nmv wrap">{{item.after || '（空）'}}</text></view></view>
+    </view>
+  </block>
+  <view class="fix" wx:if="{{loaded && !err}}"><view class="b {{dirty && !saving ? '' : 'off'}}" bindtap="save">保存列名</view></view>
+  <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="sxh sh" wx:if="{{sheet}}" catchtouchmove="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="closeSheet" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="tt sxt">加一个{{sheetName}}别名</view>
+    <input class="inp" value="{{val}}" focus cursor-spacing="160" maxlength="20" bindinput="onIn" bindconfirm="confirmAdd" />
+    <view class="err" wx:if="{{verr}}">{{verr}}</view>
+    <view class="row2"><view class="b sub" bindtap="closeSheet">取消</view><view class="b" bindtap="confirmAdd">加入</view></view>
+  </view>
+</view>

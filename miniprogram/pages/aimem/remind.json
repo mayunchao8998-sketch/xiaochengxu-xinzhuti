@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "提醒",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "brandload": "/components/brandload/index"
+  }
+}

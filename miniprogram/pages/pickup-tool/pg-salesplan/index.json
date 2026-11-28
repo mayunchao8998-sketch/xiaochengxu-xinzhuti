@@ -1,0 +1,17 @@
+{
+  "component": true,
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "fade-blur": "/components/fade-blur/index",
+    "ai-entry": "/components/ai-entry/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "oksign": "/components/oksign/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index"
+  },
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view"
+  }
+}

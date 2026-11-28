@@ -1,0 +1,19 @@
+/* 问734 补价半屏：中性玻璃、不套卡、4pt 网格；320 宽下吨数列与单价输入之间留 16rpx 以上 */
+.ps-head, .ps-row { display:flex;align-items:center;padding:0 32rpx;box-sizing:border-box; }
+.ps-head { height:88rpx; }
+.ps-row { min-height:104rpx; }
+.ps-hk { font-size:var(--fs-1);color:var(--ink3); }
+.ps-v { font-size:var(--fs-2);color:var(--ink);font-variant-numeric:tabular-nums; }
+.ps-spec { flex:1;min-width:0; }
+.ps-w { width:176rpx;text-align:right;margin-right:24rpx;flex:none; }
+.ps-p { width:216rpx;text-align:right;flex:none; }
+.ps-in { width:216rpx;height:88rpx;flex:none;box-sizing:border-box;text-align:right;padding:0 24rpx;font-size:var(--fs-2);color:var(--ink);border-radius:24rpx;background:var(--fillSoft, rgba(120,120,128,.12));font-variant-numeric:tabular-nums; }
+.ps-sum { display:flex;padding:32rpx 32rpx 0; }
+.ps-c { flex:1;display:flex;flex-direction:column; }
+.ps-ck { font-size:var(--fs-1);color:var(--ink3); }
+.ps-cv { margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums; }
+.ps-foot { display:flex;width:100%;padding:0 32rpx;box-sizing:border-box; }
+.ps-btn { height:92rpx;border-radius:999rpx;display:flex;align-items:center;justify-content:center;font-size:var(--fs-2);font-weight:600;box-sizing:border-box; }
+.ps-btn.ghost { width:176rpx;margin-right:16rpx;color:var(--ink);background:var(--fillSoft, rgba(120,120,128,.12)); }
+.ps-btn.main { flex:1;color:var(--cel-ink);background:var(--kbp, rgba(120,120,128,.18)); }
+.ps-btn.off { opacity:.5; }

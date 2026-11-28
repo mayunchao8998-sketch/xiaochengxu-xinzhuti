@@ -104,9 +104,12 @@ function enter(page, route) {
   if (!TAB_PAGES[route]) return;
   // 先清空再置上，切 tab 回来时页面实例还在、CSS 动画不会自己重放，
   // 得让 class 真的经历一次「没有 → 有」
+  // 2026-09-29 审核急件（运维预览客户，现货页看板各块露出来）：pin 上还挂着页面自己的模式类（stock 槽的 preready / spotmode，靠它藏看板），
+  // 原来这里直接写 '' / 'pagein' 把模式类冲掉——身份已缓存时 stock 在 onLoad 当场定成 spotmode，紧接着这道转场就把它抹了。页面有 _pinOf 的一律经它拼
+  const pinOf = function (a) { return typeof page._pinOf === 'function' ? page._pinOf(a) : a; };
   try {
-    page.setData({ pin: '' });
-    wx.nextTick(function () { try { page.setData({ pin: 'pagein' }); } catch (e) {} });
+    page.setData({ pin: pinOf('') });
+    wx.nextTick(function () { try { page.setData({ pin: pinOf('pagein') }); } catch (e) {} });
   } catch (e) {}
 }
 

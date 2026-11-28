@@ -1,0 +1,24 @@
+<!-- 2026-10-31 问162-01：计划偏离检查。照 162-01a/01b 定稿图：顶部数格＋逐项（偏离／拦下／待核展开带数格，符合只留一行）；每项带口径和单据出处。不套卡，宿主给容器 -->
+<view class="pc {{lite ? 'lite' : ''}} {{mo}} {{mode}}" wx:if="{{d && d.items}}">
+  <view class="pc-g">
+    <view class="pc-c" wx:for="{{head}}" wx:key="k"><text class="pc-k">{{item.k}}</text><text class="pc-v {{item.t}}">{{item.v}}</text></view>
+  </view>
+  <view class="pc-all" wx:if="{{allOk}}"><text class="pc-b ok">全部符合</text></view>
+  <view class="pc-it" wx:for="{{rows}}" wx:key="id">
+    <view class="pc-h"><text class="pc-b {{item.st}}">{{item.label}}</text><text class="pc-n">{{item.name}}</text><text class="pc-tg flag" wx:if="{{item.flag}}">{{item.flag}}</text></view>
+    <view class="pc-g pc-gi"><view class="pc-c" wx:for="{{item.cells}}" wx:for-item="q" wx:key="k"><text class="pc-k">{{q.k}}</text><text class="pc-v {{q.neg ? 'neg' : (q.pos ? 'pos' : '')}} {{q.v === '—' || q.v === '无权核' ? 'na' : ''}}">{{q.v}}</text></view></view>
+    <view class="pc-l" wx:for="{{item.lines}}" wx:for-item="ln" wx:key="*this">{{ln}}</view>
+    <view class="tagsm"><text class="tagsm-i" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text></view>
+  </view>
+  <view class="pc-f" wx:for="{{flat}}" wx:key="id">
+    <text class="pc-b {{item.st}}">{{item.label}}</text><text class="pc-n">{{item.name}}</text>
+    <text class="pc-tg flag" wx:if="{{item.flag}}">{{item.flag}}</text>
+    <text class="tagsm-i r" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this" wx:if="{{index === 0}}">{{t}}</text>
+  </view>
+  <view class="pc-bar" wx:if="{{bar === 'pending'}}">
+    <view class="pc-bt {{busy ? 'dis' : ''}}" bindtap="onReject" aria-role="button">驳回</view>
+    <view class="pc-bt main {{busy ? 'dis' : ''}}" bindtap="onApprove" aria-role="button">批准</view>
+  </view>
+  <view class="pc-bar one" wx:if="{{bar === 'approved'}}"><text class="pc-bn">已批准，偏离只记不拦</text></view>
+  <view class="pc-bar one" wx:if="{{bar === 'rejected'}}"><text class="pc-bn">已驳回</text></view>
+</view>

@@ -1,0 +1,27 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <brandload show="{{loading}}" tip="正在载入…" />
+  <view class="tip err" wx:if="{{error}}">{{error}}<view class="rty" wx:if="{{error !== '无权限'}}" bindtap="retry" aria-role="button">重试</view></view>
+
+  <block wx:if="{{vm && !error}}">
+  <view class="card">
+    <view class="sec">链路</view>
+    <view class="step" wx:for="{{vm.steps}}" wx:key="n">
+      <view class="no {{item.warm ? 'warm' : ''}}">{{item.n}}</view>
+      <view class="sl"><view class="st">{{item.h}}</view><view class="ss {{item.big ? 'big' : ''}}">{{item.s}}</view></view>
+      <view class="tag {{item.tag.c}}" wx:if="{{item.tag}}">{{item.tag.t}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="sec">费用</view>
+    <view class="grid3">
+      <view class="g1" wx:for="{{vm.fees}}" wx:key="k"><view class="gk">{{item.k}}</view><view class="gv {{item.bad ? 'am' : ''}}">{{item.v}}</view></view>
+    </view>
+    <view class="nrow"><text class="nk">净收益（元）</text>
+      <text class="nv" wx:if="{{vm.net !== null}}">{{vm.net}}</text>
+      <block wx:else><text class="nv">不出</text><text class="tag warm">费用不全</text></block>
+    </view>
+  </view>
+  </block>
+</view>

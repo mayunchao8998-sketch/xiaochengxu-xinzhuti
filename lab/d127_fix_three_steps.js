@@ -58,7 +58,7 @@ ok(!/showModal|modal\(/.test((js.match(/submitFix\(\)[\s\S]*?\n  \},/) || [''])[
 
 console.log('\n⑤ 走现有 applyRequest，服务端校验一条不减');
 const sub = (js.match(/submitFix\(\)[\s\S]*?\n  \},/) || [''])[0];
-ok(/call\('applyRequest'/.test(sub), '走现成的 applyRequest，不新造服务端口');
+ok(/(call|submitFlow)\('applyRequest'/.test(sub), '走现成的 applyRequest，不新造服务端口');
 ok(/payload.changes = \{ fields:/.test(sub) && /payload.diffs = /.test(sub), '载荷形状与 pages/request 那条路一样（changes.fields/items + diffs）');
 ok(/pages\/request\/index/.test(js), 'pages/request 整页保留（多字段一起改、从待办进来仍走它）；回退＝把 bindtap 改回 goRequest');
 
@@ -108,7 +108,7 @@ console.log('\n⑧之三 locked / sealed 不许再混（两个名字都像，这
 // 而撤销结算是已结算单唯一的出路——判错＝把唯一的门画在墙上。
 // 2026-09-20 改：页底那颗「申请撤销结算」已撤（同屏和 .fixno 里那个同名同动作同判据，出现两次）。
 // 现在只剩一颗页底按钮（撤销销售结算）+ 一个长在错的数旁边的行内入口。
-const unsBlocks = (w.match(/<view class="btns[^>]*wx:if="[^"]*"[^>]*>\s*<button[^>]*bindtap="unsettle(Sale)?"/g) || []);
+const unsBlocks = (w.match(/<view class="btns[^>]*wx:if="[^"]*"[^>]*>\s*(?:<view class="gcap[^"]*">\s*)?<button[^>]*bindtap="unsettle(Sale)?"/g) || []);
 ok(unsBlocks.length === 1 && /unsettleSale/.test(unsBlocks[0]), '页底只剩「撤销销售结算」一颗（申请撤销结算不再重复渲一颗）');
 ok(/sealed/.test(unsBlocks[0]) && !/locked/.test(unsBlocks[0]), '它的显示条件用 sealed、不用 locked（服务端 actUnsettleSale 认的就是 sealed）');
 // 行内那个入口：长在他正看着的那个改不了的数旁边（错在哪就在哪改）

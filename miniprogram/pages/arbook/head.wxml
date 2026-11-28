@@ -1,0 +1,15 @@
+<!-- 问499 应收四页共用头：大标题、右上「导出」青瓷玻璃钮、单位选择、三枚胶囊（预览 ar-ledger-750） -->
+<template name="arhead">
+  <view class="ah">
+    <view class="ah-t">
+      <text class="ah-ti">应收账款</text>
+      <view class="ah-ex" wx:if="{{canExport}}" bindtap="onExport" aria-role="button">导出</view>
+    </view>
+    <view class="ah-u" bindtap="onUnitTap" aria-role="button">{{unit}}<text class="ah-car"><text class="zd"></text></text></view>
+    <view class="ah-tabs">
+      <view class="ah-tab {{tab === 'ledger' ? 'on' : ''}}" data-t="ledger" bindtap="onTabTap">记账</view>
+      <view class="ah-tab {{tab === 'statement' ? 'on' : ''}}" data-t="statement" bindtap="onTabTap">对账</view>
+      <view class="ah-tab {{tab === 'collect' ? 'on' : ''}}" data-t="collect" bindtap="onTabTap">催收</view>
+    </view>
+  </view>
+</template>

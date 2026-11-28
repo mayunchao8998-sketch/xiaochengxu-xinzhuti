@@ -1,10 +1,10 @@
-<view class="page">
+<view class="v27 page {{lite ? 'lite' : ''}} {{mo}} {{saving ? 'busy' : ''}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
   <!-- 走查 L38：载入和出错都放进 .page，有背景 -->
   <brandload show="{{!ready && !error}}" tip="正在载入单据…" />
   <block wx:if="{{error}}">
     <view class="tip err">{{error}}</view>
-    <view class="backlink" bindtap="goBack">‹ 返回单据</view>
+    <view class="backlink" bindtap="goBack"><text class="zb"></text> 返回单据</view>
   </block>
 
   <!-- okDone 之后整张表单收起（2026-09-20 审核裁）：原来结果卡是**追加在表单下面**的，
@@ -13,19 +13,38 @@
        告知已完成，下面垫着一张还能填的表就不是"强烈和明确"。
        「想再看一眼填了什么」没丢——关键内容搬进了结果卡（下面那段 .diffs）。 -->
   <block wx:if="{{ready && !error && !okDone}}">
+    <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条 -->
+    <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清除</text></view>
+    <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清除</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
 
 
   <view class="banner {{type}}">
-    <view class="b1">{{typeText}} · {{modeText}} {{code}}</view>
+    <view class="b1">{{typeText}}　{{modeText}} {{code}}</view>
     <!-- 2026-09-23 待办 1.16 D44：原来 if / elif×3 / else 五句——审核定「动作前的后果警示、被拦时的出路」留，这四句回补；只删了 else 那句教填的「填写修改后的内容，批准后自动生效」 -->
   </view>
 
-    <view class="b2" wx:if="{{type === 'void'}}">作废后不计入库存与资金，记录保留</view>
-    <view class="b2" wx:elif="{{type === 'unsettle'}}">撤销后结算价、税额、发票标记都会清掉，金额回到按指导价算</view>
-    <view class="b2" wx:elif="{{type === 'unseal'}}">领导批准后才能改吨数、价格、客户名、日期</view>
-    <view class="b2" wx:elif="{{sealedOnly}}">这里只能改司机、车牌、单号；要改吨数、价格，先在单据详情里申请</view>
   <block wx:if="{{type === 'edit'}}">
 
+    <!-- 2026-09-25 审核 5i 4-1e：补资料（fix=1）只摆车牌、司机、司机电话、证件号；库管点名缺的那一格标琥珀 -->
+    <view class="card" wx:if="{{fixOnly}}">
+      <view class="field {{fixMiss.truck ? 'miss' : ''}}">
+        <text class="k">车牌号</text>
+        <input cursor-spacing="100" class="v input" value="{{f.truck}}" data-field="truck" bindinput="onField" />
+      </view>
+      <view class="field {{fixMiss.driver ? 'miss' : ''}}">
+        <text class="k">司机</text>
+        <input cursor-spacing="100" class="v input" value="{{f.driver}}" data-field="driver" bindinput="onField" placeholder="司机" placeholder-class="ph" />
+      </view>
+      <view class="field {{fixMiss.driverPhone ? 'miss' : ''}}">
+        <text class="k">司机电话</text>
+        <input cursor-spacing="100" class="v input" type="number" value="{{f.driverPhone}}" data-field="driverPhone" bindinput="onField" placeholder="司机电话" placeholder-class="ph" />
+      </view>
+      <view class="field last {{fixMiss.driverIdNo ? 'miss' : ''}}">
+        <text class="k">证件号</text>
+        <input cursor-spacing="100" class="v input" type="idcard" value="{{f.driverIdNo}}" data-field="driverIdNo" bindinput="onField" placeholder="证件号" placeholder-class="ph" />
+      </view>
+    </view>
+    <block wx:if="{{!fixOnly}}">
     <view class="card">
       <view class="field">
         <text class="k">车牌号</text>
@@ -52,6 +71,16 @@
       </view>
       <view class="was" wx:if="{{was.driver}}">原 {{was.driver}}</view>
       <view class="field">
+        <text class="k">司机电话</text>
+        <input cursor-spacing="100" class="v input" type="number" value="{{f.driverPhone}}" data-field="driverPhone" bindinput="onField" placeholder="司机电话" placeholder-class="ph" />
+      </view>
+      <view class="was" wx:if="{{was.driverPhone}}">原 {{was.driverPhone}}</view>
+      <view class="field">
+        <text class="k">证件号</text>
+        <input cursor-spacing="100" class="v input" type="idcard" value="{{f.driverIdNo}}" data-field="driverIdNo" bindinput="onField" placeholder="证件号" placeholder-class="ph" />
+      </view>
+      <view class="was" wx:if="{{was.driverIdNo}}">原 {{was.driverIdNo}}</view>
+      <view class="field">
         <text class="k">提货仓库</text>
         <input cursor-spacing="100" class="v input" value="{{f.warehouse}}" data-field="warehouse" bindinput="onField"
                placeholder="提货仓库" placeholder-class="ph" />
@@ -59,17 +88,17 @@
       <view class="was" wx:if="{{was.warehouse}}">原 {{was.warehouse}}</view>
       <picker mode="date" value="{{f.date}}" bindchange="onDateChange" disabled="{{sealedOnly}}">
         <view class="field">
-          <text class="k">{{m.dateLabel}}</text>
+          <text class="k">{{m.date}}</text>
           <view class="v">{{f.date}}</view>
           <text class="lockmark" wx:if="{{sealedOnly}}">已记账</text>
-          <text class="arrow" wx:else>›</text>
+          <text class="arrow" wx:else><text class="zf"></text></text>
         </view>
       </picker>
       <picker mode="time" value="{{f.opTime}}" bindchange="onTimeChange">
         <view class="field">
-          <text class="k">{{m.timeLabel}}</text>
+          <text class="k">{{m.opTime}}</text>
           <view class="v">{{f.opTime || '未填写'}}</view>
-          <text class="arrow">›</text>
+          <text class="arrow"><text class="zf"></text></text>
         </view>
       </picker>
       <view class="field last">
@@ -96,23 +125,19 @@
           <view class="ch {{payStatus === 'paid' ? 'on' : ''}}" data-p="paid" bindtap="setPay">已回款</view>
         </view>
       </view>
-      <view class="chan-tip">影响可用资金与应收，改前确认款已到账</view>
     </block>
 
-    <view class="items-head">
-      <text>货物明细 · {{totalPieces}} 件 · {{totalWeight}} 吨</text>
+    <view class="items-head" wx:if="{{!sealedOnly}}">
+      <text class="ih-t">货物明细</text><view class="ih-n"><view class="ih-c" wx:if="{{pcsOn}}"><text class="ih-k">件数</text><text class="ih-v">{{totalPieces}}<text class="ih-u">件</text></text></view><view class="ih-c"><text class="ih-k">理论重量</text><text class="ih-v">{{totalWeight}}<text class="ih-u">吨</text></text></view></view>
     </view>
 
-    <view class="lockbar" wx:if="{{sealedOnly}}">
-      吨数、件数、价格、规格要先申请，入口在单据详情
-    </view>
-    <view class="lockbar" wx:elif="{{itemsLocked}}">
-      已结算，货物明细不可修改；数量有误请作废后重新登记
+    <view class="lockbar" wx:if="{{itemsLocked && !sealedOnly}}">
+      已结算，货物明细不可修改
     </view>
 
     <view class="card item {{itemsLocked || sealedOnly ? 'locked' : ''}}" wx:if="{{!sealedOnly}}" wx:for="{{items}}" wx:key="uid" wx:for-index="i">
       <view class="item-top">
-        <text class="no">第 {{i + 1}} 项<text class="lockmark" wx:if="{{item.settled}}"> · 已结算</text></text>
+        <text class="no">第 {{i + 1}} 项<text class="lockmark" wx:if="{{item.settled}}">　已结算</text></text>
         <text class="del-row" data-i="{{i}}" bindtap="delItem" wx:if="{{items.length > 1 && !itemsLocked}}">删除</text>
       </view>
 
@@ -120,30 +145,32 @@
         <view class="field">
           <text class="k">规格</text>
           <view class="v {{item.spec ? '' : 'ph'}}">{{item.spec || '请选择'}}</view>
-          <text class="arrow">›</text>
+          <text class="arrow"><text class="zf"></text></text>
         </view>
       </picker>
 
-      <view class="field">
+      <view class="item-numbers">
+      <view class="field num-field" wx:if="{{!item.coil}}">
         <text class="k">件数</text>
-        <input cursor-spacing="100" class="v input" type="number" value="{{item.pieces}}"
-               data-i="{{i}}" data-field="pieces" bindinput="onItemInput" disabled="{{itemsLocked}}" />
+        <view class="nbox"><input cursor-spacing="100" class="v input" type="number" value="{{item.pieces}}"
+               data-i="{{i}}" data-field="pieces" bindinput="onItemInput" disabled="{{itemsLocked}}" /></view>
         <text class="unit">件</text>
       </view>
 
-      <view class="field">
+      <view class="field num-field">
         <text class="k">理论重量</text>
-        <input cursor-spacing="100" class="v input" type="digit" value="{{item.weight}}"
-               data-i="{{i}}" data-field="weight" bindinput="onItemInput" disabled="{{itemsLocked}}" />
+        <view class="nbox"><input cursor-spacing="100" class="v input" type="digit" value="{{item.weight}}"
+               data-i="{{i}}" data-field="weight" bindinput="onItemInput" disabled="{{itemsLocked}}" /></view>
         <text class="unit">吨</text>
       </view>
 
-      <view class="field" wx:if="{{!isIn}}">
+      <view class="field num-field" wx:if="{{!isIn}}">
         <text class="k">销售单价</text>
-        <input cursor-spacing="100" class="v input" type="digit" value="{{item.salePrice}}"
+        <view class="nbox"><input cursor-spacing="100" class="v input" type="digit" value="{{item.salePrice}}"
                data-i="{{i}}" data-field="salePrice" bindinput="onItemInput" disabled="{{itemsLocked}}"
-               placeholder="销售单价" placeholder-class="ph" />
+               placeholder="销售单价" placeholder-class="ph" /></view>
         <text class="unit">元/吨</text>
+      </view>
       </view>
 
       <view class="field last">
@@ -154,20 +181,21 @@
       </view>
     </view>
 
-    <view class="add-item" bindtap="addItem" wx:if="{{!itemsLocked && !sealedOnly}}">＋ 添加货物</view>
+    <view class="add-item" bindtap="addItem" wx:if="{{!itemsLocked && !sealedOnly}}"><text class="zp"></text> 添加货物</view>
+    </block>
 
   </block>
 
   <!-- 提交前扫一眼改了几处、改成什么（2026-09-18 规格① 第二节）。
        样式沿用审批页那一套 .diffs/.df/.dl/.da→.dm→.db，领导批的时候看到的就是这个样子，
        两头一致，提交前就能发现填错了。一项没改时这张卡不出现、提交按钮置灰。 -->
-  <view class="card sumcard" wx:if="{{type === 'edit' && sumDiffs.length}}">
-    <view class="rk"><text>本次改动 · {{sumDiffs.length}} 项</text></view>
+  <view class="card sumcard {{sealedOnly ? 'sealed-gap' : ''}}" wx:if="{{type === 'edit' && sumDiffs.length}}">
+    <view class="rk"><text>本次改动</text><text class="rkn">{{sumDiffs.length}} 项</text></view>
     <view class="diffs">
       <view class="df {{d.money ? 'money' : ''}}" wx:for="{{sumDiffs}}" wx:for-item="d" wx:key="index">
         <text class="dl">{{d.label}}</text>
         <view class="dv">
-          <view class="dvl"><text class="da">{{d.from}}</text><text class="dm">→</text><text class="db">{{d.to}}</text></view>
+          <view class="dvl"><view class="dc"><text class="dk">旧</text><view class="da" wx:if="{{d.fp}}"><text class="rs">{{d.fp[0]}}</text><text class="rn">{{d.fp[1]}}</text><text class="rp" wx:if="{{d.fp[2]}}">{{d.fp[2]}}</text></view><text class="da" wx:else>{{d.from}}</text></view><view class="dc"><text class="dk">新</text><view class="db" wx:if="{{d.tp}}"><text class="rs">{{d.tp[0]}}</text><text class="rn">{{d.tp[1]}}</text><text class="rp" wx:if="{{d.tp[2]}}">{{d.tp[2]}}</text></view><text class="db" wx:else>{{d.to}}</text></view></view>
           <view class="dnote {{d.down ? 'down' : ''}}" wx:if="{{d.note}}">{{d.note}}</view>
         </view>
       </view>
@@ -177,14 +205,16 @@
 
   <view class="card reason-card">
     <view class="rk"><text>原因</text><!-- 2026-09-24 口径审查（审核定 4）：「（必填）」不写 --><text class="rcnt">{{reason.length}}/200</text></view>
-    <textarea cursor-spacing="100" class="rt" value="{{reason}}" bindinput="onReason" maxlength="200"
+    <textarea disable-default-padding cursor-spacing="100" class="rt" value="{{reason}}" bindinput="onReason" maxlength="200"
               placeholder="{{type === 'void' ? '作废原因' : (type === 'unsettle' ? '撤销原因' : '修改原因')}}"
               placeholder-class="ph" />
   </view>
 
+  <view class="ubar" wx:if="{{unk}}"><text class="ubd"></text><text class="ubt">还没确认是否提交上</text></view>
   <button class="save {{type}} {{type === 'edit' && !sumDiffs.length ? 'off' : ''}}" loading="{{saving}}" bindtap="submit">
-    提交{{typeText}}申请
+    <text class="zk gi"></text>{{submitText}}
   </button>
+  <!-- 2026-10-06 wfi：「补不了」照五页预览 4-1 帧③④挪到「我的」页待办卡（原 2026-09-25 审核 5i 4-1c） -->
   </block>
 
   <!-- T3 提交成功：描出一个对勾，替掉系统 toast（放在条件块外，成功时一定在） -->
@@ -193,20 +223,20 @@
   <view class="rqdone" wx:if="{{okDone}}">
     <!-- 三段式（缺一段＝没做完）：① 单号 ② 状态 ③ 等谁。
          单号原来没给——而 code 就在这一页上，他回头要问进度、要跟人对，靠的就是这串号。 -->
-    <view class="rqdt">{{typeText}}<text class="rqdc" wx:if="{{code}}"> · {{code}}</text></view>
-    <view class="rqds">已提交 · 等 领导</view><!-- 2026-09-23 设计 6.3 复核 §四-11：结果卡只留状态，删说明句 -->
+    <view class="rqdt">{{typeText}}<text class="rqdc" wx:if="{{code}}">　{{code}}</text></view>
+    <view class="rqds">已提交　等 领导</view><!-- 2026-09-23 设计 6.3 复核 §四-11：结果卡只留状态，删说明句 -->
     <!-- 他填的「改成什么」搬进来：和 detail 那一行同一个形状（原值 → 新值），
          比让他回头去翻一张已经没用的表单更直接。样式沿用领导审批页那套 .diffs。 -->
     <view class="diffs rqdd" wx:if="{{type === 'edit' && sumDiffs.length}}">
       <view class="df {{d.money ? 'money' : ''}}" wx:for="{{sumDiffs}}" wx:for-item="d" wx:key="index">
         <text class="dl">{{d.label}}</text>
         <view class="dv">
-          <view class="dvl"><text class="da">{{d.from}}</text><text class="dm">→</text><text class="db">{{d.to}}</text></view>
+          <view class="dvl"><view class="dc"><text class="dk">旧</text><view class="da" wx:if="{{d.fp}}"><text class="rs">{{d.fp[0]}}</text><text class="rn">{{d.fp[1]}}</text><text class="rp" wx:if="{{d.fp[2]}}">{{d.fp[2]}}</text></view><text class="da" wx:else>{{d.from}}</text></view><view class="dc"><text class="dk">新</text><view class="db" wx:if="{{d.tp}}"><text class="rs">{{d.tp[0]}}</text><text class="rn">{{d.tp[1]}}</text><text class="rp" wx:if="{{d.tp[2]}}">{{d.tp[2]}}</text></view><text class="db" wx:else>{{d.to}}</text></view></view>
         </view>
       </view>
     </view>
-    <view class="rqdb" bindtap="doneBack">完成</view>
   </view>
+  <view class="rqdb" wx:if="{{okDone}}" bindtap="doneBack">完成</view>
 
   <oksign id="ok" />
 </view>

@@ -78,8 +78,14 @@ eq('建龙价本身（建议售价用）周六发货取周五 mill', FE.millOf(p
 
 console.log('\n══ 二、单行成本（已结算 / 暂估）══');
 const lc = FE.lineCost;
-let r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3000, costAmount: 30500 }, '2026-09-08', prices);
-eq('已结算：单价用结算单价', r.price, 3000); eq('已结算：金额用结算单上的含税金额（不是 吨×单价）', r.amount, 30500);
+// 旧判据原文（问894-11 提交 9b560de70 起，单价×吨与结算金额差超 吨×0.005+0.01 元即进待核 priceConflict，金额 0；旧例 3000×10≠30500 本身就是矛盾数据）：
+// let r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3000, costAmount: 30500 }, '2026-09-08', prices);
+// eq('已结算：单价用结算单价', r.price, 3000); eq('已结算：金额用结算单上的含税金额（不是 吨×单价）', r.amount, 30500);
+// 现行（问1000 尾）：两列在容差内（差 0.04 ≤ 0.06）时仍取结算单含税金额 30500.04（不是 吨×单价 30500.00）；两列矛盾另钉进待核
+let r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3050, costAmount: 30500.04 }, '2026-09-08', prices);
+eq('已结算：单价用结算单价', r.price, 3050); eq('已结算：金额用结算单上的含税金额（不是 吨×单价）', r.amount, 30500.04);
+r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3000, costAmount: 30500 }, '2026-09-08', prices);
+ok(r.priceConflict === true && r.priced === false && r.amount === 0, '已结算：单价与金额互相矛盾（3000×10≠30500）→ 进待核、不进成本（问894-11）');
 r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 0, costAmount: 30500 }, '2026-09-08', prices);
 eq('已结算只有金额 → 单价 = 金额÷吨', r.price, 3050); ok(r.priced, '  且算「取到价」');
 r = lc({ spec: 'Φ14×9000', weight: 10, settled: true, costPrice: 3010 }, '2026-09-08', prices);
@@ -135,29 +141,28 @@ rowsSB.forEach((x, i) => {
 eq('23.427 吨 × 3250 = 76137.75', rowsSB[0] && rowsSB[0].amtTax, 76137.75);
 
 (async () => {
-  console.log('\n══ 五、给财务那张出库单：按批次取采购价 ══');
-  // 口径（马超 2026-09-11）：对应入库批次的采购价；不亏取最老的批，全亏取亏得最少的批
+  console.log('\n══ 五、给财务那张出库单：按先进先出实际分到的批取采购价 ══');
+  // 口径（马超 2026-09-11）：对应入库批次的采购价。2026-09-29 用户令改：不再「不亏取最老」，按先进先出实际消耗取批（细节见 d479）
   const _ = stub.database().command;
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.prices = [{ _id: 'pd', date: '2026-09-01', spread: 103, items: [{ diameter: 14, category: '螺纹钢', mill: 3200 }] }];
   S.orders = [
-    { _id: 'b1', mode: 'in', date: '2026-09-01', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3000, costAmount: 90000 }] },
-    { _id: 'b2', mode: 'in', date: '2026-09-03', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3100, costAmount: 93000 }] },
-    { _id: 'b3', mode: 'in', date: '2026-09-05', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3400, costAmount: 102000 }] }
+    { _id: 'b1', code: 'RK-0901', mode: 'in', date: '2026-09-01', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3000, costAmount: 90000 }] },
+    { _id: 'b2', code: 'RK-0903', mode: 'in', date: '2026-09-03', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3100, costAmount: 93000 }] },
+    { _id: 'b3', code: 'RK-0905', mode: 'in', date: '2026-09-05', items: [{ spec: 'Φ14×9000', weight: 30, settled: true, costPrice: 3400, costAmount: 102000 }] }
   ];
-  const mk = (price) => ({ _id: 'o1', mode: 'out', date: '2026-09-10', saleSettleStatus: 'settled',
+  const mk = (price) => ({ _id: 'o1', code: 'XS-0910',  mode: 'out', wxStatus: 'done', date: '2026-09-10', saleSettleStatus: 'settled',
     items: [{ spec: 'Φ14×9000', weight: 10, salePrice: price, pieces: 4 }] });
   const pr = async (price) => {
     const rows = await EX.finReconRows(mk(price));
     const r0 = (rows || [])[0] || {};
-    if (Math.abs(r0.amtTax - Number((r0.weight * r0.priceTax).toFixed(2))) > 0.005) return NaN;
+    if ((rows || []).length !== 1 || Math.abs(r0.amtTax - Number((r0.weight * r0.priceTax).toFixed(2))) > 0.005) return NaN;
     return r0.priceTax;
   };
-  eq('售价 3250：三批里前两批不亏 → 取最老那批 3000', await pr(3250), 3000);
-  eq('售价 3050：只有第一批不亏 → 取 3000', await pr(3050), 3000);
-  eq('售价 2900：全亏 → 取亏得最少的 3000', await pr(2900), 3000);
-  S.orders[0].items[0].costPrice = 3500; S.orders[0].items[0].costAmount = 105000;
-  eq('最老批变贵（3500）、售价 3200：不亏的只剩 3100 → 取 3100', await pr(3200), 3100);
+  eq('此前没出过：售价 3250 → 最老那批 3000', await pr(3250), 3000);
+  eq('售价高低不影响取批：售价 2900 仍取 3000', await pr(2900), 3000);
+  S.orders.push({ _id: 'o0', code: 'XS-0908',  mode: 'out', wxStatus: 'done', date: '2026-09-08', items: [{ spec: 'Φ14×9000', weight: 30 }] });
+  eq('最老那批已被 09-08 出完 → 取 09-03 那批 3100', await pr(3250), 3100);
 
   console.log(bad === 0 ? '\n✅ d67 全部通过' : ('\n❌ d67 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

@@ -1,0 +1,77 @@
+{
+ "ok": true,
+ "data": {
+  "month": "2026-10",
+  "lock": false,
+  "table": [
+   {
+    "name": "销售收入",
+    "occ": 0,
+    "recv": 0,
+    "adj": 0
+   },
+   {
+    "name": "采购成本",
+    "occ": 0,
+    "recv": 0,
+    "adj": 0
+   },
+   {
+    "name": "运费",
+    "occ": 0,
+    "recv": 0,
+    "adj": 0
+   }
+  ],
+  "head": {
+   "count": 0,
+   "amount": 0,
+   "lateInvoices": 0
+  },
+  "diffs": [],
+  "foot": {
+   "amount": 0,
+   "lateInvoices": 0,
+   "missing": 0
+  },
+  "orders3": {
+   "best": [],
+   "worst": []
+  },
+  "trend": {
+   "months": [
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10"
+   ],
+   "outMilli": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "grossFen": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "invFen": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "basis": "先进先出"
+  }
+ }
+}

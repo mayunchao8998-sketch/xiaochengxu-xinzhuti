@@ -1,9 +1,15 @@
 {
   "usingComponents": {
+    "skel": "/components/skel/index",
     "emptydraw": "/components/emptydraw/index",
-    "brandload": "/components/brandload/index",
-    "oksign": "/components/oksign/index"
+    "oksign": "/components/oksign/index",
+    "pg-myplan": "/pages/list-tool/pg-myplan/index",
+    "xplain": "/components/xplain/index",
+    "unitseg": "/components/unitseg/index"
   },
-  "navigationBarTitleText": "出入库流水",
+  "componentPlaceholder": {
+    "pg-myplan": "view"
+  },
+  "navigationBarTitleText": "",
   "enablePullDownRefresh": true
 }

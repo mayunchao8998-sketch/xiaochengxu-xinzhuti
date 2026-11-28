@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "建议结果账",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "skel": "/components/skel/index"
+  }
+}

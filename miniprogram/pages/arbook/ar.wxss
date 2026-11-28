@@ -1,0 +1,89 @@
+/* 问499 应收四页共用样式（照预览 问451-应收；1px = 2rpx；rpx 取 8 的倍数，页边 32rpx，热区 ≥ 88rpx） */
+/* 问1044：页面底用全站现网底，不再私设 */
+.ar{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx 336rpx;color:var(--numink);}
+.ar.nofoot{padding-bottom:96rpx;}
+.ah-t{display:flex;align-items:center;justify-content:space-between;min-height:112rpx;}
+.ah-ti{font-size:var(--fs-num);font-weight:600;line-height:1.2;}
+.ah-ex{min-width:120rpx;height:88rpx;line-height:88rpx;padding:0 32rpx;text-align:center;box-sizing:border-box;font-size:var(--fs-2);font-weight:600;color:var(--cel-ink);border-radius:999rpx;background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--kshp);}
+.ah-u{display:inline-flex;align-items:center;min-height:88rpx;font-size:var(--fs-3);color:var(--gray);margin-top:8rpx;}
+.ah-car{font-size:var(--fs-1);margin-left:16rpx;}
+.ah-tabs{display:flex;margin-top:16rpx;}
+.ah-tab{min-width:120rpx;height:88rpx;line-height:88rpx;padding:0 32rpx;margin-right:16rpx;text-align:center;box-sizing:border-box;font-size:var(--fs-3);color:var(--gray);border-radius:999rpx;background:var(--sand-a3);}
+.ah-tab.on{color:var(--cel-ink);font-weight:600;background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--kshp);}
+/* 数格：标签在上、数字在下，列对齐；竖分隔 0.5px */
+.ng{display:flex;flex-wrap:wrap;margin-top:48rpx;}
+.ng .nc{box-sizing:border-box;padding:0 24rpx;}
+.ng.c2 .nc{width:50%;}
+.ng.c3 .nc{width:33.333%;}
+.ng .nc:first-child,.ng.c2 .nc:nth-child(2n+1),.ng.c3 .nc:nth-child(3n+1){padding-left:0;}
+.ng .nc + .nc{border-left:1rpx solid var(--sand-a4);}
+.ng.c2 .nc:nth-child(2n+1),.ng.c3 .nc:nth-child(3n+1){border-left:0;}
+.ng.r2 .nc:nth-child(n+3){margin-top:32rpx;}
+.nk{font-size:var(--fs-1);color:var(--gray);}
+.nv{font-size:var(--fs-4);font-weight:600;margin-top:8rpx;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.nv.big{font-size:var(--fs-num);font-weight:600;line-height:1.15;}
+.nv.cel{color:var(--cel-11);}
+.nv.amb{color:var(--amber-11);}
+.nv.red{color:var(--red);}
+.gt{font-size:var(--fs-3);font-weight:600;margin-top:64rpx;}
+.row{margin-top:32rpx;}
+.row + .row{margin-top:48rpx;}
+.rh{display:flex;align-items:center;min-height:88rpx;}
+.rn{font-size:var(--fs-3);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tg{flex:none;margin-left:16rpx;padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;}
+.tg.amber{color:var(--amber-11);background:rgba(233,193,98,.32);}
+.tg.red{color:var(--red);background:var(--red-a4);}
+.rc{flex:none;margin-left:16rpx;font-size:var(--fs-1);color:var(--gray);}
+.row .ng{margin-top:8rpx;}
+.row .ng + .ng{margin-top:32rpx;}
+.row .nv{font-size:var(--fs-3);}
+.nt{margin-top:16rpx;font-size:var(--fs-1);color:var(--gray);}
+.empty{margin-top:96rpx;text-align:center;font-size:var(--fs-2);color:var(--gray);}
+.empty.fail{color:var(--red);}
+/* 底部固定条：离底 72rpx（让出安全区）、高 128rpx，青瓷玻璃；条后渐进模糊 336rpx 不挡按钮 */
+.fbar{position:fixed;left:32rpx;right:32rpx;bottom:calc(72rpx + env(safe-area-inset-bottom));height:128rpx;box-sizing:border-box;padding:16rpx;display:flex;z-index:20;border-radius:999rpx;background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.38));border:2rpx solid var(--white-a8);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-float);}
+.fb{flex:1;height:96rpx;line-height:96rpx;text-align:center;border-radius:999rpx;font-size:var(--fs-3);font-weight:600;color:var(--numink);background:rgba(255,255,255,.7);box-sizing:border-box;}
+.fb + .fb{margin-left:16rpx;}
+.fb.cel{color:var(--cel-ink);box-shadow:var(--ksht);background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);}
+.fb.off{opacity:.45;}
+.fade{position:fixed;left:0;right:0;bottom:0;height:336rpx;pointer-events:none;z-index:10;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 70%);mask-image:linear-gradient(180deg,transparent,#000 70%);/* PURE-OK 渐隐蒙版只取透明度，不是颜色 */
+  background:linear-gradient(180deg,rgba(245,243,239,0),rgba(245,243,239,.82));}
+/* 半屏（记一笔回款、记一次催收）：中性玻璃，不加底色 */
+.mask{position:fixed;left:0;right:0;top:0;bottom:0;background:transparent;z-index:40;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;box-sizing:border-box;padding:24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));border-radius:48rpx 48rpx 0 0;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(250,248,244,.9));backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);box-shadow:var(--sh-sheet);max-height:86vh;overflow:auto;}
+.grab{width:72rpx;height:8rpx;border-radius:4rpx;background:var(--sand-a5);margin:0 auto 32rpx;}
+.st{font-size:var(--fs-4);font-weight:600;min-height:88rpx;display:flex;align-items:center;}
+.fr{display:flex;align-items:center;min-height:104rpx;border-bottom:1rpx solid var(--sand-a4);}
+.fk{flex:none;width:176rpx;font-size:var(--fs-2);color:var(--gray);}
+.fv{flex:1;min-width:0;font-size:var(--fs-3);color:var(--numink);}
+.fv.amt{font-size:var(--fs-4);font-weight:600;}
+.fv .ar2{color:var(--gray);margin-left:8rpx;}
+.fin{width:100%;height:88rpx;font-size:var(--fs-3);}
+.ch{display:flex;flex-wrap:wrap;}
+.chip{min-width:112rpx;height:88rpx;line-height:88rpx;padding:0 32rpx;margin:8rpx 16rpx 8rpx 0;text-align:center;box-sizing:border-box;border-radius:999rpx;font-size:var(--fs-2);color:var(--gray);background:var(--sand-a3);}
+.chip.on{color:var(--cel-ink);font-weight:600;box-shadow:var(--ksht);background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.4));}
+.add{width:144rpx;height:144rpx;border-radius:32rpx;background:var(--sand-a3);display:flex;align-items:center;justify-content:center;font-size:var(--fs-num);color:var(--gray);}
+.thumb{width:144rpx;height:144rpx;border-radius:32rpx;}
+.sbtn{margin-top:48rpx;line-height:104rpx;text-align:center;font-size:var(--fs-3);font-weight:600;}
+.sbtn.off{opacity:.45;}
+.serr{margin-top:24rpx;font-size:var(--fs-2);color:var(--red);}
+/* 对账明细表：日期／单号／发货／回款／余额，数字列右对齐 */
+.tb{margin-top:32rpx;}
+.tr{display:flex;align-items:center;min-height:96rpx;padding:16rpx 0;border-top:1rpx solid var(--sand-a4);}
+.tr.h{min-height:64rpx;border-top:0;font-size:var(--fs-1);color:var(--gray);padding:0;}
+.tr.sum{font-weight:600;}
+.c-d{flex:none;width:96rpx;font-size:var(--fs-2);}
+.c-c{flex:1;min-width:0;font-size:var(--fs-1);}
+.c-c .l1{font-size:var(--fs-2);color:var(--numink);}
+.c-c .l2{color:var(--gray);margin-top:8rpx;}
+.c-n{flex:none;width:152rpx;text-align:right;font-size:var(--fs-1);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.tr.h .c-n,.tr.h .c-d{font-size:var(--fs-1);}
+/* 半屏内的「标签在上、内容在下」块（付款条件、客户确认）：不画横线，块距 32rpx；自填框另起整行不折行 */
+.tb2{margin-top:32rpx;}
+.tk{display:block;white-space:nowrap;font-size:var(--fs-2);color:var(--gray);margin-bottom:8rpx;}
+.tin{display:block;width:100%;height:88rpx;box-sizing:border-box;padding:0 24rpx;margin-top:8rpx;border-radius:24rpx;background:var(--sand-a3);font-size:var(--fs-3);color:var(--numink);}
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.sbtn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}
+/* 问1008 热区补到 ≥88rpx */
+.empty.fail{position:relative;}
+.empty.fail::after{content:"";position:absolute;inset:-24rpx 0;}

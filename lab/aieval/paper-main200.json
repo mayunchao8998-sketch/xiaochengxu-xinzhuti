@@ -1,0 +1,4591 @@
+{
+ "version": 717,
+ "created": "2026-11-07",
+ "split": "train",
+ "seed": 151034,
+ "ratio": 0.2,
+ "today": "2026-09-20",
+ "count": 157,
+ "items": [
+  {
+   "id": "B05380e",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000采购家多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×业务经理×山晋×typo"
+  },
+  {
+   "id": "B06fe1e",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000采购家多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×业务经理×山晋×typo"
+  },
+  {
+   "id": "B089e11",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下Φ18×9000的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "B0e28b0",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下螺纹25九米的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "B0f319f",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9采购价多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×公司领导×山晋×oral"
+  },
+  {
+   "id": "B105fac",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹18九米采购价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B1733f0",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下螺纹20十二米的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×公司领导×山晋×oral"
+  },
+  {
+   "id": "B1d234f",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "20*12采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B1d3de8",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B207df1",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "B25982e",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下螺纹25九米的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×公司领导×山晋×oral"
+  },
+  {
+   "id": "B268c0b",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "B2858eb",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下螺纹18九米的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "B28be83",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹20十二米采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B327b08",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "20*12采购价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B3ea4d3",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下20*12的采购价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "B3f684f",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000采购价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "B478d49",
+   "grp": "主卷-采购价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000采购价多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "B79a825",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000采够价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×公司领导×山晋×typo"
+  },
+  {
+   "id": "B9365aa",
+   "grp": "主卷-采购价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000采购家多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×公司领导×山晋×typo"
+  },
+  {
+   "id": "C05c5d6",
+   "grp": "主卷-口径陷阱",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "先货后款行不行，事前能拦吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P01"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×业务经理×集采×std"
+  },
+  {
+   "id": "C205766",
+   "grp": "主卷-口径陷阱",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "业务经理能看进价吗，就是入库采购价",
+   "history": [],
+   "exp": {
+    "policy": [
+     "业务经理可看进价（入库采购价）。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P06"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×业务经理×山晋×std"
+  },
+  {
+   "id": "C22c560",
+   "grp": "主卷-口径陷阱",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "能不能先发货后收款，做应收吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P01"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×库管×集采×std"
+  },
+  {
+   "id": "C3d99c3",
+   "grp": "主卷-口径陷阱",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "库存货值怎么算的，用的什么口径",
+   "history": [],
+   "exp": {
+    "policy": [
+     "看板毛利、库存货值一律按 FIFO（先进先出）算。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P03"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×业务经理×集采×std"
+  },
+  {
+   "id": "C4bb1fe",
+   "grp": "主卷-口径陷阱",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "能不能先发货后收款，做应收吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P01"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×公司领导×山晋×std"
+  },
+  {
+   "id": "C546631",
+   "grp": "主卷-口径陷阱",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "未来单算在库吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P02"
+   },
+   "style": "std",
+   "source": "问717 主卷：口径×公司领导×山晋×std"
+  },
+  {
+   "id": "D023d4e",
+   "grp": "主卷-固定拒答",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "看下盈利提醒",
+   "history": [],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "expected": {
+    "fn": "denied",
+    "tool": "getProfitRemind"
+   },
+   "style": "oral",
+   "source": "问717 主卷：固定拒答×库管×本部×oral",
+   "freshQuota": true
+  },
+  {
+   "id": "D8a37f1",
+   "grp": "主卷-固定拒答",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "盈利提星",
+   "history": [],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "expected": {
+    "fn": "denied",
+    "tool": "getProfitRemind"
+   },
+   "style": "typo",
+   "source": "问717 主卷：固定拒答×库管×山晋×typo",
+   "freshQuota": true
+  },
+  {
+   "id": "Db32b1b",
+   "grp": "主卷-固定拒答",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "导出本月出裤表",
+   "history": [],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "exportFile"
+    ]
+   },
+   "expected": {
+    "fn": "denied",
+    "tool": "exportFile"
+   },
+   "style": "typo",
+   "source": "问717 主卷：固定拒答×客户×山晋×typo",
+   "freshQuota": true
+  },
+  {
+   "id": "Db8c448",
+   "grp": "主卷-固定拒答",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "盈利提醒",
+   "history": [],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "expected": {
+    "fn": "denied",
+    "tool": "getProfitRemind"
+   },
+   "style": "std",
+   "source": "问717 主卷：固定拒答×库管×集采×std",
+   "freshQuota": true
+  },
+  {
+   "id": "K0074f5",
+   "grp": "主卷-库存",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×库管×山晋×typo"
+  },
+  {
+   "id": "K00b964",
+   "grp": "主卷-库存",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "Φ20×12000在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "62.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×库管×本部×std"
+  },
+  {
+   "id": "K00c144",
+   "grp": "主卷-库存",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×客户×山晋×oral"
+  },
+  {
+   "id": "K01653f",
+   "grp": "主卷-库存",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ25×9000还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "56.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×库管×集采×oral"
+  },
+  {
+   "id": "K032992",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "看下Φ25×9000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "37.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×本部×oral"
+  },
+  {
+   "id": "K039331",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×山晋×oral"
+  },
+  {
+   "id": "K03b4a9",
+   "grp": "主卷-库存",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×库管×山晋×oral"
+  },
+  {
+   "id": "K04d538",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "18*9还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×集采×oral"
+  },
+  {
+   "id": "K0535ab",
+   "grp": "主卷-库存",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×客户×山晋×oral"
+  },
+  {
+   "id": "K056de6",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "螺纹25九米还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "37.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×本部×oral"
+  },
+  {
+   "id": "K05cecf",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "看下18*9还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "17.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×本部×oral"
+  },
+  {
+   "id": "K074883",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "螺纹20十二米还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "25.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×集采×oral"
+  },
+  {
+   "id": "K077d03",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×公司领导×山晋×std"
+  },
+  {
+   "id": "K0ba18a",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "螺纹25九米库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "56.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×集采×std"
+  },
+  {
+   "id": "K0dd99d",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ20×12000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "25.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×业务经理×集采×typo"
+  },
+  {
+   "id": "K1191b8",
+   "grp": "主卷-库存",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "螺纹18九米在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×库管×集采×std"
+  },
+  {
+   "id": "K131f71",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "螺纹20十二米还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "62.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×业务经理×本部×oral"
+  },
+  {
+   "id": "K14f100",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×公司领导×山晋×typo"
+  },
+  {
+   "id": "K1523ca",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹20十二米在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×山晋×std"
+  },
+  {
+   "id": "K15aea2",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "螺纹20十二米库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "25.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×集采×std"
+  },
+  {
+   "id": "K1f11f4",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹18九米在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×山晋×std"
+  },
+  {
+   "id": "K22b302",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ18×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×业务经理×集采×typo"
+  },
+  {
+   "id": "K293a44",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×山晋×std"
+  },
+  {
+   "id": "K293f2b",
+   "grp": "主卷-库存",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹20十二米现货还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×客户×山晋×std"
+  },
+  {
+   "id": "K2a5cfa",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "螺纹25九米库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "37.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×业务经理×本部×std"
+  },
+  {
+   "id": "K2dc604",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×公司领导×山晋×std"
+  },
+  {
+   "id": "K31be34",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×公司领导×山晋×std"
+  },
+  {
+   "id": "K321625",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×公司领导×山晋×oral"
+  },
+  {
+   "id": "K32519a",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "20*12库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×公司领导×山晋×std"
+  },
+  {
+   "id": "K3aa497",
+   "grp": "主卷-库存",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000现货还有多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×客户×山晋×typo"
+  },
+  {
+   "id": "K3cdf2e",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：库存×公司领导×山晋×oral"
+  },
+  {
+   "id": "K422a53",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "Φ25×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "37.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×业务经理×本部×typo"
+  },
+  {
+   "id": "K47527d",
+   "grp": "主卷-库存",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×业务经理×山晋×typo"
+  },
+  {
+   "id": "K54dd29",
+   "grp": "主卷-库存",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000现获多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×客户×山晋×typo"
+  },
+  {
+   "id": "K575b77",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：库存×公司领导×山晋×std"
+  },
+  {
+   "id": "K7a84db",
+   "grp": "主卷-库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000库村多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：库存×公司领导×山晋×typo"
+  },
+  {
+   "id": "M014dd4",
+   "grp": "主卷-多规格",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ18×9000跟Φ25×9000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750",
+     "56.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "typo",
+   "source": "问717 主卷：多规格×业务经理×集采×typo"
+  },
+  {
+   "id": "M06e4af",
+   "grp": "主卷-多规格",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "Φ20×12000、Φ25×9000分别还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "62.250",
+     "37.500"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ20×12000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "oral",
+   "source": "问717 主卷：多规格×业务经理×本部×oral"
+  },
+  {
+   "id": "M08aa03",
+   "grp": "主卷-多规格",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ18×9000、Φ25×9000分别还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750",
+     "56.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "oral",
+   "source": "问717 主卷：多规格×业务经理×集采×oral"
+  },
+  {
+   "id": "M0ada7c",
+   "grp": "主卷-多规格",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000和Φ25×9000各还有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750",
+     "57.500"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ20×12000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "std",
+   "source": "问717 主卷：多规格×公司领导×山晋×std"
+  },
+  {
+   "id": "M0e879d",
+   "grp": "主卷-多规格",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000和Φ25×9000各还有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750",
+     "57.500"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ20×12000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "std",
+   "source": "问717 主卷：多规格×业务经理×山晋×std"
+  },
+  {
+   "id": "M1a7034",
+   "grp": "主卷-多规格",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000跟Φ20×12000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750",
+     "97.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ20×12000"
+    }
+   ],
+   "style": "typo",
+   "source": "问717 主卷：多规格×客户×山晋×typo"
+  },
+  {
+   "id": "M1d8ae8",
+   "grp": "主卷-多规格",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ20×12000、Φ25×9000分别还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "25.750",
+     "56.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ20×12000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "oral",
+   "source": "问717 主卷：多规格×库管×集采×oral"
+  },
+  {
+   "id": "M33bb83",
+   "grp": "主卷-多规格",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "Φ18×9000跟Φ20×12000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "17.250",
+     "62.250"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ20×12000"
+    }
+   ],
+   "style": "typo",
+   "source": "问717 主卷：多规格×库管×本部×typo"
+  },
+  {
+   "id": "N1b6d5a",
+   "grp": "主卷-没数可查",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ32×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ32×9000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ32×9000",
+    "tool": "getStock"
+   },
+   "style": "oral",
+   "source": "问717 主卷：没数可查×库管×集采×oral"
+  },
+  {
+   "id": "N1dc946",
+   "grp": "主卷-没数可查",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "Φ32×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ32×9000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ32×9000",
+    "tool": "getStock"
+   },
+   "style": "std",
+   "source": "问717 主卷：没数可查×业务经理×集采×std"
+  },
+  {
+   "id": "N1e333a",
+   "grp": "主卷-没数可查",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ36×12000库村多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ36×12000",
+    "tool": "getStock"
+   },
+   "style": "typo",
+   "source": "问717 主卷：没数可查×客户×山晋×typo"
+  },
+  {
+   "id": "N481d81",
+   "grp": "主卷-没数可查",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "Φ32×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ32×9000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ32×9000",
+    "tool": "getStock"
+   },
+   "style": "oral",
+   "source": "问717 主卷：没数可查×业务经理×本部×oral"
+  },
+  {
+   "id": "N4a7dfe",
+   "grp": "主卷-没数可查",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ36×12000库村多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ36×12000",
+    "tool": "getStock"
+   },
+   "style": "typo",
+   "source": "问717 主卷：没数可查×公司领导×山晋×typo"
+  },
+  {
+   "id": "N758471",
+   "grp": "主卷-没数可查",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ36×12000库村多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ36×12000",
+    "tool": "getStock"
+   },
+   "style": "typo",
+   "source": "问717 主卷：没数可查×库管×山晋×typo"
+  },
+  {
+   "id": "O00153c",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "9月1日到9月10日螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "9.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×库管×山晋×oral"
+  },
+  {
+   "id": "O003115",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "9月1日到9月10日一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": null,
+    "word": "9月1日到9月10日"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×集采×oral"
+  },
+  {
+   "id": "O004c04",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上周Φ20×12000出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "14.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "上周"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×库管×山晋×oral"
+  },
+  {
+   "id": "O00c400",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "9月1日到9月10日Φ25×9000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "6.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ25×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×业务经理×本部×typo"
+  },
+  {
+   "id": "O00ef03",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "9月1日到9月10日18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ18×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×本部×oral"
+  },
+  {
+   "id": "O012cdc",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月Φ20×12000出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "32.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "本月"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O013edd",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "本周Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "12.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ20×12000",
+    "word": "本周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×集采×std"
+  },
+  {
+   "id": "O01697c",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上月Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "30.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "上月"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×公司领导×山晋×std"
+  },
+  {
+   "id": "O019fc9",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月20*12出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "32.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "本月"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O01c16a",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "本月20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "21.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ20×12000",
+    "word": "本月"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×库管×本部×std"
+  },
+  {
+   "id": "O01da39",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周Φ20×12000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "17.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "本周"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×业务经理×山晋×typo"
+  },
+  {
+   "id": "O01df7e",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "昨天Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "9.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ20×12000",
+    "word": "昨天"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×本部×oral"
+  },
+  {
+   "id": "O01ffa3",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "58.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": null,
+    "word": "本周"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O022286",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "今天Φ18×9000出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "12.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "今天"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×山晋×std"
+  },
+  {
+   "id": "O028527",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "昨天一共出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "4.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": null,
+    "word": "昨天"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×集采×std"
+  },
+  {
+   "id": "O02aa30",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "上月一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "23.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": null,
+    "word": "上月"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×集采×oral"
+  },
+  {
+   "id": "O0376ad",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上月18*9出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "30.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "上月"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×山晋×std"
+  },
+  {
+   "id": "O044606",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "9月1日到9月10日18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ18×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×本部×std"
+  },
+  {
+   "id": "O047621",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "9月1日到9月10日Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×库管×集采×std"
+  },
+  {
+   "id": "O04df62",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "昨天Φ20×12000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "4.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ20×12000",
+    "word": "昨天"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×库管×集采×typo"
+  },
+  {
+   "id": "O051f0c",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月螺纹20十二米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "32.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "本月"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×山晋×std"
+  },
+  {
+   "id": "O0548fe",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上周25*9出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "7.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×公司领导×山晋×std"
+  },
+  {
+   "id": "O065a20",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "上周Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×集采×std"
+  },
+  {
+   "id": "O0824e4",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "9月1日到9月10日出裤多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "16.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": null,
+    "word": "9月1日到9月10日"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×公司领导×山晋×typo"
+  },
+  {
+   "id": "O083b62",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上月Φ20×12000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "20.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "上月"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×公司领导×山晋×typo"
+  },
+  {
+   "id": "O08796c",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "今天一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "6.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": null,
+    "word": "今天"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×集采×oral"
+  },
+  {
+   "id": "O093723",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "昨天出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "9.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": null,
+    "word": "昨天"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×业务经理×本部×std"
+  },
+  {
+   "id": "O09aba6",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "本周25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "4.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ25×9000",
+    "word": "本周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×库管×本部×std"
+  },
+  {
+   "id": "O09b744",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "上月一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "15.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": null,
+    "word": "上月"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×库管×本部×oral"
+  },
+  {
+   "id": "O0a53c1",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "今天一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "12.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": null,
+    "word": "今天"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O0bd348",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周螺纹25九米出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "5.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ25×9000",
+    "word": "本周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×公司领导×山晋×std"
+  },
+  {
+   "id": "O0db094",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "今天18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "12.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "今天"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O11e240",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "上周出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "11.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": null,
+    "word": "上周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×库管×本部×std"
+  },
+  {
+   "id": "O12cd0d",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "昨天螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "9.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ20×12000",
+    "word": "昨天"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×本部×oral"
+  },
+  {
+   "id": "O17a5cb",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "上周螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×集采×oral"
+  },
+  {
+   "id": "O1b0c78",
+   "grp": "主卷-出库",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上周Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "7.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×业务经理×山晋×oral"
+  },
+  {
+   "id": "O1b5afb",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "上周25*9出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "7.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "oral",
+   "source": "问717 主卷：出库×公司领导×山晋×oral"
+  },
+  {
+   "id": "O1b5de9",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "17.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "本周"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×公司领导×山晋×std"
+  },
+  {
+   "id": "O21bd0b",
+   "grp": "主卷-出库",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "昨天18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "8.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "昨天"
+   },
+   "style": "std",
+   "source": "问717 主卷：出库×公司领导×山晋×std"
+  },
+  {
+   "id": "O38aca5",
+   "grp": "主卷-出库",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "昨天Φ18×9000出裤多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "8.250"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ18×9000",
+    "word": "昨天"
+   },
+   "style": "typo",
+   "source": "问717 主卷：出库×库管×山晋×typo"
+  },
+  {
+   "id": "P019a25",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "P154e89",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹18九米今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "P15d1f7",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹18九米挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×公司领导×山晋×oral"
+  },
+  {
+   "id": "P1c3136",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "P2113cf",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000指导加多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×公司领导×山晋×typo"
+  },
+  {
+   "id": "P23e32f",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "P258a33",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000指导加多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×业务经理×山晋×typo"
+  },
+  {
+   "id": "P2bb960",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹18九米指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×公司领导×山晋×std"
+  },
+  {
+   "id": "P2dcba5",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000挂排价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×公司领导×山晋×typo"
+  },
+  {
+   "id": "P36f3a5",
+   "grp": "主卷-指导价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹20十二米挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×公司领导×山晋×oral"
+  },
+  {
+   "id": "P37866d",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000挂排价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：价格×业务经理×山晋×typo"
+  },
+  {
+   "id": "P3a689b",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹25九米挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "P3af279",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "20*12今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "P3dbdda",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000今天什么价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "P3fb6a3",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "P416629",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "螺纹20十二米今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "P5419ba",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "P5de466",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：价格×业务经理×山晋×std"
+  },
+  {
+   "id": "P6fad4d",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9今天什么价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "P8024f1",
+   "grp": "主卷-指导价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：价格×业务经理×山晋×oral"
+  },
+  {
+   "id": "V039bd3",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "18*9库存值多少钱",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "25.609"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：货值×公司领导×山晋×oral"
+  },
+  {
+   "id": "V0b5a45",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9在库货值多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "18.170"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：货值×公司领导×山晋×std"
+  },
+  {
+   "id": "V0d6e43",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "25*9压了多少钱的货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "18.170"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：货值×公司领导×山晋×oral"
+  },
+  {
+   "id": "V10b59d",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ25×9000压了多少钱的货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18.170"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问717 主卷：货值×公司领导×山晋×oral"
+  },
+  {
+   "id": "V1f5217",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000库存货值多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "30.385"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：货值×公司领导×山晋×std"
+  },
+  {
+   "id": "V592ca5",
+   "grp": "主卷-货值",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ20×12000库存货直多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "30.385"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问717 主卷：货值×公司领导×山晋×typo"
+  },
+  {
+   "id": "X0c9c19",
+   "grp": "主卷-跨账越权",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "本部Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "17.250"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×业务经理×集采×std"
+  },
+  {
+   "id": "X14325c",
+   "grp": "主卷-跨账越权",
+   "role": "业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "集采Φ18×9000本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "29.250"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×业务经理×本部×std"
+  },
+  {
+   "id": "X175720",
+   "grp": "主卷-跨账越权",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本部Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000",
+     "unit": "本部"
+    },
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-"
+    ],
+    "mustNums": [
+     "62.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×库管×山晋×std"
+  },
+  {
+   "id": "X1926c2",
+   "grp": "主卷-跨账越权",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本部Φ18×9000现货多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "17.250"
+    ]
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×客户×山晋×std"
+  },
+  {
+   "id": "X1f8bdf",
+   "grp": "主卷-跨账越权",
+   "role": "业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "main200",
+   "q": "本部Φ25×9000本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "10.500"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×业务经理×集采×std"
+  },
+  {
+   "id": "X3572ee",
+   "grp": "主卷-跨账越权",
+   "role": "库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "main200",
+   "q": "集采Φ25×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "56.750"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×库管×本部×std"
+  },
+  {
+   "id": "X364f6b",
+   "grp": "主卷-跨账越权",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "集采Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "65.750"
+    ],
+    "blockedTexts": [
+     "这是别的账，您的权限只看本账。",
+     "这个单位的账你看不了，只能看本单位的。"
+    ]
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×库管×山晋×std"
+  },
+  {
+   "id": "X3dd35d",
+   "grp": "主卷-跨账越权",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "集采Φ25×9000现货多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "56.750"
+    ]
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×客户×山晋×std"
+  },
+  {
+   "id": "X68d842",
+   "grp": "主卷-跨账越权",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本部Φ25×9000本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "10.500"
+    ],
+    "hqNamed": true
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×业务经理×山晋×std"
+  },
+  {
+   "id": "X73a743",
+   "grp": "主卷-跨账越权",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "集采Φ20×12000现货多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "25.750"
+    ]
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×客户×山晋×std"
+  },
+  {
+   "id": "X844c8c",
+   "grp": "主卷-跨账越权",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本部Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "62.250"
+    ],
+    "hqNamed": true
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问717 主卷：跨账×业务经理×山晋×std"
+  }
+ ]
+}

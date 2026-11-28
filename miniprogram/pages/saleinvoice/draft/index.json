@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "emptydraw": "/components/emptydraw/index",
+    "fade-blur": "/components/fade-blur/index"
+  },
+  "navigationBarTitleText": "开票申请草稿"
+}

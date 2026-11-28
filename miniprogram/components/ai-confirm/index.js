@@ -20,7 +20,7 @@ Component({
     fileId: { type: String, value: '' },
     fallback: { type: Boolean, value: false }   // 规则识别失败、由 AI 兜底识别时为 true
   },
-  data: { rows: [], checking: false, unseen: 0 },
+  data: { rows: [], checking: false, unseen: 0, MK_LOW: { st: 'low' }, MK_AI: { st: 'ai' } },
   observers: {
     'show, fields': function (show, fields) {
       if (!show) { this._stop(); return; }

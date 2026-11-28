@@ -6,6 +6,7 @@
 //     有待审不弹；被驳回的那条单独弹一次（不受 3 天限制），带驳回原因；补齐了永远不弹
 // 新注册被锁的人不走这里，app.js 直接 reLaunch 去补。
 const { call, modal } = require('./api.js');
+const { submitFlow } = require('./submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('./go.js');
 
 const ASK_DAYS = 3;                      // 弹窗间隔（天）。要调就改这一个数（审核 2026-09-23 定 3 天）
@@ -13,7 +14,7 @@ const FIX_URL = '/pages/register/index?mode=edit&org=1';
 
 function isGuest(me) { return !!me && me.role === 'guest'; }
 function todoText(me) {
-  return isGuest(me) ? '还没填公司全称，批之前不能提计划' : '还没选所属单位，选好后领导批一下';
+  return isGuest(me) && !me.company ? '还没填公司全称，批之前不能提计划' : '还没选所属单位，选好后领导批一下';   // 2026-10-03 审核 1640 乙：客户公司已填、缺的是单位，同内部岗
 }
 // 申请里「改成什么」：只列真变了的项（内部岗的公司名是服务端固定的，不算他改的）
 // 2026-09-23 返修 W1：内部岗公司为空的老账号，diffs 里会带「公司全称 空 → 山西建投…」——那不是他填的，内部岗一律不列
@@ -37,8 +38,15 @@ function bar(me, d) {
   return { state: 'todo', text: todoText(me), act: 'go', actText: '去补全 ›' };
 }
 
-function goFix() { go('navigateTo', FIX_URL, { what: '补全资料', hard: true }); }
+// 问092-7 R10：当前页挂了所属单位半屏（宿主页有 openOrgSheet，内部四岗才返回 true）就在原页升起；否则（客户岗、没挂的页）照旧整页跳。
+function goFix() {
+  const pgs = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
+  const pg = pgs[pgs.length - 1];
+  if (pg && typeof pg.openOrgSheet === 'function' && pg.openOrgSheet()) return;
+  go('navigateTo', FIX_URL, { what: '补全资料', hard: true });
+}
 
+let _cancelBusy = false;
 function cancelReq(id, onDone) {
   if (!id) return;
   modal({
@@ -47,9 +55,11 @@ function cancelReq(id, onDone) {
     confirmText: '撤回',
     success: function (m) {
       if (!m.confirm) return;
-      call('cancelRequest', { id: id })
-        .then(function () { wx.showToast({ title: '已撤回', icon: 'success' }); onDone && onDone(); })
-        .catch(function (err) { require('./api.js').alert('没能撤回', err); });
+      if (_cancelBusy) return;   // 防连点：上一次撤回还在路上
+      _cancelBusy = true;
+      submitFlow('cancelRequest', { id: id })
+        .then(function () { _cancelBusy = false; wx.showToast({ title: '已撤回', icon: 'success' }); onDone && onDone(); })
+        .catch(function (err) { _cancelBusy = false; require('./api.js').alert('没能撤回', err); });
     }
   });
 }

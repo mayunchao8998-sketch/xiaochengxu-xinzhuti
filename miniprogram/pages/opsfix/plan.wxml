@@ -1,0 +1,20 @@
+<view class="vb3 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:for="{{list}}" wx:key="id">
+    <view class="card" data-i="{{index}}" bindtap="pick">
+      <view class="hd"><text class="t">{{item.code}}</text><text class="tag {{item.am ? 'am' : ''}}">{{item.tag}}</text></view>
+      <view class="sub"><text>{{item.specs}}</text><text>{{item.w}} 吨</text></view>
+    </view>
+    <view class="ok" wx:if="{{item.done}}">已修复，留痕已记</view>
+  </block>
+</view>
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{open}}" title="{{rp.code}}" has-foot="{{!!go}}" mask-close="{{false}}" bind:close="close">
+  <view class="er" wx:if="{{rp && !go}}">{{rp.why}}</view>
+  <block wx:if="{{go}}">
+    <view class="sl">修好后</view>
+    <view class="go"><text class="t">{{go.t}}</text><text class="tag {{rp.how === 'clearIssuing' ? '' : 'am'}}">{{go.tag}}</text></view>
+    <input class="in" cursor-spacing="120" placeholder="原因" value="{{reason}}" bindinput="onReason" maxlength="60" />
+    <view class="er" wx:if="{{rerr}}">{{rerr}}</view>
+  </block>
+  <view slot="foot" class="ft" wx:if="{{go}}"><view class="gcap full"><view class="gcap-b btn {{reason ? '' : 'off'}}" bindtap="confirm"><text class="zk gi"></text>确定修复</view></view></view>
+</sheet>

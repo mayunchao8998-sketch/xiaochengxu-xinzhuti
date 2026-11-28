@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "客户额度",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "oksign": "/components/oksign/index",
+    "skel": "/components/skel/index",
+    "sheet": "/components/sheet/index"
+  }
+}

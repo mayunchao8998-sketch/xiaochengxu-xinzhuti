@@ -1,0 +1,52 @@
+<!-- 2026-10-05 乙组 E14 前端：通知列表（五页预览「通知-1列表」）。左侧红点＝未读；右侧胶囊＝待响应 / 未知（环节已变不出胶囊），两组互不影响 -->
+<!-- 2026-10-05 E14 返修 C6：第二格只数通知里的事项，不是全部待办——「待办」改「通知待响应」；两格读失败写「未知」，没读回来写「—」 -->
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
+
+  <view class="emp fail" wx:if="{{err && !list.length}}" bindtap="retry">
+    <view class="tt">网络连接失败</view>
+    <view class="bt">点屏幕重试</view>
+  </view>
+
+  <block wx:else>
+    <!-- 问330／331：顶栏分段＋全部已读；优先块放待办；其余按日期分组，行间细线，未读点在左 -->
+    <view class="tb">
+      <view class="segt tbs">
+        <view class="segi {{only === '' ? 'on' : ''}}" data-v="" bindtap="pick" aria-role="button">全部</view>
+        <view class="segi {{only === 'unread' ? 'on' : ''}}" data-v="unread" bindtap="pick" aria-role="button">未读<text class="sgn" wx:if="{{cnt === 'ok' && unread}}">{{unread}}</text></view>
+      </view>
+      <view class="rall gcap {{cnt === 'ok' && !unread ? 'dis' : ''}}" bindtap="readAll" aria-role="button"><view class="gcap-b"><text class="zi dk gi"></text>全部已读</view></view>
+    </view>
+
+    <view class="emp" wx:if="{{ready && !list.length && !more}}"><view class="tt">没有通知</view></view>
+
+    <view class="pri" wx:if="{{pri.length}}">
+      <view class="prih"><view class="prii"></view><text class="prit">优先</text><text class="prin">{{pri.length}} 条待办</text></view>
+      <view class="prr" wx:for="{{pri}}" wx:key="id" data-i="{{item.i}}" bindtap="open">
+        <view class="dtw"><view class="dt2" wx:if="{{item.dot}}"></view></view>
+        <view class="a">
+          <view class="r1"><view class="t1">{{item.title}}</view><view class="tm">{{item.tm}}</view></view>
+          <view class="t2" wx:if="{{item.sub}}"><text class="sb">{{item.sub}}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:for="{{groups}}" wx:key="sec" wx:for-item="g">
+      <view class="sec2">{{g.sec}}</view>
+      <view class="nr2 {{r.dot ? 'un' : 'rd'}}" wx:for="{{g.rows}}" wx:for-item="r" wx:key="id" data-i="{{r.i}}" bindtap="open">
+        <view class="dtw"><view class="dt2" wx:if="{{r.dot}}"></view></view>
+        <view class="a">
+          <view class="r1"><view class="t1">{{r.title}}</view><view class="tm">{{r.tm}}</view></view>
+          <view class="t2" wx:if="{{r.sub}}"><text class="sb">{{r.sub}}</text></view>
+          <view class="t3 {{r.st === '待响应' ? 'am' : (r.st === '已处理' ? 'gn' : 'bl')}}" wx:if="{{r.st}}">{{r.st}}</view>
+          <view class="nc" wx:if="{{r.cells.length}}"><view class="ncc" wx:for="{{r.cells}}" wx:for-item="c" wx:key="k"><text class="nk">{{c.k}}</text><text class="nv">{{c.v}}</text></view></view>
+        </view>
+      </view>
+    </block>
+    <view class="more" wx:if="{{ready && more}}" bindtap="loadMore"><view class="bt gcap"><view class="gcap-b"><text class="zd gi"></text>加载更多</view></view></view>
+  </block>
+
+  <!-- 问088 L423-2／3：缺货信号半屏 -->
+  <oos-sheet show="{{oosShow}}" lite="{{lite}}" off="{{oosOff}}" oos="{{oos}}" err="{{oosErr}}" bind:close="oosClose" bind:go="offGo" />
+</view>

@@ -1,0 +1,13 @@
+{
+  "component": true,
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "ai-entry": "/components/ai-entry/index",
+    "oksign": "/components/oksign/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "sheet": "/components/sheet/index",
+    "price-sheet": "/components/price-sheet/index",
+    "usercard": "/components/usercard/index"
+  }
+}

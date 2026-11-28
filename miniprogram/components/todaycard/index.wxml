@@ -1,0 +1,32 @@
+<view class="tc {{card ? 'cardm' : ''}} {{lite ? 'lite' : ''}} {{mo}} {{greet ? 'hasg' : ''}} {{greet && !seg.length ? 'nob' : ''}} {{tight ? 'tt' : ''}} {{quiet ? 'qt' : ''}}">
+  <view class="tcg1" wx:if="{{greet}}">{{greet}}</view>
+  <view class="tcs" wx:if="{{seg.length}}"><view class="tcsi {{index === on ? 'on' : ''}}" wx:for="{{seg}}" wx:key="*this" data-i="{{index}}" bindtap="onSeg">{{item}}</view></view>
+  <view class="tct" wx:elif="{{!ok || cells.length}}">今天要处理</view>
+  <block wx:if="{{ok}}">
+  <view class="tce {{seg.length ? '' : 'solo'}}" wx:if="{{!cells.length && !quiet}}">今天没有要处理的事</view>
+  <view class="tcg tcg3" wx:elif="{{card}}">
+    <view class="tcc tcc3 {{item.amtCell ? 'amtc' : ''}}" wx:for="{{cs}}" wx:key="d" data-i="{{item.i}}" bindtap="onCell">
+      <view class="tcl">{{item.main}}</view>
+      <view class="tcl tcu" wx:if="{{item.unit || item.sub}}"><text class="tcdot {{item.ucls}}" wx:if="{{item.unit}}"></text>{{item.unit ? '（' + item.unit + '）' : item.sub}}</view>
+      <view class="tcn tcrise {{item.bad ? 'bad' : ''}}" style="animation-delay:{{item.d}}"><view class="tcring" wx:if="{{item.ring}}"></view>{{item.n}}</view>
+    </view>
+  </view>
+  <view class="tcg" wx:else>
+    <view class="tcc" wx:for="{{cells}}" wx:key="label" data-i="{{index}}" bindtap="onCell">
+      <view class="tcl">{{item.label}}</view>
+      <view class="tcn {{item.bad ? 'bad' : ''}}">{{item.n}}</view>
+    </view>
+  </view>
+  <block wx:for="{{card ? [] : cells}}" wx:key="label"><view class="tcam" wx:if="{{item.amt}}" data-i="{{index}}" bindtap="onCell">
+    <view class="tcl">待批金额（万元）</view>
+    <view class="tcn tcn2">{{item.amt}}</view>
+  </view></block>
+  <view class="tcr" wx:if="{{cells.length && row && row.title}}" bindtap="onRow">
+    <view class="tcra">
+      <view class="tcrb">{{row.title}}</view>
+      <view class="tcrs" wx:if="{{row.sub}}">{{row.sub}}</view>
+    </view>
+    <text class="tcp" wx:if="{{row.tag}}">{{row.tag}}</text>
+  </view>
+  </block>
+</view>

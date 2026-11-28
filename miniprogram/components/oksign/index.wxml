@@ -4,7 +4,7 @@
      再描线（.34s，延迟 .16s 起），收笔时荡出一圈绿晕、字随后浮起，最后整块抬着淡出。
      演到「看清」是 .68s，比 toast 的 1.5s 还短。 -->
 <view class="okmask {{out ? 'out' : ''}}" wx:if="{{show}}" catchtouchmove="noop"><!-- 走查 V3 -->
-  <view class="okbox">
+  <view class="okbox {{classic ? 'classic' : ''}}">
     <view class="okmark"><view class="okwave"></view><view class="s1"></view><view class="s2"></view></view>
     <view class="oktxt" wx:if="{{text}}">{{text}}</view>
   </view>

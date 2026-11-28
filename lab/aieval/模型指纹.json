@@ -1,0 +1,10 @@
+{
+ "文字": {
+  "provider": "cloudbase",
+  "model": "hy3"
+ },
+ "看图": {
+  "provider": "cloudbase",
+  "model": "hunyuan-vision"
+ }
+}

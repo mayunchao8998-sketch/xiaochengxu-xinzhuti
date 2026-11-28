@@ -14,13 +14,14 @@
   <!-- 首屏视觉带（2026-09-06 v3）：出血大图 + 主体自己动，纯装饰、不带任何数据。
        样式在 app.wxss（customer / stock 两页共用）。它自带商号与「降本增效·快捷直达」。 -->
   <!-- 首屏视觉带（线稿动画，customer/stock 共用 app.wxss 的 sjh-*）。2026-09-16 由五台山照片改回原样 -->
-  <view class="sjhero">
+  <view class="sjhero {{b4.lite ? 'lite' : ''}}">
     <view class="sjh-sun"></view>
     <view class="sjh-sc sjh-s1">
       <view class="sjh-far"></view>
       <view class="sjh-near"></view>
       <view class="sjh-b sjh-ta"></view>
       <view class="sjh-b sjh-talit"></view>
+      <view class="sjh-band sjh-bd-ta"></view>
       <view class="sjh-bead"></view>
       <view class="sjh-mist sjh-m1"></view>
       <view class="sjh-mist sjh-m2"></view>
@@ -32,24 +33,20 @@
       <view class="sjh-lt sjh-ljinmao"></view>
       <view class="sjh-lt sjh-lswfc"></view>
       <view class="sjh-lt sjh-lshtower"></view>
+      <view class="sjh-band sjh-bd-jinmao"></view>
+      <view class="sjh-band sjh-bd-swfc"></view>
+      <view class="sjh-band sjh-bd-shtower"></view>
       <view class="sjh-mist sjh-m2"></view>
     </view>
-    <view class="sjh-sc sjh-s3">
-      <view class="sjh-far"></view>
-      <view class="sjh-b sjh-pav"></view>
-      <view class="sjh-dotwrap sjh-dw-pav"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
-      <view class="sjh-lanlight sjh-ll1"></view>
-      <view class="sjh-lanlight sjh-ll2"></view>
-      <view class="sjh-lantern sjh-lan1"></view>
-      <view class="sjh-lantern sjh-lan2"></view>
-      <view class="sjh-mist sjh-m1"></view>
+    <!-- 第三、四幕：乔家大院、平遥古城（10-04 定稿四幕）。三张图打进本包 images/board4（不靠云存储）；鹳雀楼、应县木塔两幕已撤 -->
+    <view class="sjh-sc sjh-s3 sjh-sc-qj">
+      <view class="sjh-qj"><image class="sjh-qj-img" src="/images/board4/qj.png" mode="scaleToFill"></image><view class="sjh-qj-bd"></view><view class="sjh-ln sjh-ln1"></view><view class="sjh-ln sjh-ln2"></view><view class="sjh-ln sjh-ln3"></view><view class="sjh-ln sjh-ln4"></view></view>
     </view>
     <view class="sjh-sc sjh-s6">
-      <view class="sjh-far"></view>
-      <view class="sjh-near"></view>
-      <view class="sjh-b sjh-pagoda"></view>
-      <view class="sjh-dotwrap sjh-dw-pagoda"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
-      <view class="sjh-mist sjh-m1"></view>
+      <image class="sjh-ink-pj" src="/images/board4/pj-ink.png" mode="scaleToFill"></image>
+      <view class="sjh-cmr"><view class="sjh-cm"><view class="sjh-rp"></view><view class="sjh-cmm"><view class="sjh-cla"></view><view class="sjh-clb" style="animation-delay:-.2s"></view></view><view class="sjh-cmc sjh-cm1"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-0.37s"></view><view class="sjh-clb" style="animation-delay:-0.37s"></view></view><view class="sjh-cmc sjh-cm2"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-0.74s"></view><view class="sjh-clb" style="animation-delay:-0.74s"></view></view><view class="sjh-cmc sjh-cm3"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-1.11s"></view><view class="sjh-clb" style="animation-delay:-1.11s"></view></view><view class="sjh-cmc sjh-cm4"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-1.48s"></view><view class="sjh-clb" style="animation-delay:-1.48s"></view></view></view></view>
+      <image class="sjh-pj-b" src="/images/board4/pj-b.png" mode="scaleToFill"></image>
+      <view class="sjh-band sjh-bd-pj"></view>
       <view class="sjh-mist sjh-m2"></view>
     </view>
     <view class="sjh-txt">
@@ -78,16 +75,15 @@
        数据照常全量加载，运维切视角时所有数都在，不用重新请求。
        业务经理这一档几乎全隐藏，后果见 index.js render() 里那段留痕。 -->
   <view class="hero">
-    <text class="hlabel">在库合计</text>
+    <view class="hlh"><text class="hlabel">在库合计（吨）</text><text class="hnote">不含直发</text></view>
     <view class="hmain">
       <text class="hdelta {{heroDeltaUp ? '' : 'dn'}}" wx:if="{{heroDelta}}">{{heroDelta}}</text>
       <text class="hbig {{totalNeg ? 'neg' : ''}} {{fHero}}">{{heroNum}}</text>
-      <text class="hunit">吨</text>
-      <view class="hbadge {{momUp ? 'up' : 'down'}}" wx:if="{{momText}}">
-        <view class="harw"></view>{{momText}}
-      </view>
     </view>
-    <view class="hsub">{{totalPieces}} 件 · 不含直发<text wx:if="{{momAbs}}"> · 较月初 {{momAbs}} 吨</text></view>
+    <view class="hsub">
+      <view class="hcell"><text class="kbcl">件数（件）</text><text class="hcn">{{totalPieces}}</text></view>
+      <view class="hcell" wx:if="{{momAbs}}"><text class="kbcl">较月初（吨）</text><text class="hcn">{{momAbs}}</text></view>
+    </view>
   </view>
 
   

@@ -1,8 +1,16 @@
 {
   "navigationBarTitleText": "经营报告",
   "usingComponents": {
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "ai-entry": "/components/ai-entry/index",
     "brandload": "/components/brandload/index",
-    "ai-card": "/components/ai-card/index",
-    "ai-note": "/components/ai-note/index"
+    "sheet": "/components/sheet/index",
+    "ai-card": "/pages/report/components/ai-card/index",
+    "ai-note": "/components/ai-note/index",
+    "remind-strip": "/components/remind-strip/index",
+    "bookbar": "/components/bookbar/index"
+  },
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view"
   }
 }

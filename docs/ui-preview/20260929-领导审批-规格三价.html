@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>领导审批 · 规格三价（左旧右新）</title>
+<style>
+:root{
+  --bg:#F3F0EA;            /* 页面底色：沿用现有暖灰白（底色不变） */
+  --card:#F7F0DF;          /* 淡暖米黄——取值待用户确认，未验 */
+  --ink:#2A251C; --ink2:#5B5347; --gray:#8A8375; --line:rgba(120,108,92,.16);
+  --green:#5E8A6A; --greenbg:#E6EFE4;   /* 淡雅绿——待确认，未验 */
+  --red:#A5503C; --redbg:#F3E1DA;       /* 暖棕红——待确认，未验 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#DAD6CE;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);padding:24px}
+h1{font-size:18px;margin:0 0 4px}
+.sub{font-size:12px;color:#6b665c;margin-bottom:18px}
+.row{display:flex;gap:28px;margin-bottom:34px;align-items:flex-start}
+.col{width:390px}
+.tag{font-size:13px;font-weight:600;margin-bottom:8px}
+.tag.new{color:#3f6b4b}.tag.old{color:#7a7468}
+.phone{width:390px;height:auto;background:var(--bg);border-radius:34px;padding:18px 16px 24px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 12px 30px -10px rgba(0,0,0,.25)}
+.nav{text-align:center;font-size:15px;font-weight:600;padding:6px 0 14px}
+/* 旧卡：白玻璃，重阴影（照现有 .card） */
+.oc{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.78));border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 0 0 .5px rgba(120,108,92,.16),0 1px 2px rgba(60,50,40,.04),0 10px 30px -6px rgba(60,50,40,.12)}
+/* 新卡：暖米黄，标准材质，只一层细描边＋轻阴影，不叠玻璃 */
+.nc{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 0 0 .5px rgba(150,120,70,.22),0 1px 2px rgba(90,70,40,.06)}
+.code{font-size:13px;color:var(--gray)}
+.cust{font-size:17px;font-weight:600;margin:2px 0 10px}
+.kv{display:flex;gap:18px;margin-bottom:8px}
+.k .l{font-size:11px;color:var(--gray)}.k .n{font-size:17px;font-weight:600;letter-spacing:-.5px}.k .u{font-size:11px;font-weight:400;color:var(--gray);margin-left:2px}
+.by{font-size:12px;color:var(--gray)}
+.gross{font-size:13px;margin-top:10px;color:var(--ink)}
+.act{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.go{font-size:13px;color:var(--ink2)}
+.btn{font-size:14px;font-weight:600;padding:8px 26px;border-radius:20px;background:rgba(118,112,104,.10);box-shadow:0 2px 6px rgba(70,60,50,.08)}
+.nc .btn{background:var(--green);color:#fff;box-shadow:none}
+/* 新增：规格行（卡片内） */
+.sp{border-top:1px solid var(--line);margin-top:10px}
+.spr{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.spr:last-child{border-bottom:none}
+.spr .nm{color:var(--ink)}.spr .nm i{font-style:normal;color:var(--gray);font-size:12px;margin-left:6px}
+.spr .pr{font-weight:600}.spr .pr em{font-style:normal;font-weight:400;color:var(--gray);font-size:11px;margin-left:2px}
+.spmore{font-size:12px;color:var(--ink2);padding-top:8px}
+/* 旧详情行 */
+.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.line:last-child{border-bottom:none}.line .k2{color:var(--gray)}
+/* 新：规格三价块 */
+.sb{padding:12px 0;border-bottom:1px solid var(--line)}
+.sb:last-child{border-bottom:none;padding-bottom:0}
+.sb:first-child{padding-top:0}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sh b{font-size:15px}.sh span{font-size:12px;color:var(--gray)}
+.p3{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px}
+.pc{border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.55)}
+.pc.sale{background:#fff;box-shadow:0 0 0 1px rgba(150,120,70,.28)}
+.pc .l{font-size:11px;color:var(--gray)}
+.pc .v{font-size:17px;font-weight:600;letter-spacing:-.5px;margin-top:2px}
+.pc .v small{font-size:11px;font-weight:400;color:var(--gray);margin-left:1px}
+.pc.miss .v{font-size:14px;font-weight:400;color:var(--gray);letter-spacing:0;padding-top:2px}
+.df{display:flex;gap:8px;margin-top:8px}
+.ch{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px}
+.ch.up{color:#3f6b4b;background:var(--greenbg)}
+.ch.dn{color:var(--red);background:var(--redbg)}
+.ch.na{color:var(--gray);background:rgba(120,108,92,.08);font-weight:400}
+.foot{font-size:11px;color:#6b665c;margin-top:6px;max-width:390px}
+.note{font-size:12px;color:#4d483f;background:#EFEAD9;border-radius:10px;padding:10px 12px;line-height:1.6;width:100%}
+.note b{color:#2A251C}
+</style></head><body>
+<h1>领导审批 · 规格与三价（左：现在　右：新）</h1>
+<div class="sub">样例数据为示意，不是真实单据。色值为暂定，待用户确认（未验）。仅领导审批岗位可见，进货价不给其他岗位。</div>
+
+<!-- ① 待审批列表卡 -->
+<div class="tag" style="font-size:14px">① 待审批列表卡（B6：加规格＋销售单价）</div>
+<div class="row">
+ <div class="col"><div class="tag old">现在</div>
+  <div class="phone"><div class="nav">审批</div>
+   <div class="oc">
+    <div class="code">JH-202609-012</div><div class="cust">太原鑫达建材有限公司</div>
+    <div class="kv"><div class="k"><div class="l">合计</div><div class="n">32.6<span class="u">吨</span></div></div><div class="k"><div class="l">金额</div><div class="n">123,948<span class="u">元</span></div></div><div class="k"><div class="l">付款</div><div class="n" style="font-size:14px">先款后货</div></div></div>
+    <div class="by">李涛 提交 · 09-29 09:12 · 业务经理 王强</div>
+    <div class="gross">毛利 4,820 元 · 3.9%</div>
+    <div class="act"><div class="go">看详情 ›</div><div class="btn">批准</div></div>
+   </div>
+  </div></div>
+ <div class="col"><div class="tag new">新</div>
+  <div class="phone"><div class="nav">审批</div>
+   <div class="nc">
+    <div class="code">JH-202609-012</div><div class="cust">太原鑫达建材有限公司</div>
+    <div class="kv"><div class="k"><div class="l">合计</div><div class="n">32.6<span class="u">吨</span></div></div><div class="k"><div class="l">金额</div><div class="n">123,948<span class="u">元</span></div></div><div class="k"><div class="l">付款</div><div class="n" style="font-size:14px">先款后货</div></div></div>
+    <div class="sp">
+     <div class="spr"><span class="nm">Φ25×9m<i>12.4 吨</i></span><span class="pr">3,780<em>元/吨</em></span></div>
+     <div class="spr"><span class="nm">Φ20×9m<i>8.2 吨</i></span><span class="pr">3,810<em>元/吨</em></span></div>
+     <div class="spmore">另 2 个规格 ›</div>
+    </div>
+    <div class="by" style="margin-top:10px">李涛 提交 · 09-29 09:12 · 业务经理 王强</div>
+    <div class="gross">毛利 4,820 元 · 3.9%</div>
+    <div class="act"><div class="go">看详情 ›</div><div class="btn">批准</div></div>
+   </div>
+  </div></div>
+</div>
+
+<!-- ② 详情：多规格 -->
+<div class="tag" style="font-size:14px">② 看详情（多规格，每个规格三价）</div>
+<div class="row">
+ <div class="col"><div class="tag old">现在（规格只有吨数，无价）</div>
+  <div class="phone"><div class="nav">提货计划</div>
+   <div class="oc">
+    <div class="line"><span class="k2">Φ25×9m</span><span>12 件 · 12.4 吨</span></div>
+    <div class="line"><span class="k2">Φ20×9m</span><span>10 件 · 8.2 吨</span></div>
+    <div class="line"><span class="k2">Φ16×9m</span><span>8 件 · 6.5 吨</span></div>
+    <div class="line"><span class="k2">Φ12×9m</span><span>6 件 · 5.5 吨</span></div>
+   </div>
+  </div></div>
+ <div class="col"><div class="tag new">新</div>
+  <div class="phone"><div class="nav">提货计划</div>
+   <div class="nc">
+    <div class="sb"><div class="sh"><b>Φ25×9m</b><span>12 件 · 12.4 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,780<small>元/吨</small></div></div><div class="pc"><div class="l">进货</div><div class="v">3,640<small>元/吨</small></div></div><div class="pc"><div class="l">指导</div><div class="v">3,760<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch up">▲ 比进货 +140</span><span class="ch up">▲ 比指导 +20</span></div></div>
+    <div class="sb"><div class="sh"><b>Φ20×9m</b><span>10 件 · 8.2 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,810<small>元/吨</small></div></div><div class="pc"><div class="l">进货</div><div class="v">3,690<small>元/吨</small></div></div><div class="pc"><div class="l">指导</div><div class="v">3,840<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch up">▲ 比进货 +120</span><span class="ch dn">▼ 比指导 −30</span></div></div>
+    <div class="sb"><div class="sh"><b>Φ16×9m</b><span>8 件 · 6.5 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,850<small>元/吨</small></div></div><div class="pc"><div class="l">进货</div><div class="v">3,910<small>元/吨</small></div></div><div class="pc"><div class="l">指导</div><div class="v">3,870<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch dn">▼ 比进货 −60</span><span class="ch dn">▼ 比指导 −20</span></div></div>
+    <div class="sb"><div class="sh"><b>Φ12×9m</b><span>6 件 · 5.5 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,900<small>元/吨</small></div></div><div class="pc"><div class="l">进货</div><div class="v">3,720<small>元/吨</small></div></div><div class="pc"><div class="l">指导</div><div class="v">3,880<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch up">▲ 比进货 +180</span><span class="ch up">▲ 比指导 +20</span></div></div>
+   </div>
+  </div></div>
+</div>
+
+<!-- ③ 空态 -->
+<div class="tag" style="font-size:14px">③ 空态：缺进货价 / 缺指导价 / 销售价未定（写「未录入」，不留空白）</div>
+<div class="row">
+ <div class="col"><div class="tag old">现在</div>
+  <div class="phone"><div class="nav">提货计划</div>
+   <div class="oc">
+    <div class="line"><span class="k2">Φ16×9m</span><span>8 件 · 6.5 吨</span></div>
+    <div class="line"><span class="k2">Φ12×9m</span><span>6 件 · 5.5 吨</span></div>
+    <div class="line"><span class="k2">Φ10×9m</span><span>4 件 · 3.0 吨</span></div>
+   </div>
+  </div></div>
+ <div class="col"><div class="tag new">新</div>
+  <div class="phone"><div class="nav">提货计划</div>
+   <div class="nc">
+    <div class="sb"><div class="sh"><b>Φ16×9m</b><span>8 件 · 6.5 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,850<small>元/吨</small></div></div><div class="pc miss"><div class="l">进货</div><div class="v">未录入</div></div><div class="pc"><div class="l">指导</div><div class="v">3,870<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch na">比进货 —</span><span class="ch dn">▼ 比指导 −20</span></div></div>
+    <div class="sb"><div class="sh"><b>Φ12×9m</b><span>6 件 · 5.5 吨</span></div>
+     <div class="p3"><div class="pc sale"><div class="l">销售</div><div class="v">3,900<small>元/吨</small></div></div><div class="pc"><div class="l">进货</div><div class="v">3,720<small>元/吨</small></div></div><div class="pc miss"><div class="l">指导</div><div class="v">未录入</div></div></div>
+     <div class="df"><span class="ch up">▲ 比进货 +180</span><span class="ch na">比指导 —</span></div></div>
+    <div class="sb"><div class="sh"><b>Φ10×9m</b><span>4 件 · 3.0 吨</span></div>
+     <div class="p3"><div class="pc sale miss"><div class="l">销售</div><div class="v">未录入</div></div><div class="pc"><div class="l">进货</div><div class="v">3,760<small>元/吨</small></div></div><div class="pc"><div class="l">指导</div><div class="v">3,790<small>元/吨</small></div></div></div>
+     <div class="df"><span class="ch na">比进货 —</span><span class="ch na">比指导 —</span></div></div>
+   </div>
+  </div></div>
+</div>
+
+<div class="note" style="max-width:808px">
+<b>表达与参照：</b>三价并排三格，销售价格子加深描边作主，进货、指导为辅；差额用「▲/▼＋正负数」，颜色只加强不单独承担（灰度下仍可读）。参照：股票/基金行情列表里「现价｜成本｜涨跌」并排、涨跌带箭头与符号的通行写法——行业通行惯例，未能对实物核验。<br>
+<b>未验：</b>色值（暖米黄/淡雅绿/暖棕红）、圆角与阴影数值均为暂定；未对照 Apple UI Kit（读不到）；未在真机/安卓验。<br>
+<b>数据来源待代码/审核确认：</b>进货价取「该规格当前库存批次成本」还是别处；一个规格多批不同进货价时，显示加权均价，还是分批列出——预览按加权均价画。选项：Ⅰ 加权均价一个数（预览用，最省空间；缺点：看不出某批偏贵）；Ⅱ 分批各列一行「批次日期 · 吨数 · 进货价」（信息全，行数会多）；Ⅲ 均价为主、点开看分批。设计倾向Ⅲ，以审核/代码确认为准；指导价取当日 prices（非工作日归前一工作日，照 utils/price.js）；销售价取计划明细 quotePrice。<br>
+<b>可见范围：</b>只在领导审批岗位可见，与销售单价、「本单盈亏」同口径（review 只给能批的人）；进货价不进其他岗位与客户接口。
+</div>
+</body></html>

@@ -4,6 +4,7 @@
 const AI = require('../../utils/ai.js');   // 只用来在后台发起车牌/凭证核对，这一页不显示任何 AI 结果（2026-09-18）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { call, dropCache, alert, askNotice, newReqId } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const submitReq = require('../../utils/api.js').submit;   // 2026-09-24 F11 / D19
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7：弹窗统一配色
 const { specShort } = require('../../utils/specs.js');
@@ -12,6 +13,8 @@ const { stampShort, groupPhone } = require('../../utils/fmt.js');
 const { isPreview, setPreview, setRole } = require('../../utils/role.js');
 const { peekMe } = require('../../utils/user.js');
 
+// 问1017：出货单位圆点色（贸易 / 物贸 / 集采），只显示用
+function shipDotOf(u) { u = String(u || ''); return u.indexOf('集采') >= 0 ? 'wt-dot-jc' : (u.indexOf('贸易分公司') >= 0 ? 'wt-dot-ty' : 'wt-dot-wm'); }
 var CHAIN_KEYS_WX = ['接收', '上传', '确认', '完成'];
 function buildChainWx(t) {
   var allUp = t.truckCount > 0 && t.doneCount >= t.truckCount;
@@ -50,8 +53,20 @@ Page({
     cur: null, busy: false
   },
 
-  onLoad() {
-    this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); this.load(); },
+  onLoad(q) {
+    // 2026-09-24 第 8 批 D16（闻喜库冻结页的已批例外：只多认一个参数）：扫通知单二维码进来带 scene——列表取回后问一次服务端定位，
+    // 切到那一段、滚到这一车、柔光一次；下拉、切走切回不再滚。无权 / 失效只说一句，列表照常
+    this._scene = q && q.scene ? decodeURIComponent(String(q.scene)) : '';
+    this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); this.load(() => this._locate()); },
+  _locate() {
+    const sc = this._scene; this._scene = '';
+    if (!sc) return;
+    call('qWenxiLocate', { scene: sc }).then(r => {
+      const tab = r && r.seg === 'done' ? 'done' : 'pending';
+      this.setData({ tab: tab, list: tab === 'done' ? this.data.done : this.data.pending, hl: String((r && r.taskId) || '') });
+      wx.nextTick(() => wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }));
+    }).catch(err => wx.showToast({ title: String((err && err.message) || err || '无权限或不存在').slice(0, 20), icon: 'none' }));
+  },
   onShow() {
     var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh();
     if (this._loaded) this.load(null, true);
@@ -72,13 +87,15 @@ Page({
         const shaped = (list || []).map(t => ({
           _id: t._id, code: t.code, party: t.party, taskLabel: t.taskLabel || '', sourceType: t.sourceType || '',
           projectName: t.projectName, projectAddress: t.projectAddress,
+          shipUnit: String(t.shipUnit || ''), shipDot: shipDotOf(t.shipUnit),   // 问1017：出货单位一行，只显示
           date: t.date, exportText: fmtTime(t.exportTime),
           wxStatus: t.wxStatus, locked: !!t.locked,
+          stopped: !!t.stopped, lockText: String(t.lockText || ''),   // 2026-09-24 第 5 批 F6 2-12（闻喜库冻结的已批例外：锁定行只文字）：本车已停用，等库管新通知单
           trucks: (t.trucks || []).map(tr => ({
             truck: tr.truck, done: tr.done, mismatch: !!tr.mismatch, by: tr.by, atText: fmtTime(tr.at),
             rows: (tr.rows || []).map(r => ({
               spec: r.spec,                 // 真规格，上传实发件数时按它对回
-              disp: specShort(r.spec), grade: r.grade,
+              disp: specShort(r.spec), grade: r.grade, cat: r.cat || '',   // 2026-09-24 待办 D23：品类，判盘螺先认它
               pieces: r.pieces, wText: Number(r.weight || 0).toFixed(3),
               driver: r.driver, driverPhone: r.driverPhone
             })),
@@ -157,7 +174,7 @@ Page({
         const reason = String((m.content === undefined ? '' : m.content) || '').trim();
         if (reason.length < 2) { wx.showToast({ title: '请写原因', icon: 'none' }); return; }
         wx.showLoading({ title: '提交中', mask: true });
-        askNotice().then(() => call('applyRetake', { id: oid, truck: truck, reason: reason }))
+        askNotice().then(() => submitFlow('applyRetake', { id: oid, truck: truck, reason: reason }))
           .then(() => { wx.hideLoading(); dropCache('qWenxiTasks'); this.load(); wx.showToast({ title: '已提交，等库管处理', icon: 'none' }); })
           .catch(err => { wx.hideLoading(); alert('没能提交', err); });
       }
@@ -173,7 +190,7 @@ Page({
       success: m => {
         if (!m.confirm) return;
         wx.showLoading({ title: '撤回中', mask: true });
-        call('cancelRetake', { id: oid, truck: truck })
+        submitFlow('cancelRetake', { id: oid, truck: truck })
           .then(() => { wx.hideLoading(); dropCache('qWenxiTasks'); this.load(); })
           .catch(err => { wx.hideLoading(); alert('没能撤回', err); });
       }
@@ -183,26 +200,31 @@ Page({
   openTruck(e) {
     const { oid, truck } = e.currentTarget.dataset;
     const t = this.data.list.filter(x => x._id === oid)[0];
-    if (!t) return;
+    if (!t || t.stopped) return;   // 2026-09-24 第 5 批 F6：停用的车上传弹层打不开（服务端不拒，真传进来按旧版提交留存）
     const tr = (t.trucks || []).filter(x => x.truck === truck)[0];
     if (!tr) return;
     // 实发件数逐规格填。件重 = 计划吨 ÷ 计划件，用来把实发件数换算成实发吨数（只作展示，最终以服务端算的为准）
+    // 2026-09-24 待办 D23 · 用户原话（闻喜库冻结的例外，只动这一处）：「盘螺 6 闻喜库核对时，要用吨，不是件。盘螺是过磅」——
+    // 按品类判：盘螺一律填过磅吨数（计划里填了件数也不要件数），实发吨数 = 过磅吨数；高线照旧（计划没件数按吨，不用填）
     const rows = (tr.rows || []).map(r => {
       const planPieces = Number(r.pieces || 0);
       const planW = Number(r.wText || 0);
       const perPiece = planPieces > 0 ? planW / planPieces : 0;
-      // 计划没有件数（盘螺/高线按吨走）：不用填，吨数按计划
-      const byTon = !(planPieces > 0);
+      const coil = r.cat ? r.cat === '盘螺' : String(r.spec || '').indexOf('盘螺') >= 0;   // 2026-09-24 待办 D23：先认 cat，没有再看规格文字
+      // 计划没有件数（高线按吨走）：不用填，吨数按计划
+      const byTon = !coil && !(planPieces > 0);
       return {
         spec: r.spec, disp: r.disp, grade: r.grade,
         planPieces: planPieces, planW: planW.toFixed(3), perPiece: perPiece,
-        actText: byTon ? '0' : '', actW: byTon ? planW.toFixed(3) : '', diff: false, byTon: byTon
+        actText: byTon ? '0' : '', actW: byTon ? planW.toFixed(3) : '', diff: false, byTon: byTon, coil: coil
       };
     });
     this.setData({ cur: {
       oid: oid, code: t.code, party: t.party, truck: truck,
+      isCs: String(oid || '').indexOf('cs_') === 0, note: '',   // 2026-09-24 第 1-2 批 D10：客户存货任务多一栏「异常说明」
       // 2026-09-23 审核认可：闻喜库冻结的例外，仅加标识不改操作（透传任务标识）
       taskLabel: t.taskLabel || '', sourceType: t.sourceType || '',
+      shipUnit: String(t.shipUnit || ''), shipDot: shipDotOf(t.shipUnit),
       // 规格②：库管同意重传时，弹层副标题只说补哪一组——卡上和弹层不能一个说"只补一组"、
       // 一个说"四组缺一不可"
       retakeNote: (tr.retake && tr.retake.status === 'agreed' && tr.retake.note) ? tr.retake.note : '',
@@ -237,6 +259,21 @@ Page({
   },
 
   // 填实发件数：吨数按件重自动算；跟计划件数不一样就标出来
+  // 2026-09-24 待办 D23：盘螺过磅吨数（三位小数），和计划吨数不同转库管核实，不拦
+  onActWeight(e) {
+    const i = Number(e.currentTarget.dataset.i);
+    const cur = this.data.cur;
+    if (!cur || !cur.rows[i] || !cur.rows[i].coil) return;
+    const raw = String(e.detail.value || '').trim();
+    const w = Number(raw);
+    const rows = cur.rows.slice();
+    const r = Object.assign({}, rows[i]);
+    r.actText = raw;
+    r.actW = raw !== '' && isFinite(w) && w >= 0 ? w.toFixed(3) : '';
+    r.diff = r.actW !== '' && Math.abs(Number(r.actW) - Number(r.planW)) > 0.0005;
+    rows[i] = r; cur.rows = rows;
+    this.setData({ cur: cur });
+  },
   onActPieces(e) {
     const i = Number(e.currentTarget.dataset.i);
     const cur = this.data.cur;
@@ -282,6 +319,7 @@ Page({
       fail: () => {}
     });
   },
+  onNote(e) { if (!this.data.cur) return; this.setData({ 'cur.note': ((e && e.detail) || {}).value || '' }); },   // 2026-09-24 第 1-2 批 D10；弹层没开时不动（不然 setData 路径会凭空造出半个 cur，提交时抛错）
   removeFile(e) {
     const { k, i } = e.currentTarget.dataset;
     const cur = this.data.cur;
@@ -305,7 +343,9 @@ Page({
     if (!cur || this.data.busy) return;
     const miss = GROUPS.filter(g => !(cur.files[g.key] || []).length).map(g => g.label);
     if (miss.length) { wx.showToast({ title: '还缺：' + miss.join('、'), icon: 'none' }); return; }
-    const noPc = (cur.rows || []).filter(r => r.actText === '' || r.actText === undefined || r.actText === null);
+    const noW = (cur.rows || []).filter(r => r.coil && (r.actW === '' || r.actW === undefined));   // 2026-09-24 待办 D23：只拦空着，明填 0 放行（整车没装盘螺）
+    if (noW.length) { wx.showToast({ title: '每个规格都要填过磅吨数', icon: 'none' }); return; }   // 2026-09-24 待办 D23：同下面那句的位置和样式，只把「实发件数」换成「过磅吨数」
+    const noPc = (cur.rows || []).filter(r => !r.coil && (r.actText === '' || r.actText === undefined || r.actText === null));
     if (noPc.length) { wx.showToast({ title: '每个规格都要填实发件数（少一捆也填 0）', icon: 'none' }); return; }
     this.setData({ busy: true });
     // 2026-09-24 F11 / D19（用户 09-23 定 A，闻喜库冻结的例外：布局、按钮不动，只换结果未明那一句）：
@@ -314,8 +354,10 @@ Page({
     const body = {
       id: cur.oid, truck: cur.truck,
       bill: cur.files.bill, stamp: cur.files.stamp, head: cur.files.head, tail: cur.files.tail,
-      pieces: cur.rows.map(r => ({ spec: r.spec, pieces: Number(r.actText) || 0 }))
+      pieces: cur.rows.filter(r => !r.coil).map(r => ({ spec: r.spec, pieces: Number(r.actText) || 0 })),
+      weights: cur.rows.filter(r => r.coil).map(r => ({ spec: r.spec, weight: Number(r.actW) }))   // 2026-09-24 待办 D23：盘螺过磅吨数
     };
+    if (cur.isCs) body.note = String(cur.note || '').trim();   // 2026-09-24 第 1-2 批 D10：异常说明（选填，服务端截 60 字）
     const bodyKey = JSON.stringify(body);
     if (this._reqKey !== bodyKey) { this._reqId = ''; this._reqKey = bodyKey; }
     askNotice().then(() => (this._reqId ? this._reqId : newReqId())).then(id => {

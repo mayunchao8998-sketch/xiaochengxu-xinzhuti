@@ -16,9 +16,10 @@ const realWrite = XLSX.write; let CAP = null;
 XLSX.write = function (wb, o) { CAP = wb; return realWrite.call(XLSX, wb, o); };
 const exFn = _load('cloudfunctions/export/index.js');
 
-const MP = require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram';
-const PLAN_XLSX = require('path').resolve(__dirname, '../..') + '/厂边库/09-我方销售结算单/2026-08/提货计划单-西安五创-20260827.xlsx';
-const REF_XLSX  = require('path').resolve(__dirname, '../..') + '/厂边库/09-我方销售结算单/2026-08/提货申请单-西安五创-20260827-第二批.xlsx';
+const MP = require('path').resolve(__dirname, '..') + '/miniprogram';
+const { KU, need } = require('./extdata');   // 厂边库位置可用 KU 改
+const PLAN_XLSX = need(KU + '/09-我方销售结算单/2026-08/提货计划单-西安五创-20260827.xlsx');
+const REF_XLSX  = need(KU + '/09-我方销售结算单/2026-08/提货申请单-西安五创-20260827-第二批.xlsx');
 
 let WHO = 'keeper';                                   // 当前登录人，切角色用
 function login(role) {
@@ -47,7 +48,8 @@ function loadPage(rel, stubs) {
   let page = null;
   const sandbox = {
     console, JSON, Math, Date, Number, String, Object, Array, RegExp, Promise,
-    setTimeout, isNaN, parseInt, parseFloat,
+    setTimeout, clearTimeout,   // 2026-10-10 B路：planexport _markDirty（F4 草稿，2026-09-24）用 clearTimeout，沙箱原来只给了 setTimeout → ⑧ 中断
+    isNaN, parseInt, parseFloat,
     Page: o => { page = o; },
     wx: stubs.wx,
     require: p => {
@@ -85,8 +87,14 @@ const mods = {
     call: (action, data) => apiFn.main(Object.assign({ action }, data || {}))
       .then(r => { if (!r.ok) throw new Error(r.msg); return r.data; }),
     dropCache(){}, alert: (t, e) => { log('  ⚠ ' + t + '：' + (e && e.message || e)); },
-    askNotice: () => Promise.resolve()
+    askNotice: () => Promise.resolve(),
+    // 2026-10-10 B路：planexport/index.js 的缺信息拦截走 utils/api.js 的 modal（:923，5da22638 起），桩里原来没有 → ⑥ 报 modal is not a function；
+    // 与 wxStub.showModal 同口径：记进 MODALS 供断言，自动点「确认」
+    modal: o => { MODALS.push(o); o && o.success && o.success({ confirm: true }); }
   },
+  // 2026-10-10 B路：C2 F11（2026-09-24）起 planexport 的写动作走 utils/submitFlow.js（提交编号／结果未明三态）；真本在沙箱外 require 真 utils/api.js，
+  // 里面直接用 wx（沙箱外没有）→「wx is not defined」，⑨ 导出没发出去。本演练测的是整条业务链不是三态，桩成直通 apiFn（与上面 call 同口径）。
+  '../../utils/submitFlow.js': { submitFlow: (action, data) => mods['../../utils/api.js'].call(action, data) },
   '../../utils/xls.js': { exportXls: o => { EXPORTS.push(o); return exFn.main(o); }, exportDocx(){} }
 };
 
@@ -175,8 +183,7 @@ const ws = CAP.Sheets[CAP.SheetNames[0]];
 // cellStyles 不开的话 readFile 根本不读 !cols/!rows，版式无从比对
 const ref = XLSX.readFile(REF_XLSX, { cellStyles: true }).Sheets['提货申请单'];
 const g2 = (w, a) => (w[a] ? String(w[a].f ? '=' + w[a].f : w[a].v) : '');
-const bj = (() => { const x = new Date(Date.now()+8*3600*1000);
-  return x.getUTCFullYear()+'年'+(x.getUTCMonth()+1)+'月'+x.getUTCDate()+'日'; })();
+const bj = new Date(Date.now()+8*3600*1000).toISOString().slice(0, 10);   // 2026-10-16 X9：导出日期一律 YYYY-MM-DD
 log('    ' + '格'.padEnd(4) + '本次生成'.padEnd(38) + '他的第二批');
 [['A1','标题'],['A3','抬头'],['A5','表头1'],['G5','表头规格'],['J5','表头车号'],['M5','表头证件'],
  ['B6','项目名称'],['C6','项目地址'],['D6','提货单位'],['E6','品名'],['F6','材质'],['G6','规格'],
@@ -185,7 +192,10 @@ log('    ' + '格'.padEnd(4) + '本次生成'.padEnd(38) + '他的第二批');
  ['G7','行2规格'],['H7','行2件数'],['I7','行2吨数'],['J7','行2车号'],['K7','行2司机'],
  ['A14','合计'],['H14','合计件数公式'],['I14','合计吨数公式'],['B16','申请单位']
 ].forEach(([a, n]) => {
-  const mine = g2(ws, a), his = g2(ref, a);
+  // 2026-10-10 B路：L6 电话／M6 证件，他手工那份（8-27 第二批）是司机真实号码，⑦ 粘贴用的是演练假号（13850000005／身份证 …3917），
+  // 两边本来就不可能相等（75cca788 入库时即如此，drill 因此长期不在 runall 里）；这两格改为比「粘进去的值有没有原样落到单上」，其余格仍逐格比他的原件。
+  const PASTED = { L6: '13850000005', M6: '142729199001013917' };
+  const mine = g2(ws, a), his = PASTED[a] !== undefined ? PASTED[a] : g2(ref, a);
   const ok = mine === his; if (!ok) FAIL++;
   log('    ' + (ok?'✔':'❌') + ' ' + a.padEnd(4) + String(mine).slice(0,36).padEnd(38) + String(his).slice(0,36));
 });
@@ -212,7 +222,8 @@ const mk = m => (m || []).map(x => x.s.r + ',' + x.s.c + '-' + x.e.r + ',' + x.e
 chk('合并区域', mk(ws['!merges']), mk(ref['!merges']));
 
 // 落一份演习产物，好用 Excel 亲眼看
-const OUT = require('path').resolve(__dirname, '../..') + '/厂边库/99-临时/演习产物-提货申请单.xlsx';
+// 2026-09-24（审核）：演练产物不许写进正式厂边库目录——落 lab/_产物/
+const OUT = require('path').join(__dirname, '_产物', '演习产物-提货申请单.xlsx'); require('fs').mkdirSync(require('path').dirname(OUT), { recursive: true });
 XLSX.writeFile(CAP, OUT);
 log('\n演习产物已落盘：' + OUT);
 log('\n' + (FAIL ? '❌ 演习不通过，' + FAIL + ' 项对不上' : '✅ 演习全部通过'));

@@ -1,68 +1,40 @@
-// d139 · 经营报告三条改进（2026-09-20）：趋势箭头 / 异常提示 / 业绩表点开明细。
-//
-// ★ 这条演练里最要紧的一段是**颜色**，不是箭头：
-// 审核原话是「涨绿降红」，**我没照做**，而且这不是审美偏好，是会把话说反：
-//   · 毛利、销售额涨是好事；**单位成本涨是坏事** —— 一律"涨绿"＝把成本上升画成好消息；
-//   · 进货吨、出库吨的涨跌**本身没有好坏**（淡季少进不是坏事），上色是硬造判断；
-//   · 本项目的绿/红早有定义（绿＝已走完/确定的，红＝会让他失去已有东西，见 utils/api.js），
-//     在这里另开一套"涨跌色"，两套语言会打架。
-// 所以：**箭头给所有变化值**（方向是事实），**颜色只给好坏明确的**，成本那项是反的。
-// 下面几条就是把这件事钉死，免得下一个人"顺手统一一下"。
-const fs = require('fs'), path = require('path');
-let bad = 0;
-const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
-const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'utf8');
-const js = R('pages/report/index.js');
-const jsNc = js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');   // 判据只读代码
-const w = R('pages/report/index.wxml').replace(/<!--[\s\S]*?-->/g, '');
-const ws = R('pages/report/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
-
-console.log('【d139】经营报告：趋势箭头 · 异常 · 点开明细');
-
-console.log('\n① 箭头：改一处，所有变化值一起有（逐处去改必然漏）');
-ok(/const sign = n => \(Number\(n\) > 0 \? '↑' : \(Number\(n\) < 0 \? '↓' : ''\)\);/.test(jsNc),
-   '★ sign() 出箭头 —— 六处变化值 + 毛利归因三行共用它');
-ok(!/'\+' : \(Number\(n\) < 0 \? '−'/.test(jsNc), '原来的 +/− 已经没了');
-
-console.log('\n② ★ 颜色：只给好坏明确的，而且成本是反的');
-ok(/const UPDN = /.test(jsNc), 'UPDN 存在（把"涨了是不是好事"写成参数，不靠调用点自己记）');
-ok(/dUnitCostCls: UPDN\(cur\.unitCost - prev\.unitCost, false\)/.test(jsNc),
-   '★★ **单位成本涨＝坏**（good=false）—— 这一条是"不能一律涨绿"的原点，改它之前先读文件头那段');
-ok(/dUnitSaleCls: UPDN\(cur\.unitSale - prev\.unitSale, true\)/.test(jsNc), '单位售价涨＝好');
-ok(/dRateCls: .*UPDN\(cur\.rate - prev\.rate, true\)/.test(jsNc), '毛利率涨＝好');
-ok(/dSaleCls: UPDN\(cur\.sale - prev\.sale, true\)/.test(jsNc), '销售额涨＝好');
-// 进货吨 / 出库吨**不许**上色
-ok(!/dInWCls|dOutWCls/.test(jsNc),
-   '★ 进货吨/出库吨**没有**颜色类 —— 它们的涨跌本身没有好坏，上色是硬造判断');
-ok(/\.up\{ color:var\(--in\); \}/.test(ws) && /\.dn\{ color:var\(--red\); \}/.test(ws), 'up/dn 两个类定义在');
-
-console.log('\n③ 异常：三个阈值写成常量，不硬编码在 wxml 里');
-[['ALERT_RATE_DROP', 2], ['ALERT_TURN_DAYS', 14], ['ALERT_FUND_PCT', 85]].forEach(function (x) {
-  ok(new RegExp('const ' + x[0] + '\\s*=\\s*' + x[1] + ';').test(jsNc), x[0] + ' = ' + x[1]);
-});
-ok(/rateAlert:/.test(jsNc) && /turnAlert:/.test(jsNc) && /pctAlert:/.test(jsNc), '三个标志都算出来了');
-ok(/wx:if="\{\{sum\.rateAlert\}\}"/.test(w) && /wx:if="\{\{inv\.turnAlert\}\}"/.test(w) && /wx:if="\{\{fund\.pctAlert\}\}"/.test(w),
-   '三条提示都挂上了');
-// 阈值要显示给人看，不能只写个"超标"
-ok(/\{\{inv\.turnLimit\}\}/.test(w) && /\{\{fund\.pctLimit\}\}/.test(w) && /\{\{sum\.rateDrop\}\}/.test(w),
-   '★ 提示里写出**具体数**（超过几天、超过百分之几、跌了多少）——「异常」两个字他没法据此做事');
-// 警示色：琥珀不是红
-ok(/\.alarm\{[^}]*color:var\(--warnfg\)/.test(ws),
-   '★ 异常提示用**琥珀不用红** —— 红在本项目只给「会让他失去已有东西」的；' +
-   '毛利率下滑、货压久了、额度快用完，都是要他留神去处理，不是已经失去了什么');
-ok(!/\.alarm\{[^}]*var\(--red\)/.test(ws), '（同上：alarm 里没有红）');
-
-console.log('\n④ 业绩表点开明细：不加接口，不重新取数');
-ok(/byParty/.test(jsNc) && /parties:/.test(jsNc),
-   '★ 客户明细在**前端同一个聚合循环里**顺手拆出来的（o.party 本来就在手边）——服务端一个字没改');
-ok(/toggleSalesDetail\(e\)/.test(jsNc), 'toggle 方法在');
-ok(!/toggleSalesDetail[\s\S]{0,300}call\(/.test(jsNc), '★ 点开**不重新取数**（明细早就算好了）');
-ok(/x\.name === n \? !x\.open : false/.test(jsNc),
-   '★ 一次只展开一个 —— 同时摊开几行会把"这是谁的明细"读串');
-ok(/data-name="\{\{item\.name\}\}" bindtap="toggleSalesDetail"/.test(w), '行上挂了 toggle');
-ok(/class="spdet" wx:if="\{\{item\.open\}\}"/.test(w), '明细块按 open 渲染');
-ok(/\.spar\.on\{ transform:rotate\(90deg\); \}/.test(ws),
-   '★ › 是**转 90°**表示展开，不是跳页箭头 —— 它不跳走（跳转总则第 4 条）');
-
-console.log(bad ? '\n❌ d139 有 ' + bad + ' 处不对' : '\n✅ d139 全部通过');
-process.exit(bad ? 1 : 0);
+// 18号10-03定稿覆盖09-20旧11块：比较期符号、两条异常、经理客户半屏。
+// 成本变价/额度85%/周转14天旧卡已撤，不恢复；只守当前实际用户规则。
+const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
+const dir = path.join(__dirname, '../miniprogram/pages/report');
+const source = fs.readFileSync(path.join(dir, 'index.js'), 'utf8');
+const w = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
+function check(js) {
+  let def;
+  const ctx = { Page: d => { def = d; }, require: m => /weeklysay/.test(m) ? require('../miniprogram/pages/report/weeklysay.js') : (/reportjump/.test(m) ? { canJump: () => false } : { specShort: s => s }) };
+  vm.runInNewContext(js + '\nthis.render = view;', ctx);
+  const summary = { quantityMilli: 10000, saleFen: 1000000, cogsFen: 990000, grossFen: 10000, grossRatePct: 1, pendingMilli: 1000, pendingAlert: true };
+  const comparison = Object.assign({}, summary, { grossFen: 40000, grossRatePct: 4 });
+  const r = { ready: true, complete: true, summary, comparison };
+  const v = ctx.render(r, { fundOk: false });
+  assert.strictEqual(v.cards[0].cmp, '比上周同期 −300.00');   // 2026-10-17 N22「较比较期」改「比上周／比上月」；问094-6-02 再改「比上周同期」（同口径同严）
+  assert.strictEqual(v.cards[0].cmpCls, 'dn');
+  assert.strictEqual(v.alerts.length, 2);
+  assert(v.alerts.some(x => x.includes('跌 3.0 个百分点')));
+  assert(v.alerts.some(x => x.includes('超过出库吨的 5%')));
+  r.summary = Object.assign({}, summary, { quantityMilli: 0 });
+  const z = ctx.render(r, { fundOk: false });
+  assert.strictEqual(z.alerts.length, 0);
+  assert.strictEqual(z.cards.find(x => x.key === 'rate').val, '—');
+  r.summary = Object.assign({}, summary, { grossRatePct: 2, pendingAlert: false });
+  assert.strictEqual(ctx.render(r, { fundOk: false }).alerts.length, 0, '恰好跌2百分点不满足跌超2');
+  r.managers = [{ managerRef: 'manager-test', managerName: '测试经理', customers: [{ customerName: '测试客户', quantityMilli: 10000, grossFen: 10000 }] }];
+  const pg = Object.assign({}, def, { _r: r, data: {}, setData(p) { Object.assign(this.data, p); } });
+  pg.dtOpen({ currentTarget: { dataset: { k: 'mgr', key: 'manager-test' } } });
+  assert(pg.data.dtShow && pg.data.dt.fold.length === 1);
+  assert.strictEqual(pg.data.dt.fold[0][2], '100.00');
+  pg.dtClose(); assert.strictEqual(pg.data.dtShow, false);
+  assert(w.includes("item.tap ? 'dtOpen' : ''") && w.includes('data-k="mgr"'));
+  // wfg 10-06：无客户层的行 › 隐藏占位（留住箭头宽，毛利列对齐）；口径不变
+  assert(w.includes("class=\"c1 chev {{item.tap ? '' : 'ph'}}\"><text class=\"zf\"></text>") && /\.chev\.ph\{ ?visibility:hidden; ?\}/.test(fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')));
+}
+check(source);
+const bad = source.replace('-rateGap > ALERT_RATE_DROP', '-rateGap >= ALERT_RATE_DROP');
+assert.notStrictEqual(bad, source);
+assert.throws(() => check(bad), '放宽边界为跌2也报警必须红');
+console.log('d139 新报告比较期/阈值/W零/客户半屏及反证：通过');

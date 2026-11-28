@@ -1,0 +1,20 @@
+{
+  "component": true,
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "oksign": "/components/oksign/index",
+    "loss-confirm": "/components/loss-confirm/index",
+    "nodecard": "/components/nodecard/index",
+    "emptydraw": "/components/emptydraw/index",
+    "ai-note": "/components/ai-note/index",
+    "roll-num": "/components/roll-num/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "ai-entry": "/components/ai-entry/index",
+    "sheet": "/components/sheet/index",
+    "aisug": "/pages/approve/aisug/index"
+  },
+  "componentPlaceholder": {
+    "aisug": "view"
+  }
+}

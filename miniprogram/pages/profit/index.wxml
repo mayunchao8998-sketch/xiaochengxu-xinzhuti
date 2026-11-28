@@ -1,10 +1,26 @@
-<view class="page">
+<view class="v24 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
 
 
-  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+  <view class="tip err" wx:if="{{error}}"><view class="edot"></view><text>{{error}}</text></view>
+  <view class="read-placeholder" wx:if="{{error && readFailed}}"><view class="read-large"></view><view class="read-small"></view></view>
 
-  <block wx:if="{{!loading && !error}}">
+  <!-- 2026-10-04 用户定第 4 条（B）：业务经理只给在库吨数和指导价，不出成本、利润 -->
+  <block wx:if="{{!loading && !error && salesView}}">
+    <view class="glabel glx" wx:if="{{qrows.length}}"><text>在库规格</text><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="profit"><text class="zdl"></text></view></view>
+    <view class="bare" wx:if="{{qrows.length}}">
+      <view class="prow" wx:for="{{qrows}}" wx:key="spec">
+        <view class="prtop"><view class="pn">{{item.name}}</view></view>
+        <view class="prsub">
+          <view class="xg s1"><view class="xc"><text class="xk">在库（吨）</text><text class="xv">{{item.tons}}</text></view><view class="xc"><text class="xk">指导价（元/吨）</text><text class="xv">{{item.guide}}</text></view><view class="xc"><text class="xk">毛利（元/吨）</text><view class="x88lc"><view class="x88li"></view><text class="x88lt" wx:for="{{lockWho}}" wx:key="*this">{{item}}</text></view></view></view>
+        </view>
+      </view>
+    </view>
+    <emptydraw v2="{{true}}" lite="{{lite}}" wx:if="{{!qrows.length}}" show="{{true}}" text="当前无在库货物" />
+  </block>
+
+  <block wx:if="{{!loading && !error && !salesView}}">
 
     <!-- 客户报的价是这一页的主输入，做成最大的那个数 -->
     <view class="card">
@@ -15,77 +31,82 @@
         <text class="biginu">元/吨</text>
       </view>
       <view class="field">
-        <text class="fk2">规格</text>
+        <view class="fk2"><text class="ic tag"></text>规格</view>
         <picker range="{{specNames}}" value="{{si}}" bindchange="onSpec">
-          <view class="fv2">{{specText}} ›</view>
+          <view class="fv2">{{specText}} <text class="zf"></text></view>
         </picker>
       </view>
       <view class="field">
-        <text class="fk2">吨数</text>
+        <view class="fk2"><text class="ic wt"></text>吨数</view>
         <input cursor-spacing="100" class="fv2 inp" type="digit" value="{{tons}}" bindinput="onTons"
                placeholder="在库总量" placeholder-class="ph" />
         <text class="ftag" wx:if="{{tonsAuto && tons}}">在库全部</text>
       </view>
       <view class="field {{deliver ? '' : 'last'}}">
-        <text class="fk2">交货</text>
+        <view class="fk2"><text class="ic truck"></text>交货</view>
         <view class="dirseg">
           <view class="db {{deliver ? '' : 'on'}}" data-d="" bindtap="onDeliver">自提</view>
           <view class="db {{deliver ? 'on' : ''}}" data-d="1" bindtap="onDeliver">配送</view>
         </view>
       </view>
       <view class="field last" wx:if="{{deliver}}">
-        <text class="fk2">交货地区</text>
+        <view class="fk2"><text class="ic pin"></text>交货地区</view>
         <picker range="{{labels}}" value="{{ri}}" bindchange="onRegion">
-          <view class="fv2">{{region}} · 运费 {{freight >= 0 ? '+' : '−'}}{{freight >= 0 ? freight : -freight}} 元/吨 ›</view>
+          <view class="fv2">{{region}} <text class="zf"></text></view>
         </picker>
       </view>
     </view>
 
+    <view class="tip err" wx:if="{{quoteNote}}"><view class="edot"></view><text>{{quoteNote}}</text></view>
+
     <!-- AI 参考报价区间（2026-09-17，预生成）：仅供参考，由人拍板，不自动报给客户 -->
-    <ai-card wx:if="{{aiAdv}}" title="定价参考" tag="AI 建议" date="{{aiAdv.gen}}" stale="{{aiAdv.stale}}">
-      <view class="aia-l"><text class="aia-k">保本价</text><text class="aia-v">{{aiAdv.even}}<text class="aia-u"> 元/吨</text></text></view>
-      <view class="aia-l"><text class="aia-k">参考区间</text><text class="aia-big">{{aiAdv.range}}<text class="aia-u"> 元/吨</text></text></view>
-      <view class="aia-why">{{aiAdv.why}}</view>
-    </ai-card>
+    <view class="glabel aia-lb" wx:if="{{aiAdv}}"><text class="ic spark"></text>参考<text class="aia-st" wx:if="{{aiAdv.stale}}">（非今日）</text></view>
+    <view class="aia-card {{lite ? 'lite' : ''}}" wx:if="{{aiAdv}}">
+      <view class="aia-g">
+        <view class="aia-c"><text class="aia-k">参考区间（元/吨）</text><text class="aia-v">{{aiAdv.range}}</text></view>
+      </view>
+    </view>
 
     <!-- 结论先行：这一单赚多少 / 亏多少 -->
     <view class="verd" wx:if="{{one}}">
       <view class="verdin">
-        <view class="verdband"><view class="bdhole"></view><text class="verdt">这一单</text><view class="bdhole"></view></view>
+        <view class="verdband"><view class="bdhole"></view><text class="verdt">这一单</text><text class="pill {{one.neg ? 'dn' : ''}}">{{one.neg ? '亏损' : '盈利'}}</text></view>
         <view class="verdbody">
           <view class="vv {{one.neg ? 'down' : ''}}">{{one.total}}<text class="vu">元</text></view>
-          <view class="vs">每吨 {{one.unit}} · {{one.tons}} 吨</view>
+          <view class="vs"><view class="vsc"><view class="vsk">每吨</view><view class="vsv">{{one.unit}}</view></view><view class="vsc"><view class="vsk">吨数</view><view class="vsv">{{one.tons}}</view></view></view>   <!-- 10-04 待办 T07（23 profit）：数格，不用「·」串 -->
           <view class="vsplit">
             <view class="vi"><view class="viv">{{one.even}}</view><view class="vik">保本价</view></view>
             <view class="vbar"></view>
-            <view class="vi"><view class="viv">{{one.net}}</view><view class="vik">{{one.deliver ? '实收（已扣运费）' : '客户报价'}}</view></view>
+            <view class="vi"><view class="viv">{{one.net}}</view><view class="vik">{{one.deliver ? '实收' : '客户报价'}}</view></view>
             <view class="vbar"></view>
             <view class="vi"><view class="viv">{{one.rate}}</view><view class="vik">毛利率</view></view>
           </view>
           <view class="hnotes" wx:if="{{one.deliver}}">
-            <view class="hnote"><view class="bddot"></view><text>配送方式：客户报价 {{one.price}}，扣地区运费 {{one.fr}}，实收 {{one.net}}</text></view>
+            <view class="hnote"><view class="bddot"></view><text>配送方式</text></view>
+            <view class="delivery-metrics"><view class="delivery-cell"><text class="delivery-label">客户报价</text><text class="delivery-value">{{one.price}}</text></view><view class="delivery-cell"><text class="delivery-label">地区运费</text><text class="delivery-value">{{one.fr}}</text></view><view class="delivery-cell"><text class="delivery-label">实收</text><text class="delivery-value">{{one.net}}</text></view></view>
           </view>
         </view>
       </view>
     </view>
 
     <!-- 保本价构成：列示库龄占用的资金成本 -->
-    <view class="glabel" wx:if="{{cost}}">保本价构成</view>
+    <view class="glabel" wx:if="{{cost}}"><text class="ic coin"></text>保本价构成</view>
     <view class="bare" wx:if="{{cost}}">
-      <view class="brow"><view class="bk">加权均价<text class="bkx"> · {{cost.nb}} 批，{{cost.span}}</text></view><text class="bv">{{cost.avg}}</text></view>
+      <view class="mgrid"><view class="mgc"><text class="xk">批数</text><text class="xv">{{cost.nb}}</text></view><view class="mgc"><text class="xk">入库跨度</text><text class="xv">{{cost.span}}</text></view><view class="mgc"><text class="xk">平均压库（天）</text><text class="xv">{{cost.age}}</text></view></view>   <!-- 10-04 待办 T07（23 profit 退回）：点号串→数格 -->
+      <view class="brow"><view class="bk">本单 FIFO 采购成本</view><text class="bv">{{cost.avg}}</text></view>
       <!-- 走查 H29：「资金成本 · 0.45 × 库龄」不是业务说的话，库管、业务读不懂这一项是什么钱。
            改成「压货成本（平均压库 N 天）」——货压在库里每天要摊的钱，一看就懂 -->
-      <view class="brow"><view class="bk">压货成本<text class="bkx"> · 平均压库 {{cost.age}} 天</text></view><text class="bv">{{cost.fund}}</text></view>
+      <view class="brow"><view class="bk">压货成本</view><text class="bv">{{cost.fund}}</text></view>
       <view class="brow tot"><view class="bk"><text class="bkb">保本价</text></view><text class="bv big">{{cost.even}}</text></view>
     </view>
 
     <!-- 分批列示：同一规格各批次分别核算 -->
-    <view class="glabel" wx:if="{{batches.length}}">分批列示</view>
+    <view class="glabel" wx:if="{{batches.length}}"><text class="ic layers"></text>分批列示</view>
     <view class="bare" wx:if="{{batches.length}}">
       <view class="bx" wx:for="{{batches}}" wx:key="index">
         <view class="bxl">
-          <view class="bxd">{{item.date}}<text class="bxc" wx:if="{{item.code}}"> · {{item.code}}</text></view>
-          <view class="bxs">{{item.remain}} 吨 · {{item.age}} 天 · {{item.even ? '保本 ' + item.even : '待定价'}}</view>
+          <view class="bxd">{{item.date}}<text class="bxc" wx:if="{{item.code}}">　{{item.code}}</text><text class="bxc" wx:if="{{item.est}}"> 估</text></view>
+          <view class="xg"><view class="xc"><text class="xk">吨数</text><text class="xv">{{item.remain}}</text></view><view class="xc"><text class="xk">库龄（天）</text><text class="xv">{{item.age}}</text></view><view class="xc"><text class="xk">保本价</text><text class="xv">{{item.even ? item.even : '待定价'}}</text></view></view>
         </view>
         <view class="bxr">
           <view class="bxu {{item.neg ? 'down' : 'up'}}">{{item.has ? item.unit : '—'}}</view>
@@ -96,23 +117,33 @@
     </view>
 
     <!-- 同一个价放到别的规格：客户常常一个价问好几档 -->
-    <view class="glabel" wx:if="{{rows.length}}">其他规格<text class="secx" wx:if="{{lossN}}">{{lossN}} 档亏损，已列前</text></view>
+    <view class="glabel" wx:if="{{rows.length}}"><text class="ic grid"></text>其他规格<text class="secx" wx:if="{{lossN}}">{{lossN}} 档亏损，已列前</text></view>
     <view class="bare" wx:if="{{rows.length}}">
-      <view class="lh"><text class="l1">规格</text><text class="l3">单吨盈亏</text></view>
+      <view class="lh"><text class="l1">规格</text><text class="l3">单吨盈亏（元/吨）</text></view>
       <view class="prow {{item.cur ? 'cur' : ''}}" wx:for="{{rows}}" wx:key="spec">
         <view class="prtop">
           <view class="pn">{{item.name}}</view>
           <text class="pru {{item.neg ? 'down' : 'up'}}">{{item.unit}}</text>
         </view>
         <view class="prsub">
-          <view class="s1">{{item.bal}} 吨 · 库龄 {{item.age}} 天 · 保本 {{item.even}}</view>
-          <view class="prtot" wx:if="{{item.has}}">这一单 {{item.total}}</view>
+          <view class="xg s1"><view class="xc"><text class="xk">吨数</text><text class="xv">{{item.bal}}</text></view><view class="xc"><text class="xk">库龄（天）</text><text class="xv">{{item.age}}</text></view><view class="xc"><text class="xk">保本价</text><text class="xv">{{item.has ? item.even : '—'}}</text></view></view>
+          <view class="prtot" wx:if="{{item.has}}"><text class="prtk">这一单（元）</text><text class="prtv">{{item.total}}</text></view>
         </view>
       </view>
     </view>
 
-    <view class="tip" wx:if="{{!hasStock}}">当前无在库货物，无法测算。</view>
-    <view class="tip" wx:elif="{{!one && price}}">该规格无在库货物，或无可取进价，请另选规格。</view>
+    <!-- 2026-10-09：找不到原交易的负吨行不进 FIFO 成本（数格：条数 / 吨数）；问1166：标题改写真实缺项「缺原单」，不再叫待核，也不隐藏。旧标题：待核 -->
+    <view class="glabel" wx:if="{{pendN}}"><text class="ic warn"></text>缺原单</view>
+    <view class="bare" wx:if="{{pendN}}">
+      <view class="prow">
+        <view class="prsub">
+          <view class="xg s1"><view class="xc"><text class="xk">条数</text><text class="xv">{{pendN}}</text></view><view class="xc"><text class="xk">吨数</text><text class="xv">{{pendW}}</text></view></view>
+        </view>
+      </view>
+    </view>
+
+    <emptydraw v2="{{true}}" lite="{{lite}}" wx:if="{{!hasStock}}" show="{{true}}" text="当前无在库货物，无法测算。" />
+    <emptydraw v2="{{true}}" lite="{{lite}}" wx:elif="{{!one && price && !quoteNote}}" show="{{true}}" text="该规格无在库货物，请另选规格。" />
 
   </block>
 

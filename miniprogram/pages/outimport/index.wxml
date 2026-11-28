@@ -1,17 +1,23 @@
-<view class="page">
+<view class="v19 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
 
   <!-- 选文件 -->
   <block wx:if="{{step === 'pick'}}">
-    <view class="ub" bindtap="choose">
-      <view class="ubt">选出库清单（Excel）</view>
+    <view class="entry">
+      <view class="tile"><view class="doc"><view class="up"></view></view></view>
     </view>
-    <view class="err" wx:if="{{error}}">{{error}}</view>
+    <view class="btns">
+      <view class="cap main" bindtap="choose"><text class="zl gi"></text>选出库清单（Excel）</view>
+    </view>
+    <view class="err pick-error" wx:if="{{error}}"><view class="edot"></view><text class="etx">{{error}}</text></view>
   </block>
 
   <!-- 预览核对 -->
   <block wx:if="{{step === 'preview'}}">
+
+    <view class="warnline" wx:if="{{trucks.length > 1}}"><view class="wdot"></view><text class="etx">清单含 {{trucks.length}} 辆车（{{trucksText}}），合并为一份计划</text></view>
+    <view class="warnline nowt" wx:if="{{stat.noWeight}}"><view class="wdot"></view><text class="etx">有 {{stat.noWeight}} 行缺少重量，提交时将跳过</text></view>
 
     <!-- 走查 L4：两个分段控件左侧加标签 -->
     <view class="segrow">
@@ -24,24 +30,23 @@
 
     <view class="segrow">
       <text class="segk">业务类型</text>
-      <view class="chan">
-        <view class="ch {{channel === 'internal' ? 'on' : ''}}" data-c="internal" bindtap="setChannel">对内保供</view>
-        <view class="ch {{channel === 'external' ? 'on' : ''}}" data-c="external" bindtap="setChannel">对外销售</view>
+      <view class="seg">
+        <view class="seg-btn {{channel === 'internal' ? 'on' : ''}}" data-c="internal" bindtap="setChannel">对内保供</view>
+        <view class="seg-btn {{channel === 'external' ? 'on' : ''}}" data-c="external" bindtap="setChannel">对外销售</view>
       </view>
     </view>
 
     <!-- 回款方式只对「对内保供」可选；对外一律先款后货（2026-09-11） -->
-    <view class="payrow2" wx:if="{{channel === 'internal'}}">
-      <text class="payk">回款方式</text>
-      <view class="lever {{payMode === 'credit' ? 'r' : ''}}">
-        <view class="knob"></view>
-        <view class="lv {{payMode === 'credit' ? '' : 'on'}}" data-m="prepay" bindtap="setPayMode">先款后货</view>
-        <view class="lv {{payMode === 'credit' ? 'on' : ''}}" data-m="credit" bindtap="setPayMode">先货后款</view>
+    <view class="segrow" wx:if="{{channel === 'internal'}}">
+      <text class="segk">回款方式</text>
+      <text class="segv" wx:if="{{sjOnly}}">先款后货</text>
+      <view class="seg" wx:else>
+        <view class="seg-btn {{payMode === 'credit' ? '' : 'on'}}" data-m="prepay" bindtap="setPayMode">先款后货</view>
+        <view class="seg-btn {{payMode === 'credit' ? 'on' : ''}}" data-m="credit" bindtap="setPayMode">先货后款</view>
       </view>
     </view>
-    <view class="paytip" wx:if="{{channel === 'internal' && payMode === 'credit'}}">先货后款，销售额计入应收</view>
 
-    <view class="card">
+    <view class="card g3">
       <view class="field nou">
         <text class="k">客户名称</text>
         <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
@@ -52,7 +57,7 @@
         <view class="field">
           <text class="k">业务经理</text>
           <view class="v val">{{salesManager || '请选择'}}</view>
-          <text class="arrow">›</text>
+          <text class="arrow"><text class="zf"></text></text>
         </view>
       </picker>
       <view class="field nou">
@@ -68,7 +73,7 @@
         <view class="field">
           <text class="k">出库日期</text>
           <view class="v val">{{head.date || '请选择'}}</view>
-          <text class="arrow">›</text>
+          <text class="arrow"><text class="zf"></text></text>
         </view>
       </picker>
       <view class="field last nou">
@@ -77,19 +82,13 @@
       </view>
     </view>
 
-    <view class="warnline" wx:if="{{trucks.length > 1}}">
-      清单含 {{trucks.length}} 辆车（{{trucksText}}），合并为一份计划
-    </view>
-    <view class="warnline nowt" wx:if="{{stat.noWeight}}">
-      有 {{stat.noWeight}} 行缺少重量，提交时将跳过
+
+    <view class="nq stat" wx:if="{{stat}}">
+      <view class="nc"><view class="nl">共</view><view class="nv">{{stat.total}}<text class="nu">行</text></view></view>
+      <view class="nc" wx:if="{{stat.unmatched}}"><view class="nl">规格待选</view><view class="nv bad">{{stat.unmatched}}<text class="nu">行</text></view></view>
     </view>
 
-    <view class="statline" wx:if="{{stat}}">
-      共 {{stat.total}} 行
-      <text class="warn" wx:if="{{stat.unmatched}}"> · {{stat.unmatched}} 行规格待选</text>
-    </view>
-
-    <view class="card irow {{item.matched ? '' : 'bad'}}" wx:for="{{rows}}" wx:key="uid" wx:for-index="i">
+    <view class="card irow {{item.matched ? 'g3' : 'bad'}}" wx:for="{{rows}}" wx:key="uid" wx:for-index="i">
       <view class="itop">
         <text class="rawspec">原文：{{item.raw}}</text>
         <text class="del" data-i="{{i}}" bindtap="delRow">删除</text>
@@ -98,60 +97,64 @@
         <view class="field">
           <text class="k">规格</text>
           <view class="v val {{item.matched ? '' : 'ph miss'}}">{{item.matched ? item.spec : '选规格'}}</view>
-          <text class="arrow">›</text>
+          <text class="arrow"><text class="zf"></text></text>
         </view>
       </picker>
-      <view class="field">
-        <text class="k">件数</text>
-        <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="v" type="number" value="{{item.pieces}}" data-i="{{i}}" data-k="pieces" bindinput="onRowField" placeholder="件数" placeholder-class="ph" />
-        <text class="unit">件</text>
-      </view>
-      <view class="field">
-        <text class="k">销售单价</text>
-        <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="v" type="digit" value="{{item.salePrice}}" data-i="{{i}}" data-k="salePrice" bindinput="onRowField" placeholder="销售单价" placeholder-class="ph" />
-        <text class="unit">元/吨</text>
-      </view>
-      <view class="field">
-        <text class="k">理论重量</text>
-        <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="v" type="digit" value="{{item.weight}}" data-i="{{i}}" data-k="weight" bindinput="onRowField" placeholder="重量" placeholder-class="ph" />
-        <text class="unit">吨</text>
+      <view class="nq tri">
+        <view class="nc" wx:if="{{!item.coil}}">
+          <view class="nl">件数</view>
+          <view class="cellv"><input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="nin" type="number" value="{{item.pieces}}" data-i="{{i}}" data-k="pieces" style="width:{{item.wp}}rpx" bindinput="onRowField" placeholder="—" placeholder-class="ph" /><text class="nu">件</text></view>
+        </view>
+        <view class="nc">
+          <view class="nl">销售单价</view>
+          <view class="cellv"><input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="nin" type="digit" value="{{item.salePrice}}" data-i="{{i}}" data-k="salePrice" style="width:{{item.wsp}}rpx" bindinput="onRowField" placeholder="—" placeholder-class="ph" /><text class="nu">元/吨</text></view>
+        </view>
+        <view class="nc">
+          <view class="nl">理论重量</view>
+          <view class="cellv"><input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="nin" type="digit" value="{{item.weight}}" data-i="{{i}}" data-k="weight" style="width:{{item.ww}}rpx" bindinput="onRowField" placeholder="—" placeholder-class="ph" /><text class="nu">吨</text></view>
+        </view>
       </view>
       <view class="field last nou">
         <text class="k">炉批号</text>
-        <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="v" value="{{item.heat}}" data-i="{{i}}" data-k="heat" bindinput="onRowField" placeholder="炉批号" placeholder-class="ph" />
+        <input bindblur="kbBlur" bindfocus="kbFocus" cursor-spacing="100" class="v" value="{{item.heat}}" data-i="{{i}}" data-k="heat" bindinput="onRowField" placeholder="—" placeholder-class="ph" />
       </view>
     </view>
 
-    <view class="err" wx:if="{{error}}">{{error}}</view>
+    <view class="err" wx:if="{{error}}"><view class="edot"></view><text class="etx">{{error}}</text></view>
 
     <view class="link" bindtap="reset">重新选文件</view>
 
     <!-- 走查 L6：提交按钮固定在底栏，左边合计 -->
     <view class="foot {{kb ? 'kbhide' : ''}}">
-      <view class="fl">
-        <view class="fv">合计 {{stat.pieces}} 件 · {{stat.weight}} 吨</view>
-        <view class="fd">共 {{stat.total}} 行</view>
+      <view class="nq">
+        <view class="nc" wx:if="{{stat.pcsOn}}"><view class="nl">件数</view><view class="nv">{{stat.pieces}}<text class="nu">件</text></view></view>
+        <view class="nc"><view class="nl">理论重量</view><view class="nv">{{stat.weight}}<text class="nu">吨</text></view></view>
+        <view class="nc"><view class="nl">共</view><view class="nv">{{stat.total}}<text class="nu">行</text></view></view>
       </view>
-      <button class="fb" loading="{{busy}}" bindtap="confirm">提交{{mode === 'direct' ? '直发' : '出库'}}计划</button>
+      <button class="fb cap main" loading="{{busy}}" bindtap="confirm"><text class="zk gi"></text>提交{{mode === 'direct' ? '直发' : '出库'}}计划</button>
     </view>
 
   </block>
 
   <!-- 完成 -->
   <block wx:if="{{step === 'done'}}">
-    <view class="donebox">
+    <view class="donebox tint">
       <view class="donet">计划已提交</view>
       <!-- 单号（2026-09-20）：服务端本来就发了号（api:3217「我们的编号，系统发」），
            一直没渲染出来。结果三段式的第①段就是它——他要拿这个号跟人对。 -->
       <view class="donec" wx:if="{{result.code}}">{{result.code}}</view>
-      <view class="donev">{{result.mode === 'direct' ? '直发' : '出库'}}计划 · 等领导审批</view>
-      <view class="dones">合计 {{stat.pieces}} 件 · {{stat.weight}} 吨</view>
+      <view class="donev">{{result.mode === 'direct' ? '直发' : '出库'}}计划　等领导审批</view>
+      <view class="nq dn">
+        <view class="nc" wx:if="{{stat.pcsOn}}"><view class="nl">件数</view><view class="nv">{{stat.pieces}}<text class="nu">件</text></view></view>
+        <view class="nc"><view class="nl">理论重量</view><view class="nv">{{stat.weight}}<text class="nu">吨</text></view></view>
+      </view>
     </view>
-    <button class="submit" bindtap="goPlan">查看计划列表</button>
+    <view class="btns"><button class="cap main submit" bindtap="goPlan">查看计划列表<text class="zf go"></text></button></view>
     <view class="link" bindtap="reset">再导一份</view>
   </block>
 
 
   <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
   <oksign id="ok" />
+  <fade-blur wx:if="{{step === 'preview'}}" anchor="249" />
 </view>

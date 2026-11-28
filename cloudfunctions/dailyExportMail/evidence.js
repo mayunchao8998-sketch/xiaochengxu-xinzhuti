@@ -12,6 +12,7 @@
 // 3. 压缩包里带完整相对路径，桌面那边 unzip 时不覆盖已有文件。
 const cloud = require('wx-server-sdk');
 const JSZip = require('jszip');
+const OU = require('./orgunits');
 
 const ORDERS = 'orders';
 const COUNTERS = 'counters';
@@ -58,25 +59,26 @@ function tsOf(v) {
   return isNaN(t) ? 0 : t;
 }
 
-// 水位：上次发到哪个时刻。读不到就退回 3 天前，宁可重发几张也别漏。
+// 水位：上次发到哪个时刻。还没有水位（头一回跑）退回 3 天前。
+// 2026-09-28 V4 存疑 5（第十二轮；Codex 云测试）：读报错不再当没有水位退回 3 天前（会把发过的凭证重发一遍），照抛——外层记「凭证打包失败」，本次只发流水表
 async function readMark(db) {
   const fallback = Date.now() - 3 * 24 * 3600 * 1000;
+  let r;
   try {
-    const r = await db.collection(COUNTERS).doc(MARK_ID).get();
-    const at = tsOf(r && r.data && r.data.at);
-    return at > 0 ? at : fallback;
+    r = await db.collection(COUNTERS).where({ _id: MARK_ID }).get();
   } catch (e) {
-    return fallback;
+    if (e && e.errCode === -502005) return fallback;
+    throw e;
   }
+  const d = (r && r.data && r.data[0]) || null;
+  const at = tsOf(d && d.at);
+  return at > 0 ? at : fallback;
 }
+// 2026-09-28 V4 存疑 5（第十二轮；Codex 云测试）：写失败不吞，照抛给调用方记「凭证水位没写上」（原来吞了，那句提示永远出不来）
 async function writeMark(db, at) {
-  try {
-    // data 里**不能带 _id**：doc(id).set() 时云端报 -501007「不能更新_id的值」，
-    // 水位就一直没推进，每天把同一批凭证重发一遍（2026-09-02 云端测试日志里抓到的）。
-    await db.collection(COUNTERS).doc(MARK_ID).set({ data: { at: new Date(at) } });
-  } catch (e) {
-    console.error('凭证水位没写成，下次会重发一批（不影响正确性）：', e && e.message);
-  }
+  // data 里**不能带 _id**：doc(id).set() 时云端报 -501007「不能更新_id的值」，
+  // 水位就一直没推进，每天把同一批凭证重发一遍（2026-09-02 云端测试日志里抓到的）。
+  await db.collection(COUNTERS).doc(MARK_ID).set({ data: { at: new Date(at) } });
 }
 
 // 名字太长只截主体、后缀留着（2026-09-11：旧版把「.jpg」一起截没了，桌面落下一堆没后缀、没单号的文件）
@@ -89,6 +91,8 @@ function keepExt(name, max) {
 // 把一张待发的凭证描述成 { fileID, path }，path 是它在桌面 厂边库/ 下的相对位置。
 function planFor(order, since) {
   const out = [];
+  // 问1004-28（审核裁）：凭证包与经营数字同口径只含自营；集采、本部单的凭证不进 MAIL_TO 那封信
+  if (OU.isConsignUnit(order.stockOwner)) return [];
   const day = String(order.date || '').slice(0, 10);
   const ym = day.slice(0, 7) || cnDate(new Date()).slice(0, 7);
 
@@ -158,13 +162,19 @@ async function buildEvidenceZip(startDate) {
   const lo = from < startDate ? from : startDate;
 
   const orders = [];
-  for (let skip = 0; skip < 2000; skip += 100) {
+  for (let skip = 0; ; skip += 1000) {
+    if (skip >= 20000) {   // 2026-10-03 A2-4：原来到 2000 张静默截断，后面的单凭证不核；改每页 1000、到两万张明确失败（外层记「凭证打包失败」，水位不前移）
+      const p1 = await db.collection(ORDERS).where({ voided: _.neq(true), date: _.gte(lo) }).orderBy('date', 'asc').orderBy('_id', 'asc').skip(skip).limit(1).get();
+      if (((p1 && p1.data) || []).length) throw new Error('凭证窗口超过 20000 张单没读全');
+      break;
+    }
     const r = await db.collection(ORDERS)
       .where({ voided: _.neq(true), date: _.gte(lo) })
-      .orderBy('date', 'asc').skip(skip).limit(100).get();
+      // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+      .orderBy('date', 'asc').orderBy('_id', 'asc').skip(skip).limit(1000).get();
     const arr = (r && r.data) || [];
     orders.push.apply(orders, arr);
-    if (arr.length < 100) break;
+    if (arr.length < 1000) break;
   }
 
   let plan = [];
@@ -200,11 +210,13 @@ async function buildEvidenceZip(startDate) {
     if (item.at > high) high = item.at;
   }
 
+  // 2026-10-04 C8/C9 补核（d740）：一张都没进包、却有下载失败 / 超量的——原来回 null，正文、notes、manifest 都不提，像「没有新凭证」；改成照抛，外层记「凭证打包失败」，水位不动
+  if (!count && firstMiss !== Infinity) throw new Error('凭证 ' + skipped.length + ' 张一张都没取到');
   if (!count) return null;
 
   const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
   // 水位推到「真发出去的最后一张」，但不越过第一张没发成的（宁可明天重复发几张，不漏）。
-  // 由调用方在邮件真发出去之后再 commit：发信失败时水位不动，明天整包重来。
+  // 由调用方在批次文件和 manifest 都上传成功之后再 commit（2026-09-24 S6 4-5：原来跟着邮件发出，改成跟上传走）：上传失败时水位不动，明天整包重来。
   const mark = Math.min(high, firstMiss === Infinity ? high : firstMiss - 1);
   return { buf: buf, count: count, names: names, skipped: skipped, bytes: bytes,
     commit: function () { return mark > since ? writeMark(db, mark) : Promise.resolve(); } };

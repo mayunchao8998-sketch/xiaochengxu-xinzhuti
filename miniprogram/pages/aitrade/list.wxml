@@ -1,0 +1,59 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="head">
+    <text class="ttl"><text class="gbr">山晋</text>智能体建议</text>
+    <view class="pills" wx:if="{{scopeLabel}}">
+      <text class="scope">{{scopeLabel}}</text>
+      <text class="scope outc" wx:if="{{(role === 'boss' || role === 'admin') && scopeLabel === '公司范围'}}" bindtap="goOutcome" aria-role="button">建议结果账</text>
+    </view>
+  </view>
+
+  <view class="off" wx:if="{{state === 'off'}}"><text class="gbr">山晋</text>智能体建议暂未开放</view>
+
+  <block wx:if="{{state !== 'off'}}">
+    <!-- 10-04 待办 T07（22 §8 执行结果）：标题下、页签上；领导读汇总，业务经理／物采／库管读本人任务；客户、运维不出 -->
+    <view class="ex" wx:if="{{exr}}">
+      <view class="exh"><text class="ext">执行结果</text><text class="exat">截至 {{exr.at}}</text></view>
+      <view class="exc">
+        <block wx:if="{{exr.state === 'ok' && exr.kind === 'boss'}}">
+          <view class="exg" wx:for="{{exr.rows}}" wx:for-item="row" wx:for-index="ri" wx:key="ri">
+            <view class="exgc" wx:for="{{row}}" wx:for-item="c" wx:key="k"><text class="xk">{{c.k}}</text><text class="xv {{c.warm ? 'warm' : ''}} {{c.gray ? 'gray' : ''}}">{{c.v}}</text></view>
+          </view>
+        </block>
+        <block wx:if="{{exr.state === 'ok' && exr.kind === 'mine'}}">
+          <view class="exi" wx:for="{{exr.items}}" wx:for-item="it" wx:key="taskId">
+            <view class="exil"><text class="exit">{{it.title}}</text><text class="exbad" wx:if="{{it.unavailable}}">暂不可用</text><text class="expart" wx:if="{{it.partial}}">部分</text></view>
+            <view class="exg" wx:if="{{it.grid}}"><view class="exgc" wx:for="{{it.grid}}" wx:for-item="c" wx:key="k"><text class="xk">{{c.k}}</text><text class="xv {{c.warm ? 'warm' : ''}} {{c.gray ? 'gray' : ''}}">{{c.v}}</text></view></view>
+          </view>
+        </block>
+        <view class="exil exone" wx:if="{{exr.state === 'unavailable'}}"><text class="exit">{{exr.kind === 'boss' ? '公司汇总' : '我的任务'}}</text><text class="exbad">暂不可用</text></view>
+        <view class="exnone" wx:if="{{exr.state === 'empty'}}">暂无执行结果</view>
+      </view>
+    </view>
+    <view class="seg segt">
+      <view class="sg segi {{idx === i ? 'on' : ''}}" wx:for="{{tabs}}" wx:for-item="t" wx:for-index="i" wx:key="label" data-i="{{i}}" bindtap="pickTab">{{t.label}}<text class="bdg" wx:if="{{i === 0 && firstCount}}">{{firstCount}}</text></view>
+    </view>
+
+    <view class="note bad" wx:if="{{state === 'fail'}}" bindtap="reload"><text>加载失败，重试</text></view>
+    <view class="note stale" wx:if="{{state === 'ok' && staleAt}}" bindtap="reload"><text>数据截至 {{staleAt}}</text><text class="rf">刷新</text></view>
+
+    <view class="skel" wx:if="{{state === 'wait'}}"><view class="sk"></view><view class="sk"></view></view>
+
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{state === 'ok' && !items.length}}" text="{{emptyText}}" />
+
+    <view class="list {{staleAt ? 'dim' : ''}}" wx:if="{{state === 'ok' && items.length}}">
+      <view class="row" wx:for="{{items}}" wx:key="taskId" data-id="{{item.taskId}}" data-unk="{{item.unk}}" bindtap="openItem">
+        <view class="dot {{item.unread && !staleAt ? 'un' : ''}}"></view>
+        <view class="mid">
+          <view class="tt">{{item.title}}</view>
+          <view class="chips" wx:if="{{item.version || item.due || item.unk}}"><text class="chip" wx:if="{{item.due}}">{{item.due}}</text><text class="chip" wx:if="{{item.version}}">版本 {{item.version}}</text><text class="chip warn" wx:if="{{item.unk}}">结果未明</text></view>
+        </view>
+        <view class="num" wx:if="{{item.main}}"><text class="nv">{{item.main.num}}</text><text class="nu">{{item.main.unit || item.main.label}}</text></view>
+        <view class="grid {{item.grid.length === 3 ? 'g3' : ''}}" wx:if="{{item.grid.length}}">
+          <view class="gc" wx:for="{{item.grid}}" wx:for-item="g" wx:key="label"><text class="gl">{{g.label}}</text><text class="gv">{{g.display}}</text></view>
+        </view>
+      </view>
+      <view class="more" wx:if="{{moreFail}}" bindtap="more">读取更多失败，点此重试</view>
+      <view class="more" wx:if="{{cursor && !moreFail}}" bindtap="more">加载更多</view>
+    </view>
+  </block>
+</view>

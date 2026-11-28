@@ -1,0 +1,79 @@
+/* 2026-11-08 问774b：照定稿预览 r2。不套卡；方案卡走玻璃（盈利青绿染、保本琥珀染、两案都亏红染）；数格标签在上数字在下；间距 8 的倍数、页边由宿主页给 */
+.pk{ padding:0 0 16rpx; }
+.pk-h{ display:flex; align-items:center; justify-content:space-between; margin-bottom:24rpx; }
+.pk-t{ font-size:var(--fs-3); font-weight:600; color:var(--ink); }
+.pk-t2{ margin-top:48rpx; margin-bottom:16rpx; }
+.pk-tag{ padding:8rpx 24rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; color:var(--gray); background:var(--sand-a4); }
+.pk-g{ display:flex; align-items:stretch; }
+.pk-c{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:8rpx 16rpx; }
+.pk-c .pk-k{ white-space:normal; text-align:center; }
+.pk-c + .pk-c{ border-left:1rpx solid var(--sand-a5); }
+.pk-k{ font-size:var(--fs-1); color:var(--gray); white-space:nowrap; }
+.pk-a{ color:var(--gray); }
+.pk-v{ margin-top:8rpx; font-size:var(--fs-3); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pk-v.neg,.pk-n.loss,.pk-cdv.loss{ color:var(--down); }   /* 问810：亏绿盈红 */
+.pk-v.pos,.pk-n.profit,.pk-cdv.profit{ color:var(--up); }
+.pk-n.even,.pk-cdv.even{ color:var(--warnfg); }
+.pk-sp{ margin-top:48rpx; }
+.pk-sh{ display:flex; align-items:center; min-height:88rpx; border-bottom:1rpx solid var(--sand-a5); }
+.pk-sn{ flex:1; min-width:0; font-size:var(--fs-2); font-weight:600; color:var(--ink); }
+.pk-sq{ margin-left:16rpx; font-size:var(--fs-1); color:var(--gray); font-variant-numeric:tabular-nums; }
+.pk-fd{ margin-left:24rpx; display:flex; align-items:center; font-size:var(--fs-1); color:var(--gray); }
+.pk-cv{ margin-left:8rpx; width:24rpx; height:24rpx; background:var(--gray);-webkit-mask:var(--zd); }
+.pk-cv.up{ transform:rotate(180deg); }
+.pk-r{ padding:24rpx 0 16rpx; border-bottom:1rpx solid var(--sand-a4); }
+.pk-r:last-child{ border-bottom:none; }
+.pk-rh{ display:flex; align-items:center; justify-content:space-between; min-height:56rpx; }
+.pk-code{ flex:1; min-width:0; margin-right:16rpx; word-break:break-all; font-size:var(--fs-2); font-weight:600; color:var(--ink); }
+.pk-pill{ flex-shrink:0; white-space:nowrap; padding:4rpx 24rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; }
+.pk-pill.profit{ color:var(--up); background:var(--red-a4); }
+.pk-pill.even{ color:var(--warnfg); background:rgba(210,160,70,.2); }
+.pk-pill.loss{ color:var(--cel-ink); background:rgba(90,150,110,.18); }
+.pk-rg{ display:flex; margin-top:8rpx; }
+.pk-rc{ flex:1; min-width:0; display:flex; flex-direction:column; padding:8rpx 0; }
+.pk-n{ margin-top:4rpx; font-size:var(--fs-2); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+/* 出库批次方案 */
+.pk-p{ margin-top:64rpx; }
+.pk-ph{ display:flex; align-items:baseline; flex-wrap:nowrap; margin-bottom:24rpx; }
+.pk-pt{ flex-shrink:0; white-space:nowrap; }
+.pk-pnn{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pk-pnq{ flex-shrink:0; white-space:nowrap; }
+.pk-tags{ display:flex; align-items:center; gap:8rpx; flex-shrink:0; }
+.pk-pn{ margin-left:24rpx; font-size:var(--fs-2); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+.pk-cds{ display:flex; gap:16rpx; }
+.pk-cd{ flex:1; min-width:0; box-sizing:border-box; padding:24rpx 24rpx 16rpx; border-radius:48rpx; display:flex; flex-direction:column;
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.62)); box-shadow:var(--sh-glass),var(--sh-float); }
+.pk-cd.profit{ background:linear-gradient(180deg,rgba(232,170,160,.6),rgba(255,255,255,.62) 62%); }
+.pk-cd.breakeven{ background:linear-gradient(180deg,rgba(245,222,170,.66),rgba(255,255,255,.62) 62%); }
+.pk-cdh{ display:flex; align-items:center; justify-content:space-between; min-height:56rpx; }
+.pk-cdt{ font-size:var(--fs-2); font-weight:600; color:var(--ink); }
+.pk-sel{ padding:4rpx 16rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; color:var(--gray); background:var(--sand-a4); }
+.pk-cdv{ margin:4rpx 0 16rpx; font-size:var(--fs-4); font-weight:600; font-variant-numeric:tabular-nums; color:var(--ink); }
+.pk-k2{ margin-bottom:8rpx; }
+.pk-cds{ overflow-x:auto; }
+.pk-cd{ flex:1 0 auto; min-width:max-content; }
+.pk-cd .pk-k2{ white-space:nowrap; }   /* 问986 落地核：定稿口径标签＋单位一行——卡宽不小于内容（卡多放不下时卡带横滑，不压右邻卡、不折行、不拆单位段） */
+.pk-cr{ display:flex; align-items:center; justify-content:space-between; min-height:48rpx; font-size:var(--fs-1); color:var(--ink); font-variant-numeric:tabular-nums; }
+.pk-crn{ margin-left:8rpx; }
+.pk-ban{ padding:24rpx 24rpx 16rpx; border-radius:48rpx; background:linear-gradient(180deg,rgba(232,170,160,.6),rgba(255,255,255,.64) 66%); box-shadow:var(--sh-glass),var(--sh-float); }
+.pk-bh{ display:flex; align-items:center; justify-content:space-between; min-height:56rpx; }
+.pk-bt{ font-size:var(--fs-2); font-weight:600; color:var(--red); }
+.pk-bs{ padding:4rpx 24rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; color:var(--red); background:var(--red-a4); }
+.pk-bg{ display:flex; margin-top:16rpx; }
+.pk-bc{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; padding:8rpx 0; }
+.pk-bc + .pk-bc{ border-left:1rpx solid var(--sand-a5); }
+.pk-bv{ margin-top:8rpx; font-size:var(--fs-3); font-weight:600; color:var(--red); font-variant-numeric:tabular-nums; }
+.pk-ko{ margin-top:16rpx; border-top:1rpx solid var(--sand-a5); padding-top:16rpx; }
+.pk-kt{ font-size:var(--fs-2); font-weight:600; color:var(--ink); margin-bottom:8rpx; min-height:56rpx; display:flex; align-items:center; }
+/* 逐批算式半屏 */
+.pk-sht{ padding:0 0 32rpx; }
+.pk-sth{ display:flex; align-items:center; justify-content:space-between; min-height:88rpx; border-bottom:1rpx solid var(--sand-a5); }
+.pk-stt{ font-size:var(--fs-3); font-weight:600; color:var(--ink); }
+.pk-stv{ font-size:var(--fs-3); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+.pk-sr{ padding:16rpx 0; border-bottom:1rpx solid var(--sand-a4); }
+.pk-srh{ display:flex; align-items:center; justify-content:space-between; min-height:56rpx; }
+.pk-srv{ font-size:var(--fs-2); font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+.pk-fm{ display:block; font-size:var(--fs-1); color:var(--gray); font-variant-numeric:tabular-nums; }
+.pk-sum{ margin-top:8rpx; min-height:88rpx; }
+.pk-stv.neg,.pk-srv.neg{ color:var(--down); }
+.lite .pk-cd,.lite .pk-ban{ box-shadow:none; background:#F6F6F4; border:1rpx solid var(--sand-a6); }

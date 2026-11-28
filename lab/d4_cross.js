@@ -32,6 +32,7 @@ const call = async (action) => {
 };
 const handlers = { call, loadPriced: async()=>({ orders:JSON.parse(JSON.stringify(ORDERS)), prices:P.expandPrices(PRICES) }) };
 
+wx.setStorageSync('user_role', 'boss');   // 2026-09-29 预付额度只给领导、运维：库存页额度块按本机视角，领导看
 const stock = mkPage('pages/stock/index.js', handlers);
 const inv   = mkPage('pages/inventory/index.js', handlers);
 const num = s => Number(String(s).replace(/[^\d.\-]/g,''));
@@ -74,7 +75,7 @@ ok(r.f.availNeg === true, '看板标记超额');
 ok(r.f.avail === '-36.250', '看板可用为负 −36.25 万：'+r.f.avail);
 ok(r.f.pct === 108, '使用率 108%，不夹到 100：'+r.f.pct);
 ok(r.f.barPct === 100, '进度条夹在 100，不撑破：'+r.f.barPct);
-ok(r.c.over === true && r.c.state === '已超额度，立即停采并处置库存', '库存页转「已超额度」');
+ok(r.c.over === true && r.c.state === '已超出预付额度' && r.c.state.indexOf('立即停采') < 0, '库存页转「已超出预付额度」（问343 改短，旧句不许回来）');
 ok(r.c.left === '0' || num(r.c.left) === 0, '库存页可用夹到 0（不显示负数）：'+r.c.left);
 
 // 情形 E：卖光了，额度不回补

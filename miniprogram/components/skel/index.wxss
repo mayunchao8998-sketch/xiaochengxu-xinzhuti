@@ -1,0 +1,18 @@
+.sk{ padding:8rpx 0; }
+.t,.a,.b,.c{ background:rgba(112,176,170,.32);border-radius:16rpx;color:var(--cel-ink);}
+.t{ width:168rpx;height:24rpx;margin-bottom:32rpx; }
+.r{ position:relative;margin-bottom:48rpx; }
+.a{ width:232rpx;height:24rpx; }
+.b{ width:148rpx;height:16rpx;margin-top:24rpx; }
+.c{ position:absolute;right:0;top:0;width:32rpx;height:32rpx; }
+.r:nth-child(3) .a{ width:200rpx; }
+.r:nth-child(3) .b{ width:132rpx; }
+.r:nth-child(4) .a{ width:244rpx; }
+.r:nth-child(4) .b{ width:152rpx; }
+@media (prefers-reduced-motion:no-preference){
+.sk{ animation:skin 300ms ease 250ms both; }
+.t,.a,.b,.c{ background-image:linear-gradient(100deg,rgba(112,176,170,0) 30%,rgba(214,236,228,.7) 50%,rgba(112,176,170,0) 70%);background-size:300% 100%;animation:skmv 1400ms linear infinite;color:var(--cel-ink);}
+}
+@media (prefers-reduced-motion:reduce){ .sk{ animation:rmin 180ms ease 250ms both; } }
+@keyframes skin{ from{opacity:0} to{opacity:1} }
+@keyframes skmv{ from{background-position:100% 0} to{background-position:0 0} }

@@ -1,0 +1,12 @@
+{
+ "问093-F1-正常": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F2-lite降级": "{\"ovf\":0,\"misalign\":0,\"glass\":0,\"forbid\":0}",
+ "问093-F3-超卖行": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F4-部分未计价": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F5-全未计价": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F6-保本待核": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F7-有缺价": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F8-空态": "{\"ovf\":0,\"misalign\":0,\"glass\":1,\"forbid\":0}",
+ "问093-F9-折叠收起": "{\"ovf\":0,\"misalign\":0,\"glass\":0,\"forbid\":0}",
+ "问093-00-总览": "{\"ovf\":0,\"misalign\":0,\"glass\":7,\"forbid\":0}"
+}

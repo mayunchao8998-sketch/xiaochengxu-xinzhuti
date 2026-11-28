@@ -1,0 +1,1338 @@
+{
+ "_验算": "自检通过：9 项断言；吨 161.774，销售 44.183 万元，采购 13.834 万元，FIFO 成本 12.638 万元，毛利 0.611 万元，6 批吨数和 36.479；半屏吨＝列表行吨：15 个半屏；合计对平：FIFO 36.479 吨、均价 3,464.49、成本 126,381.02 元；规格 9.385 吨；台账货值 72.383 万元",
+ "_验算式": [
+  "销售 13.249 − 成本 12.638 ＝ 毛利 0.611（万元）",
+  "规格吨数合计 36.479 ＝ 36.479",
+  "台账：期末吨 208.778，货值 72.383 万元，均价 3,467.00 元"
+ ],
+ "问111-R-P1-领导列表": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P2-领导半屏-已回款已开票": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P2b-领导半屏-下滑": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P3-领导半屏-未回款": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P4-领导半屏-结算价高于报价": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P5-领导半屏-卡住超7天": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P6a-领导半屏-FIFO含估价": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P6b-领导半屏-FIFO待核": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P7-领导半屏-FIFO毛利讲解层": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P8-领导半屏-分规格配次明细": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P9-分公司领导半屏": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P10-库管半屏": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P11-业务经理半屏-本人名下": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P11b-业务经理半屏-他人名下": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 3,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P12-领导台账页签": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 2,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P13a-lite-列表": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P13b-lite-半屏": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P14-改前改后并排": {
+  "frames": [
+   {
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ }
+}

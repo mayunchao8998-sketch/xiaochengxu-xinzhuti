@@ -1,0 +1,6 @@
+{
+  "name": "adm-zip",
+  "version": "0.0.0-lab-shim",
+  "description": "lab 演练用替身，只实现 getEntries/getData，非真包（2026-09-11）",
+  "main": "index.js"
+}

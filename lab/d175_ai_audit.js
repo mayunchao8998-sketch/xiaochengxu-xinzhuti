@@ -15,7 +15,7 @@ const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active', phoneVerified: true },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
     { _id: 'u-bE', _openid: 'o-bE', name: '电商领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true }
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' }
   ];
   ['aichecks', 'aipredicts', 'aidocs', 'aidaily', 'orders', 'plans', 'prices', 'oplogs'].forEach(c => { S[c] = []; });
   S.aiconfig = [{ _id: 'CONFIG', enabled: true }];

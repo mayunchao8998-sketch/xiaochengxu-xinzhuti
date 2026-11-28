@@ -1,0 +1,140 @@
+<!-- 2026-10-12 任务中心（用户令「任务中心，加。用 A 版」，定稿预览 25-任务中心-A）：五格数格 + 当前组卡片流 + 其余组折成玻璃条。版式逐块对 _src/25-任务中心-A.html -->
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow"><view class="bgin"></view></view>
+  <proxybar lite="{{lite}}" />
+
+  <view class="emp" wx:if="{{deny}}"><view class="tt">无权限或不存在</view></view>
+  <view class="emp fail" wx:elif="{{err}}" bindtap="retry"><view class="tt">网络连接失败</view><view class="bt">点屏幕重试</view></view>
+  <view class="emp" wx:elif="{{!ready}}"><view class="tt">加载中</view></view>
+
+  <block wx:else>
+    <!-- 问088 L392：两栏分段（业务经理、领导、运维），默认系统自动的 -->
+    <view class="seg segt" wx:if="{{seg}}">
+      <view class="segi {{tab === 'watch' ? 'on' : ''}}" data-t="watch" bindtap="pickTab">AI 关注中</view>
+      <view class="segi {{tab === 'auto' ? 'on' : ''}}" data-t="auto" bindtap="pickTab">系统自动的</view>
+    </view>
+
+    <block wx:if="{{tab === 'watch'}}">
+      <view class="emp sm" wx:if="{{!wReady}}"><view class="tt">加载中</view></view>
+      <view class="emp sm" wx:elif="{{wErr}}" bindtap="loadWatch"><view class="tt">读取失败</view><view class="bt">点这里重试</view></view>
+      <view class="emp" wx:elif="{{!wOn.length && !wOff.length}}"><view class="tt">没有盯着的任务</view><view class="pc cel" bindtap="goAsk">去问 AI</view></view>
+      <block wx:else>
+        <view class="tile2"><view class="gl tl2" wx:for="{{wTiles}}" wx:key="k"><view class="tl">{{item.k}}</view><view class="tn">{{item.v}}</view></view></view>
+        <view class="gh2" wx:if="{{wOn.length}}">盯着的 {{wOn.length}}</view>
+        <view class="gl wc" wx:for="{{wOn}}" wx:key="id">
+          <view class="l1">
+            <view class="ci s wci"><view class="gi ic-{{item.type === 'overdue' ? 'clock' : 'eye'}}"></view></view>
+            <view class="mx"><view class="sp s"><text class="sm">{{item.mark}}</text>{{item.title}}</view><view class="pt s" wx:if="{{item.sub}}">{{item.sub}}</view></view>
+            <view class="pc" data-id="{{item.id}}" data-p="1" bindtap="watchPause">{{item.btn}}</view>
+          </view>
+          <view class="ng wg"><view class="gc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv">{{c.v}}</view></view></view>
+        </view>
+        <view class="gh2" wx:if="{{wOff.length}}">已暂停 {{wOff.length}}</view>
+        <view class="gl wc dm" wx:for="{{wOff}}" wx:key="id">
+          <view class="l1">
+            <view class="ci s wci"><view class="gi ic-{{item.type === 'overdue' ? 'clock' : 'eye'}}"></view></view>
+            <view class="mx"><view class="sp s"><text class="sm">{{item.mark}}</text>{{item.title}}</view><view class="pt s" wx:if="{{item.sub}}">{{item.sub}}</view></view>
+            <view class="pc cel" data-id="{{item.id}}" data-p="0" bindtap="watchPause">{{item.btn}}</view>
+          </view>
+          <view class="ng wg"><view class="gc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv">{{c.v}}</view></view></view>
+        </view>
+      </block>
+    </block>
+
+    <block wx:else>
+    <view class="strip">
+      <view class="gl tile {{item.on ? 'on' : ''}} {{item.er ? 'er gr' : ''}}" wx:for="{{tiles}}" wx:key="g" data-g="{{item.g}}" bindtap="pickGroup">
+        <view class="tl cd cd-tc-{{item.g}}">{{item.name}}</view><view class="tn">{{item.n}}</view>
+      </view>
+    </view>
+
+    <!-- 问285／问287-03：优先块，AI 挑选，4 条直排行（细线分行不套卡） -->
+    <view class="gl pri" wx:if="{{top.length}}">
+      <view class="ph"><view class="pt1">优先</view><view class="pk">AI 挑选</view></view>
+      <view class="pr" wx:for="{{top}}" wx:key="i" data-i="{{item.i}}" hover-class="prh" hover-stay-time="60" bindtap="open"><view class="gi ic-{{item.icon}} pri-ic"></view><view class="px" aria-label="{{item.text}}"><text class="pn">{{item.name}}</text><view class="pw"><text>{{item.type}}　{{item.st}}</text><text class="bl-ip" wx:if="{{item.bk}}">{{item.bk}}</text></view></view><view class="pwt" wx:if="{{item.waitH}}"><text class="pwk">已等（小时）</text><text class="pwv">{{item.waitH}}</text><text class="pwd">{{item.day}}</text></view><view class="pd" wx:else>{{item.day}}</view><view class="pa"></view></view>
+    </view>
+
+    <view class="gh"><view class="dot {{cur === 'exception' ? 'e' : ''}}"></view><view class="gt">{{head}}</view><view class="gn">{{headN}}</view></view>
+
+    <!-- 问088 L393：AI 多步任务卡（该我办首位）：步骤条下挂可折叠清单 -->
+    <view class="gl c1 t-set jc1" wx:if="{{cur === 'mine' && job}}" bindtap="openJob">
+      <view class="l1"><view class="ci"><view class="gi ic-doc"></view></view><view class="tp">AI 任务</view><view class="own me">你</view></view>
+      <view class="sp">{{job.title}}</view>
+      <view class="stp"><view class="sg {{s}}" wx:for="{{job.segs}}" wx:for-item="s" wx:key="index"></view></view>
+      <view class="cl" catchtap="jobToggle" aria-role="button" aria-label="{{job.lb}}，{{jobOpen ? '已展开' : '已折叠'}}">
+        <view class="hdr">清单</view>
+        <view class="cnt3" wx:for="{{job.cells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv">{{c.v}}</view></view>
+        <view class="chv {{jobOpen ? 'dn' : ''}}"></view>
+      </view>
+      <view class="fls" wx:if="{{jobOpen}}">
+        <view class="fl3" wx:for="{{job.items}}" wx:for-item="t" wx:key="i" aria-label="{{t.lb}}">
+          <view class="jc {{t.s}}"><text wx:if="{{t.s === 'done'}}" class="zk"></text>{{t.s === 'done' ? '' : t.i}}</view>
+          <view class="t {{t.s === 'done' ? 'dn' : (t.s === 'todo' ? 'nx' : '')}}">{{t.n}}</view>
+        </view>
+      </view>
+      <view class="l3"><view class="stl">{{job.status}}</view><view class="pc cel" catchtap="openJob">查看</view></view>
+    </view>
+
+    <view class="emp sm" wx:if="{{gstate === 'unknown'}}" bindtap="retryGroup"><view class="tt">读取失败</view><view class="bt">点这里重试</view></view>
+    <view class="emp sm" wx:elif="{{!list.length && !(cur === 'mine' && job)}}"><view class="tt">没有任务</view></view>
+
+    <block wx:for="{{list}}" wx:key="key">
+      <!-- 运维专属（N01b 超期 / N02b 自检差异）：红或琥珀染色玻璃卡，标题行＋数格＋底行（来源与去看） -->
+      <view class="gl ox {{item.ops === 'am' ? 'am' : 'gr'}}" wx:if="{{item.ops}}" data-i="{{index}}" bindtap="open">
+        <view class="ot"><view class="dot {{item.ops === 'am' ? 'a' : 'e'}}"></view><view class="otx">{{item.title}}</view><view class="otm" wx:if="{{item.time}}">{{item.time}}</view></view>
+        <view class="ng og"><view class="gc" wx:for="{{item.opsCells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv {{c.cls}}">{{c.v}}</view><view class="cs" wx:if="{{c.sub}}">{{c.sub}}</view></view></view>
+        <view class="l3"><view class="ofs">{{item.foot}}</view><view class="pb2" catchtap="open" data-i="{{index}}">{{item.btn}}</view></view>
+      </view>
+
+      <!-- 有异常：图标＋类型名/品名规格/客户·单号＋差额数格；红点原因；责任岗位章＋处理钮 -->
+      <view class="gl ex gr t-{{item.tone}}" wx:elif="{{cur === 'exception'}}" data-i="{{index}}" bindtap="open">
+        <view class="l1">
+          <view class="ci s"><view class="gi ic-{{item.icon}}"></view></view>
+          <view class="mx"><view class="sp s"><text class="sm">{{item.type}}</text>{{item.title}}</view><view class="pt s" wx:if="{{item.party}}"><text class="ptn">{{item.party}}</text><text class="bl-ip" wx:if="{{item.bk}}">{{item.bk}}</text></view></view>
+          <view class="gc" wx:if="{{item.gap}}"><view class="ck">差额</view><view class="cv">{{item.gap}}<text class="cu">吨</text></view></view>
+        </view>
+        <view class="rs"><view class="dot e"></view><text>{{item.reason || item.status}}</text></view>
+        <view class="l3"><view class="own er" wx:if="{{item.owner}}">{{item.owner}}</view><view class="own-" wx:else></view><view class="pill er s" catchtap="open" data-i="{{index}}"><text class="pb">处理</text><text class="ar"><text class="zf"></text></text></view></view>
+      </view>
+
+      <!-- 该我办首条：全信息卡 -->
+      <view class="gl c1 t-{{item.tone}}" wx:elif="{{index === 0 && cur === 'mine'}}" data-i="{{index}}" bindtap="open">
+        <view class="l1">
+          <view class="ci"><view class="gi ic-{{item.icon}}"></view></view>
+          <view class="tp">{{item.type}}</view>
+          <view class="ovp" wx:if="{{item.waitH}}">超时</view>
+          <view class="own me">你</view>
+        </view>
+        <view class="sp">{{item.title}}</view>
+        <view class="pt" wx:if="{{item.party}}"><text class="ptn">{{item.party}}</text><text class="bl-ip" wx:if="{{item.bk}}">{{item.bk}}</text></view>
+        <view class="ng {{item.cells.length > 4 ? 'w3' : ''}}" wx:if="{{item.cells.length}}"><view class="gc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv {{c.am ? 'am' : ''}}">{{c.v}}<text class="cu" wx:if="{{c.u}}">{{c.u}}</text></view></view></view>
+        <view class="stp" wx:if="{{item.steps.length}}"><view class="sg {{s}}" wx:for="{{item.steps}}" wx:for-item="s" wx:key="*this"></view></view>
+        <view class="l3"><view class="stl {{item.waitH ? 'am' : ''}}">{{item.status}}</view><view class="pill" catchtap="open" data-i="{{index}}"><text class="pb">{{item.btn}}</text><text class="ar"><text class="zf"></text></text></view></view>
+      </view>
+
+      <!-- 紧凑卡：类型名＋品名规格同行，下行 客户·单号，右侧吨数与日期 -->
+      <view class="gl c2 t-{{item.tone}}" wx:else data-i="{{index}}" bindtap="open">
+        <view class="l1">
+          <view class="ci s"><view class="gi ic-{{item.icon}}"></view></view>
+          <view class="mx"><view class="sp s"><text class="sm">{{item.type}}</text>{{item.title}}</view><view class="pt s" wx:if="{{item.party}}"><text class="ptn">{{item.party}}</text><text class="bl-ip" wx:if="{{item.bk}}">{{item.bk}}</text></view></view>
+          <view class="ovp s" wx:if="{{item.waitH}}">超时</view>
+          <view class="tnr" wx:if="{{item.tons || item.day}}"><view class="tb" wx:if="{{item.tons}}">{{item.tons}}<text class="tu">吨</text></view><view class="td" wx:if="{{item.day}}">{{item.day}}</view></view>
+        </view>
+        <view class="stp s" wx:if="{{item.steps.length}}"><view class="sg {{s}}" wx:for="{{item.steps}}" wx:for-item="s" wx:key="*this"></view></view>
+        <view class="ng wt" wx:if="{{item.waitH}}"><view class="gc"><view class="ck">已等待（小时）</view><view class="cv am">{{item.waitH}}</view></view></view>
+        <view class="l3">
+          <view class="stl {{item.waitH ? 'am' : ''}}">{{item.status}}</view>
+          <view class="pill s" wx:if="{{cur === 'mine'}}" catchtap="open" data-i="{{index}}"><text class="pb">{{item.btn}}</text><text class="ar"><text class="zf"></text></text></view>
+          <view class="own" wx:elif="{{item.owner}}">{{item.owner}}</view>
+        </view>
+      </view>
+    </block>
+    <view class="more" wx:if="{{more}}" bindtap="loadMore"><view class="bt">加载更多</view></view>
+
+    <view class="gl bar" wx:for="{{bars}}" wx:key="g" data-g="{{item.g}}" bindtap="pickGroup">
+      <view class="dot {{item.er ? 'e' : ''}}"></view><view class="bn">{{item.name}}</view><view class="bc">{{item.n}}</view><view class="chev"><text class="zf"></text></view>
+    </view>
+    </block>
+  </block>
+  <fade-blur anchor="0" />
+</view>

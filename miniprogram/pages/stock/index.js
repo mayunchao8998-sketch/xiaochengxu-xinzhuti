@@ -2,17 +2,26 @@
 // 这里只放「看」的内容，不当导航用——每个角色的看板内容本来就不一样，
 // 混进功能入口会让不同角色看到的东西对不上（2026-08-26 用户定）。功能入口一律在「我的」。
 const { SPEC_NAMES, specShort } = require('../../utils/specs.js');
+const { specSeg } = require('../../utils/specseg.js');   // 问1257：规格名拆段对齐
+const { isCoil } = require('../../utils/speckey.js');
+const CURBOOK = require('../../utils/curbook.js');   // 问550：所选账全站共用（流水、我的等读接口跟着带 book）
+const _BU = require('../../utils/bookunits.js');   // 问1004-35：集采／本部单位名与界面简称取自 orgunits，不手写
+const SB = require('../../utils/specbatch.js');   // 问805：规格批次半屏的批次算法
+const RC = require('../../utils/recon.js');   // 问093-6：用价对账展开区的排版（数全来自服务端 recon）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { monthKpi } = require('../../utils/kpi.js');
 const { allocFundBatches } = require('../../utils/fundbatch.js');   // 预付额度按批：与预付额度页同一份算法   // 利润与周转：跟经营报告共用一份算法
 const { exportStockImage } = require('../../utils/stockcard.js');
-const { FUND_LIMIT } = require('../../utils/config.js');
+const FSHEET = require('../../utils/fundsheet.js');   // 问108-P 4：资金卡六格讲解半屏
+// 2026-09-26 审核 5ea ④ 76b：页面不再引 FUND_LIMIT——额度读不到时不拿默认值顶（preflight【六十七】查）
 // loadPriced 已经不用了：看板改走 qBoot 一次取齐（2026-08-30）
-const { lineCost, normSpec, expandPrices, stockRemain, fundUsed } = require('../../utils/price.js');
+const { lineCost, normSpec, specKey, expandPrices, stockRemain, fundUsed } = require('../../utils/price.js');
 const { call, dropCache } = require('../../utils/api.js');
+const STALE = { stale: 1 };   // 问416：过期回包的记号（不是错误，不出错误条）
 const live = require('../../utils/live.js');
 const { today: fmtToday } = require('../../utils/fmt.js');
 const { carsOfTruck, PLATE_RE } = require('../../utils/cars.js');
+const MB = require('../../utils/marketbrief.js');   // 问1067：看板滚动条读行情分析稿（只读字段）
 const DQ = require('../../utils/dailyquote.js');   // 2026-09-23 待办 1.14（D15）：每日指导价报价（客户今日报价同一份算法）
 const { FREIGHT } = require('../../utils/freight.js');
 const SLOT = require('../../utils/slot.js');   // 2026-09-24 C2：stock 槽——内部岗是看板，客户是现货（components/pg-spot）
@@ -66,6 +75,15 @@ function group(n) {
   return t.join('.');
 }
 
+// 2026-10-02 待办 1.7 补丁乙 E：裁过的入库单一行写「规格 等 N 个规格 · M 件」
+function trimSpecLine(o) {
+  const its = o.items || [];
+  const specs = its.map(it => String(it.spec || '')).filter((x, i, a) => x && a.indexOf(x) === i);
+  const pcs = its.reduce((a, it) => a + (isCoil(it.spec) ? 0 : Number(it.pieces || 0)), 0);   // 问139：盘螺不设件数
+  // 问1021-10：主行只留首个规格（多个加「等」），规格个数、件数拆成数格，不再用「·」串数；盘螺无件数则只留规格格
+  return { head: (specs[0] || '—') + (specs.length > 1 ? ' 等' : ''), n: String(specs.length || 1), pcs: pcs ? String(pcs) : '' };
+}
+
 Page({
   data: {
     // 全局动效字段，由 app.js 的 Page 包装统一喂（utils/motion.js）：
@@ -77,16 +95,17 @@ Page({
     monthLabel: '', mYear: '', mMon: '',
     total: '0.000', totalPieces: 0, totalNeg: false,
     specs: [],
+    specsShow: [],
     mIn: { cars: 0, w: '0.000' },
     mOut: { cars: 0, w: '0.000' },
     mDirect: { cars: 0, w: '0.000' },
     missCount: 0,
     pendCount: 0,
-    unbilledCount: 0,
     isPur: false,          // 走查 R5：「未核发票」只对物采显示
     // 2026-09-20 看板按角色分内容。**必须给初值**：wxml 里到处是 !bossOnly / !isSalesV，
     // 首帧 undefined 时 !undefined 是 true，会先闪一屏"全都显示"再收回去。
-    bossOnly: false, isKeeperV: false, isSalesV: false, dpRole: false,
+    fundSee: false,   // 问108-14：服务端 fundSeeOk 的结果（qBoot.fundSee），预付额度卡按它显隐
+    bossOnly: false, isKeeperV: false, isSalesV: false, salesInv: false, dpRole: false, dpCanAdd: false, tk: null, nc: null,
     trendReady: false, trendStart: '', momText: '', momUp: true, trendActive: null,
     heroNum: '0.000',      // 主数带千分位，M2 数字滚动就滚这一个
     momAbs: '',            // 辅助行给「量」（吨），badge 给「幅度」（%），两个不是重复
@@ -101,16 +120,16 @@ Page({
     //   wxml 用 wx:for 摆车，动画本身就是数据
     // 本月利润与周转（马超 2026-09-13 换掉曲线图）：算法在 utils/kpi.js，与经营报告同源
     kpiReady: false,
-    kpiSheet: null, kpiDetail: null,
+    kpiSheet: null, kpiDetail: null, fs: null, fsShow: false,
     // 预付额度分批（只有服务端放行的岗位才会拿到数据）
-    fbReady: false, fbList: [], fbRemain: '0.0', fbTotal: '0.0', fbOver: '',
-    kpi: { gross: '0.0', sale: '0.0', rate: '—', ringDeg: 0,
+    fbReady: false, fbList: [], fbCur: null, fbRemain: '0.000', fbTotal: '0.000', fbOver: '',
+    kpi: { gross: '0.000', sale: '0.000', rate: '—', rateC: '—', ringDeg: 0,
            turns: '—', turnDays: '—', turnsDeg: 0, daysDeg: 0,
            outW: '0.000', avgStock: '0.000', noAvg: '' },
-    todayIn: { n: 0, w: '0.0', list: [], idle: true },
-    todayOut: { n: 0, w: '0.0', list: [], idle: true },
+    todayIn: { n: 0, w: '0.000', list: [], idle: true },
+    todayOut: { n: 0, w: '0.000', list: [], idle: true },
     mflip: {},                                              // ② 月度三块牌各自要不要翻
-    mprev: { in: '0.0', out: '0.0', direct: '0.0' },         // 翻牌用的旧值
+    mprev: { in: '0.000', out: '0.000', direct: '0.000' },         // 翻牌用的旧值
     // D1 这次刷新哪些数变了。没变的一律不闪——一眼就知道这次刷新到底动了什么
     fHero: '', fAvail: '', fUsed: '',
     heroDelta: '', heroDeltaUp: true,
@@ -123,9 +142,14 @@ Page({
     // 进项发票核销弹层（2026-09-19 弹层化）：看板「未核发票」就地开，不跳老页
     prev: { stock: '0.00', sale: '0.00', direct: '0.00' },   // 上一次看到的这三个数（机场牌撤了，但缓存口径留着）
     showCov: false,
+    sbOpen: false,
+    sbTap: false, sbTitle: '', sbRows: [], sbTotal: '', sbMoney: false,   // 问805：规格批次半屏
+    pendStat: null,   // 问108-18：未结算数格（服务端 pendStat，只有公司领导、运维带）
     showPrice: false,      // 进货价趋势默认收起，由入口图标展开；它是「看的」不是「用的」
-    covLabel: '用价对账 · 看每笔按多少钱算 ▼',
     recent: [],
+    noMoney: false,        // 问199-己2：服务端回 noMoney（集采分公司的人）→ 资金相关整块不渲染
+    bookTabs: [], bookSel: 'self',   // 问199-己3：领导/运维才有的三本账筛选条
+    cardMode: '', kfront: false, isStaffV: false, cardName: '', cardTag: '', bookTops: [], cardOn: null,   // 问499：丙三卡叠放（tri 三家、one 本家一张）／甲单块（flat 员工）；bookTops＝没选中的卡顶，cardOn＝前卡
     canReport: false,      // 经营周报是全公司口径，只给领导/运维（服务端 qTrace 同样卡着）
     specCount: 0,
     // 开场动画：**真冷启动才演**（本地有快照就一秒都不演，直接铺数据）。
@@ -142,9 +166,11 @@ Page({
   // ═══ 2026-09-24 C2 第 3 块（路由表-C2-v2 §一-③，开工前须知 §一-2/3、§四）：stock 物理槽的外壳 ═══
   // 看板原页整页不搬、前 92 行一个字不动（D14 / 【三十九】）。身份核准之前 pin 带 preready（只出 brandload，看板取数 0 次）；
   // 核准后：客户（或运维预览成客户）→ pin 换 spotmode、挂 pg-spot，看板每个生命周期第一行就转给它、一律不取看板数据；内部岗去掉 preready，照原样走
-  _pinOf(anim) { return [anim || '', this._mode || ''].filter(Boolean).join(' '); },
+  _pinOf(anim) { return [anim || '', this._mode || '', this._visible === false ? 'paused' : ''].filter(Boolean).join(' '); },   // R14：离页挂 paused，wxss 里无限动画暂停
   onLoad(q) {
     this._q = q || {};
+    // 首屏降级：低端机（utils/board4.js）关全部首屏动效、只留静帧；和取不取图无关，进页就定
+    this.setData({ b4: { lite: require('../../utils/board4.js').lite() } });
     const R = require('../../utils/role.js');
     const U = require('../../utils/user.js');
     // 冷启动最早时机按本机缓存身份设标题：客户只会闪 json 标题那一帧（审核定），不闪看板任何内容
@@ -156,7 +182,9 @@ Page({
       this._mode = this._spot ? 'spotmode' : '';
       if (this._spot) {
         wx.setNavigationBarTitle({ title: '现货一览' });
-        this.setData({ spotMode: true, pin: this._pinOf('') }, () => {
+        // 2026-09-29 审核急件（运维预览客户卡在「正在载入库存…」）：看板自己的载入层、开场章在客户视角原来只靠 wxss `.page.spotmode > brandload / opening`
+        // 标签选择器藏——自定义组件标签选择器真机不保证生效，载入层就一直挂在现货上面转。看板这一支在客户视角永不取数，这两层直接收掉，不再依赖 wxss
+        this.setData({ spotMode: true, loading: false, opening: false, pin: this._pinOf('') }, () => {
           const s = this.selectComponent('#spot');
           if (s) { s.query(this._q); if (this._visible) s.show(); }   // 设计 C2-a：先 query 再 show
         });
@@ -171,7 +199,9 @@ Page({
     U.fetchMe().then(me => decide(me)).catch(() => decide(null));
   },
   onShow() {
+    try { if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh(); } catch (e) {}   // 问1096：底栏高亮放 onShow 第一句，后面任何一句抛错或提前 return 都不影响
     this._visible = true;
+    if (/(^| )paused( |$)/.test(this.data.pin || '')) this.setData({ pin: this._pinOf('') });   // R14：回页解除暂停
     if (this._mode === 'preready') { this._deferShow = true; return; }   // C2：身份没核准，看板不取数、定时器不起
     if (this._spot) {   // C2：客户视角——转给 pg-spot，看板这一支一行不跑
       const s = this.selectComponent('#spot'); if (s) s.show();
@@ -181,8 +211,8 @@ Page({
     if (this.data._firstShow) { this.setData({ pin: this._pinOf('pagein'), _firstShow: false }); }
     // 2026-09-18 马超：「这个不要放在看板，别人问再回答」——看板不再拉、也不再显示今日要点；
     // 生成逻辑和「问AI」里的 getDaily 一概不动，问了照样答。下面 loadAiDaily 先留着不调用。
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
-    if (this.data.kpiSheet) this._tabHide(true);   // 走查 V1：从报告返回时弹层还开着
+    const T = this.getTabBar && this.getTabBar(), D = this.data; if (T) T.refresh();
+    if (D.kpiSheet || D.sbOpen || D.fsShow || D.dpAddOpen || D.dpTrendOpen) this._tabHide(true);   // 走查 V1：从报告返回时弹层还开着
     const r = require('../../utils/role.js').getRole();
     // ★ 2026-09-20 用户要「看板按角色分内容」。只加标、**不动 canReport / isPur**（它们别处在用）。
     // 名字刻意不叫 isSalesView —— 「我的」页已经有一个同名的、意思**完全不同**（物采/业务视角切换），
@@ -197,17 +227,46 @@ Page({
     // 这几个标是「**是不是这个岗位本人**」，不是「有没有这个岗位的权限」，两件事不能共用一个判定。
     // 2026-09-23 待办 1.7 U2/U3：范围小标——分公司/科室领导才有（单位名），公司领导、没填单位的老领导、其他岗位为空
     let _me = null; try { _me = require('../../utils/user.js').peekMe(); } catch (e) {}
-    this.setData({ scopeTag: require('../../utils/orgunits.js').scopeTag(_me) });
+    const _OU = require('../../utils/orgunits.js');
+    const _consign = _me && _OU.isConsignUnit(_me.orgUnit);
+    // 问199-己1：集采、本部的人看自己单位的寄存账，周转格不标「全公司」
+    this.setData({ scopeTag: _consign ? '' : _OU.scopeTag(_me) });
+    // 问199-己3：只有公司领导、贸易分公司领导（杨晓锋）和运维有三本账筛选条；其他人传了服务端也按本人单位强制
+    // 问416：运维代办（替谁办）时，本机缓存的 _me 仍是运维本人，服务端却换成被代办人判账——单位要取被代办人的，否则筛选条出了、服务端不认 book，三本账显示同一份数
+    let _px = null; try { _px = require('../../utils/proxy.js').get(); } catch (e) {}
+    const _uMe = _px ? { role: _px.role, orgUnit: _px.unit } : _me;
+    const _full = !!_uMe && (r === 'admin' || (r === 'boss' && _OU.isFullUnit(_uMe.orgUnit)));
+    // 问1025／问1026：本人能看哪几本账按岗位＋单位定（bookunits.booksFor）；筛选条只给 _full 的人出（员工不加切换条），清单同时设给 curbook 兜底拒收越界的账
+    const _books = _BU.booksFor(_uMe ? { role: _uMe.role || r, orgUnit: _uMe.orgUnit } : null);
+    CURBOOK.setAllow(_books);
+    // 问1125：库管看板也能切账（预览通过）——没填单位库管三本、贸易库管自营＋本部；集采／本部库管只一本，出单卡不切。岗位仍是库管，服务端 bookMe 照旧只换单位、不升领导、不给钱
+    // 问1153：贸易分公司物采、业务经理也出「自营／本部」两段（同库管，复用 bookTabs），集采不给；岗位不升、服务端 bookMe 按 tradeTwo 只放本部
+    const _kb = (r === 'keeper' || r === 'purchase' || r === 'sales') && _books.length > 1, _kone = r === 'keeper' && _books.length === 1 && !!_uMe && _OU.isConsignUnit(_uMe.orgUnit);
+    this._staffBooks = _kb;
+    this.setData({ bookTabs: (_full || _kb) ? _books.map(k => ({ k, n: k === 'self' ? '自营' : _BU.short(k) })) : [], kfront: _kb || _kone });
+    if (_full || _kb) CURBOOK.set(this.data.bookSel); else CURBOOK.reset();   // 问550：不能切账的人（含换了账号）回自营
+    // 问499：样式按人定——公司领导档、运维＝丙三卡（看三家）；各分公司领导＝丙只出本家前卡；员工（库管、物采、业务经理）＝甲单块。服务端另按人锁账，这里只管画
+    const _staff = r === 'keeper' || r === 'purchase' || r === 'sales';
+    const _hu = String((_uMe && _uMe.orgUnit) || '');
+    this.setData({
+      cardMode: (_full || _kb) ? 'tri' : (r === 'boss' || _kone ? 'one' : (_staff ? 'flat' : '')), isStaffV: _staff,
+      cardName: _OU.isConsignUnit(_hu) ? _OU.unitShort(_hu).replace('总部', '本部') : (_hu && !_OU.isFullUnit(_hu) ? _OU.unitShort(_hu) : '自营'),
+      cardTag: _OU.isConsignUnit(_hu) ? String(_OU.unitRule(_hu, 'pending') || '') : ''
+    });
     this.setData({ canReport: r === 'boss' || r === 'admin',
       bossOnly: r === 'boss',      // 领导专属：只看结果，不看操作明细
       isKeeperV: r === 'keeper',   // 库管：看实物（在库、今日进出、规格结存），不看钱
       // 业务经理：看在库合计 + 规格结存（下单要知道还剩多少，2026-09-22 马超「业务经理看不到库存了」）；
       // 钱一概不看（KPI、预付额度、利润）；入口带也不给——里面「库存」进 inventory 页，那页显示采购成本且不按角色擦
       isSalesV: r === 'sales',
+      // 2026-10-15 用户令：业务经理的库存功能开了，仅限贸易分公司的业务经理（单位取本机缓存的我，同上 scopeTag）；别的单位、没填单位的一律不开
+      salesInv: r === 'sales' && !!_me && _me.role === 'sales' && !!String(_me.orgUnit || '') && (_OU.isFullUnit(_me.orgUnit) || _OU.isConsignUnit(_me.orgUnit)),   // 问499：不再写死「贸易分公司」——自营（FULL_UNITS）与集采、本部的业务经理都开；没填单位的不开
       dpRole: r === 'boss' || r === 'sales' || r === 'admin',   // 2026-09-23 待办 1.14（D15 定稿）：每日指导价 · 报价块给这三岗
+      dpCanAdd: r === 'boss' || r === 'admin',   // 2026-10-02 用户令（审核转）：调加价只给领导（含分公司、科室领导）和运维，业务经理只读 +15
       isPur: require('../../utils/role.js').isPurchase(r) });   // 走查 R5：「未核发票」只给物采
     this.showSnap();
-    this.load();
+    if (!live.fresh(this)) this.load();   // 2026-10-16 R14：15 秒内刚成功读过不重拉（load 本身已是有数据即静默）
+    else if (this.data.dp && this.data.dp.trying) this._renderDp();   // 2026-10-17 审核：不重拉时 onHide 清掉的测算加价也要重画回 +15（d186）
     // 实时库存：单据一变自动重取，不用下拉（2026-09-05）
     live.stop(this._live);
     this._live = live.start(() => this.load());
@@ -221,6 +280,7 @@ Page({
   showSnap() {
     if (this._shown) return;          // 一次启动只铺一次，之后都是真数据了
     let snap = null;
+    if (this.data.bookSel && this.data.bookSel !== 'self') return;   // 问199-己3：快照只属默认账，别的账不铺
     try { snap = wx.getStorageSync('boardSnap'); } catch (e) { snap = null; }
     if (!snap || !snap.d) return;
     // 隔夜的就别铺了，宁可等一下也不给人看昨天的数
@@ -283,10 +343,50 @@ Page({
   },
 
   toggleCov() { this.setData({ showCov: !this.data.showCov }); },
+  // 问805：规格结存点规格行 → 半屏列这个规格在库每一批（取成本层正本 batchLots，先进先出；不新增云函数）。
+  // 采购价列同库存页 seeMoney：公司领导、运维、物采、业务经理；库管、分公司/科室领导不给（分公司/科室领导手里的单没有日期，不出批次，同库存页）。
+  openSpecBatch(e) {
+    const k = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.spec : '';
+    if (!k || this._uc || this.data.loading || this.data.error) return;
+    const bd = this._bd || {};
+    const seeMoney = !this.data.noMoney && ['boss', 'admin', 'purchase', 'sales'].indexOf(require('../../utils/role.js').getRole()) >= 0;
+    const r = SB.build(bd.orders, bd.prices, k, { seeMoney: seeMoney, today: fmtToday() });
+    if (!r.rows.length) { wx.showToast({ title: '该规格暂无在库批次', icon: 'none' }); return; }
+    const row = (this.data.specsShow || []).find(x => x.spec === k);
+    this.setData({ sbOpen: true, sbTitle: ((row && row.sshort) || k) + ' 在库批次', sbRows: r.rows, sbTotal: r.total, sbMoney: seeMoney });
+    this._tabHide(true);
+  },
+  closeSpecBatch() { this.setData({ sbOpen: false }); this._tabHide(false); },
   togglePrice() { this.setData({ showPrice: !this.data.showPrice }); },
 
+  // ===== 问1067／1070：每日指导价卡里的行情分析滚动条（标题行下、分段控件上）=====
+  _loadTk() {
+    if (!this.data.dpRole) return;
+    MB.loadTick().then(list => { this.setData({ tk: list.length ? { list: list, i: 0, ic: MB.tkIcons() } : null }); this._tkRun(); });
+  },
+  _tkStop() { if (this._tkTimer) { clearInterval(this._tkTimer); this._tkTimer = null; } },
+  _tkRun() {   // 5 秒换一条；「动态效果」低档（取得到的开关）停在第一条
+    this._tkStop();
+    const tk = this.data.tk;
+    if (!tk || tk.list.length < 2 || require('../../utils/lite.js').motion() === 'low') return;
+    this._tkTimer = setInterval(() => { const t = this.data.tk; if (t) this.setData({ 'tk.i': (t.i + 1) % t.list.length }); }, 5000);
+  },
+  onTk() {
+    const t = this.data.tk; if (!t) return;
+    const it = t.list[t.i];
+    if (it && it.nw) { this._tkStop(); this.setData({ nc: it.nw }); return; }   // 问1253：热点、政策帧点开半屏大卡片；观点、分析层帧仍进价格页
+    go('/pages/prices/index?ly=' + it.ly);
+  },
+  onNcClose() { this.setData({ nc: null }); this._tkRun(); },
+  onNcMore(e) {   // 「查看详情」：把同类条目交给详情页（相关）再跳
+    const nw = this.data.nc, t = this.data.tk;
+    const list = t ? t.list.filter(x => x.nw && x.nw.cat === nw.cat).map(x => x.nw) : [nw];
+    try { getApp().globalData.newsDet = { list: list, i: Math.max(0, list.findIndex(x => x.k === nw.k)) }; } catch (err) {}
+    this.setData({ nc: null }); this._tkRun();
+    go('/pages/prices/news');
+  },
   // ===== 2026-09-23 待办 1.14（D15）：每日指导价 · 报价 =====
-  _dpAdds() { return this._dpAdd || { cat: {}, spec: {} }; },
+  _dpAdds() { return (this.data.dpCanAdd && this._dpAdd) || { cat: {}, spec: {} }; },
   _dpAddOf(cat, dia, adds) {
     const k = cat + '|' + dia;
     if (Object.prototype.hasOwnProperty.call(adds.spec, k)) return Number(adds.spec[k]);
@@ -340,14 +440,17 @@ Page({
       if (m > 0 && d && pts[d] === undefined) pts[d] = m;
     });
     const ds = Object.keys(pts).sort().slice(-30);
+    // 09-29：走势里的自提价同 DQ.rows（建龙价 − 90 + 加价）
     const rows = ds.map((d, i) => {
       const chg = i ? pts[d] - pts[ds[i - 1]] : 0;
-      return { d: d.slice(5), mill: DQ.money(pts[d]), p1: DQ.money(pts[d] + add), chg: chg ? DQ.signed(chg) : '', up: chg > 0 };
+      return { d: d.slice(5), mill: DQ.money(pts[d]), p1: DQ.money(pts[d] - DQ.DEFAULT_SELF_PICK_DEDUCT + add), chg: chg ? DQ.signed(chg) : '', up: chg > 0 };
     }).reverse();
-    this.setData({ dpTrendOpen: true, dpTrend: { title: (cat === '螺纹钢' ? '' : cat) + 'Φ' + dia + ' 建龙价走势', rows: rows } });
+    this.setData({ dpTrendOpen: true, dpTrend: { title: (cat === '螺纹钢' ? '' : cat) + 'Φ' + dia + ' 建龙价走势', rows } }); this._tabHide(true);
   },
-  closeDpTrend() { this.setData({ dpTrendOpen: false }); },
+  // 09-29 追加③：报价两个弹层开着也让页签条和问AI退场（原来只接了 kpi 弹层，调加价最下一行被盖住）
+  closeDpTrend() { this.setData({ dpTrendOpen: false }); this._tabHide(false); },
   openDpAdd() {
+    if (!this.data.dpCanAdd) return;   // 2026-10-02 用户令：调加价只给领导、运维——不能只靠 wx:if 藏按钮
     const adds = this._dpAdds();
     const info = this._dpInfo || { byKey: {} };
     const specOpts = Object.keys(info.byKey).sort().map(k => { const a = k.split('|'); return (a[0] === '螺纹钢' ? '' : a[0]) + 'Φ' + a[1]; });
@@ -355,7 +458,7 @@ Page({
     this.setData({ dpAddOpen: true, dpDirty: false, dpDraft: {
       cats: DQ.CATS.map(c => ({ k: c, v: String(Object.prototype.hasOwnProperty.call(adds.cat, c) ? adds.cat[c] : DQ.DEFAULT_ADD) })),
       specs: Object.keys(adds.spec).map((k, i) => ({ id: 's' + i + Date.now(), oi: Math.max(0, this._dpSpecKeys.indexOf(k)), v: String(adds.spec[k]) })),
-      specOpts: specOpts } });
+      specOpts } }); this._tabHide(true);
   },
   onDpCatAdd(e) { this.setData({ ['dpDraft.cats[' + Number(e.currentTarget.dataset.i) + '].v']: String(e.detail.value || ''), dpDirty: true }); },
   onDpSpecAdd(e) { this.setData({ ['dpDraft.specs[' + Number(e.currentTarget.dataset.i) + '].v']: String(e.detail.value || ''), dpDirty: true }); },
@@ -370,20 +473,22 @@ Page({
   },
   resetDpAdd() {
     this._dpAdd = null;
-    this.setData({ dpAddOpen: false, dpDirty: false }, () => this._renderDp());
+    this.closeDpAdd(() => this._renderDp());
   },
   // 块底部按钮：没测算时「调加价」开半屏；测算中变「恢复默认 +15」直接复原
-  onDpAct() { if (this._dpAdd) this.resetDpAdd(); else this.openDpAdd(); },
+  onDpAct() { if (!this.data.dpCanAdd) return; if (this._dpAdd) this.resetDpAdd(); else this.openDpAdd(); },
   applyDpAdd() {
+    if (!this.data.dpCanAdd) return;   // 2026-10-02 用户令：同 openDpAdd
     // 空着 = 用默认；只收能读成数的（可正可负）
     const num = v => { const t = String(v || '').trim().replace('−', '-'); return t !== '' && isFinite(Number(t)) ? Math.round(Number(t)) : null; };
     const out = { cat: {}, spec: {} };
     (this.data.dpDraft.cats || []).forEach(c => { const n = num(c.v); if (n !== null && n !== DQ.DEFAULT_ADD) out.cat[c.k] = n; });
     (this.data.dpDraft.specs || []).forEach(x => { const n = num(x.v); const k = (this._dpSpecKeys || [])[x.oi]; if (n !== null && k) out.spec[k] = n; });
     this._dpAdd = (Object.keys(out.cat).length || Object.keys(out.spec).length) ? out : null;   // 只放内存
-    this.setData({ dpAddOpen: false, dpDirty: false }, () => this._renderDp());
+    this.closeDpAdd(() => this._renderDp());
   },
-  closeDpAdd() { this.setData({ dpAddOpen: false, dpDirty: false }); },
+  // bind:close 进来时 cb 是事件对象，不当回调
+  closeDpAdd(cb) { this.setData({ dpAddOpen: false, dpDirty: false }, cb && cb.call && cb); this._tabHide(false); },
 
   // 库房/库存留在看板——看库存本来就是看板的事（2026-08-26 用户定）。
   // 其余功能入口一律在「我的」，看板不当导航用。
@@ -395,18 +500,44 @@ Page({
     (this.data.specs || []).forEach(function (r) {
       const w = Number(r.left || 0);
       if (!(w > 0.0005)) return;                 // 结存为 0 或负的不进现货图
-      const k = normSpec(r.spec);
+      const k = specKey(r.spec);   // 2026-10-16 K1：带「米」／小写 m 的规格并进同一键
       bag[k] = (bag[k] || 0) + w;
     });
     exportStockImage(this, Object.keys(bag).map(function (k) {
       return { spec: k, weight: bag[k] };
-    }), 'stockCv');
+    }), 'stockCv', undefined, this.data.bookSel);   // 问1030：抬头按所看的账
+  },
+
+  // 问199-己3：切账。只换数，首屏结构不动；换账后重取（快照不铺、环图重画）
+  pickBook(e) {
+    const k = e.currentTarget.dataset.k;
+    if (!k || k === this.data.bookSel) return;
+    this._heroDone = false; this._ringDrawn = false;
+    this.setData({ bookSel: k });
+    CURBOOK.set(k);   // 问550：全站读接口跟着这本账
+    try { require('../../utils/bookepoch.js').stamp(this); } catch (e) {}   // 问1300-06：看板自己已按新账重取，外壳别再取一遍
+    this._useBookCache = !!(this._bootBooks && this._bootBooks[k]);   // 问499：三本账已一次取齐就只换数，不再等加载
+    this.load();
+  },
+
+  // 问499：丙三卡叠放——前卡＝所点那本，另两本只露卡顶（名称、在库吨）。在库吨取各本账 stock.specAgg 结存之和，三本不相加
+  _setBookCards(sel) {
+    const tabs = this.data.bookTabs || [];
+    if (!tabs.length) { if (this.data.bookTops.length || this.data.cardOn) this.setData({ bookTops: [], cardOn: null }); return; }
+    const m = this._bootBooks || {};
+    const tons = b => (((b && b.stock && b.stock.specAgg) || []).reduce((t, r) => { let l = r.left !== undefined && r.left !== null ? Number(r.left) : Number(r.inW || 0) - Number(r.outW || 0); if (Math.abs(l) < 0.0005) l = 0; return t + l; }, 0)).toFixed(3);
+    const NM = Object.assign({ self: '自营' }, _BU.SHORT);
+    const order = ['self', _BU.CS, _BU.HQ];
+    const OU2 = require('../../utils/orgunits.js');
+    const tops = order.filter(k => k !== sel && m[k]).map(k => ({ k: k, n: NM[k], tons: tons(m[k]) }));
+    this.setData({ bookTops: tops, cardOn: { k: sel, n: NM[sel] || sel, tag: sel === 'self' ? '' : String(OU2.unitRule(sel, 'pending') || '') } });
   },
 
   goInventory() { go('navigateTo', '/pages/inventory/index', { what: '库存' }); },
 
 
   load(done) {
+    if (typeof done !== 'function') done = null;   // 问909：轮询以 {silent:true} 调用，参数不是完成回调，别当函数调
     const [start, end, label, mY, mM] = monthRange();
     // 静默刷新（马超 2026-09-16 卡顿）：已经有数据了就别再亮全屏「加载中」遮罩盖住内容，
     // 保留当前内容、后台取新的、回来替换。只有首次（页面还空着）才亮加载。
@@ -420,13 +551,37 @@ Page({
     //     只喂 in+direct 出库量恒为 0，卖掉的货永远不释放占用（占用虚高、红线误报）。
     //   · 预付额度走云端配置，领导在「预付额度」页改了要立刻同步到红线；
     //     取不到退回 config.js 的默认（480 万），不吞成 0——否则剩余额度虚高、红线误报。
-    call('qBoot', { start, end })
+    const _bk = this.data.bookSel && this.data.bookSel !== 'self' && (this.data.bookTabs || []).length ? this.data.bookSel : '';
+    const _seq = this._loadSeq = (this._loadSeq || 0) + 1;   // 问416：切账连点或旧请求后回，只认最后一次发出的那份，不许旧账的数盖到已切的账上
+    const _bkKey = _bk || 'self', _wantBooks = (this.data.bookTabs || []).length > 0;
+    const _cached = this._useBookCache && this._bootBooks && this._bootBooks[_bkKey] ? this._bootBooks[_bkKey] : null;
+    this._useBookCache = false;
+    (_cached ? Promise.resolve(_cached) : call('qBoot', Object.assign({ start, end, today: fmtToday(), recon: 1 }, _bk ? { book: _bk } : {}, _wantBooks ? { books: 1 } : {})))   // 问093-6：recon:1＝要用价对账行（服务端只给看得到资金的人）；问499：books:1＝公司领导档、运维三本账一次取齐
     .then(boot => {
+      if (_seq !== this._loadSeq) throw STALE;
+      if (!_cached) {   // 问499：缓存三本账（所点那本顶层就是，别的在 books 里）；没带 books（旧服务端、非领导档）就清空，切卡照旧重取
+        if (boot && Array.isArray(boot.books)) { const m = {}; boot.books.forEach(b => { if (b && b.book) m[b.book] = b.data || boot; }); this._bootBooks = m; } else this._bootBooks = null;
+      }
+      this._setBookCards(_bkKey);
+      // 问416：服务端回「实际给的是哪本账」（bookShown）和「这人能不能切账」（bookCan）。不能切就收起筛选条回自营；回的账和点的账对不上就不画，免得标着「集采」显示自营的数
+      const _bad = !!boot && ((boot.bookCan === false && !this._staffBooks && (this.data.bookTabs || []).length > 0) || (!!_bk && typeof boot.bookShown === 'string' && boot.bookShown !== _bk));
+      if (_bad) {
+        console.warn('问416：筛选条与服务端判账不一致，收起筛选条回本人账', _bk, boot.bookShown, boot.bookCan);
+        CURBOOK.reset(); this.setData({ bookTabs: [], bookSel: 'self', cardMode: 'one', cardOn: null, bookTops: [] }); if (this.data.isStaffV) this.setData({ cardMode: 'flat', kfront: false });   // 问1025：员工降回甲单块，不是丙单卡   // 问499 追加：服务端不认三卡（贸易分公司非名单领导）就降成本家单卡
+        if (_bk) { this._heroDone = false; this._ringDrawn = false; this.load(done); throw STALE; }
+      }
       const s = (boot && boot.stock) || {};
       const buyData = { orders: (boot && boot.orders) || [], prices: expandPrices((boot && boot.prices) || []) };
+      this._bd = buyData;   // 问805：规格批次半屏用同一份单据和价目
       const priceDocs = (boot && boot.prices) || [];
       const cfg = (boot && boot.config) || {};
       this._bootLocked = (boot && boot.locked) || {};   // 2026-09-23 返修 B4：规格行「已锁 X 吨」用（下一段 .then 里拿不到 boot）
+      this._recon = (boot && boot.recon) || null;   // 问093-6
+      this.setData({ noMoney: !!(boot && boot.noMoney) });   // 问199-己2
+      this._fundSee = !!(boot && boot.fundSee);   // 问108-41：服务端 fundSeeOk 的结果
+      this.setData({ fundSee: this._fundSee });   // 问108-14：预付额度卡的显隐只认服务端
+      this._kb = (boot && boot.kpiBook) || null;   // 问499：员工本单位本月利润与周转（服务端 FIFO 汇总）
+      this._uc = (boot && boot.unitCost) || null;   // 2026-10-02 待办 1.7 补丁乙第 1 条：分公司/科室领导——利润、额度、货值用服务端按真实进价算好的数
       return [s, buyData, priceDocs, cfg];
     })
     .then(([s, buyData, priceDocs, cfg]) => {
@@ -436,7 +591,11 @@ Page({
       // 预付额度分批（马超 2026-09-13：「都要在看板显示，只在领导和库管、物采、运维可以看见」）。
       // 能不能看由服务端 getConfig 决定（业务经理拿不到 fundBatches），前端只管画。
       this._renderFundBatches(cfg, buyData.orders, buyData.prices);
-      const FL = (cfg && Number(cfg.fundLimit) > 0) ? Number(cfg.fundLimit) : FUND_LIMIT;
+      // 2026-09-26 Codex 第九轮 76：额度没读上（fundDown）记 0，不拿 480 万顶；76b：读不到（fundDown）和真没有分开——读不到块照出、额度数位写「暂不可用」
+      // 2026-09-26 审核 5ej ③ 76d：额度真为 0 一条口径——只要 fundLimit 是数字（含 0、负数）就出块、照这个数显示；不是数字才看 fundDown / 不出块
+      const FHAS = !!cfg && typeof cfg.fundLimit === 'number' && isFinite(cfg.fundLimit);
+      const FL = FHAS ? Number(cfg.fundLimit) : 0;
+      const FDOWN = !!(cfg && cfg.fundDown);
       // 拆回原来的形状，下面的加工逻辑一字不动
       if (s && typeof s.scopeTag === 'string' && s.scopeTag !== this.data.scopeTag) this.setData({ scopeTag: s.scopeTag });   // 2026-09-23 待办 1.7：服务端给的范围小标兜底（首次打开本机还没缓存身份时）
       const agg = { list: s.specAgg || [] };
@@ -448,18 +607,26 @@ Page({
       const rec = { data: s.recent || [] };
       // 结存
       const specs = agg.list.map(r => {
-        let left = (r.inW || 0) - (r.outW || 0);
+        let left = r.left !== undefined && r.left !== null ? Number(r.left) : (r.inW || 0) - (r.outW || 0);
         if (Math.abs(left) < 0.0005) left = 0;   // 舍入尾巴的负零(-0.000)归 0；真超卖(有真负值)仍走下面 neg 标红报警(§3.11)
         return {
           spec: r._id,
           sshort: specShort(r._id),
+          sseg: specSeg(specShort(r._id)),
           left: left,
           leftText: left.toFixed(3),
           // 2026-09-23 返修 B4：锁货批准即占——这一规格被锁了多少，行上标「已锁 X 吨」（结存数字本身是实物，不扣）
           lockText: (this._bootLocked && this._bootLocked[r._id] && this._bootLocked[r._id].w > 0.0005) ? Number(this._bootLocked[r._id].w).toFixed(3) : '',
-          pieces: (r.inP || 0) - (r.outP || 0),
+          pieces: isCoil(r._id) ? 0 : (r.inP || 0) - (r.outP || 0),   // 问139：盘螺不设件数，不进合计
+          coil: isCoil(r._id),   // 2026-10-16 K2：盘螺过磅记吨，不显示件数
           neg: left < 0,
-          bar: 0
+          bar: 0,
+          // 问1082-08 A 方案：盘螺出库吨超过入库吨容差（服务端 poundDiff，吨）时，行内标「出超入」＋数格（入库、出库、超出吨、超出‰）；只展示服务端回包，不在前端另算超出吨
+          over: false,   // 问1166：不再标「出超入」、不显磅差；旧：isCoil(r._id) && Number(r.poundDiff) > 0
+          ovIn: Number(r.inW || 0).toFixed(3),
+          ovOut: Number(r.rawOutW !== undefined ? r.rawOutW : r.outW || 0).toFixed(3),
+          ovT: Number(r.poundDiff || 0).toFixed(3),
+          ovPm: Number(r.inW) > 0 ? (Number(r.poundDiff || 0) / Number(r.inW) * 1000).toFixed(3) : '—'
         };
       });
       const maxLeft = Math.max.apply(null, specs.map(s => Math.abs(s.left)).concat([1]));
@@ -477,14 +644,17 @@ Page({
       let buy = 0, estLines = 0, noPriceLines = 0;
       let directOcc = 0;         // 直发未回款那部分（诊断区展示用）
       let directAll = 0;         // 直发总额：直发不进库存，容易被忽略，看板单列一格
+      const dirList = [];        // 问108-P 4：直发各单（单号、吨、金额），只给「直发金额」讲解半屏
       const missDates = [];      // 缺哪几天的报价，直接报出来，别让人猜
       const missSet = {};        // 到底哪几行没匹配上：发货日 + 规格
       (buyData.orders || []).forEach(o => {
         // 采购侧统计（金额/暂估/缺价）只看入库+直发；提货单只参与下面的 stockRemain 扣减
         if (o.mode !== 'in' && o.mode !== 'direct') return;
+        let dAmt = 0, dW = 0;
         (o.items || []).forEach(it => {
           const lc = lineCost(it, o.date, buyData.prices);
           buy += lc.amount;
+          if (o.mode === 'direct') { dAmt += lc.amount; dW += Number(it.weight || 0); }
           // 直发（不进库存）未回款：按采购成本计入占用，回款即释放。
           // 2026-08-30 起「对外销售一律款到发货」不再成立——计划单可以选先货后款，
           // 对外也会有正当的未回款。这里只看 payStatus，不看 channel，本来就不受影响。
@@ -501,11 +671,21 @@ Page({
             missSet[mk] = { date: d, spec: String(it.spec || '') };
           }
         });
+        if (o.mode === 'direct' && dW > 0 && o.code) dirList.push({ code: String(o.code), w: dW, amt: dAmt });
       });
       // 在库占用口径（2026-08-28 统一）：加权平均——结存 × 该规格全历史加权进价。
       // 与经营报告的出库成本、与桌面《山晋国贸出入库总表》同口径，
       // 「采购总额 − 出库成本 = 在库货值」恒成立。看板/库存/台账/盈亏四处同一函数。
-      const rem = stockRemain(buyData.orders, buyData.prices);
+      let rem = stockRemain(buyData.orders, buyData.prices);
+      // 2026-10-02 待办 1.7 补丁乙第 1 条：分公司/科室领导手里的入库单没有进价，上面逐行算的是指导价暂估——换成服务端按真实进价算好的汇总数
+      const uc = this._uc;
+      if (uc && uc.board) {
+        buy = uc.board.buy; directAll = uc.board.directAll; directOcc = uc.board.directOcc;
+        estLines = uc.board.estLines; noPriceLines = uc.board.noPriceLines;
+        dirList.length = 0;   // 服务端汇总口径没有逐单，直发半屏不出明细表
+        missDates.length = 0; Object.keys(missSet).forEach(k => { delete missSet[k]; });
+        rem = (uc.rem && uc.rem.all) || {};
+      }
 
       // ---- 诊断：缺价的具体规格 + 各日期已存报价明细 ----
       const missList = Object.keys(missSet).sort().map(k => Object.assign({}, missSet[k], { mk: k, sshort: specShort(missSet[k].spec) }));
@@ -529,12 +709,13 @@ Page({
       // 那条负的会被单独夹成 0，等于卖掉的货还压着资金 —— 和库存页差出一大截。
       const netBySpec = {};
       specs.forEach(r => {
-        const k = normSpec(r.spec);
+        const k = specKey(r.spec);   // 2026-10-16 K1：同 stockRemain 的分桶键，rem[k] 才取得到成本
         netBySpec[k] = (netBySpec[k] || 0) + Number(r.left || 0);
       });
       // 存货占用对账：每个在库规格的在库成本，逐行核；均价 = 成本÷结存（含未计价吨），
       // 保证「逐行加总 = 头部占用」恒等。头部 stockCost 直接由各行成本相加，同源不会对不平。
       // 超卖档（net<0）在库成本为 0，只标红不占资金。
+      const ucSnap = uc && uc.board ? { sealTo: uc.sealTo || null } : null;   // 2026-10-10 K-4：分公司/科室领导看板份（封存周快照的钱）
       const costRows = Object.keys(netBySpec)
         .filter(k => Math.abs(netBySpec[k]) > 0.0005)
         .map(k => {
@@ -546,15 +727,35 @@ Page({
           // （100 吨里 60 吨无价时：显示 100 × 3000 ＝ 12 万，可 100×3000 是 30 万）。
           // 这一行改用「成本 ÷ 全部在库吨」，逐行相乘加总恰好等于头部的存货占用；
           // 「取到价的吨」那个口径留给库存页的单价展示，两处各自自洽。
-          const avg = left > 0 ? cost / left : 0;
-          return {
+          // 2026-10-09 K 路 1（Codex 10-10 §一 看板与库存页均价，用户只放开数字内容）：均价改回「在库成本 ÷ 有价吨」，同库存页；
+          //   行内算式改成「有价吨 × 均价 ＝ 金额」仍自洽，无价吨不摊成零价，另在行尾写「无价 X 吨待核」；
+          //   分公司/科室领导的钱是封存周快照，均价取快照自带的 sealAvg，不拿封存成本除实时吨
+          const sealAvg = rem[k] && typeof rem[k].sealAvg === 'number' ? rem[k].sealAvg : null;
+          const avg = sealAvg !== null ? sealAvg : (pw > 0 ? cost / pw : 0);
+          const uw = left > 0 ? Math.max(0, left - pw) : 0;
+          const row = {
             spec: k,
             sshort: specShort(k),
-            left: (Math.abs(left) < 0.0005 ? 0 : left).toFixed(3),
+            left: (Math.abs(left) < 0.0005 ? 0 : (left > 0 && sealAvg === null ? Math.min(left, pw) : left)).toFixed(3),
+            uw: uw > 0.0005 && sealAvg === null ? uw.toFixed(3) : '',
             avg: avg > 0 ? String(Math.round(avg)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '待定价',
             amt: (cost / 10000).toFixed(3),   // 万元三位小数（09-09）
             _cost: cost
           };
+          // 2026-10-10 K 路 K-4（Codex 0003 §一 K-4）：对账行整句在这里拼（wxml 同一个文字节点只换成 {{item.line}}，不加节点、不改布局）——
+          //   全有价：照旧「X 吨 × 均价 ＝ 金额 万元」，不多一个字；部分无价：「X 有价吨 × 均价 ＝ 金额 万元；未计价 Y 吨，货值待核」；
+          //   全无价：只写「未计价 Y 吨，货值待核」，不出「0 吨 × 待定价 ＝ 0 万元」；超卖：「超卖 Y 吨」，不出负吨乘式；
+          //   分公司/科室领导（钱是封存周快照）：实时吨与封存钱分开写并标截止日（sealTo），不拼成乘式；没封上写「货值待周结」
+          if (ucSnap) {
+            const md = ucSnap.sealTo ? String(ucSnap.sealTo).slice(5) : '';
+            const suw = rem[k] && rem[k].unpricedW > 0.0005 ? Number(rem[k].unpricedW).toFixed(3) : '';   // 封存时的未计价吨
+            const hasM = avg > 0 && cost > 0;   // 封存成本为 0（超卖、全无价）不配均价，免得「均价 3,000、货值 0」
+            const money = (hasM ? ' 货值 ' + row.amt + ' 万元' : '') + (suw ? (hasM ? '；' : ' ') + '未计价 ' + suw + ' 吨' : '');
+            row.line = '实时' + (left < 0 ? '超卖 ' + (-left).toFixed(3) : ' ' + left.toFixed(3)) + ' 吨；' + (md ? '截至 ' + md + (money || ' 货值 ' + row.amt + ' 万元') : '货值待周结');
+          } else if (left < 0) row.line = '超卖 ' + (-left).toFixed(3) + ' 吨';
+          else if (!(pw > 0.0005)) row.line = '未计价 ' + left.toFixed(3) + ' 吨';
+          else row.line = row.left + (row.uw ? ' 有价吨' : ' 吨') + ' × ' + row.avg + ' ＝ ' + row.amt + ' 万元' + (row.uw ? '；未计价 ' + row.uw + ' 吨' : '');
+          return row;
         });
       const stockCost = costRows.reduce((s0, r) => s0 + r._cost, 0);
       let paid = 0, unpaid = 0;
@@ -572,21 +773,22 @@ Page({
       // 存货占用也不等于额度占用，它答的是「眼下压了多少钱在货上」，只做展示。
       // 已用只认 utils/price.js 的 fundUsed 那一份（全系统唯一）。上面循环里的 buy
       // 还留着，它同时在算暂估行数、缺价日期这些诊断值；两者应当恒等，d3 演练盯着。
-      const used = fundUsed(buyData.orders || [], buyData.prices);
+      const used = (uc && uc.used && typeof uc.used.all === 'number') ? uc.used.all : fundUsed(buyData.orders || [], buyData.prices);
       const avail = FL - used;
       const sale = paid + unpaid;          // 累计销售额，只展示
       const w2 = n => (n / 10000).toFixed(3);   // 万元三位小数（09-09）
 
-      const fund = {
+      // 2026-09-26 76：额度暂不可用时 fund 为 null，看板额度那块不画（wxml 本来就按 fund 判）
+      const fund = (!FHAS && !FDOWN) ? null : {
         limit: w2(FL),
         avail: w2(avail),
         availNeg: avail < 0,
         used: w2(used),
         // 文字和进度条要分开：条宽必须夹在 0~100 才不撑破，可文字夹了就把超额藏了。
         // 红线看的就是这个百分比，已用超过已预付时不能还写「100%」。
-        pct: Math.max(0, Math.round(used / FL * 100)),
+        pct: FL > 0 ? Math.max(0, Math.round(used / FL * 100)) : (used > 0.005 ? 100 : 0),   // 76d：额度为 0 时不除 0
         over: used > FL,          // 超预付：环心数字标红，别把超额藏成 100%
-        barPct: Math.max(0, Math.min(100, Math.round(used / FL * 100))),
+        barPct: FL > 0 ? Math.max(0, Math.min(100, Math.round(used / FL * 100))) : (used > 0.005 ? 100 : 0),
         stock: w2(stockCost),
         sale: w2(sale),
         directAll: w2(directAll),
@@ -608,20 +810,21 @@ Page({
           .filter((v, i, a) => a.indexOf(v) === i).sort().join('、'),
         missList: missList,
         priceCov: priceCov,
-        costRows: costRows
+        costRows: costRows,
+        // 问108-P 4：六格讲解半屏的原始数（元／吨），只读页面已算好的，不另算口径
+        x: { limit: FL, used: used, stock: stockCost, sale: sale, paid: paid, unpaid: unpaid, direct: directAll, tw: tw,
+          spec: costRows.filter(r => r._cost > 0).map(r => ({ lab: r.sshort, left: Number(r.left) || 0, cost: r._cost })), dirs: dirList.slice() }
       };
-
-      // 「含 N 行按指导价预估」原来单独占卡底一行灰字；并进用价对账那一行，少一行不少一个字
-      const covLabel = estLines > 0
-        ? ('用价对账 · ' + estLines + ' 行按指导价预估 ▼')
-        : '用价对账 · 看每笔按多少钱算 ▼';
+      if (fund) fund.rc = this._fundSee ? RC.build(this._recon, fund) : null;   // 问093-6：用价对账展开区（FIFO 层的行由服务端算好）
+      // 2026-09-26 规格-76b / 审核 5ea ②：读不到额度——只有额度那几个数位写「暂不可用」（不带单位、环空轨、不标红）；在库 / 销售 / 直发 / 待定价照常
+      if (fund && FDOWN && !FHAS) Object.assign(fund, { unavailable: true, limit: '暂不可用', avail: '暂不可用', used: '暂不可用', availNeg: false, pct: 0, over: false, barPct: 0 });
 
       // 月进出：服务端现在按 mode + 车牌分组，一行是「某车牌在本月这个方向上跑了几趟」。
       // 车次 = Σ(该车牌值折算的车数 × 趟数)——一格里塞两个车牌就乘 2，
       // 同一辆车跑三趟就是三车。绝不能拿分组行数或单据条数当车数。
       const pick = k => {
         const rows = mon.list.filter(x => x._id && x._id.mode === k);
-        if (!rows.length) return { cars: 0, w: '0.0' };
+        if (!rows.length) return { cars: 0, w: '0.000' };   // 问549：空值也写 3 位
         let cars = 0, w = 0;
         rows.forEach(r => {
           cars += carsOfTruck(r._id.truck) * Number(r.cars || 0);
@@ -658,6 +861,7 @@ Page({
       this._priceSpecs = priceSpecs;
       this._dpRaw = _praw;   // 2026-09-23 待办 1.14（D15）
       this._renderDp();
+      this._loadTk();
       const priceReady = priceSpecs.length > 0;
       let priceTabs = [], priceInfo = {};
       if (priceReady) {
@@ -752,22 +956,29 @@ Page({
         try { cached = wx.getStorageSync('boardPrev'); } catch (e) { cached = null; }
         prevVals = (cached && cached.stock !== undefined)
           ? cached
-          : { stock: fund.stock, sale: fund.sale, direct: fund.directAll };
+          : (fund ? { stock: fund.stock, sale: fund.sale, direct: fund.directAll } : {});
       }
-      const nowVals = { stock: fund.stock, sale: fund.sale, direct: fund.directAll };
-      try { wx.setStorageSync('boardPrev', nowVals); } catch (e) {}
+      if (fund) {
+        const nowVals = { stock: fund.stock, sale: fund.sale, direct: fund.directAll };
+        try { wx.setStorageSync('boardPrev', nowVals); } catch (e) {}
+      }
       // 2026-09-05：资金卡这三个不再翻牌（马「黑框太多」），机场牌只留给月度那三块。
       // prevVals / boardPrev 仍然照旧存 —— 它是「上次看到的值」，D1 闪烁那条线还要用。
       // 零值降灰的标记在这儿算好，别在 wxml 里写 `=== '0.00'` 这种字符串比较：
       // 金额格式化过（带千分位、两位小数），比字符串会漏，比数值才准。
-      fund.stockZero  = !(Number(String(fund.stock).replace(/,/g, ''))  > 0);
-      fund.saleZero   = !(Number(String(fund.sale).replace(/,/g, ''))   > 0);
-      fund.directZero = !(Number(String(fund.directAll).replace(/,/g, '')) > 0);
+      if (fund) {
+        fund.stockZero  = !(Number(String(fund.stock).replace(/,/g, ''))  > 0);
+        fund.saleZero   = !(Number(String(fund.sale).replace(/,/g, ''))   > 0);
+        fund.directZero = !(Number(String(fund.directAll).replace(/,/g, '')) > 0);
+      }
 
       this.setData({
-        covLabel: covLabel,
         prev: prevVals,
         specs,
+        // 2026-10-24 问099：显示用列表——结存、件数都为 0 且没锁货的规格不出行（specs 原样留给导出、在库计数）
+        specsShow: specs.filter(x => x.left !== 0 || x.pieces !== 0 || x.lockText),
+        sbTap: !this._uc,   // 问805：分公司/科室领导手里没有逐批日期，规格行不挂点击（不弹 toast）
+        pendStat: this._fundSee ? RC.pendView(s.pendStat, pend.total) : null,
         trendReady: trendReady,
         trendStart: trendReady ? fmtD(trend[0].date) : '',
         trendTicks: trendTicks,
@@ -781,12 +992,11 @@ Page({
         mIn: pick('in'), mOut: pick('out'), mDirect: pick('direct'),
         missCount: miss.total || 0,
         pendCount: pend.total || 0,
-        unbilledCount: unbilled.total || 0,
         fund: fund,
         recent: rec.data.map(o => {
           // 日期做成撕历（和建龙库存页那个同一套做法）：月份带 + 大号日。
           // 年份只在不是今年时才另外标出来，否则每行都顶一个「2026」纯属噪音。
-          const ymd = String(o.date || '');
+          const ymd = o._trim === true ? '' : String(o.date || '');   // 2026-10-02 越5：裁过的入库单服务端本来就不带日期，撕历、日期都不出
           const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
           const thisYear = fmtToday().slice(0, 4);   // 北京时间的年份
           return {
@@ -802,7 +1012,12 @@ Page({
             calY: (m && m[1] !== thisYear) ? m[1] : '',
             hasCal: !!m,
             w: Number(o.totalWeight || 0).toFixed(3),
-            voided: o.voided === true
+            voided: o.voided === true,
+            // 2026-10-02 待办 1.7 补丁乙 E（审核 10-02，76675f9，审核 10-02 对 D9 1.7 第 3 条的解读：汇总成本可给，入库单据层面（单号、供应商、车牌、逐批进价，以及能把日期对上批次成本的批次明细）不给）：分公司/科室领导拿到的入库单是裁过的（_trim），只显示规格和吨件，日期、车号不出，行不可点
+            trim: o._trim === true,
+            specLine: o._trim === true ? trimSpecLine(o).head : '',
+            specN: o._trim === true ? trimSpecLine(o).n : '',
+            specPcs: o._trim === true ? trimSpecLine(o).pcs : ''
           };
         }),
         specCount: specs.filter(x => x.left > 0.0005).length,   // 2026-09-23 返修 F3：零余量的规格不算「在库」（同库存页口径）
@@ -817,11 +1032,12 @@ Page({
         loading: false,
         staleShown: false
       });
-      this._hasData = true;   // 之后再进页只静默刷新，不再亮全屏加载（马超 2026-09-16 卡顿）
+      this._hasData = true; live.ok(this);   // 之后再进页只静默刷新，不再亮全屏加载（马超 2026-09-16 卡顿）
       // 存一份给下次进页秒开用。只存渲染要的那些字段，别把全量单据也塞进本地存储。
       try {
         const d = this.data;
-        wx.setStorageSync('boardSnap', { t: Date.now(), d: {
+        if (d.bookSel && d.bookSel !== 'self') throw 0;   // 问199-己3：只存默认账，别的账不落快照
+        wx.setStorage({ key: 'boardSnap', fail: function () {}, data: { t: Date.now(), d: {   // 2026-10-17 加载提速：同步写改异步，失败静默
           specs: d.specs, monthLabel: d.monthLabel, mYear: d.mYear, mMon: d.mMon,
           total: d.total, totalPieces: d.totalPieces, totalNeg: d.totalNeg, heroNum: d.heroNum,
           momText: d.momText, momUp: d.momUp, momAbs: d.momAbs, hasTodo: d.hasTodo,
@@ -846,14 +1062,14 @@ Page({
           // 规矩照旧：**屏幕上有数的，快照就得存**；没存＝那一瞬间他看到的是假数。
           mIn: d.mIn, mOut: d.mOut, mDirect: d.mDirect,
           todayIn: d.todayIn, todayOut: d.todayOut,
-          missCount: d.missCount, pendCount: d.pendCount, unbilledCount: d.unbilledCount,
+          missCount: d.missCount, pendCount: d.pendCount,
           priceNow: d.priceNow, priceNowDate: d.priceNowDate,
           priceDelta: d.priceDelta, priceUp: d.priceUp,
           loading: false
-        } });
+        } } });
       } catch (e) { /* 存储满了或被禁，秒开这件事没了而已，不影响用 */ }
       if (trendReady) wx.nextTick(() => this.drawTrend(trend));
-      wx.nextTick(() => { this.drawRing(fund.pct); this.animateHero(tw); });
+      wx.nextTick(() => { if (fund) this.drawRing(fund.pct); this.animateHero(tw); });
       // 数据到了，开场立刻收（组件内部保证印章至少落定，不会闪一下就没）
       const op = this.selectComponent('#op');
       if (op) op.finish();
@@ -862,13 +1078,14 @@ Page({
       done && done();
     })
     .catch(err => {
+      if (err === STALE) return;   // 问416：过期的那次回包整份丢弃，由最新一次负责收尾
       const msgRaw = String((err && (err.message || err.errMsg)) || err);   // 原始报错只进日志（走查 G9）
       console.error('看板读取失败', err, msgRaw);
       this.setData({
         loading: false,
         staleShown: false,   // 失败时别一直挂着「正在更新…」，那是在骗人（走查）
         // 走查 G9：给用户的是人话，开发细节（集合没建、原始报错）只进日志
-        error: '看板数据没加载出来'
+        error: this._hasData ? '' : '看板数据没加载出来'   // 2026-10-16 R14：已有数据时读失败保留旧数据，不换成错误
       });
       done && done();
     });
@@ -878,38 +1095,69 @@ Page({
   retryLoad() { this.setData({ error: '' }); dropCache(); this.load(); },
 
   goDetail(e) {
-    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id, { what: '单据详情', hard: true });
+    if (e.currentTarget.dataset.trim) return;   // 2026-10-02 待办 1.7 补丁乙 E：裁过的入库行不进详情（qOrderDoc 本来就拒）
+    go('navigateTo', '/pages/detail/index?id=' + e.currentTarget.dataset.id + '&from=stock', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   // 预付额度按批：每批打了多少、用了多少、还剩多少；用完的给用完日与周转天数
   _renderFundBatches(cfg, orders, prices) {
+    // 2026-09-26 规格-76b：读不到额度——块照出，标题行整段「暂不可用」，不列批次（只给看得到批次的岗位：服务端带 canSeeBatch）
+    if (cfg && cfg.fundDown) { this.setData({ fbReady: !!cfg.canSeeBatch, fbDown: true, fbList: [], fbCur: null, fbRemain: '', fbTotal: '', fbOver: '' }); return; }
+    this.setData({ fbDown: false });
     const raw = (cfg && cfg.fundBatches) || [];
-    if (!raw.length) { this.setData({ fbReady: false }); return; }
+    if (!raw.length) { this.setData({ fbReady: false, fbCur: null }); return; }
     const r = allocFundBatches(raw, orders || [], prices || []);
     const wan = v => (Number(v || 0) / 10000).toFixed(3);   // 走查 W3：万元三位小数
-    this.setData({
-      fbReady: true,
-      fbList: r.batches.map(function (b, i) {
+    const list = r.batches.map(function (b, i) {
         return { id: b.id, no: i + 1, date: b.date,
                  amount: wan(b.amount), used: wan(b.used), remain: wan(b.remain),
                  pct: b.amount > 0 ? Math.min(100, Math.round(b.used / b.amount * 100)) : 0,
                  done: b.remain <= 0, doneDate: b.doneDate, turnDays: b.turnDays };
-      }),
+    });
+    const cur = list.filter(function (x) { return !x.done; })[0];   // 问426：各批一行写「第 N 批剩 X」，N 取最早一个没用完的批
+    this.setData({
+      fbReady: true,
+      fbList: list,
+      fbCur: cur ? { no: cur.no, remain: cur.remain } : null,
       fbRemain: wan(r.remain), fbTotal: wan(r.total), fbOver: r.over > 0 ? wan(r.over) : ''
     });
   },
 
+  // 问108-P 4：资金卡六格点开讲解半屏（数全取页面已算好的 fund.x 与预付各批 fbList）
+  openFs(e) {
+    const k = e.currentTarget.dataset.k, f = this.data.fund;
+    if (!f || f.unavailable || !f.x) return;
+    const fs = FSHEET.build(k, f.x, this.data.fbReady && !this.data.fbDown ? this.data.fbList : null);
+    if (fs) { this.setData({ fs: fs, fsShow: true }); this._tabHide(true); }
+  },
+  closeFs() { this.setData({ fsShow: false }); this._tabHide(false); },
+
   // 本月利润 / 周转次数 / 周转天数（utils/kpi.js 一份算法，经营报告同源）
   _renderKpi(orders, prices) {
     try {
-      const k = monthKpi(orders || [], prices || [], fmtToday ? fmtToday() : new Date().toISOString().slice(0, 10));
+      const k = (this._uc && this._uc.kpi) || this._kb || monthKpi(orders || [], prices || [], fmtToday ? fmtToday() : new Date().toISOString().slice(0, 10));   // 2026-10-02 待办 1.7 补丁乙第 1 条：分公司/科室领导用服务端按真实进价算的本月利润
       const wan = v => (Number(v || 0) / 10000).toFixed(3);   // 走查 W3：万元三位小数
+      if (k.ready === false) {
+        // 2026-10-11 终审 P1-X2：先进先出不可靠（来源有误）→ 利润、销售额、成本、毛利率、周转都不出数（首屏数字位写「—」，后面固定跟单位；点开明细整行写「待核」），不当 0、不拿旧数顶；清掉上一次的利润明细。结存吨独立可靠，照给
+        const avg = Number(k.avgStock || 0).toFixed(3) + ' 吨', bw = Number(k.beginW || 0).toFixed(3) + ' 吨', ew = Number(k.endW || 0).toFixed(3) + ' 吨';
+        this.setData({
+          kpi: { gross: '—', sale: '—', rate: '—', rateC: '—', ratePct: 0, hasRate: false, ringDeg: 0, turns: '—', turnDays: '—', turnsDeg: 0, daysDeg: 0, outW: '—', avgStock: Number(k.avgStock || 0).toFixed(3), noAvg: '' },
+          kpiDetail: {
+            profit: { title: '本月利润', main: '—', rows: [{ k: '销售额（出库＋直发）', v: '—' }, { k: '成本（出库＋直发）', v: '—' }, { k: '毛利', v: '—', hl: true }], note: '' },
+            turns: { title: '周转次数', main: '—', rows: [{ k: '期初结存', v: bw, sub: true }, { k: '期末结存', v: ew, sub: true }, { k: '平均库存 =（期初＋期末）÷2', v: avg }, { k: '周转次数', v: '—', hl: true }], note: '' },
+            days: { title: '周转天数', main: '—', rows: [{ k: '本月天数', v: k.days + ' 天' }, { k: '周转天数', v: '—', hl: true }] }
+          },
+          kpiReady: true
+        });
+        return;
+      }
       // 圆环进度：毛利率（0–40% 铺满一圈），没有销售额就不画
       const pct = k.rate === null ? 0 : Math.max(0, Math.min(100, k.rate / 40 * 100));
       this.setData({
         kpi: {
           gross: wan(k.gross), sale: wan(k.sale),
-          rate: k.rate === null ? '—' : (Math.round(k.rate * 10) / 10) + '%',
+          rate: k.rate === null ? '—' : (Math.round(k.rate * 10) / 10).toFixed(1),
+          rateC: k.rate === null ? '—' : (Math.round(k.rate * 100) / 100).toFixed(2),   // 问499：丙甲卡片按预览图两位
           ratePct: Math.round(pct),
           hasRate: k.rate !== null,
           ringDeg: Math.round(pct * 3.6),
@@ -918,23 +1166,29 @@ Page({
           turnsDeg: k.turns === null ? 0 : Math.round(Math.max(0, Math.min(100, k.turns / 4 * 100)) * 3.6),
           daysDeg: k.turnDays === null ? 0 : Math.round(Math.max(0, Math.min(100, (30 - Math.min(30, k.turnDays)) / 30 * 100)) * 3.6),
           outW: k.outW.toFixed(3), avgStock: k.avgStock.toFixed(3),
-          noAvg: k.noAvgW > 0.0005 ? k.noAvgW.toFixed(3) : ''
+          noAvg: k.noAvgW > 0.0005 ? k.noAvgW.toFixed(3) : '',   // 问1166：数格照旧，标签改真缺项「缺进价或售价（吨）」（不隐藏，只去「待核」二字）
+          noAvgCoil: ''
         },
         // 明细下钻（马超 2026-09-16「利润/周转/成本都弄明白」）：每个指标点开看它是怎么算出来的。
         kpiDetail: {
           profit: {
             title: '本月利润', main: wan(k.gross) + ' 万元',
-            rows: [
-              { k: '销售额（出库＋直发）', v: wan(k.sale) + ' 万元' },
-              { k: '　· 出库销售额', v: wan(k.outSale) + ' 万元', sub: true },
-              { k: '　· 直发销售额', v: wan(k.directSale) + ' 万元', sub: true },
-              { k: '成本（出库＋直发）', v: wan(k.cost) + ' 万元' },
-              { k: '　· 出库成本（全历史加权均价×吨）', v: wan(k.outCost) + ' 万元', sub: true },
-              { k: '　· 直发成本', v: wan(k.directCost) + ' 万元', sub: true },
-              { k: '毛利 = 销售额 − 成本', v: wan(k.gross) + ' 万元', hl: true },
-              { k: '毛利率 = 毛利 ÷ 销售额', v: k.rate === null ? '—' : (Math.round(k.rate * 10) / 10) + '%' }
+            // 问108-P4 定稿：顶部三格公式（销售额−成本＝毛利），2×2 数格＋毛利率；原「其中」明细行并入数格，字段一个不少
+            eq: [{ lab: '销售额（万元）', v: wan(k.sale) }].concat(Math.abs(Number(k.pendSale || 0)) > 0.0005 ? [{ op: '−' }, { lab: Number(k.pendSale) > 0 ? '缺进价或售价收入（万元）' : '本期缺进价或售价收入净变动（含冲回，万元）', v: wan(k.pendSale) }] : [], [{ op: '−' }, { lab: '成本（万元）', v: wan(k.cost) }, { op: '＝' }, { lab: '毛利（万元）', v: wan(k.gross), res: true }]),   // 问1166：公式不能少一项（少了就加不平），原「待核收入」改真缺项名；旧：待核收入（万元）／本期待核收入净变动（含冲回，万元）   // 2026-10-11 终审 P1-X1：待核收入为负（冲回）也要出，按绝对值判非零、保留负号
+            grid: [
+              { lab: '出库销售额（万元）', v: wan(k.outSale) }, { lab: '直发销售额（万元）', v: wan(k.directSale) },
+              { lab: '出库成本（万元）', v: wan(k.outCost) }, { lab: '直发成本（万元）', v: wan(k.directCost) },   // 10-09 用户定看板毛利统一 FIFO
+              { lab: '毛利率（%）', v: k.rate === null ? '—' : (Math.round(k.rate * 10) / 10).toFixed(1) }
             ],
-            note: k.noAvgW > 0.0005 ? (k.noAvgW.toFixed(3) + ' 吨出库对应的规格还没有进价，这部分成本按 0 计，毛利偏高。到「指导价」补齐后自动更正。') : ''
+            rows: [],
+            note: Number(k.noAvgW || 0) > 0.0005 ? (k.noAvgW.toFixed(3) + ' 吨缺进价或售价（同日先后不明、此前无货），收入和成本都不计入毛利。')
+              : (Number(k.noAvgW || 0) < -0.0005 ? ('本期缺进价或售价吨净变动 ' + k.noAvgW.toFixed(3) + ' 吨（含冲回），收入和成本都不计入毛利。') : '')   // 问1166：写真缺项；旧：X 吨出库待核（…）／本期待核吨净变动
+          },
+          // 问1166：原「待核出库」半屏（问1093-12）改名「缺进价或售价吨」，只给吨数；盘螺超出已按进价计入，不再有磅差、‰ 行
+          pend: {
+            title: '缺进价或售价吨', main: Number(k.noAvgW || 0) > 0.0005 ? k.noAvgW.toFixed(3) + ' 吨' : '—',
+            rows: [{ k: '缺进价或售价（吨）', v: Number(k.noAvgW || 0).toFixed(3) }],
+            note: ''
           },
           turns: {
             title: '周转次数', main: (k.turns === null ? '—' : k.turns.toFixed(2)) + ' 次',
@@ -963,14 +1217,27 @@ Page({
 
   // KPI 明细浮层：点利润/周转次数/周转天数任一卡片，看它怎么算出来的
   openKpi(e) {
+    if (this.data.isStaffV) return;   // 问499：员工只看汇总数，明细（含成本）不开
     const which = e.currentTarget.dataset.k;
     const d = this.data.kpiDetail && this.data.kpiDetail[which];
-    if (d) { this.setData({ kpiSheet: d }); this._tabHide(true); }
+    if (d) {
+      this.setData({ kpiSheet: d }); this._tabHide(true);
+      // 问108-P 4：本月利润半屏加毛利最大／最小各三单与混元一句——都取服务端（qMonthTrial 只给有权的岗位），取不到或没有就不出
+      if (which === 'profit' && this.data.canReport && d.main !== '—') {
+        // 两路并行发出，等都回来再写一次：混元句非空用混元句，否则用 orders3.ai；先到后到不互相覆盖
+        const pO = call('qMonthTrial', {}).then(r => (r && r.orders3) || null).catch(() => null);
+        const pA = require('../../utils/ai.js').ask('qMoneyHint', { kind: 'profit' }).then(x => (x && typeof x.ai === 'string' ? x.ai.slice(0, 60) : '')).catch(() => '');
+        Promise.all([pO, pA]).then(([o, t]) => {
+          const ranks = FSHEET.ranksOf(o), ai = t || (o && typeof o.ai === 'string' ? o.ai.slice(0, 60) : '');
+          if (this.data.kpiSheet && this.data.kpiSheet.title === '本月利润' && (ranks || ai)) this.setData({ 'kpiSheet.ranks': ranks || [], 'kpiSheet.totals': FSHEET.totalsOf(o), 'kpiSheet.ai': ai });
+        }).catch(() => {});
+      }
+    }
   },
   closeKpi() { this.setData({ kpiSheet: null }); this._tabHide(false); },
   // 走查 V1：弹层开着时让悬浮页签条和问AI按钮退场，免得压住弹层底部
   _tabHide(on) {
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().setData({ hide: !!on });
+    const t = this.getTabBar && this.getTabBar(); if (t) t.setData({ hide: !!on });
   },
   noop() {},
 
@@ -979,7 +1246,7 @@ Page({
   goList(e) {
     const f = e && e.currentTarget && e.currentTarget.dataset.flt;
     if (f) { try { wx.setStorageSync('openDocFilter', f); } catch (_) {} }
-    go('switchTab', '/pages/list/index', { what: '流水页', hard: true });
+    go('navigateTo', '/pages/list-tool/index', { what: '流水页', hard: true });   // 问837：流水二级页，左上返回回看板
   },
 
   // 铃铛绑「我的」页那份待办——项目没有通知系统，画个点不动的铃铛就是发明功能
@@ -1061,23 +1328,28 @@ Page({
 
   // 主数滚动（M2）：只在首次进页滚，切 tab 回来不重复滚
   animateHero(target) {
-    if (this._heroDone) { this.setData({ heroNum: group(target.toFixed(3)) }); return; }
+    // 问929-01：900ms 分 27 步滚到终值，.lite 直接终值
+    const lite = !!(this.data.b4 && this.data.b4.lite);
+    if (this._heroDone || lite) { this._heroDone = true; this.setData({ heroNum: group(target.toFixed(3)) }); return; }
     this._heroDone = true;
-    const T0 = Date.now(), DUR = 600;
+    const DUR = 900, STEPS = 27;
+    let i = 0;
     const tick = () => {
-      const t = Math.min(1, (Date.now() - T0) / DUR);
+      i++;
+      const t = Math.min(1, i / STEPS);
       const v = target * (1 - Math.pow(1 - t, 3));
       this.setData({ heroNum: group((t < 1 ? v : target).toFixed(3)) });
-      if (t < 1) this._heroTimer = setTimeout(tick, 32); else this._heroTimer = null;
+      if (t < 1) this._heroTimer = setTimeout(tick, DUR / STEPS); else this._heroTimer = null;
     };
     setTimeout(tick, 150);   // 等卡片落地（M1）再起数
   },
 
   onHide() {
-    this._visible = false;
+    this._visible = false; this._tkStop();
     if (this._spot) { const s = this.selectComponent('#spot'); if (s) s.hide(); return; }   // C2：看板没起的定时器不用停
     this._dpAdd = null;   /* 2026-09-23 待办 1.14（D15 定稿）：离开看板，测算回到默认 +15 */ this.setData({ pin: this._pinOf('') }); this._tabHide(false); this.clearAnims(); live.stop(this._live); this._live = null; },
   onUnload() {
+    this._tkStop();
     if (this._spot) { const s = this.selectComponent('#spot'); if (s) s.unload(); }   // C2：只卸 pg-spot；看板的清理照旧（清不存在的定时器无害）
     this._tabHide(false); this.clearAnims(); live.stop(this._live); this._live = null; },
   clearAnims() {

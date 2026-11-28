@@ -1,0 +1,20 @@
+<view class="pg page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{error}}"><text>{{error}}</text></view>
+  <view class="nm">{{party}}</view>
+  <view class="g3 cd">
+    <view class="cells">
+      <view class="ce"><view class="ck">历史沟通（次）</view><view class="cv">{{t ? t.cells.chat : '—'}}</view></view>
+      <view class="ce"><view class="ck">历史成交（次）</view><view class="cv">{{t ? t.cells.deal : '—'}}</view></view>
+      <view class="ce"><view class="ck">累计成交（吨）</view><view class="cv">{{t ? t.cells.tons : '—'}}</view></view>
+    </view>
+  </view>
+  <view class="srch"><text class="tag cer" wx:if="{{phase === 'search'}}">检索中</text><text class="tag cer" wx:elif="{{t}}">已查：{{t.found[0]}}、{{t.found[1]}}</text></view>
+  <view class="g3 tx" wx:if="{{t}}"><view class="tt">话术草稿</view><view class="tb">{{t.text}}</view></view>
+  <view class="fbar {{lite ? 'lite' : ''}}">
+    <view class="dfoot">
+      <view class="gcap full"><view class="gcap-b wbtn {{busy ? 'off' : ''}}" bindtap="again"><text class="lic-rd gi"></text>重写</view>
+      <view class="gcap-b cbtn {{t && t.checked && !busy ? '' : 'off'}}" bindtap="copy"><text class="lic-cp gi"></text>{{copied ? '已复制' : '复制话术'}}</view></view>
+    </view>
+  </view>
+  <fade-blur anchor="144" />
+</view>

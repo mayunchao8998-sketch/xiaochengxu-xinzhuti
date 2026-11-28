@@ -1,0 +1,1 @@
+<view class="bkbar" wx:if="{{items.length > 1}}"><unitseg items="{{items}}" idx="{{idx}}" lite="{{lite}}" bind:pick="onPick" /></view>

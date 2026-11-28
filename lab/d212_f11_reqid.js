@@ -12,6 +12,7 @@ require('module').Module._initPaths();
 const { load, S, as } = require('./load');
 const { mkPage } = require('./mpload');
 const api = load('cloudfunctions/api/index.js');
+const hasDone = (d, k) => !!d && ((Array.isArray(d.doneReqs) && d.doneReqs.indexOf(k) >= 0) || d.doneReqId === k);   // 2026-09-25 审核 5bb 58：完成标记改成 doneReqs 数组（老单 doneReqId 照认）
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 const flush = () => new Promise(r => setTimeout(r, 30));
@@ -61,7 +62,7 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
   // 二次返修 ③：pending 超过 60 秒才下结论；业务单上有完成标记 doneReqId → 回成功（不拿别的单号冒充）
   Object.assign(S.reqResults.find(x => x._id === K3), { code: 'pending', at: new Date(Date.now() - 61000), atMs: Date.now() - 61000 }); delete S.reqResults.find(x => x._id === K3).data;
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
-  ok(r2.ok && r2.again && S.customer_stock_jobs.length === nj && S.reqResults.find(x => x._id === K3).code === 'ok' && jobK3.doneReqId === K3,
+  ok(r2.ok && r2.again && S.customer_stock_jobs.length === nj && S.reqResults.find(x => x._id === K3).code === 'ok' && hasDone(jobK3, K3),
     '★ 做完了、结果没落（pending 超 60 秒）：按完成标记 doneReqId 查到 → 回成功，不重复建');
   Object.assign(S.reqResults.find(x => x._id === K3), { code: 'error' });
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
@@ -72,6 +73,7 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
   ok(!r2.ok && r2.pending && S.customer_stock_jobs.length === nj - 1, '★ pending 且按 reqId 查不到业务单：回「结果未明」，不许直接重跑');
   S.reqResults.find(x => x._id === K3).code = 'error';
+  delete S.reqResults.find(x => x._id === K3).done;   // 2026-09-24 F11 ⑦：半路出错就不会有完成点 done（它只在完成标记全写上后才落）
   S.customer_stock_jobs = S.customer_stock_jobs.filter(j => j.truck !== '晋D1');   // 当作上次半路出错、没建成
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K3 }, BD));
   ok(r2.ok && !r2.again && S.reqResults.find(x => x._id === K3).code === 'ok' && S.customer_stock_jobs.filter(j => j.truck === '晋D1').length === 1, '上一次执行出错（error）且按 reqId 查不到业务单：同键再来重跑，落 ok（' + (r2.msg || '建成') + '）');
@@ -82,7 +84,8 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
   ok(r2.ok && S.plans[0].lastReqId === K6, '改动业务单：记 lastReqId（' + (r2.ok ? '已撤回' : r2.msg) + '）');
   seed(); S.__missing = ['reqResults']; delete S.reqResults;
   as('o-g'); r2 = await api.main(Object.assign({ action: 'submitCustStock', reqId: K1 }, BODY));
-  ok(r2.ok && S.customer_stock_jobs.length === 1, 'reqResults 集合线上还没建：照旧跑（不挡业务）'); S.__missing = [];
+  // 2026-09-25 审核 5v 第 50 条（Codex 第九轮第 3 项）翻口径：集合不存在不再「照旧跑、不做幂等」，带编号的写动作失败关闭
+  ok(!r2.ok && S.customer_stock_jobs.length === 0, 'reqResults 集合线上还没建（50 翻）：带编号的写动作拒，不落单（' + r2.msg + '）'); S.__missing = [];
   // 执行出错：让动作中途抛
   seed();
   const K4 = 'r3333333333333333333333333333333c';
@@ -154,33 +157,11 @@ const K1 = 'r0123456789abcdef0123456789abcdef';
     ok(got === want && qs.length === 1 && qs[0].id === sent[0].reqId, '★ submit 结果未明 → 用同一个键自动查一次 → ' + want + (s.msg ? '（' + s.msg + '）' : ''));
   }
   const rg = global.wx.getRandomValues; delete global.wx.getRandomValues; mode = 'ok'; sent.length = 0;
-  await AP.call('submitPlan', { e: 1 });
-  ok(!('reqId' in sent[0]), '基础库没有 getRandomValues：不发 reqId（审核定，不许退回 Math.random 拼）');
+  await AP.call('submitPlan', { e: 1 }).catch(() => {}); await AP.call('submitPlan', { e: 2 }).catch(() => {});
+  // 2026-09-25 审核 5as 50d 定甲（翻 09-24 那条「不许退回 Math.random」）：没有 getRandomValues 时退到 时间 + 两次随机 + 计数器，照常发、不裸发
+  ok(sent.length === 2 && /^r[0-9a-f]{32}$/.test(sent[0].reqId || '') && /^r[0-9a-f]{32}$/.test(sent[1].reqId || '') && sent[0].reqId !== sent[1].reqId, '★ 50d 基础库没有 getRandomValues（50d 翻）：编号照样生成、格式合法、连发两次不同，不裸发（' + (sent[0] || {}).reqId + '）');
   global.wx.getRandomValues = rg;
   Object.keys(global.wx).forEach(k => { delete global.wx[k]; }); Object.assign(global.wx, WX_SAVE);
-
-  console.log('\n④ 客户存货表单');
-  seed();
-  const calls = []; let net = true;
-  const H = { call: async (a, d) => { calls.push(Object.assign({ action: a }, d)); if (a === 'submitCustStock' && net) { const e = new Error('还没确认是否提交上'); e.unknown = true; e.reqId = d.reqId; throw e; }
-    if (a === 'qReqResult') return { found: false }; if (a === 'submitCustStock') return { id: 'cs_1', code: 'KC-1' }; return []; },
-    alert: (t, m) => calls.push({ alert: t, m: m }), newReqId: (() => { let n = 0; return async () => 'r' + String(++n).padStart(32, '0'); })() };
-  global.wx.setStorageSync && global.wx.setStorageSync('user_role', 'guest');
-  const cp = mkPage('pages/custstock/index.js', H);
-  cp.load = () => {};
-  cp.setData({ direction: 'in', truck: '晋A1', driver: '老王', driverPhone: '13811112222', rows: [{ spec: 'Φ16', pieces: '1', weight: '2' }] });
-  cp.submit(); await flush(); await flush();
-  const s1 = calls.filter(x => x.action === 'submitCustStock');
-  ok(s1.length === 1 && calls.some(x => x.alert === '还没确认是否提交上') && cp.data.truck === '晋A1', '断网：「还没确认是否提交上」，填的还在');
-  cp.submit(); await flush(); await flush();
-  const s2 = calls.filter(x => x.action === 'submitCustStock');
-  ok(s2.length === 2 && s2[1].reqId === s2[0].reqId, '★ 同一轮再点：同一个键（' + s2[1].reqId + '）');
-  cp.setData({ truck: '晋A2' }); cp.submit(); await flush(); await flush();
-  const s3 = calls.filter(x => x.action === 'submitCustStock');
-  ok(s3[2].reqId !== s3[1].reqId, '内容改了：换新键');
-  net = false; cp.submit(); await flush(); await flush();
-  const s4 = calls.filter(x => x.action === 'submitCustStock');
-  ok(s4[3].reqId === s3[2].reqId && !cp._reqId, '成功以后清掉键（下一次是新一轮）');
 
   console.log('\n⑤ 闻喜库 D19');
   const FILES = { bill: ['cloud://b'], stamp: ['cloud://s'], head: ['cloud://h'], tail: ['cloud://t'] };

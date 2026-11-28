@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "提醒门槛",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index"
+  }
+}

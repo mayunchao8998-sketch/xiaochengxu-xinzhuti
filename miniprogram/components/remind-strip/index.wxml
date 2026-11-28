@@ -1,0 +1,17 @@
+<view class="rsc {{lite ? 'lite' : ''}} {{mo}} {{item.tone === 'rd' ? 'rd' : ''}} {{item.tight ? 'tight' : ''}}" wx:for="{{items}}" wx:key="id">
+  <view class="rs-t">
+    <view class="rs-dot" wx:if="{{item.ai}}"></view><view class="rs-i" wx:else>!</view>
+    <text class="rs-tt">{{item.title}}</text>
+    <text class="rs-ai" wx:if="{{item.ai}}">AI</text>
+  </view>
+  <view class="rs-cells c{{item.cells.length}}">
+    <view class="rs-ce" wx:for="{{item.cells}}" wx:for-item="c" wx:key="l">
+      <text class="rs-l">{{c.l}}</text>
+      <text class="rs-n {{c.cls}}">{{c.n}}</text>
+    </view>
+  </view>
+  <view class="rs-f">
+    <text class="rs-src">出处 <text class="zf"></text> {{item.label}}</text>
+    <view class="rs-btn" wx:if="{{!(hideGo && item.act === '去原单')}}" data-i="{{index}}" bindtap="onAct" aria-role="button">{{item.act}}</view>
+  </view>
+</view>

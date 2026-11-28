@@ -1,11 +1,16 @@
-<view class="page">
+<view class="v26 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
+  <!-- 10-04 待办 T07：山晋智能体建议入口行（22 §4） -->
+  <ai-entry for="boss,admin" />
 
-
+  <view class="trow"><view class="ttl">经营报告</view><view class="exp" hover-class="press" bindtap="expOpen" aria-role="button" aria-label="一键导出运营报告"><view class="expi zdl"></view><text>一键导出运营报告</text></view></view>
   <view class="seg">
-    <view class="s {{kind === 'week' ? 'on' : ''}}" bindtap="pickWeek">周报</view>
-    <view class="s {{kind === 'month' ? 'on' : ''}}" bindtap="pickMonth">月报</view>
-    <view class="s {{kind === 'custom' ? 'on' : ''}}" bindtap="pickCustom">自定义</view>
+    <view class="s {{kind === 'week' ? 'on' : ''}}" data-k="week" bindtap="pickSeg">本周</view>
+    <view class="s {{kind === 'lastWeek' ? 'on' : ''}}" data-k="lastWeek" bindtap="pickSeg">上周</view>
+    <view class="s {{kind === 'month' ? 'on' : ''}}" data-k="month" bindtap="pickSeg">本月</view>
+    <!-- 分公司、科室领导不出自选（隔离审查越1） -->
+    <view class="s {{kind === 'custom' ? 'on' : ''}}" data-k="custom" bindtap="pickSeg" wx:if="{{!noCustom}}">自选</view>
   </view>
 
   <view class="dates" wx:if="{{kind === 'custom'}}">
@@ -18,272 +23,424 @@
     </picker>
   </view>
 
-  <view class="range" wx:if="{{sum}}">{{label}} · 共 {{sum.days}} 天 · 对比 {{sum.prevLabel}}</view>
-  <view class="range" wx:else>{{label}}</view>
+  <view class="sumrow" wx:if="{{!loading}}"><view class="exp sumcap" hover-class="press" bindtap="sumOpen" aria-role="button" aria-label="AI 总结"><view class="zsp"></view><text>AI 总结</text></view></view>
+  <view class="skel" wx:if="{{loading}}">
+    <view class="stamps"><view class="sk skp"></view><view class="sk skp"></view><view class="sk skp"></view></view>
+    <view class="grid"><view class="sk skc"></view><view class="sk skc"></view><view class="sk skc"></view><view class="sk skc"></view></view>
+    <view class="sk skl"></view>
+  </view>
 
-  <view class="tip" wx:if="{{loading}}">正在汇总…</view>
-  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+  <block wx:if="{{!loading && v}}">
+    <!-- 期间栏印记 -->
+    <view class="stamps" wx:if="{{v.stamps.verOdd || !v.stamps.full || (v.stamps.cmpOdd && v.stamps.cmp)}}">
+      <text class="stp warn" wx:if="{{v.stamps.verOdd}}">{{v.stamps.ver}}</text>
+      <text class="stp warn" wx:if="{{!v.stamps.full}}">取数不完整</text>
+      <text class="stp cel" wx:if="{{v.stamps.cmpOdd && v.stamps.cmp}}">{{v.stamps.cmp}}</text>
+    </view>
+    <!-- N20 W2：有单没算进来——琥珀玻璃条；运维点开列单，其余人只见条与张数 -->
+    <view class="badbar {{badOps ? 'tap' : ''}}" wx:if="{{badN > 0}}" bindtap="badOpen"><view class="bdot"></view><text class="bt">有 {{badN}} 张单没算进来</text><text class="bgo" wx:if="{{badOps}}"><text class="zf"></text></text></view>
 
-  <block wx:if="{{ready}}">
-
-    <!-- AI 研判（2026-09-17，预生成，只读） -->
-    <ai-card wx:if="{{ai && ai.text}}" title="经营研判" tag="AI 研判" date="{{ai.gen}}" stale="{{ai.stale}}">
-      <text class="aiin">{{ai.text}}</text>
-    </ai-card>
-    <ai-note wx:if="{{ai && ai.fundNote}}" text="{{ai.fundNote}}" />
-    <ai-note wx:if="{{ai && ai.alertNote}}" text="{{ai.alertNote}}" />
-
-    <!-- 一 · 经营结果 -->
-    <view class="card">
-      <view class="sec"><view class="sico s1"></view><text>经营概况</text></view>
-      <view class="hero">
-        <view class="hk">毛利</view>
-        <view class="hv {{sum.grossUp ? '' : 'down'}}">{{sum.gross}}<text class="hu">万元</text></view>
-        <view class="hs">毛利率 {{sum.rate}} · 较上期 <text class="{{sum.dRateCls}}">{{sum.dRate}}</text></view>
-        <!-- ★ 异常：毛利率跌超阈值时当面说一句，并说清跌了多少。
-             阈值写在 js 顶上的 ALERT_RATE_DROP，不硬编码在这儿。 -->
-        <view class="alarm" wx:if="{{sum.rateAlert}}">⚠ 毛利率较上期下滑 {{sum.rateDrop}}</view>
+    <!-- 1 本期结论：先一句话（周报 A，只出毛利差和主因；拆不了、比不了整句不出），再四个数格 -->
+    <view class="pem" wx:if="{{v.pe}}"><view class="pet">{{v.pe.text}}</view><view class="peb" wx:if="{{v.pe.btn}}" hover-class="press" bindtap="peGo" aria-role="button">{{v.pe.btn}} <text class="zf"></text></view></view>
+    <view class="card con" wx:if="{{!v.pe && v.con}}">
+      <view class="conl"><view class="conl1">{{v.con.pre}}</view><view class="conl2"><block wx:if="{{v.con.flat}}">{{v.con.flatTxt}}</block><block wx:else>{{v.con.verb}} <text class="{{v.con.cls}}">{{v.con.amt}}</text><block wx:if="{{v.con.pct}}">，{{v.con.verb}} <text class="{{v.con.cls}}">{{v.con.pct}}</text></block></block></view></view>
+      <view class="conn" wx:if="{{v.con.note}}">{{v.con.note}}</view>
+    </view>
+    <view class="card con" wx:elif="{{!v.pe && v.conNo}}"><view class="conl">{{v.conNo}}</view></view>
+    <view class="grid" wx:if="{{!v.pe}}">
+      <view class="kc" hover-class="press" wx:for="{{v.cards}}" wx:key="key" data-k="{{item.key}}" bindtap="dtOpen">
+        <view class="kl">{{item.label}}</view>
+        <view class="kv {{item.val.length > 10 || (v.cards[index % 2 ? index - 1 : index + 1] && v.cards[index % 2 ? index - 1 : index + 1].val.length > 10) ? 'long' : ''}}">{{item.val}}<text class="ku" wx:if="{{item.unit}}">{{item.unit}}</text></view>
+        <view class="kd {{item.cmpCls}}" wx:if="{{item.cmpV || item.cmpL}}"><text class="kdl" wx:if="{{item.cmpL}}">{{item.cmpL}}</text><text class="kdv">{{item.cmpV}}</text></view>
       </view>
-      <view class="grid">
-        <view class="g3">
-          <view class="gv">{{sum.inW}}<text class="gc">{{sum.dInW}}</text></view>
-          <view class="gk">进货（吨）· {{sum.inCars}} 车</view>
-        </view>
-        <view class="g3">
-          <view class="gv">{{sum.outW}}<text class="gc">{{sum.dOutW}}</text></view>
-          <view class="gk">出库（吨）· {{sum.outCars}} 车</view>
-        </view>
-        <view class="g3">
-          <view class="gv">{{sum.sale}}<text class="gc {{sum.dSaleCls}}">{{sum.dSale}}</text></view>
-          <view class="gk">销售额 · 万元</view>
-        </view>
-      </view>
-      <view class="note" wx:if="{{sum.hasDirect}}">其中直发 {{sum.dW}} 吨（{{sum.dCars}} 车，较上期 {{sum.dDW}}）</view>
+    </view>
+    <!-- 问088 L435：毛利旁「怎么算的 ›」，点开看每笔出库先出哪批、各出多少吨 -->
+    <view class="fqr" wx:if="{{!v.pe && v.fifoG}}"><view class="fqg" hover-class="press" bindtap="fqGross" aria-role="button">怎么算的 <text class="zf"></text></view></view>
+
+    <view class="alert" wx:if="{{!v.pe}}" wx:for="{{v.alerts}}" wx:key="*this" hover-class="{{v.alertEx[index] ? 'press' : ''}}" data-k="rt" bindtap="{{v.alertEx[index] ? 'dtOpen' : ''}}"><view class="adot"></view><text>{{item}}</text><text class="zf" wx:if="{{v.alertEx[index]}}"></text></view>
+
+    <view class="card list" wx:if="{{!v.pe}}">
+      <view class="lr" hover-class="press" data-k="ledger" bindtap="dtOpen"><text class="lk">扣资金成本后收益（元）</text><text class="lv">{{v.after.v}}</text></view>
+      <view class="lr" wx:if="{{!v.pendHide}}" hover-class="press" data-k="pend" bindtap="dtOpen"><text class="lk"><text class="dot am"></text>缺进价或售价（吨）</text><text class="lv">{{v.pending}}</text></view>
     </view>
 
-    <!-- 一点五 · 业务经理业绩 -->
-    <view class="card" wx:if="{{salesPerf.length}}">
-      <view class="sec"><view class="sico s1"></view><text>业务人员业绩</text></view>
-      <!-- 走查 T8/T9：表头只写短词，单位统一写在表上方，窄列不折行 -->
-      <view class="spunit">单位：吨 / 万元</view>
-      <view class="sphead">
-        <text class="sph1">经理</text>
-        <text class="sph2">出货</text>
-        <text class="sph2">车数</text>
-        <text class="sph2">销售</text>
-        <text class="sph2">毛利</text>
-        <text class="sph2">利率</text>
-      </view>
-      <!-- 点一行展开这个人卖给了谁（2026-09-20）。明细在 salesPerf 里算好了，**点开不重新取数**。
-           › 转 90° 表示展开态 —— 它不跳页，所以不用跳页那种 ›（跳转总则第 4 条）。 -->
-      <block wx:for="{{salesPerf}}" wx:key="name">
-        <view class="sprow can" data-name="{{item.name}}" bindtap="toggleSalesDetail">
-          <text class="spn">{{item.name}}<text class="spar {{item.open ? 'on' : ''}}">›</text></text>
-          <text class="spv">{{item.w}}</text>
-          <text class="spv">{{item.cars}}</text>
-          <text class="spv">{{item.sale}}</text>
-          <text class="spv">{{item.gross}}</text>
-          <text class="spv">{{item.rate}}</text>
+    <view class="pill" wx:if="{{!v.pe && v.noSplit}}"><text class="dot am"></text>{{v.noSplit}}</view>
+
+    <!-- 2 毛利从哪来 -->
+    <view class="cgc {{lite ? 'lite' : ''}}" wx:if="{{(v.chg || v.factors || todo.length || aiCards.length)}}">
+      <block wx:if="{{v.chg}}">
+        <view class="fh"><text>{{v.chg.title}}</text><text class="cgt" wx:if="{{v.chg.tag}}">{{v.chg.tag}}</text></view>
+        <view class="fcs">
+          <view class="fc" wx:for="{{v.chg.cells}}" wx:key="k" hover-class="press" data-k="{{item.dk}}" bindtap="dtOpen"><view class="fk">{{item.k}}</view><view class="fv">{{item.v}}</view></view>
         </view>
-        <view class="spdet" wx:if="{{item.open}}">
-          <view class="spdrow" wx:for="{{item.parties}}" wx:for-item="p" wx:key="name">
-            <text class="spdn">{{p.name}}</text>
-            <text class="spdv">{{p.w}} 吨 · {{p.cars}} 车</text>
-            <text class="spdv b">{{p.sale}}</text>
+      </block>
+      <block wx:if="{{v.factors}}">
+        <view class="cgd" wx:if="{{v.chg}}"></view>
+        <view class="fh"><text>为什么变</text><text class="cgt">{{v.factors.sum}}</text></view>
+        <view class="fcs">
+          <view class="fc" wx:for="{{v.factors.cells}}" wx:key="id" hover-class="{{item.tap ? 'press' : ''}}" data-id="{{item.id}}" bindtap="{{item.tap ? 'dtOpen' : ''}}" data-k="factor"><view class="fk">{{item.k}}<text class="fch" wx:if="{{item.tap}}"> <text class="zf"></text></text></view><view class="fv">{{item.v}}</view></view>
+        </view>
+      </block>
+      <block wx:if="{{todo.length || aiCards.length}}">
+        <view class="cgd" wx:if="{{v.chg || v.factors}}"></view>
+        <view class="fh"><text>该定的三件事</text><text class="cgt" wx:if="{{todo.length}}">{{todo.length}} 件</text></view>
+      </block>
+      <block wx:if="{{todo.length}}">
+        <view class="tdr" wx:for="{{todo}}" wx:key="id" hover-class="press" data-id="{{item.id}}" bindtap="todoTap">
+          <view class="tdh"><text class="tdn">{{index + 1}}</text><text class="tdt">{{item.t}}</text><text class="cgt tdg" wx:if="{{item.tag}}">{{item.tag}}</text><text class="fch"><text class="zf"></text></text></view>
+          <view class="fcs">
+            <view class="fc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="fk">{{c.k}}</view><view class="fv {{c.c}}">{{c.v}}</view></view>
           </view>
         </view>
       </block>
-    </view>
-
-    <!-- 二 · 毛利归因 -->
-    <view class="card">
-      <view class="sec"><view class="sico s2"></view><text>毛利变动分析</text></view>
-      <block wx:if="{{attr.valid}}">
-        <view class="attrhd">
-          较上期 <text class="{{attr.dGrossSign === '−' ? 'down' : 'up'}}">{{attr.dGrossSign}}{{attr.dGrossAbs}} 万元</text>，拆成三个因子：
-        </view>
-        <view class="arow" wx:for="{{attr.rows}}" wx:key="k">
-          <view class="ak">{{item.k}}</view>
-          <view class="abwrap">
-            <view class="ab {{item.up ? 'up' : 'down'}}" style="width:{{item.bar}}%"></view>
-          </view>
-          <view class="av {{item.up ? 'up' : 'down'}}">{{item.s}}{{item.a}}</view>
+    <!-- 问094-8-08 问105：AI 建议并进「该定的三件事」；N17 叠三层、默认收起、卡的条数顺序数字全按真实数据，没数据的类不出卡 -->
+    <view class="aiwrap {{cardsOpen ? 'open' : ''}} {{lite ? 'lite' : ''}}" wx:if="{{aiCards.length}}">
+      <view class="aih"><text>AI 建议</text><text class="aiai">AI</text><view class="aplw" wx:if="{{!cardsOpen && aiCards.length > 1}}" bindtap="cardsToggle" aria-role="button"><text class="apl">1/{{aiCards.length}} 展开 ⌄</text></view></view>
+      <block wx:for="{{aiCards}}" wx:key="id">
+        <view class="aic k-{{item.kind}} {{item.tone ? 't-' + item.tone : ''}} {{index > 0 ? 'nx' : ''}}" wx:if="{{cardsOpen || index === 0}}" style="animation-delay:{{index * 0.03}}s" bindtap="{{cardsOpen ? '' : 'cardsToggle'}}">
+          <view class="aict"><text class="aib">!</text><text class="aitag">{{item.tag}}</text><text class="aiai">AI</text></view>
+          <view class="aitt"><block wx:if="{{item.titleSegs}}"><text wx:for="{{item.titleSegs}}" wx:for-item="g" wx:key="t" class="{{g.nw ? 'nw' : ''}}">{{g.t}}</text></block><block wx:else>{{item.title}}</block></view>
+          <view class="cells {{item.c3 ? 'c3' : ''}}" wx:if="{{item.cells.length}}"><view class="cell" wx:for="{{item.cells}}" wx:for-item="c" wx:key="l"><text class="cl">{{c.l}}</text><text class="cv {{c.cls}}">{{c.n}}<text class="cu" wx:if="{{c.u}}">{{c.u}}</text></text></view></view>
+          <view class="aisub" wx:if="{{item.sub && !item.tri}}">{{item.sub}}</view>
+          <view class="aisub" wx:if="{{item.how}}">{{item.how}}</view>
+          <view class="aif"><text class="ais"></text><view class="aia" wx:if="{{item.act && !item.opts}}" data-i="{{index}}" catchtap="cardAct" aria-role="button">{{item.label}}</view></view>
+          <view class="aopts" wx:if="{{item.opts && item.opts.length}}"><view class="aopt" wx:for="{{item.opts}}" wx:for-item="o" wx:for-index="j" wx:key="t" data-i="{{index}}" data-j="{{j}}" catchtap="cardOpt" aria-role="button">{{o.t}}</view></view>
         </view>
       </block>
-      <view class="note" wx:else>{{attr.note}}</view>
+      <view class="stk s1 k-{{aiCards[1].kind}}" wx:if="{{!cardsOpen && aiCards.length > 1}}" bindtap="cardsToggle"><text class="stb">{{aiCards[1].tag}}</text>{{aiCards[1].title}}</view>
+      <view class="stk s2 k-{{aiCards[2].kind}}" wx:if="{{!cardsOpen && aiCards.length > 2}}" bindtap="cardsToggle"><text class="stb">{{aiCards[2].tag}}</text>{{aiCards[2].title}}</view>
+      <view class="apill" wx:if="{{cardsOpen && aiCards.length > 1}}" bindtap="cardsToggle" aria-role="button">收起 ⌃</view>
     </view>
-
-    <!-- 三 · 价格 -->
-    <view class="card">
-      <view class="sec"><view class="sico s3"></view><text>价格与成本传导</text></view>
-      <view class="prow"><text class="pk">基准品种</text><text class="pv">{{price.bench}}</text></view>
-      <view class="prow"><text class="pk">本期变价</text><text class="pv">{{price.n}} 次 · 累计 {{price.sum}} 元/吨</text></view>
-      <view class="pstep" wx:for="{{price.steps}}" wx:key="d">
-        <text class="psd">{{item.d}}</text>
-        <text class="pst">{{item.txt}}</text>
-        <text class="psc">{{item.chg}}</text>
-      </view>
-      <view class="prow"><text class="pk">当前挂牌</text><text class="pv">{{price.now}} 元/吨</text></view>
-      <view class="prow" wx:if="{{price.hasUnit}}"><text class="pk">出库单位成本</text><text class="pv">{{price.unitCostNow}} 元/吨<text class="pd {{price.dUnitCostCls}}"> · {{price.dUnitCost}}</text></text></view>
-      <view class="prow last" wx:if="{{price.hasUnit}}"><text class="pk">单位售价</text><text class="pv">{{price.unitSaleNow}} 元/吨<text class="pd {{price.dUnitSaleCls}}"> · {{price.dUnitSale}}</text></text></view>
-      <view class="prow last" wx:if="{{!price.hasUnit}}"><text class="pk">单位成本 / 售价</text><text class="pv cn">本期无出货，算不出</text></view>
-      <view class="warnbox" wx:if="{{price.lag}}">
-        {{price.lagBench}} 进价本期累计 {{price.lagMill}} 元/吨，售价仅调整 {{price.lagSale}} 元/吨，单位毛利收窄
-      </view>
     </view>
-
-    <!-- 四 · 库存与周转 -->
-    <view class="card">
-      <view class="sec"><view class="sico s4"></view><text>库存与周转</text></view>
-      <view class="prow"><text class="pk">期初 → 期末</text><text class="pv">{{inv.begin}} → {{inv.end}} 吨<text class="pd"> · {{inv.dW}}</text></text></view>
-      <view class="prow" wx:if="{{inv.hasOver}}"><text class="pk">账面超卖</text><text class="pv down">{{inv.over}} 吨<text class="pd"> · {{inv.overN}} 个规格，出库多于在库</text></text></view>
-      <view class="prow last"><text class="pk">周转天数</text><text class="pv {{inv.hasTurn ? '' : 'cn'}} {{inv.turnAlert ? 'warn' : ''}}">{{inv.turnTxt}}</text></view>
-      <view class="alarm" wx:if="{{inv.turnAlert}}">⚠ 超过 {{inv.turnLimit}} 天，这批货压得久了</view>
-      <view class="subt" wx:if="{{inv.hasMovers}}">周转较快品种</view>
-      <view class="mrow2" wx:for="{{inv.movers}}" wx:key="name">
-        <view class="ml2">
-          <view class="mn2">{{item.name}}</view>
-          <view class="mc2" wx:if="{{item.empty}}">已售罄</view>
-          <view class="mc2" wx:elif="{{item.coverTxt}}">余 {{item.left}} 吨 · {{item.coverTxt}}</view>
-          <view class="mc2" wx:else>余 {{item.left}} 吨</view>
+    <block wx:if="{{v.specs}}">
+      <view class="bh"><text class="ic i0"></text><text>按规格</text></view>
+      <view class="card tbl"><view class="tbs"><view class="tbi">
+        <view class="tr th"><text class="c0">规格</text><text class="c">出库（吨）</text><text class="c">毛利（元）</text><text class="c1"></text></view>
+        <view class="tr" hover-class="{{item.tap ? 'press' : ''}}" wx:for="{{v.specs.rows}}" wx:key="key" data-k="spec" data-i="{{item.i}}" bindtap="{{item.tap ? 'dtOpen' : ''}}">
+          <text class="c0">{{item.name}}</text><text class="c">{{item.tons}}</text><text class="c b">{{item.gross}}</text><text class="c1 chev {{item.tap ? '' : 'ph'}}"><text class="zf"></text></text>
         </view>
-        <view class="mw2">{{item.w}}<text class="mu2">吨</text></view>
-      </view>
-      <block wx:if="{{inv.hasIdle}}">
-        <view class="subt">本期未动销品种</view>
-        <view class="mrow" wx:for="{{inv.idle}}" wx:key="name">
-          <text class="mn">{{item.name}}</text>
-          <text class="mw">{{item.left}} 吨</text>
+        <view class="tr tot" hover-class="press" data-k="gross" bindtap="dtOpen"><text class="c0">合计</text><text class="c">{{v.specs.tot.tons}}</text><text class="c b">{{v.specs.tot.gross}}</text><text class="c1 chev"><text class="zf"></text></text></view>
+      </view></view></view>
+    </block>
+
+    <!-- 3 谁卖的 -->
+    <block wx:if="{{v.managers}}">
+      <view class="bh"><text class="ic i1"></text><text>谁卖的</text></view>
+      <view class="card tbl"><view class="tbs"><view class="tbi">
+        <view class="tr th"><text class="c0">业务经理</text><text class="c">出库（吨）</text><text class="c">毛利（元）</text><text class="c1"></text></view>
+        <view class="tr" hover-class="{{item.tap ? 'press' : ''}}" wx:for="{{v.managers}}" wx:key="key" data-k="mgr" data-key="{{item.key}}" bindtap="{{item.tap ? 'dtOpen' : ''}}">
+          <text class="c0">{{item.name}}</text><text class="c">{{item.tons}}</text><text class="c b">{{item.gross}}</text><text class="c1 chev {{item.tap ? '' : 'ph'}}"><text class="zf"></text></text>
         </view>
-      </block>
-    </view>
+      </view></view></view>
+    </block>
 
-    <!-- 五 · 资金 -->
-    <view class="card">
-      <view class="sec"><view class="sico s5"></view><text>预付额度与资金占用</text></view>
-      <view class="hero sm">
-        <view class="hv">{{fund.avail}}<text class="hu">万元可用</text></view>
-        <view class="hs">已预付 {{fund.limit}} · 已用 {{fund.used}} · 使用率 <text class="{{fund.pctAlert ? 'warn' : ''}}">{{fund.pct}}%</text></view>
-        <view class="alarm" wx:if="{{fund.pctAlert}}">⚠ 使用率超过 {{fund.pctLimit}}%，再进货前先看额度</view>
-        <view class="hs">存货占用 {{fund.stock}} · 应收 {{fund.recv}}</view>
-      </view>
-    </view>
-
-    <!-- 五点二五 · 在库成本明细 -->
-    <view class="card" wx:if="{{stockDetail.length}}">
-      <view class="sec"><view class="sico s5"></view><text>期末库存成本明细</text></view>
-      <view class="spunit">单位：吨 / 元 / 万元</view>
-      <view class="sphead">
-        <text class="sph1">规格</text>
-        <text class="sph2">吨数</text>
-        <text class="sph2">均价（元/吨）</text>
-        <text class="sph2">货值</text>
-      </view>
-      <view class="sprow" wx:for="{{stockDetail}}" wx:key="name">
-        <text class="spn">{{item.name}}</text>
-        <text class="spv">{{item.w}}</text>
-        <text class="spv">{{item.avg}}</text>
-        <text class="spv">{{item.cost}}</text>
-      </view>
-    </view>
-
-    <!-- 五点五 · 批次勾稽 -->
-    <view class="card" wx:if="{{recon}}">
-      <view class="sec"><view class="sico s5"></view><text>结算核对 · 采购 {{recon.buyN}} / 出库 {{recon.outN}} 批</text></view>
-
-      <view class="rcrow">
-        <view class="rcl">
-          <view class="rcn">采购结算</view>
-          <view class="rcm" wx:if="{{recon.noBuy}}">本期无采购批次</view>
-          <view class="rcm" wx:elif="{{recon.settleMissN}}"><text class="rcamber">未结 {{recon.settleMissN}} 批</text> · {{recon.settleMissDates}}</view>
-          <view class="rcm" wx:else>全部结清</view>
+    <!-- 4 货和钱压在哪 -->
+    <block wx:if="{{v.inv}}">
+      <view class="bh"><text class="ic i2"></text><text>货和钱压在哪</text></view>
+      <view class="card list">
+        <view class="lr lrc" wx:for="{{v.inv}}" wx:key="k" hover-class="{{item.tap ? 'press' : ''}}" data-k="{{item.k}}" bindtap="{{item.tap ? (item.k === 'stock' || item.k === 'fund' ? 'dtOpenInv' : 'invTap') : ''}}">
+          <view class="lrh" wx:if="{{item.label}}"><text class="lk">{{item.label}}</text><text class="chev" wx:if="{{item.tap}}"><text class="zf"></text></text></view>
+          <view class="cells"><view class="cell" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="cl">{{c.k}}</text><text class="cv {{c.c}}">{{c.v}}</text></view></view>
         </view>
-        <view class="rcr">{{recon.settleOk}}<text class="rcu">/ {{recon.buyN}} 批已结</text></view>
       </view>
+      <!-- 问088 L435：库存货值旁「怎么算的 ›」，点开看 FIFO 逐层剩余吨数和成本 -->
+      <view class="fqr" wx:if="{{v.fifoI}}"><view class="fqg" hover-class="press" bindtap="fqInv" aria-role="button">怎么算的 <text class="zf"></text></view></view>
+    </block>
 
-      <view class="rcrow">
-        <view class="rcl">
-          <view class="rcn">进项发票</view>
-          <view class="rcm" wx:if="{{recon.noBuy}}">本期无采购批次</view>
-          <view class="rcm" wx:elif="{{recon.invNoneN || recon.invPartN}}"><text class="rcamber nb" wx:if="{{recon.invNoneN}}">未收 {{recon.invNoneN}} 批</text><text wx:if="{{recon.invNoneN && recon.invPartN}}"> · </text><text class="rcamber nb" wx:if="{{recon.invPartN}}">部分 {{recon.invPartN}} 批</text></view>
-          <view class="rcm" wx:else>全部已核销</view>
+    <!-- 2026-10-09 周报 F：8 周走势——只画已封存周点，相邻两周都有值才连线，缺周断开 -->
+    <!-- A23：当前指标有值的周少于 2 个（layout.n < 2，画不出线）时整块连小标题一起不渲染 -->
+    <block wx:if="{{v.trend && v.trend.n >= 2}}">
+      <view class="bh"><text class="ic i3"></text><text>8 周走势</text></view>
+      <view class="card trd">
+        <view class="tseg"><view class="ts {{item.on ? 'on' : ''}}" wx:for="{{v.trend.tabs}}" wx:key="k" data-k="{{item.k}}" bindtap="trendPick">{{item.label}}</view></view>
+        <view class="tplot" style="width:{{v.trend.w}}rpx;height:{{v.trend.h}}rpx">
+          <view class="tseg-l" wx:for="{{v.trend.segs}}" wx:key="i" style="left:{{item.x}}rpx;top:{{item.y}}rpx;width:{{item.w}}rpx;transform:rotate({{item.deg}}deg)"></view>
+          <view class="tdot {{item.sel ? 'sel' : ''}} {{item.pk ? 'pk' : ''}}" wx:for="{{v.trend.dots}}" wx:key="i" wx:if="{{item.has}}" style="left:{{item.x}}rpx;top:{{item.y}}rpx"></view>
+          <view class="thit" wx:for="{{v.trend.dots}}" wx:key="i" wx:if="{{item.has}}" data-i="{{item.i}}" bindtap="trendDot" aria-role="button" style="left:{{item.x}}rpx;top:{{item.y}}rpx"></view>
+          <block wx:if="{{v.trend.tip}}">
+            <view class="tstem" style="left:{{v.trend.tip.sx}}rpx;top:-8rpx;height:{{v.trend.tip.y + 8}}rpx"></view>
+            <view class="ttip" style="left:{{v.trend.tip.x}}rpx"><text>{{v.trend.tip.txt}}</text></view>
+          </block>
+          <view class="tgap" wx:for="{{v.trend.dots}}" wx:key="i" wx:if="{{!item.has}}" style="left:{{item.x}}rpx"></view>
         </view>
-        <view class="rcr">{{recon.invGotN}}<text class="rcu">/ {{recon.buyN}} 批已核</text></view>
+        <view class="taxis" style="width:{{v.trend.w}}rpx"><text class="tx {{item.has ? '' : 'off'}} {{item.pk ? 'pk' : ''}}" wx:for="{{v.trend.dots}}" wx:key="i" wx:if="{{item.show}}" style="left:{{item.x}}rpx">{{item.lbl}}</text></view>
+        <view class="cells tcells"><view class="tcell" wx:for="{{v.trend.cells}}" wx:key="k" hover-class="press" data-k="gross" bindtap="dtOpen"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}<text class="lu" wx:if="{{item.u}}"> {{item.u}}</text></text></view></view>
       </view>
+    </block>
 
-      <!-- 「磅单核实」对账行撤（2026-09-19 用户定：磅单不再在界面体现）。撤后 进项发票 → 销售结算 仍连续 -->
-
-      <view class="rcrow">
-        <view class="rcl">
-          <view class="rcn">销售结算</view>
-          <view class="rcm" wx:if="{{recon.noOut}}">本期无出库批次</view>
-          <view class="rcm" wx:elif="{{recon.saleSetMissN}}"><text class="rcamber">未结 {{recon.saleSetMissN}} 批</text> · {{recon.saleSetMissDates}}</view>
-          <view class="rcm" wx:else>全部结清</view>
+    <!-- 5 卡在哪：只列有数的，整块无事项不出 -->
+    <block wx:if="{{stuckN}}">
+      <view class="bh"><text class="ic i4"></text><text>卡在哪</text><text class="bhr">{{stuckN}} 项</text></view>
+      <view class="card list">
+        <view class="lr" wx:for="{{v.stuck}}" wx:key="k" hover-class="{{item.tap ? 'press' : ''}}" data-k="{{item.k}}" bindtap="{{item.tap ? 'stuckTap' : ''}}"><text class="lk"><text class="dot {{item.dot}}"></text>{{item.label}}</text><view class="lvc"><text class="lv">{{item.v}}<text class="lu"> {{item.u}}</text></text><text class="chev {{item.tap ? '' : 'ph'}}"><text class="zf"></text></text></view></view>
+        <block wx:if="{{who.length}}">
+          <view class="lr"><text class="lk"><text class="dot gy"></text>卡在谁手里</text></view>
+          <view class="lr sub" wx:for="{{who}}" wx:key="name" hover-class="press" data-k="who" data-key="{{item.name}}" bindtap="dtOpen"><text class="lk">{{item.name}}</text><text class="lv">{{item.n}}</text></view>
+        </block>
+      </view>
+    </block>
+    <!-- N21 所选期间逐单亏损清单：只公司领导（服务端裁），0 张不出 -->
+    <block wx:if="{{lossAll}}">
+      <view class="bh"><text class="ic i5"></text><text>所选期间逐单亏损清单</text><text class="ch gy">{{lossAll.tag}}</text></view>
+      <view class="card list"><view class="lr lrc">
+        <view class="cells"><view class="cell" wx:for="{{lossAll.top}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}<text class="lu" wx:if="{{item.u}}"> {{item.u}}</text></text></view></view>
+        <view class="lod {{item.red ? 'red' : ''}}" wx:for="{{lossAll.rows}}" wx:key="code">
+          <view class="lodt"><text class="lodc">{{item.code}}</text><text class="lodn">{{item.cust}}</text></view>
+          <view class="cells"><view class="cell"><text class="cl">出库（吨）</text><text class="cv">{{item.tons}}</text></view><view class="cell"><text class="cl">每吨（元）</text><text class="cv dn">{{item.per}}</text></view><view class="cell"><text class="cl">合计（元）</text><text class="cv dn">{{item.sum}}</text></view></view>
         </view>
-        <view class="rcr">{{recon.saleSetN}}<text class="rcu">/ {{recon.outN}} 批已结</text></view>
-      </view>
-
-      <view class="rcrow">
-        <view class="rcl">
-          <view class="rcn">销项发票</view>
-          <view class="rcm" wx:if="{{recon.noOut}}">本期无出库批次</view>
-          <view class="rcm" wx:elif="{{recon.saleNoneN}}"><text class="rcamber nb">未开 {{recon.saleNoneN}} 批</text></view>
-          <view class="rcm" wx:else>全部已开</view>
-        </view>
-        <view class="rcr">{{recon.saleInvN}}<text class="rcu">/ {{recon.outN}} 批已开</text></view>
-      </view>
-    </view>
-
-    <!-- 六 · 人员：谁干了什么、干了多少、这条链卡在谁那儿 -->
-    <view class="card">
-      <view class="sec"><view class="sico s6"></view><text>人员工作情况</text></view>
-
-      <view class="tperr" wx:if="{{traceErr}}">{{traceErr}}</view>
-      <!-- 走查 J35：页顶已经有一句「正在汇总…」，这里再来一句「读取中」是两处异步各喊各的。
-           整页还在汇总时这一节不用另说；只有整页出完、单这一节还没回来，才提示它自己那一句。 -->
-      <view class="tperr" wx:elif="{{!trace && !loading}}">人员数据还在读，稍等一下</view>
-
-      <block wx:if="{{trace}}">
-        <view class="tpl" wx:if="{{trace.n}}">本期工作记录</view>
-        <view class="tprow" wx:for="{{trace.people}}" wx:key="key">
-          <view class="tpl1">
-            <view class="tpn">{{item.name}}<text class="tpr">{{item.roleName}}</text></view>
-            <view class="tpa">
-              <text class="tpai" wx:for="{{item.top}}" wx:for-item="a" wx:key="act">{{a.act}} {{a.n}}</text>
-              <text class="tpai more" wx:if="{{item.more}}">等 {{item.more}} 项</text>
-            </view>
+      </view></view>
+    </block>
+    <!-- 2026-10-16 G07 出账稿入口：只给公司领导与运维；读不到封存快照整块不出；不在看板首屏 -->
+    <block wx:if="{{ld}}">
+      <view class="bh"><text class="ic i6"></text><text>出账稿</text><text class="bhr">{{ld.periodText}}</text><text class="ch gy">{{ld.per}}</text></view>
+      <view class="card list"><view class="lr lrc" hover-class="press" bindtap="ldOpen">
+        <view class="lrh"><text class="lk">盈亏</text></view>
+        <view class="cells {{ld.topCols}}"><view class="cell" wx:for="{{ld.top}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}</text></view></view>
+      </view></view>
+    </block>
+    <view class="bh" wx:if="{{lossN}}"><text>待我确认的亏损单</text><text class="ch gy" wx:if="{{kind === 'week' || kind === 'month'}}">上周</text></view>
+    <view class="card list" wx:if="{{lossN}}"><view class="lr lrc" hover-class="press" bindtap="lossOpen">
+      <view class="lrh"><text class="lk">待我确认</text><text class="lnote">{{lossN}} 张 <text class="zf"></text></text></view>
+    </view></view>
+    <!-- 2026-10-16 G05 周报·亏损风险 / G09 盈亏注意点：只认封存周报快照；没有 risk 整块不出 -->
+    <block wx:if="{{rk && rk.sp}}">
+      <view class="bh"><text>{{rk.sp.title}}</text></view>
+      <view class="card list"><view class="lr lrc"><view class="cells"><view class="cell" wx:for="{{rk.sp.cells}}" wx:key="l"><text class="cl">{{item.l}}</text><text class="cv">{{item.n}}</text></view></view></view></view>
+    </block>
+    <block wx:if="{{rk && rk.nRows}}">
+      <view class="bh"><text>亏损风险规格　按最该处理排</text><text class="ch gy">{{rkPer}}</text></view>
+      <view class="stamps" id="rksec"><text class="stp">{{rk.asOf}}</text></view>
+      <view class="card list">
+        <view class="lr lrc" wx:for="{{rk.rows}}" wx:key="k">
+          <view class="lrh" data-k="{{item.k}}" bindtap="rkToggle"><text class="lk"><text class="rkn">{{item.rank}}</text>{{item.spec}}</text><text class="chev"><text class="zf"></text></text></view>
+          <view class="cells">
+            <view class="cell"><text class="cl">在库（吨）</text><text class="cv">{{item.tons}}</text></view>
+            <view class="cell"><text class="cl">库龄档</text><text class="cv rkb">{{item.band}}</text></view>
+            <view class="cell"><text class="cl">浮亏（元）</text><text class="cv dn">{{item.floatYuan}}</text></view>
           </view>
-          <view class="tpc">{{item.total}}<text class="tpcu">笔</text></view>
         </view>
-        <view class="tpnone" wx:if="{{!trace.n}}">本期无操作记录。</view>
-
-        <view class="tpl" wx:if="{{trace.pending.length}}">滞留环节</view>
-        <view class="tpd" wx:for="{{trace.pending}}" wx:key="label">
-          <view class="tpdh">
-            <text class="tpdw">{{item.whoName}}</text>
-            <text class="tpdt">{{item.label}}</text>
-            <text class="tpdn">{{item.n}} 张{{item.wText ? ' · ' + item.wText + ' 吨' : ''}}</text>
-          </view>
-          <view class="tpdi" wx:if="{{item.items.length}}">{{item.items}}</view>
-          <view class="tpdhint" wx:if="{{item.hint}}">{{item.hint}}</view>
-        </view>
-        <view class="tpok" wx:if="{{trace.n && !trace.pending.length}}">本期各业务环节均已办结，无滞留事项。</view>
-      </block>
-    </view>
-
-    <!-- 七 · 要点 -->
-    <view class="card">
-      <view class="sec"><view class="sico s6"></view><text>重点事项与建议</text></view>
-      <view class="pt {{item.tone}}" wx:for="{{points}}" wx:key="index">
-        <view class="ptn">{{index + 1}}</view>
-        <view class="ptt">{{item.t}}</view>
       </view>
-    </view>
-
-    <view class="copy" bindtap="exportDoc">导出 Word 报告</view>
+    </block>
+    <!-- 2026-10-16 G17 滞销规格：一格看最久没出货的规格；N17：超门槛的提醒卡已搬进顶部 AI 建议 -->
+    <block wx:if="{{sl}}">
+      <view class="bh"><text>滞销规格</text><text class="ch gy" wx:if="{{kind === 'week' || kind === 'month'}}">上周</text></view>
+      <view class="card list"><view class="lr lrc"><view class="cells slc"><view class="cell" wx:for="{{sl.cells}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view></view></view>
+    </block>
+    <!-- 2026-10-16 G22/G23/G27/G28/G29：只认封存周报快照，读不到的节整节不出 -->
+    <block wx:for="{{rt.secs}}" wx:key="id" wx:if="{{rt}}">
+      <view class="bh"><text>{{item.title}}</text></view>
+      <view class="card list"><view class="lr lrc">
+        <view class="cells" wx:if="{{item.cells.length}}"><view class="cell" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="cl">{{c.k}}</text><text class="cv">{{c.v}}</text></view></view>
+        <block wx:if="{{item.rows.length}}"><view class="rkh" wx:for="{{item.rows}}" wx:for-item="x" wx:key="k"><text class="lk">{{x.k}}</text><text class="lv {{x.dn ? 'dn' : ''}}">{{x.v}}</text><text class="lnn" wx:if="{{x.n}}">{{x.n}}</text></view></block>
+      </view></view>
+    </block>
   </block>
 </view>
 
-<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
-     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
-<brandload show="{{loading}}" tip="正在载入经营报告…" />
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{expShow}}" title="一键导出运营报告" has-foot="{{true}}" mask-close="{{false}}" bind:close="expClose">
+  <view class="xp {{lite ? 'lite' : ''}}">
+    <view class="xr {{expKind === o.k ? 'on' : ''}}" wx:for="{{expOpts}}" wx:for-item="o" wx:key="k" data-k="{{o.k}}" bindtap="expPick" aria-role="button">
+      <view class="xrl"><text class="xn">{{o.name}}</text><text class="xg">{{o.range}}</text></view>
+      <text class="xc {{o.sealed ? 'sealed' : 'live'}}">{{o.sealed ? '已封存' : '未封存'}}</text>
+      <view class="xt" wx:if="{{expKind === o.k}}"><text class="zk"></text></view>
+    </view>
+    <view class="xcells" wx:if="{{expKind === 'custom'}}">
+      <picker class="xcell" mode="date" value="{{expStart}}" end="{{maxDate}}" bindchange="expStartChg"><view class="xbox"><text class="xk">起</text><text class="xv">{{expStart}}</text></view></picker>
+      <picker class="xcell" mode="date" value="{{expEnd}}" end="{{maxDate}}" bindchange="expEndChg"><view class="xbox"><text class="xk">止</text><text class="xv">{{expEnd}}</text></view></picker>
+      <view class="xcell"><view class="xbox"><text class="xk">天数（天）</text><text class="xv {{expDays > 31 ? 'bad' : ''}}">{{expDays}}</text></view></view>
+    </view>
+  </view>
+  <view slot="foot" class="xfoot"><view class="xgo {{expOk ? '' : 'off'}}" hover-class="{{expOk ? 'press' : ''}}" bindtap="expGo" aria-role="button"><view class="xdl"></view><text>生成并打开 Word</text></view></view>
+</sheet>
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{rkShow}}" title="{{rkSel ? rkSel.spec : ''}}" has-foot="{{false}}" bind:close="rkClose">
+  <view class="dts" wx:if="{{rkSel}}">
+    <view class="rkh"><text class="lk">卖还是压　{{rkSel.tt}} 吨</text></view>
+    <view class="cells"><view class="cell" wx:for="{{rkSel.cells}}" wx:for-item="c" wx:key="k"><text class="cl">{{c.k}}</text><text class="cv {{c.c}}">{{c.v}}</text></view></view>
+    <view class="rkh" wx:if="{{rkSel.range}}"><view class="lkc"><text class="lk">挂牌区间</text><text class="lcmp">挂牌价统计，不是成交预测</text></view><text class="lv">{{rkSel.range}}</text></view>
+    <view class="rkb2"><view class="dtk" hover-class="press" bindtap="rkPlanSheet" aria-role="button">去提计划</view><view class="dtk" hover-class="press" bindtap="rkAskSheet" aria-role="button">问 AI</view></view>
+  </view>
+</sheet>
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{ldShow}}" title="出账稿" has-foot="{{false}}" bind:close="ldClose">
+  <view class="bs {{lite ? 'lite' : ''}}" wx:if="{{ld}}">
+    <view class="card list"><view class="br">
+      <view class="brh"><text class="brd">{{ld.periodText}}　{{ld.basis}}</text><text class="lnote" bindtap="ldFull">全屏 <text class="zf"></text></text></view>
+      <view class="cells {{ld.topCols}}"><view class="cell" wx:for="{{ld.top}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}</text></view></view>
+      <view class="cells"><view class="cell" wx:for="{{ld.cells}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}</text></view></view>
+    </view></view>
+    <view class="card list" wx:if="{{ld.ub}}"><view class="br">
+      <view class="brh"><text class="brd">已出库未开票</text></view>
+      <view class="cells"><view class="cell" wx:for="{{ld.ub.cells}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view>
+    </view></view>
+    <view class="amb" wx:if="{{ld.ub && ld.ub.alert}}">
+      <view class="ambt"><text class="ambb">!</text><text>{{ld.ub.alert.title}}</text></view>
+      <view class="ambn"><view class="ambc" wx:for="{{ld.ub.alert.cells}}" wx:for-item="c" wx:key="k"><text class="ambk">{{c.k}}</text><text class="ambv {{c.hot ? 'hot' : ''}}">{{c.v}}</text></view></view>
+      <view class="ambf"><text class="amba" bindtap="goBill">{{ld.ub.alert.action}}</text></view>
+    </view>
+    <view class="rka"><text class="lnote" bindtap="ldCopy">复制</text><text class="lnote" bindtap="ldExport">导出</text></view>
+  </view>
+</sheet>
+
+<sheet tone="{{sd.press ? 'cerf' : ''}}" neutral="{{true}}" lite="{{lite}}" show="{{sheet}}" title="{{sheetTitle}}" has-foot="{{false}}" bind:close="sheetClose">
+  <view class="bs {{lite ? 'lite' : ''}}" wx:if="{{sd}}">
+    <view class="card list" wx:if="{{sd.note}}">
+      <view class="br"><view class="cells"><view class="cell" wx:for="{{sd.note}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view></view>
+      <view class="br" wx:if="{{sd.note2}}"><view class="cells"><view class="cell" wx:for="{{sd.note2}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view></view>
+      <view class="br" wx:for="{{sd.aged}}" wx:key="k">
+        <view class="brh"><text class="brd">{{item.name}}</text></view>
+        <view class="cells">
+          <view class="cell"><text class="cl">库龄吨</text><text class="cv">{{item.tons}}</text></view>
+          <view class="cell"><text class="cl">货值（万元）</text><text class="cv">{{item.value}}</text></view>
+          <view class="cell"><text class="cl">未计价吨</text><text class="cv {{item.unCls}}">{{item.un}}</text></view>
+        </view>
+      </view>
+    </view>
+    <view class="pw v26" wx:elif="{{sd.press}}">
+      <view class="pwh"><view class="pwc"><text class="pwt">关注（批）</text><text class="pwn">{{sd.press.cnt}}</text></view><view class="pwc"><text class="pwt">吨数（吨）</text><text class="pwv">{{sd.press.tons}}</text></view></view>
+      <view class="nlist">
+        <view class="br" wx:for="{{sd.press.rows}}" wx:key="k" hover-class="press" bindtap="agedOpen">
+          <view class="brh"><text class="brd">{{item.name}}</text><text class="pwb">{{item.batch}}</text><text class="fch"><text class="zf"></text></text></view>
+          <view class="cells">
+            <view class="cell"><text class="cl">库龄（天）</text><text class="cv">{{item.age}}</text></view>
+            <view class="cell"><text class="cl">够卖（周）</text><text class="cv">{{item.weeks}}</text></view>
+            <view class="cell"><text class="cl">在库（吨）</text><text class="cv">{{item.tons}}</text></view>
+          </view>
+        </view>
+        <view class="br" hover-class="press" bindtap="agedOpen">
+          <view class="brh"><text class="brd">已超 30 天</text><text class="fch"><text class="zf"></text></text></view>
+          <view class="cells">
+            <view class="cell"><text class="cl">已超 30 天（批）</text><text class="cv">{{sd.press.agedBatches}}</text></view>
+            <view class="cell"><text class="cl">在库（吨）</text><text class="cv">{{sd.press.agedTons}}</text></view>
+          </view>
+        </view>
+      </view>
+      <view class="br"><view class="brh"><text class="brd">历史命中</text></view><view class="cells"><view class="cell" wx:for="{{sd.press.hit}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view></view>
+      <view class="pwf"><text class="wask" bindtap="pressAsk">问 AI</text><text class="wgo" bindtap="pressPlan">去提计划</text></view>
+    </view>
+  </view>
+</sheet>
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{badShow}}" title="没算进来的 {{badRows.length}} 张单" has-foot="{{false}}" bind:close="badClose">
+  <view class="bs {{lite ? 'lite' : ''}}">
+    <view class="bth"><text class="bk1">单号</text><text class="bk2">日期</text><text class="bk3">吨</text><text class="bk4">问题</text></view>
+    <view class="btr" wx:for="{{badRows}}" wx:key="code" data-id="{{item.id}}" bindtap="badGo"><text class="bk1">{{item.code}}</text><text class="bk2">{{item.date}}</text><text class="bk3">{{item.tons}}</text><text class="bk4">{{item.why}}</text><text class="bk5"><text class="zf"></text></text></view>
+  </view>
+</sheet>
+
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{calcShow}}" title="{{calc ? calc.spec + ' 看测算' : '看测算'}}" has-foot="{{true}}" bind:close="calcClose">
+  <view class="bs {{lite ? 'lite' : ''}}" wx:if="{{calc}}">
+    <view class="cells nsv cgrid"><view class="cell" wx:for="{{calc.cells}}" wx:key="k"><text class="cl">{{item.kl}}</text><text class="cv">{{item.n}}</text></view></view>
+    <view class="cmph">价格对照</view>
+    <view class="cmpr" wx:for="{{calc.cells2}}" wx:key="k"><text class="cl">{{item.kl}}</text><text class="cv {{item.c}}">{{item.v}}</text></view>
+  </view>
+  <view slot="foot" class="aigo" bindtap="calcGo" aria-role="button">去优先级页</view>
+</sheet>
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{sumShow}}" title="{{sumTitle}}" sub="{{sumSub}}" has-foot="{{false}}" bind:close="sumClose">
+  <view slot="hdr" class="sumcp" wx:if="{{sumText}}" hover-class="press" bindtap="sumCopy" aria-role="button" aria-label="复制总结"><view class="zcp"></view></view>
+  <view class="sumbd">
+    <view class="sumline" wx:if="{{sumLoading}}">正在整理…</view>
+    <view class="sumline" wx:elif="{{sumErr}}">{{sumErr}}</view>
+    <block wx:elif="{{sumHasRep}}">
+      <view class="seg sumseg"><view class="s {{sumMode === 'rep' ? 'on' : ''}}" data-m="rep" bindtap="sumSwitch">汇报版</view><view class="s {{sumMode === 'text' ? 'on' : ''}}" data-m="text" bindtap="sumSwitch">文字版</view></view>
+      <block wx:if="{{sumMode === 'rep'}}">
+        <view class="cells c3 sumcells"><view class="cell" wx:for="{{sumCells}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text><text class="cdl" wx:if="{{item.d}}">{{item.d}}</text></view></view>
+        <view class="sumsec"><view class="sumt" wx:if="{{sumOverall}}">{{sumOverall}}</view><view class="sumt" wx:for="{{sumPts}}" wx:key="t">{{item.t}}</view></view>
+        <view class="sumsec" wx:if="{{sumDecide.length}}"><view class="sumh">需要定的事</view><view class="sumt" wx:for="{{sumDecide}}" wx:key="t">{{item.t}}</view></view>
+        <view class="sumsec" wx:if="{{sumSteps.length}}"><view class="sumh">下一步</view><view class="sumt" wx:for="{{sumSteps}}" wx:key="t">{{item.t}}</view></view>
+      </block>
+      <block wx:else>
+        <view class="sumsec" wx:for="{{sumTextSecs}}" wx:key="h"><view class="sumh">{{item.h}}</view><view class="sumt">{{item.t}}</view></view>
+        <view class="sumsec"><view class="sumt">{{sumFoot}}</view></view>
+      </block>
+    </block>
+    <block wx:else>
+      <view class="suminfo"><view class="sumic" wx:for="{{sumInfo}}" wx:key="k"><view class="sumik">{{item.k}}</view><view class="sumiv">{{item.v}}</view></view></view>
+      <view class="sumsec" wx:for="{{sumSecs}}" wx:key="h"><view class="sumh">{{item.h}}</view><view class="sumt">{{item.t}}</view></view>
+      <view class="sumsec" wx:if="{{sumNext.length}}"><view class="sumh">下一步</view><view class="sumt" wx:for="{{sumNext}}" wx:key="h">{{item.h}}：{{item.t}}</view></view>
+    </block>
+  </view>
+</sheet>
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{aiShow}}" title="AI 研判" has-foot="{{false}}" bind:close="aiClose">
+  <view class="aifull">{{ai.full}}</view>
+</sheet>
+
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
+
+
+<!-- 问088 L435（预览 L435-FIFO怎么算的.png）：怎么算的半屏——库存货值逐层／毛利先出哪批，数格；完成关 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{fqShow}}" title="{{fq.title}}" has-foot="{{true}}" bind:close="fqClose">
+  <view class="bs fq {{lite ? 'lite' : ''}}" wx:if="{{fq}}">
+    <block wx:if="{{fq.kind === 'inv'}}">
+      <view class="ly" wx:for="{{fq.layers}}" wx:key="k">
+        <view class="lyh">{{item.head}}</view>
+        <view class="nmg"><view class="nmc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv">{{c.v}}</text></view></view>
+      </view>
+      <view class="fqhr"></view>
+      <view class="nmg"><view class="nmc" wx:for="{{fq.tot}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.c}}">{{item.v}}</text></view></view>
+    </block>
+    <block wx:else>
+      <!-- 问819：按规格成组（组距 48，无横线）；批次逐条下发，放进规格下方的中性白玻璃块 -->
+      <view class="g9p" wx:for="{{fq.lines}}" wx:key="k">
+        <view class="lyh">{{item.head}}</view>
+        <view class="nmg"><view class="nmc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv {{c.c}}">{{c.v}}</text></view></view>
+        <view class="g9b">
+          <view class="g9i" wx:for="{{item.bs}}" wx:for-item="b" wx:key="k">
+            <view class="g9h">{{b.head}}</view>
+            <view class="nmg"><view class="nmc" wx:for="{{b.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv">{{c.v}}</text></view></view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+  <view slot="foot" class="fqok" bindtap="fqClose" aria-role="button">完成</view>
+</sheet>
+
+<!-- 问094-8-02 / 问105：统一半屏，青瓷染色液态玻璃；两段＝数 / 为什么（问897）；明细折叠 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{dtShow}}" title="{{dt.title}}" has-foot="{{false}}" bind:close="dtClose">
+  <view class="dts" wx:if="{{dt}}">
+    <block wx:if="{{dt.ex}}">
+      <view class="exl">{{dt.ex.line}}</view>
+      <view class="dtt exg">
+        <view class="dtr dtrh"><text class="dtc" wx:for="{{dt.ex.head}}" wx:key="*this">{{item}}</text><text class="exz"></text></view>
+        <view class="dtr" wx:for="{{dt.ex.rows}}" wx:key="spec" hover-class="{{item.go ? 'press' : ''}}" data-i="{{index}}" bindtap="{{item.go ? 'exRow' : ''}}"><text class="dtc">{{item.spec}}</text><text class="dtc">{{item.a}}</text><text class="dtc">{{item.b}}</text><text class="dtc">{{item.c}}</text><text class="exz"><text class="zf" wx:if="{{item.go}}"></text></text></view>
+      </view>
+    </block>
+    <block wx:else>
+    <view class="cells"><view class="cell" wx:for="{{dt.seg1}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}</text></view></view>
+    <view class="cells" wx:if="{{dt.note}}"><view class="cell" wx:for="{{dt.note}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view>
+    <view class="dtk" wx:for="{{dt.links}}" wx:key="act" hover-class="press" data-act="{{item.act}}" data-id="{{item.id}}" bindtap="dtLink" aria-role="button">{{item.t}}</view>
+    <block wx:if="{{dt.why}}">
+      <view class="dth dtwh"><text>为什么</text>
+        <block wx:if="{{dtAi.state === 'ok'}}"><text class="dtai">AI</text><view class="dtq" hover-class="press" bindtap="dtAsk" aria-role="button">问 AI <text class="zf"></text></view></block>
+        <block wx:elif="{{dtAi.state === 'fail'}}"><text class="dtn">AI 暂不可用，下为程序句</text><view class="dtq" hover-class="press" bindtap="dtRetry" aria-role="button">重试 <text class="zf"></text></view></block>
+        <block wx:elif="{{dtAi.state === 'quota'}}"><text class="dtn">今日额度用尽，下为程序句</text><view class="dtq dis" aria-role="button" aria-disabled="true">问 AI</view></block>
+      </view>
+      <view class="dtl">{{dt.why.main}}</view>
+      <view class="dtl" wx:if="{{dtAi.state === 'ok' && dtAi.ai}}">{{dtAi.ai}}</view>
+      <view class="cells" wx:if="{{dtAi.state === 'quota'}}"><view class="cell" wx:for="{{dtAi.cells}}" wx:key="k"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}</text></view></view>
+      <view class="cells" wx:if="{{dt.why.cells.length}}"><view class="cell" wx:for="{{dt.why.cells}}" wx:key="id"><text class="cl">{{item.k}}</text><text class="cv {{item.c}}">{{item.v}}</text></view></view>
+    </block>
+    <block wx:if="{{dt.act}}">
+      <view class="dth dtwh"><text class="dtai">AI</text><text>{{dt.act.head}}</text></view>
+      <view class="dtl">{{dt.act.text}}</view>
+      <view class="dtk" hover-class="press" bindtap="dtUrge" aria-role="button">{{dt.act.btn}}</view>
+    </block>
+    <block wx:if="{{dt.hasFold}}">
+      <view class="dtk" hover-class="press" bindtap="dtFoldTap" aria-role="button">{{dt.foldTitle}}（{{dt.foldN}}）{{dtFold ? '收起 ⌃' : '展开 ⌄'}}</view>
+      <view class="dbs" wx:if="{{dtFold && dt.blocks}}">
+        <view class="dbk" wx:for="{{dt.blocks}}" wx:key="index" hover-class="{{item.id ? 'press' : ''}}" data-id="{{item.id}}" bindtap="{{item.id ? 'dtRow' : ''}}">
+          <view class="dbh"><view class="dbn"><text class="dbt" wx:for="{{item.heads}}" wx:for-item="h" wx:key="index">{{h}}</text></view><text class="dbe" wx:if="{{item.est}}">估</text><text class="dbz"><text class="zf" wx:if="{{item.id}}"></text></text></view>
+          <view class="dbg"><view class="dbc {{c.l ? 'l' : ''}} {{c.w ? '' : 'fx'}}" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k" style="width:{{c.w}}rpx"><text class="dbl">{{c.k}}</text><text class="dbv">{{c.v}}</text></view></view>
+        </view>
+      </view>
+      <view class="dtt" wx:if="{{dtFold && !dt.blocks}}">
+        <view class="dtr dtrh"><text class="dtc" wx:for="{{dt.foldHead}}" wx:key="*this">{{item}}</text></view>
+        <view class="dtr" wx:for="{{dt.fold}}" wx:key="index" wx:for-item="row" hover-class="{{dt.foldIds[index] ? 'press' : ''}}" data-id="{{dt.foldIds[index]}}" bindtap="{{dt.foldIds[index] ? 'dtRow' : ''}}"><text class="dtc" wx:for="{{row}}" wx:key="index">{{item}}</text></view>
+      </view>
+    </block>
+    </block>
+  </view>
+</sheet>

@@ -11,8 +11,9 @@ const is = (kind, doc, want, ctx, m) => {
   if (JSON.stringify(doc) !== before) { ok(false, '  换算改了原单据！'); }
 };
 
-console.log('\n【d152】统一状态换算（13 态）');
-ok(ST.ORDER.length === 13 && ST.STATES.settle_pending === '待销售结算' && ST.STATES.purchase_settle === '待采购结算' && ST.STATES.exception === '异常', '正好 13 态，含审核加的「待销售结算」「待采购结算」和「异常」');
+console.log('\n【d152】统一状态换算（14 态）');
+// 2026-09-26 审核 5bq 56：加第 14 态 applying「没提交完」（只客户存货多车申请用）
+ok(ST.ORDER.length === 14 && ST.STATES.settle_pending === '待销售结算' && ST.STATES.purchase_settle === '待采购结算' && ST.STATES.exception === '异常' && ST.STATES.applying === '没提交完', '正好 14 态，含审核加的「待销售结算」「待采购结算」「异常」和 56 的「没提交完」');
 
 console.log('\n① 出库单（口径同 detail 链路）');
 const out = o => Object.assign({ mode: 'out', voided: false }, o);
@@ -44,7 +45,10 @@ is('plan', { status: 'locked' }, { code: 'approved', role: 'guest' }, null, '锁
 is('plan', { status: 'rejected', salesOpenid: 'o-s' }, { code: 'rejected', role: 'sales' }, null, '驳回，业务经理录的回业务经理');
 is('plan', { status: 'rejected' }, { code: 'rejected', role: 'guest' }, null, '驳回，客户提的回客户');
 is('plan', { status: 'canceled' }, { code: 'canceled' }, null, '作废');
-is('plan', { status: '乱写的' }, { code: 'exception', role: 'admin' }, null, '认不出的状态 → 异常，不猜');
+// 2026-09-24 审核（设计预审 E1）：认不出的状态落 unknown，不冒充「异常」（异常是业务上确认过的一态）
+is('plan', { status: '乱写的' }, { code: 'unknown', role: 'admin', label: '状态未知（乱写的）' }, null, '认不出的状态 → unknown「状态未知」，不猜、不冒充异常');
+is('request', { status: '乱写的' }, { code: 'unknown', role: 'admin' }, null, '　申请同样');
+is('custstock', { status: '乱写的' }, { code: 'unknown', role: 'admin' }, null, '　客户存货同样');
 
 console.log('\n④ 申请、客户存货');
 is('request', { status: 'pending' }, { code: 'pending_approval', role: 'boss' }, null, '申请待审');

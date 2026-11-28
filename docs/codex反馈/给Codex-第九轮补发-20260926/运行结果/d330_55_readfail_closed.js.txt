@@ -1,0 +1,31 @@
+
+【d330】55 并进的读失败一律失败关闭
+[api] submitCustStock Error: database request timeout
+    at Query.get (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:165:69)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async custAvailable (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8334:19)
+    at async actSubmitCustStockInner (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8873:46)
+    at async actSubmitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8635:12)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d330_55_readfail_closed.js:26:22 {
+  errCode: -501001
+}
+  ✅ ★ 55-9① 出库时读冻结差异超时：不按 0 算，拒、不建（还没确认是否提交上）
+  ✅ 55-9①b 读恢复后照常办
+[api] submitCustStock Error: database request timeout (stub nth)
+    at Query.get (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:164:249)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async custTruckCheck (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8839:16)
+    at async actSubmitCustStockInner (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8872:15)
+    at async actSubmitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8635:12)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d330_55_readfail_closed.js:36:18 {
+  errCode: -501001
+}
+  ✅ ★ 55-9② 「这辆车正给别家办着」那次读超时：不当没有，拒、不建（触发 true，还没确认是否提交上）
+  ✅ （前提）counters 没建时入库登记照常（走 count 兜底取号）
+  ✅ ★ 55-9③ counters 建好、过了 60 秒：同一实例回到原子取号（counters 里有了取号记录）
+
+✅ d330 全部通过

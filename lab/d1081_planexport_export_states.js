@@ -1,0 +1,8 @@
+const assert=require('assert');const {mkPage}=require('./mpload');const tick=()=>new Promise(r=>setImmediate(r));
+(async()=>{for(const mode of ['success','fail','unknown']){
+ const writes=[],alerts=[],stamps=[];const p=mkPage('pages/planexport/index.js',{alert:(...x)=>alerts.push(x),call:async(a,q)=>{writes.push([a,q]);if(a==='qReqResult')return {found:false};if(mode==='fail')throw new Error('synthetic-reject');if(mode==='unknown')throw {unknown:true,reqId:'synthetic-req'};return {};}});p.load=()=>{};p.selectComponent=()=>({play:x=>stamps.push(x)});
+ wx.cloud.callFunction=async()=>({result:{ok:true,fileID:'synthetic-file',fileName:'synthetic.xlsx'}});wx.cloud.downloadFile=async()=>({tempFilePath:'synthetic-path'});wx.openDocument=o=>o.success();
+ p.data.list=[{_id:'synthetic-plan',orderId:'synthetic-order',rev:8,w:'40.000',cars:[{truck:'synthetic-truck',driver:'synthetic-driver',driverPhone:'synthetic-phone',driverIdNo:'000000000000000000'}],rows:[{car:0}]}];const e={currentTarget:{dataset:{i:0}}};p.confirmExport(e);p.confirmExport(e);await tick();
+ assert.strictEqual(writes.filter(x=>x[0]==='markPlanExported').length,1);assert.strictEqual(writes[0][1].seenRev,8);assert.strictEqual(p.data.busyId,'');assert.strictEqual(p.data.list[0].cars[0].driver,'synthetic-driver');
+ if(mode==='success')assert.deepStrictEqual(stamps[0].cells,[{k:'车数',v:1,u:'车'},{k:'吨数',v:'40.000',u:'吨'}]);else{assert.strictEqual(stamps.length,0);assert.strictEqual(alerts[0][0],mode==='unknown'?'还没确认是否提交上':'操作失败');}
+}console.log('d1081 导出三态、防重、服务端版本/车辆原数、成功章双数格、拒绝未明保留');})().catch(e=>{console.error(e);process.exitCode=1;});

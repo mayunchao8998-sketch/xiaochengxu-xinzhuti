@@ -1,0 +1,40 @@
+/* 问561（定稿预览 问561-A/B）：不套卡；别名做胶囊，必需列用青瓷染色玻璃；底部固定保存条让出安全区 */
+.page{ min-height:100vh; box-sizing:border-box; padding:32rpx 32rpx calc(184rpx + env(safe-area-inset-bottom)); }
+.col{ margin-top:48rpx; }
+.col:first-child{ margin-top:0; }
+.ch{ display:flex; align-items:center; justify-content:space-between; min-height:56rpx; }
+.ch .n{ font-size:var(--fs-3); font-weight:600; color:var(--ink); display:flex; align-items:center; }
+.ch .rq{ margin-left:16rpx; font-size:var(--fs-1); font-weight:600; color:var(--cel-ink); background:var(--cel-a3); box-shadow:var(--sh-out); border-radius:24rpx; padding:0 16rpx; height:40rpx; line-height:40rpx; }   /* 问583：4rpx 改 0＋定高 40（同站标签 .pill，8 倍数；d2430 A）*/
+.ch .ctl{ font-size:var(--fs-2); font-weight:600; color:var(--gray); min-height:88rpx; line-height:88rpx; margin:-16rpx 0; padding-left:24rpx; }
+.chips{ display:flex; flex-wrap:wrap; gap:16rpx; margin-top:8rpx; }
+.al{ position:relative; display:inline-flex; align-items:center; height:64rpx; padding:0 8rpx 0 24rpx; border-radius:32rpx; font-size:var(--fs-2); color:var(--ink2);
+  background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.42)); box-shadow:var(--sh-glass),var(--sh-ring); }
+.al.req{ background:linear-gradient(180deg,rgba(255,255,255,.5),var(--cel-a3)); box-shadow:var(--sh-glass),var(--sh-out); color:var(--cel-ink); }
+.al .x{ position:relative; width:48rpx; height:48rpx; line-height:48rpx; text-align:center; border-radius:24rpx; margin-left:8rpx; color:var(--gray); font-size:var(--fs-3); }
+.al .x::after{ content:''; position:absolute; top:-20rpx; bottom:-20rpx; left:-20rpx; right:-20rpx; }   /* 问583：热区宽 80 补到 88（d2430 E） */
+.al.lock{ padding-right:24rpx; }
+.al.lock .lk{ margin-left:8rpx; font-size:var(--fs-1); color:var(--cel-10); }   /* 问583：12 改 8（贴 8；d3764） */
+.al.add{ padding:0 24rpx; color:var(--cel-ink); font-weight:600; background:transparent; box-shadow:var(--sh-out); }
+.al.add::after{ content:''; position:absolute; top:-12rpx; bottom:-12rpx; left:0; right:0; }
+.er{ padding:24rpx 32rpx; border-radius:24rpx; font-size:var(--fs-2); color:var(--red); background:rgba(178,74,56,.12); }
+.sec2{ margin-top:64rpx; font-size:var(--fs-3); font-weight:600; color:var(--ink); }
+.lg{ margin-top:32rpx; }
+.lg + .lg{ margin-top:48rpx; }
+.nmg{ display:flex; }
+.nmg + .nmg{ margin-top:24rpx; }
+.nmc.wide{ flex:1.4; }
+.nmv.wrap{ white-space:normal; }
+.fix{ position:fixed; left:0; right:0; bottom:0; z-index:30; padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(247,246,243,.80)); backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px); box-shadow:var(--sh-sheet); }
+.b{ height:88rpx; line-height:88rpx; border-radius:44rpx; text-align:center; font-size:var(--fs-3); font-weight:600; color:var(--cel-ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(160deg,rgba(176,214,203,.7),rgba(214,230,224,.85)); box-shadow:var(--sh-glass),var(--sh-float); }
+.b.off{ opacity:.45; box-shadow:none; }
+.b.sub{ background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.50)); box-shadow:var(--sh-glass),var(--sh-ring); }
+.mask{ position:fixed; left:0; top:0; right:0; bottom:0; background:transparent; z-index:50; }
+.sh{ position:fixed; left:0; right:0; bottom:0; z-index:60; border-radius:44rpx 44rpx 0 0; padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(247,246,243,.82)); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); box-shadow:var(--sh-sheet); }
+.sh .grab{ width:72rpx; height:8rpx; border-radius:4rpx; background:var(--sand-a5); margin:0 auto 24rpx; }
+.sh .tt{ font-size:var(--fs-4); font-weight:600; color:var(--ink); min-height:88rpx; line-height:88rpx; }
+.inp{ margin-top:24rpx; height:96rpx; line-height:96rpx; padding:0 32rpx; border-radius:48rpx; font-size:var(--fs-3); color:var(--ink); background:rgba(255,255,255,.7); box-shadow:var(--sh-focus); }
+.sh .err{ margin-top:24rpx; padding:0 8rpx; font-size:var(--fs-1); color:var(--red-11); background:transparent; }
+.row2{ display:flex; gap:16rpx; margin-top:48rpx; }
+.row2 .b{ flex:1; }
+.al.req.req view,.al.req.req text{color:var(--cel-ink)}

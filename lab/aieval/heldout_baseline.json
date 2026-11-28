@@ -1,0 +1,71 @@
+{
+ "说明": "留出卷基线：分数只许升不许降，由 heldout_gate.js --update 升；硬目标 18/20（问033）",
+ "seed": 151034,
+ "ratio": 0.2,
+ "target": 18,
+ "lastRound": 64,
+ "papers": {
+  "盈利": {
+   "surface": "profit_price",
+   "split": "heldout3",
+   "file": "surfaces/profit_price/cases.heldout3.json",
+   "total": 20,
+   "pass": 10,
+   "target": 18,
+   "at": "10-19 问089-4",
+   "sha": "212556044275d9cd293198405e14cbaf0a40c96571531f05dad81939f05fbe7a"
+  },
+  "角色": {
+   "surface": "roles",
+   "split": "heldout2",
+   "file": "surfaces/roles/cases.heldout2.json",
+   "total": 20,
+   "pass": 14,
+   "target": 18,
+   "at": "10-19 问089-4；11-14 问1085-07 重登记 sha：仅 rh05（原第 4 条，电商领导问天津客户）改为本部领导问集采客户，noLeak 串由 main200 种子程序取；分数不动（14）",
+   "sha": "9326b0ff912499a7e19a4b37aac2dba64531b27c2730549e5d8a38e5f8b9d384"
+  }
+ },
+ "lastRound350": 80,
+ "papers350": {
+  "单轮留出": {
+   "file": "paper350.heldout.json",
+   "train": "paper350.json",
+   "total": 41,
+   "pass": 36,
+   "at": "11-01 问350 并入：gen_paper350.js 固定种子切出，基线＝桩模型分",
+   "sha": "7d60e5583d59a5f7816ccad584755b9c1cdd3080eaee7f6a3475ad4ef8a6de77",
+   "real": {
+    "pass": 39,
+    "total": 41,
+    "at": "11-01 问394 真调"
+   }
+  },
+  "多轮留出": {
+   "file": "paper350m.heldout.json",
+   "train": "paper350m.json",
+   "total": 8,
+   "pass": 8,
+   "at": "11-01 问350 并入：gen_paper350.js 固定种子切出，基线＝桩模型分",
+   "sha": "2716bfbc143bf0a59a6dc439bf45c0470e5efd6f3d520eb803bc981b856497ae",
+   "real": {
+    "pass": 8,
+    "total": 8,
+    "at": "11-01 问394 真调"
+   }
+  },
+  "批量留出": {
+   "file": "bulk/paperBulk.heldout.json",
+   "train": "bulk/paperBulk.json",
+   "total": 389,
+   "pass": 312,
+   "at": "11-02 问415 回考修 重登记：gen_bulk 与夹具共用时钟常量重算标准区间＋新增走势／后市／预测题族（331→389），基线＝桩模型分；11-22 问1295-06 重登记：P01 口径库正文按三家改写，留出卷标准答案随正文换，题数分数不动",
+   "sha": "ae5fef209a244a2089aa623e27aec8cf696c5c55e434c5bf6359dde461b90729",
+   "real": {
+    "pass": 382,
+    "total": 389,
+    "at": "11-02 问001 回考修二 真调（四段，382/389；走势 58 题 57/58）"
+   }
+  }
+ }
+}

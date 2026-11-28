@@ -1,0 +1,808 @@
+
+【d413】T1 57b 隔离补齐
+  ✅ ★ T1-1 「状态与台账不一致」没关、逐行已齐：Φ20 出库拒、零副作用（拒：Φ20×12000 的存货在核对，暂不能出库）
+  ✅ T1-1b 这张单没涉及的 Φ25 照办（ok KH-CK-20260927-001）
+  ✅ ★ T1-2 差异在等复核（review）：还挡（拒：Φ22×12000 的存货在核对，暂不能出库）
+  ✅ ★ T1-3 同一单两件差异只关一件：还挡（拒：Φ20×12000 的存货在核对，暂不能出库）
+  ✅ T1-3b 两件都关了：放行（ok KH-CK-20260927-001）
+  ✅ ★ T1-4 差异指着的单查不到：整家按未核清（拒：本公司存货在核对，暂不能出库）
+  ✅ ★ T1-5 台账行指着的单不在、净额不为 0：挡 Φ25、Φ22 照办（拒：Φ25×12000 的存货在核对，暂不能出库 / ok KH-CK-20260927-001）
+  ✅ T1-5b 缺单的行净额 0（进出抵平）：不挡（ok KH-CK-20260927-001）
+  ✅ ★ T1-6 缺单的行规格也空：整家按未核清（拒：本公司存货在核对，暂不能出库）
+  ✅ ★ T1-7 台账行指着的单还没完成、净额不为 0：挡 Φ25（拒：Φ25×12000 的存货在核对，暂不能出库）
+  ✅ ★ T1-7b holdOf 拿到的就是这张没完成的单（补账 / 复核那样单张传进来）：台账已动净额不为 0 照样挡（{"Φ25×12000":[{"batch":"","why":"单据缺失"}]}）
+  ✅ ★ T1-8 本家台账行指着别家的单（键冲突）：不认那张单、挡 Φ25（拒：Φ25×12000 的存货在核对，暂不能出库）
+  ✅ ★ T1-9 个人客户的「状态与台账不一致」：出库拒、客户页 held（无差异时 true，拒：Φ20×12000 的存货在核对，暂不能出库，{"book":20,"bookPieces":10,"reserved":0,"reservedPieces":0,"inTransit":0,"inTransitPieces":0,"frozen":0,"frozenPieces":0,"avail":0,"availPieces":0,"weight":0,"pieces":0,"held":true,"lock":true,"batches":1}）
+  ✅ T1-9b 公司客户不受个人客户那件差异影响（ok KH-CK-20260927-001）
+[57b] 未核清读失败，按整家未核清 undefined 差异读不全
+  ✅ ★ T1-10 未关差异读到 500 条上限：回系统忙、零副作用（拒：暂时办不了，请稍后再试）
+  ✅ ★ T1-11 复核通过：逐行齐但旧批次差异没冲回，拒、差异不关（拒：台账还没逐行核齐，不能关）
+  ✅ T1-11b 冲回以后复核通过关得上（ok ）
+  ✅ ★ T1-11c 处置「维持」：逐行齐但旧批次差异没冲回，拒（拒：台账还没逐行核齐，不能维持）
+  ✅ T1-11d 冲回以后「维持」送得进复核（ok ）
+  ✅ ★ T1-12 生成通知单：本车规格所在单有未关差异（行齐）不导出（拒：本车有规格在核对，先不导出）
+  ✅ ★ T1-13 生成通知单：台账行指着的单不在，挡 Φ25（拒：本车有规格在核对，先不导出）
+  ✅ ★ T1-13b 生成通知单：个人客户（无公司键）的未关差异也挡（拒：本车有规格在核对，先不导出）
+[57b] 未核清读失败 undefined 差异读不全
+  ✅ ★ T1-13c 生成通知单：未关差异读到 500 条上限，回系统忙（拒：暂时办不了，请稍后再试）
+  ✅ ★ T1-14 每日表：未关差异那张单的 Φ22 写「核对中」、Φ25 照出数（[["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ22×12000",20,"核对中",0,0,0,"2026-09-27 18:00"],["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ25×12000",20,20,0,0,0,"2026-09-27 18:00"]]）
+  ✅ ★ T1-15 每日表：台账行指着没完成的单，Φ25 写「核对中」（["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ25×12000",30,"核对中",0,0,0,"2026-09-27 18:00"]）
+  ✅ ★ T1-16 每日表：个人客户的差异只让个人客户那行写「核对中」（[["o-p","o-p","Φ20×12000",20,"核对中",0,0,0,"2026-09-27 18:00"],["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ20×12000",20,20,0,0,0,"2026-09-27 18:00"]]）
+✅ d413 全部通过（26 条）
+TEST_EXIT lab/d413_57b_t1_gaps.js 0
+
+【d414】T2 审计闭环
+[73] 审计没写上 rd7a6d9dc1d9d99d9abf9d8471caf1784 导入建龙发货表 入账 1 车　2.5 吨 -501001 database request timeout
+[73] auditMiss 也没写上（只剩云日志） rd7a6d9dc1d9d99d9abf9d8471caf1784 导入建龙发货表 database request timeout
+  ✅ 414-0 造场：发货表办成、两处留痕都没写上，完成点带 aud（ok）
+[F11] reqResults 过期记录转墓碑 0 条
+[T2] 审计按完成点补出 1 件
+  ✅ ★ 414-1 定时对账按完成点补出 am_<编号>（made=1）
+  ✅ ★ 414-2 补出的这件：操作者全文 openid、姓名、岗位，本次写过的单按 doneReqs 回查（{"orders":["imp8f609ea148bd45d11301d2d7"]}）
+  ✅ 414-3 对上后完成点记 auditChk
+  ✅ ★ 414-4 运维待办出「审计没写上」1 笔，新前端 go:auditMiss（["审计没写上",1,"auditMiss"]）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ 414-5 再扫一轮不重复补
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ 414-6 留痕写上了：对账只记 auditChk，不补
+[73] 审计没写上 rced8a52e6c013447585dada720946267 导入建龙发货表 入账 1 车　2.5 吨 -501001 x
+[73] auditMiss 也没写上（只剩云日志） rced8a52e6c013447585dada720946267 导入建龙发货表 x
+[F11] reqResults 过期记录转墓碑 0 条
+[T2] 审计对账这一条没对成，下一轮再对 rced8a52e6c013447585dada720946267 database request timeout
+  ✅ ★ 414-7 对账时读 oplogs 失败：这条不补、不记 auditChk
+[F11] reqResults 过期记录转墓碑 0 条
+[T2] 审计按完成点补出 1 件
+  ✅ 414-8 下一轮读得到了照补
+[73] 审计没写上 r1d499e945db163b84f151825fa0e8229 导入建龙发货表 入账 1 车　2.5 吨 -501001 x
+[73] auditMiss 也没写上（只剩云日志） r1d499e945db163b84f151825fa0e8229 导入建龙发货表 x
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ 414-9 7 天外的完成点不扫
+[73] auditMiss 读失败 database request timeout
+  ✅ ★ 414-10 待办读 auditMiss 失败：出「审计待办暂时查不到」，不当零（["审计待办暂时查不到","笔数未知"]）
+[73] auditMiss 读失败 database collection not exists
+  ✅ ★ 414-11 auditMiss 集合没建：同样出「暂时查不到」
+  ✅ ★ 414-12 满 200：写「至少 200 笔」（[200,"至少 200 笔"]）
+  ✅ 414-13 qAuditMiss 满 200 带 more
+  ✅ ★ 414-14 旧前端（没带 _fv）照旧 go:reqverify（reqverify）
+  ✅ ★ 414-15 原记录已在（回话超时那种）：how:found，不补第二条，记证据（ok）
+运维审计写入失败（不影响本次操作） auditMissDone database request timeout
+  ✅ ★ 414-16 补写失败：回系统忙，这件不关（暂时办不了，请稍后再试）
+  ✅ ★ 414-17 没有原记录：补写 op_<编号> 一条（原动作、原操作者、补记人），再关（ok）
+  ✅ 414-18 补写进 oplogs 的 openid 是脱敏的
+  ✅ ★ 414-19 再点一次：拒，op_ 仍只一条
+  ✅ 414-20 半截重来：认成 found，op_ 仍一条
+  ✅ ★ 414-20b 补写后回读失败：回系统忙，这件不关（暂时办不了，请稍后再试）
+  ✅ 414-20c 再点：认成 found 关掉，op_ 仍一条
+  ✅ ★ 414-21 qAuditMiss 列的和待办同一批（am_q1,am_q2）
+  ✅ ★ 414-22 库管调 qAuditMiss：拒
+  ✅ ★ 414-23 运维 as 成库管：拒
+  ✅ 414-24 关掉一件：列表、待办一起少
+  ✅ 414-25 qAuditMiss 读失败：说查不到，不回空表
+[73] 审计没写上 wrmujndafb4c31681e708b2089 库房台账对账 出库 2026-09-18—2026-09-18 对上 0 · 台账有 1 · 系统有 0 · 明细不同 0 · 疑似 0；入库 无 -501001 database request timeout
+[73] auditMiss 也没写上（只剩云日志） wrmujndafb4c31681e708b2089 库房台账对账 database request timeout
+  ✅ ★ 414-28 对账两处留痕都没写上：事前停「暂时办不了」，异常待办一条不落（暂时办不了，请稍后再试，异常 0）
+[73] 审计没写上 wrmujndafcf229b689b6a32797 库房台账对账 出库 2026-09-18—2026-09-18 对上 0 · 台账有 1 · 系统有 0 · 明细不同 0 · 疑似 0；入库 无 -501001 database request timeout
+  ✅ 414-29 只 oplogs 没写上：照办、异常待办落、auditMiss 记全文 openid、回话带 auditMiss（ok）
+  ✅ ★ 414-26 go:auditMiss 落 reqverify?kind=auditMiss，页里读 qAuditMiss、按钮调 auditMissDone
+  ✅ 414-27 我的页待办笔数认 nText（两处）
+✅ d414 全部通过（32 条）
+TEST_EXIT lab/d414_t2_audit_closure.js 0
+
+【d415】T6 · AI 两处尾项
+  ✅ 前提：两个号打码一样（138****5678）
+
+装订状态
+  ✅ ★ 415-1 binder_marks 读失败：回「暂查不到」，不说还没标、不出「已装订：否」表（2026-09：装订标记暂查不到，请稍后再问。）
+  ✅ 415-2 集合还没建（-502005）：按没标（2026-09：出库单还没标装订（本月 1 张）；提货单还没标装订（本月 1 张）。）
+  ✅ 415-3 对照：读得到照常报已装订（2026-09：出库单已装订（标记时 1 张）；提货单还没标装订（本月 1 张）。）
+
+草稿司机电话
+  ✅ 415-4 对照：车号 + 司机名都对上、只一个全号 → 代填（已按你说的填好，改一下就能提交。）
+  ✅ ★ 415-5 历史电话读失败：电话空着、明说没取到（已按你说的填好，改一下就能提交。司机电话暂未取到，请重试或补齐。）
+  ✅ ★ 415-6 读失败时车号、司机、规格、项目照留
+  ✅ 415-7 运维同样：读失败明说没取到（已按你说的填好，改一下就能提交。司机电话暂未取到，请重试或补齐。）
+  ✅ ★ 415-8 同打码对上两个不同全号：不猜，空着（空）
+  ✅ 415-9 对照：多条记录但是同一个全号 → 照填
+  ✅ ★ 415-10 没给司机名：不按车号猜历史电话
+  ✅ ★ 415-11 没给车号：不按司机名猜历史电话
+  ✅ ★ 415-12 历史那车没记司机名：对不上名，不填（原来空名当对上）
+  ✅ 415-13 别人名下的计划：业务经理拿不到（隔离照旧）
+  ✅ 415-14 客户照旧留打码号（提交时服务端代填），不查历史
+
+✅ d415 全部通过（15 条）
+TEST_EXIT lab/d415_t6_ai_tails.js 0
+
+【d416】T3 D28-4 预付批次追责字段最小下发
+  ✅ ★ 416-本部公司领导：凭证号、意图、重复确认（关联、操作者）都带
+  ✅ ★ 416-没填单位的领导：凭证号、意图、重复确认（关联、操作者）都带
+  ✅ ★ 416-运维：凭证号、意图、重复确认（关联、操作者）都带
+  ✅ ★ 416-分公司领导：额度 150 万、两批日期金额备注记录人照看
+  ✅ ★ 416-分公司领导：凭证号、意图编号、重复确认（关联批次、操作者）都不带
+  ✅ ★ 416-库管：额度 150 万、两批日期金额备注记录人照看
+  ✅ ★ 416-库管：凭证号、意图编号、重复确认（关联批次、操作者）都不带
+  ✅ ★ 416-物采：额度 150 万、两批日期金额备注记录人照看
+  ✅ ★ 416-物采：凭证号、意图编号、重复确认（关联批次、操作者）都不带
+  ✅ 416-业务经理：批次明细不下发
+  ✅ ★ 416-qBoot o-bf：不带追责字段（同 getConfig）
+  ✅ ★ 416-qBoot o-k：不带追责字段（同 getConfig）
+  ✅ ★ 416-qBoot o-bt：带追责字段（同 getConfig）
+  ✅ ★ 416-qBoot o-a：带追责字段（同 getConfig）
+  ✅ ★ 416-计划 qPlanDoc o-bt：重复确认带操作者
+  ✅ ★ 416-计划 qPlanDoc o-a：重复确认带操作者
+  ✅ ★ 416-计划 qPlanDoc o-bf：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 qPlanDoc o-s：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 qPlanDoc o-k：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 qPlans o-bt：重复确认带操作者
+  ✅ ★ 416-计划 qPlans o-a：重复确认带操作者
+  ✅ ★ 416-计划 qPlans o-bf：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 qPlans o-s：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 qPlans o-k：只留关联哪张，操作者不带
+  ✅ ★ 416-计划 myPlans 业务经理：操作者不带
+  ✅ 416-计划 qPlanDoc 客户：操作者不带
+  ✅ 416-计划 myPlans 客户：操作者不带
+  ✅ 416-AI：不碰凭证号和重复确认，批次只在 fundLimitOf 里求和
+  ✅ 416-导出：不带批次明细
+  ✅ ★ 416-D28-3：各云函数不认参数里的 userInfo，库房对账建单人取服务端身份
+
+✅ 全部 30 条通过
+TEST_EXIT lab/d416_t3_fund_audit_fields.js 0
+
+【d417】T1 返修 ①②③
+  ✅ ★ 417-1 归属不明的差异（指着的单有 Φ20）：甲、乙两家 Φ20 出库都拒、零副作用（拒：Φ20×12000 的存货在核对，暂不能出库 / 拒：Φ20×12000 的存货在核对，暂不能出库）
+  ✅ 417-1b 差异不涉及的 Φ25 两家照办（ok KH-CK-20260927-001 / ok KH-CK-20260927-002）
+  ✅ ★ 417-2 归属不明、指着的单也找不到：每家整家未核清（拒：本公司存货在核对，暂不能出库 / 拒：本公司存货在核对，暂不能出库）
+  ✅ 417-2b 归属不明的差异关了：不挡（ok KH-CK-20260927-001）
+  ✅ ★ 417-3 乙家客户页 Φ20 显示核对中，不带差异号、甲家单号（{"book":20,"bookPieces":10,"reserved":0,"reservedPieces":0,"inTransit":0,"inTransitPieces":0,"frozen":0,"frozenPieces":0,"avail":0,"availPieces":0,"weight":0,"pieces":0,"held":true,"lock":true,"batches":1}）
+  ✅ ★ 417-4 生成通知单：归属不明差异的规格甲、乙两家都不导出（拒：本车有规格在核对，先不导出 / 拒：本车有规格在核对，先不导出）
+  ✅ 417-4b 生成通知单：别的规格照导（ok ）
+  ✅ ★ 417-4c 生成通知单：归属不明、单也找不到，整家不导出（拒：本车有规格在核对，先不导出）
+  ✅ ★ 417-5 每日表：归属不明差异让每家的 Φ20 写「核对中」，Φ25 照出数（[["山西测试乙钢铁有限公司","山西测试乙钢铁有限公司","Φ20×12000",20,"核对中",0,0,0,"2026-09-27 18:00"],["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ20×12000",20,"核对中",0,0,0,"2026-09-27 18:00"]]）
+  ✅ ★ 417-6 每日表：只带 openid 的差异落到这家（和出库同一把键），别家不写（[["山西测试乙钢铁有限公司","山西测试乙钢铁有限公司","Φ20×12000",20,20,0,0,0,"2026-09-27 18:00"],["山西测试甲钢铁有限公司","山西测试甲钢铁有限公司","Φ20×12000",20,"核对中",0,0,0,"2026-09-27 18:00"]]）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ ★ 417-7 转闻喜库：判完未核清、改单前定时扫新开差异 → 不提交、单还在库管导出（卡住 true，开差异 true，拒：本车有规格在核对，先不导出，keeper_export）
+  ✅ 417-7b 再点一次：差异已在，照拒（拒：本车有规格在核对，先不导出）
+  ✅ 417-7c 没有新开差异：照转（ok KH-CK-20260927-001）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ ★ 417-8 导出新版：判完、改单前新开差异 → 不提交、单一字不动（卡住 true，开差异 true，拒：本车有规格在核对，先不导出）
+  ✅ 417-8b 没有新开差异：导出新版照走（ok KH-CK-20260927-003）
+[83] 开关读不到，按关 mergeNotice -501001 database request timeout (d417)
+  ✅ ★ 417-9 放行戳读不出来：回系统忙、零副作用（拒：暂时办不了，请稍后再试）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18 放行戳抬不上：差异照开、戳没变，随后转闻喜库被扣住检查挡、零副作用（触发 true，v=0，开差异 true，拒：本车有规格在核对，先不导出）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18b 放行戳抬不上：随后导出新版同样被挡（拒：本车有规格在核对，先不导出）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18c 放行戳重试 3 次都没抬上：落一条运维待办「放行戳没抬上」带差异号 CY-66645891，运维分组看得到（坏 3 次，待办 1，分组 1）
+[F11] reqResults 过期记录转墓碑 0 条
+  ✅ ★ 417-18d 放行戳坏两次、重试第三次抬上：戳 +1、不落待办（坏 2 次，v=1）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18e 放行戳待办点「已核对」：这家待办之后没有放行（之前的、别家的不算）→ 关件、记核对人和结果、原记录留着、不补 oplog（ok ，补记 0）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18f 待办之后这家有一单转了闻喜库：不关件，回话写明哪一单（拒：这段时间 KH-CK-20260927-004 已放行，先核那一单）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18g 核对时出库单读失败：系统忙、不关件（触发 true，拒：暂时办不了，请稍后再试）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18h 待办指的差异找不到：回「差异 CY-66645891 找不到，未关」、不关件（拒：差异 CY-66645891 找不到，未关）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18i 待办缺发生时刻：回「待办缺发生时刻，未关」、不关件（拒：待办缺发生时刻，未关）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-18j 核对时差异表读失败：系统忙、不关件（触发 true，拒：暂时办不了，请稍后再试）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-19 戳抬不上、转闻喜库停在窗口里：改单前复判挡住，单还在库管导出（卡住 true，v=0，开差异 true，拒：本车有规格在核对，先不导出）
+[F11] reqResults 过期记录转墓碑 0 条
+[T1] 放行戳没加上 -501001 database request timeout (stub nth doc)
+  ✅ ★ 417-19b 戳抬不上、导出新版停在窗口里：复判挡住、单一字不动（卡住 true，拒：本车有规格在核对，先不导出）
+  ✅ ★ 417-10 复核通过：这张单上有 error 的请求，拒、差异不关（拒：还有结果未明的请求没核清，不能关）
+  ✅ ★ 417-10 复核通过：这张单上有 verify 的请求，拒、差异不关（拒：还有结果未明的请求没核清，不能关）
+  ✅ ★ 417-10 复核通过：这张单上有 pending 的请求，拒、差异不关（拒：还有结果未明的请求没核清，不能关）
+  ✅ 417-10b 请求都有结果（ok / rejected / void）：复核通过关得上（ok ）
+  ✅ ★ 417-11 未明请求在这家另一张单上：也不许关（拒：还有结果未明的请求没核清，不能关）
+  ✅ ★ 417-12 未明请求指着这件差异本身：不许关（拒：还有结果未明的请求没核清，不能关）
+  ✅ 417-13 未明请求在别家的单上：不影响这家关（ok ）
+  ✅ ★ 417-14 处置「维持」：有未明请求，拒（拒：还有结果未明的请求没核清，不能维持）
+  ✅ 417-14b 核清以后「维持」送得进复核（ok ）
+  ✅ ★ 417-15 请求结果读失败：回系统忙、不关（触发 true，拒：暂时办不了，请稍后再试）
+  ✅ ★ 417-16 未明请求读到 500 条上限：按有，不关（拒：还有结果未明的请求没核清，不能关）
+  ✅ 417-17 本次请求自己的在办记录不算（ok ）
+✅ d417 全部通过（40 条）
+TEST_EXIT lab/d417_t1_rework.js 0
+
+【d418】T3 D28-3 逐函数服务端鉴权反证（api 173 个动作 + ai、export、settle、日报、四个迁移）
+  ✅ ★ 418-0b 源码 584 个字面量逐个当动作真调：能调到的 173 个和抽到的动作表一致
+  ✅ 418-0c main 里没有按变量查表调函数（[action](…)）
+  ✅ 418-0 动作表从源码抽到（173 个），REQ_MUST 74 个
+  ✅ ★ 418-1 没注册的微信：168 个动作全回「尚未注册」
+  ✅ ★ 418-1 没注册的微信：除绑定码外任何动作都不写库
+  ✅ 418-1 没注册的微信：空事件注册、绑手机不成
+  ✅ 418-1 没注册的微信：绑定码只写申请和计数器（counters）
+  ✅ 418-1 没注册的微信：me 回空用户
+  ✅ 418-1 没注册的微信：公开现货不带别人的单号、姓名、客户
+  ✅ ★ 418-2 没注册的微信：事件里塞 role/openid/userInfo/me 冒充运维，173 个动作结果与不塞逐个一致
+  ✅ ★ 418-1 空 openid：168 个动作全回「尚未注册」
+  ✅ ★ 418-1 空 openid：除绑定码外任何动作都不写库
+  ✅ 418-1 空 openid：空事件注册、绑手机不成
+  ✅ 418-1 空 openid：绑定码只写申请和计数器（空 openid 不给）（）
+  ✅ 418-1 空 openid：me 回空用户
+  ✅ 418-1 空 openid：公开现货不带别人的单号、姓名、客户
+  ✅ ★ 418-2 空 openid：事件里塞 role/openid/userInfo/me 冒充运维，173 个动作结果与不塞逐个一致
+  ✅ ★ 418-3 客户：拿到 ok 的动作不超出冻结名单（18 个）
+  ✅ ★ 418-3 客户：除登录退出外，业务集合零改动（被拒的写动作只留受理记录）
+  ✅ 418-3 客户：qSalesNames 只回姓名字符串
+  ✅ ★ 418-3 客户：拿到 ok 的回包里没有别家经理的姓名、单号、计划号、客户
+  ✅ ★ 418-4 客户：塞伪造身份字段结果不变
+  ✅ ★ 418-3 闻喜库：拿到 ok 的动作不超出冻结名单（8 个）
+  ✅ ★ 418-3 闻喜库：除登录退出外，业务集合零改动（被拒的写动作只留受理记录）
+  ✅ ★ 418-3 闻喜库：拿到 ok 的回包里没有别家经理的姓名、单号、计划号、客户
+  ✅ ★ 418-4 闻喜库：塞伪造身份字段结果不变
+  ✅ ★ 418-3 未启用：拿到 ok 的动作不超出冻结名单（6 个）
+  ✅ ★ 418-3 未启用：除登录退出外，业务集合零改动（被拒的写动作只留受理记录）
+  ✅ ★ 418-3 未启用：拿到 ok 的回包里没有别家经理的姓名、单号、计划号、客户
+  ✅ ★ 418-4 未启用：塞伪造身份字段结果不变
+  ✅ ★ 418-3 已退出：拿到 ok 的动作不超出冻结名单（5 个）
+  ✅ ★ 418-3 已退出：除登录退出外，业务集合零改动（被拒的写动作只留受理记录）
+  ✅ ★ 418-3 已退出：拿到 ok 的回包里没有别家经理的姓名、单号、计划号、客户
+  ✅ ★ 418-4 已退出：塞伪造身份字段结果不变
+  ✅ ★ 418-5 客户：拿别家经理的单号、计划号直调 49 个读动作，一个都读不到
+  ✅ ★ 418-5 闻喜库：拿别家经理的单号、计划号直调 49 个读动作，一个都读不到
+  ✅ ★ 418-5 未启用：拿别家经理的单号、计划号直调 49 个读动作，一个都读不到
+  ✅ ★ 418-5 已退出：拿别家经理的单号、计划号直调 49 个读动作，一个都读不到
+  ✅ ★ 418-5c 客户撤别家待确认计划：和撤不存在的单同一句（无权限或不存在）
+  ✅ ★ 418-5d 客户改别家待确认计划：拒、同一句、别家计划一字不动
+  ✅ ★ 418-5b 客户：173 个动作（含写）拿别家计划、单、客户存货单号各调一遍，别家三张单一字不动、回包不带别家内容
+  ✅ ★ 418-5b 闻喜库：173 个动作（含写）拿别家计划、单、客户存货单号各调一遍，别家三张单一字不动、回包不带别家内容
+  ✅ ★ 418-5b 未启用：173 个动作（含写）拿别家计划、单、客户存货单号各调一遍，别家三张单一字不动、回包不带别家内容
+  ✅ ★ 418-5b 已退出：173 个动作（含写）拿别家计划、单、客户存货单号各调一遍，别家三张单一字不动、回包不带别家内容
+  ✅ ★ 418-6 旧端（不带 _fv）：63 个钱、库存写动作运维调也不受理
+  ✅ 418-6 旧端：这些动作业务集合零改动
+  ✅ ★ 418-6 新端不带编号：74 个动作一律「缺编号」
+  ✅ ★ 418-7 运维直调内部函数名、原型键：一律「未知操作」且不写库
+  ✅ ★ 418-7 o-g 带 Type:Timer 冒充定时器：不跑清扫、不写库
+  ✅ ★ 418-7 o-s 带 Type:Timer 冒充定时器：不跑清扫、不写库
+  ✅ ★ 418-7 o-a 带 Type:Timer 冒充定时器：不跑清扫、不写库
+  ✅ 418-8 ai 动作表抽到 18 个
+  ✅ ★ 418-8 ai nobody（塞伪造身份）：18 个动作全回「账号未启用」、不写库
+  ✅ ★ 418-8 ai empty（塞伪造身份）：18 个动作全回「账号未启用」、不写库
+  ✅ ★ 418-8 ai pending（塞伪造身份）：18 个动作全回「账号未启用」、不写库
+  ✅ ★ 418-8 ai guest：拿到 ok 的不超出 aiConfig、approveRisk、assistant、qDaily、quickList
+  ✅ 418-8 ai guest：名单外动作不写库
+  ✅ ★ 418-8 ai wenxi：拿到 ok 的不超出 plateCheck、qChecks
+  ✅ 418-8 ai wenxi：名单外动作不写库
+  ✅ ★ 418-8 ai 客户带 Type:Timer 冒充定时器：不跑每日批量
+  ✅ 418-9 export 类型表抽到 16 个
+  ✅ ★ 418-9 export nobody（塞伪造身份）：16 类导出全拒、不出文件、不写库
+  ✅ ★ 418-9 export empty（塞伪造身份）：16 类导出全拒、不出文件、不写库
+  ✅ ★ 418-9 export guest（塞伪造身份）：16 类导出全拒、不出文件、不写库
+  ✅ ★ 418-9 export wenxi（塞伪造身份）：16 类导出全拒、不出文件、不写库
+  ✅ ★ 418-9 export pending（塞伪造身份）：16 类导出全拒、不出文件、不写库
+  ✅ 418-10 settle 动作表抽到 20 个（另加默认 parse、下线两个、原型键）
+  ✅ ★ 418-10 settle nobody（塞伪造身份）：24 个入口全拒、不写库
+  ✅ ★ 418-10 settle empty（塞伪造身份）：24 个入口全拒、不写库
+  ✅ ★ 418-10 settle guest（塞伪造身份）：24 个入口全拒、不写库
+  ✅ ★ 418-10 settle wenxi（塞伪造身份）：24 个入口全拒、不写库
+  ✅ ★ 418-10 settle pending（塞伪造身份）：24 个入口全拒、不写库
+  ✅ ★ 418-11 dailyExportMail：小程序端带 OPENID 直调（未注册、客户、运维、领导 × 空事件、冒充定时器、塞伪造参数）12 次全拒、不写库
+  ✅ ★ 418-11 migrateCompanyKey0923：小程序端带 OPENID 直调（未注册、客户、运维、领导 × 空事件、冒充定时器、塞伪造参数）12 次全拒、不写库
+  ✅ ★ 418-11 migrateOrgUnit0923：小程序端带 OPENID 直调（未注册、客户、运维、领导 × 空事件、冒充定时器、塞伪造参数）12 次全拒、不写库
+  ✅ ★ 418-11 migrateSalesOwner0923：小程序端带 OPENID 直调（未注册、客户、运维、领导 × 空事件、冒充定时器、塞伪造参数）12 次全拒、不写库
+  ✅ ★ 418-11 migrateLineIds0924：小程序端带 OPENID 直调（未注册、客户、运维、领导 × 空事件、冒充定时器、塞伪造参数）12 次全拒、不写库
+  ✅ ★ 418-12 cloudfunctions 下可部署的函数正好九个，都在这张扫查里（ai、api、dailyExportMail、export、migrateCompanyKey0923、migrateLineIds0924、migrateOrgUnit0923、migrateSalesOwner0923、settle）
+  ✅ 418-12 小程序端只调 api、ai、export、settle 四个函数
+
+✅ 全部 79 条通过
+TEST_EXIT lab/d418_t3_auth_sweep.js 0
+
+【d419】T3② 客户白名单 · 金丝雀反证
+  ✅ ★ 419-A 客户能调的 42 个动作 × 本家 / 别家 id：回包不带内部人员名、内部备注、别家经理名、别家单号和公司名
+  ✅ 419-A0 myPlans 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A0 qPlanDoc 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A0 custStockList 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A0 qCustStockDoc 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A0 qDiffCase 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A0 custStockLedger 本家真拿到数据（扫查不是空跑）
+  ✅ 419-A1 myPlans：本家计划号、自己的业务经理照给
+  ✅ 419-A2 qSalesNames：只回在职业务经理名字（选经理用），不带单号、公司、其他岗位（["经理甲","别经理WQ"]）
+  ✅ 419-B getStock（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B getStock（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ ★ 419-B getMyPlans（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ ★ 419-B getMyPlans（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B draftPlan（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B draftPlan（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ ★ 419-B getDaily（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ ★ 419-B getDaily（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B getPriceHistory（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B getPriceHistory（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B getVehicleTrips（o-g）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B getVehicleTrips（o-g2）：送模型的、回包、AI 留痕都不带金丝雀
+  ✅ 419-B0 客户工具面含查现货、我的计划、每日提示、车辆趟次（扫的是真工具面）
+  ✅ 419-B1 getMyPlans 送模型的确有本家计划号（不是空跑）
+  ✅ 419-B1 getDaily 送模型的确有当天涨跌（不是空跑）
+  ✅ ★ 419-B quickList：客户回包不带金丝雀
+  ✅ ★ 419-B qDaily：客户回包不带金丝雀（只给涨跌，综述、提醒、待办、行情文字都不带）
+  ✅ 419-B2 AI 没有会话 / 缓存集合（多轮只在本次调用内），每日缓存 aidaily 客户走 qDaily 白名单（millstock,orders,plans,switches,users）
+  ✅ ★ 419-C 导出 17 种类型客户一律拒、不出文件、不带金丝雀
+  ✅ 419-C 每日邮件导出只许定时触发器调，客户直调不给
+  ✅ ★ 419-D 本家差异指着别家单 · 客户提交：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本公司存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家差异指着别家单 · 客户改单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本公司存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家差异指着别家单 · 批改单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本公司存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家差异指着别家单 · 库管转闻喜库：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本车有规格在核对，先不导出）
+  ✅ ★ 419-D 本家差异指着别家单 · 生成新版通知单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本车有规格在核对，先不导出）
+  ✅ ★ 419-D 本家台账行指着别家单 · 客户提交：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：Φ14×9000 的存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家台账行指着别家单 · 客户改单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：Φ14×9000 的存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家台账行指着别家单 · 批改单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：Φ14×9000 的存货在核对，暂不能出库）
+  ✅ ★ 419-D 本家台账行指着别家单 · 库管转闻喜库：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本车有规格在核对，先不导出）
+  ✅ ★ 419-D 本家台账行指着别家单 · 生成新版通知单：拒，回话是固定句或本次规格，不带别家名、单号、规格、数量（拒：本车有规格在核对，先不导出）
+  ✅ 419-D 对照 · 客户提交：别家自己的差异、缺单台账不卡本家（ok KH-CK-20260927-005）
+  ✅ 419-D 对照 · 客户改单：别家自己的差异、缺单台账不卡本家（ok KH-CK-A-JP）
+  ✅ 419-D 对照 · 库管转闻喜库：别家自己的差异、缺单台账不卡本家（ok KH-CK-A-JK）
+  ✅ 419-D 对照 · 生成新版通知单：别家自己的差异、缺单台账不卡本家（ok ）
+✅ d419 全部通过（43 条）
+TEST_EXIT lab/d419_t3_guest_whitelist.js 0
+
+【d420】T3① 集合清单与前端零直连
+  ✅ ★ 420-小程序端没有直连数据库（132 个 js）
+  ✅ ★ 420-没有清单外的集合
+  ✅ 420-清单里的集合都还在用
+  ✅ 420-每个集合由哪些云函数碰和清单一致
+  ✅ 420-清单 29 个（业务 23 + AI 6）
+  ✅ ★ 420-变量名调 collection 的地方个数不变（新加的要先人工核）
+  ✅ 420-在用云函数就 ai、api、dailyExportMail、export、settle（现 ai、api、dailyExportMail、export、settle）
+
+✅ 全部 7 条通过
+TEST_EXIT lab/d420_t3_collection_perm.js 0
+
+【d421】T4 正式报告暂停 + 预览印记
+
+① 正式周报 / 批次 Excel 暂停
+  ✅ 421-0 前提：公司领导拿到有效批次凭证（有）
+  ✅ ★ 421-1 六个岗位 × 周报 / 月报 / 自定义 Word + 批次 Excel（带有效凭证）共 24 次，全回「正式报告暂停导出」
+  ✅ ★ 421-2 一个 fileID 都不回
+  ✅ ★ 421-3 零副作用：不上传、不写 exports / oplogs / exportLogs / 凭证
+  ✅ 421-4 写死拒紧跟 type 取出，前面不碰库、不上传
+
+② 别的导出不受影响
+  ✅ 421-5 公司领导导出入库流水（flow）照出文件（闻喜库-出入库流水表-20260927.xlsx）
+
+③ qOrders 取数截至 + 数据版本
+  ✅ 421-6 withMeta:true 回 { list }（2 张）
+  ✅ 421-7 asOf 是服务端北京时刻 yyyy-mm-dd hh:mm（2026-09-27 17:59）
+  ✅ 421-8 dataVer 是 list 的 8 位指纹（1446ab3f）
+  ✅ 421-9 数据一变 dataVer 就变
+  ✅ 421-10 不带 withMeta 仍回数组（老前端照旧）
+  ✅ 421-11 qBatchPnl 回 algoVer（fifo-D25）
+
+④ 报告页印记、按钮
+  ✅ 421-12 新服务端：pv = 服务端 asOf + dataVer + algoVer（{"asOf":"2026-09-27 10:05","dataVer":"abcd1234","algoVer":"fifo-D25"}）
+  ✅ 421-13 老服务端回数组：pv 为空，不拿前端时刻顶
+  ✅ 421-14 meta 缺一项也算没取得
+  ✅ 421-15 期间栏下固定「当前测算预览 · 非正式经营周报」（不挂条件）
+  ✅ 421-16 有 pv 显示「取数截至 … · 版本 dataVer/algoVer」，否则「取数截至未取得」
+  ✅ ★ 421-17 导出 Word 报告、导出 Excel 两个按钮都不出
+  ✅ 421-18 要点卡（重点事项与建议）挂 pv：取数截至未取得时不出结论
+  ✅ 421-19 批次标题带「先进先出测算／非实物批次追踪」
+  ✅ 421-20 每一批首行前带印记
+  ✅ 421-21 每行分摊出库带印记，旧的单「先进先出测算」一处不剩
+  ✅ 421-22 批次元信息带 algoVer
+  ✅ 421-23 页面 bp.algoVer 来自服务端（fifo-D25）
+  ✅ 421-24 批次一节首行版本带 /algoVer（65 恢复正式导出时沿用）
+
+⑤ AI 来源 + 取数截至
+  ✅ 421-25 AI 批次毛利：文字带「先进先出测算 · 取数截至」，data 带 asOf、source
+  ✅ 421-26 AI 入库批次：带来源、取数截至
+  ✅ 421-27 AI 经营数：带「当前测算 · 取数截至」
+  ✅ 421-28 AI 取数截至 = 头一回读订单时的服务端时刻（envLazy）
+  ✅ 421-29 提示词 8-2：原样带来源和取数截至，不说成实际批次利润、正式周报
+  ✅ 421-30 price.js 六份逐字一致（2ef00da6）
+
+✅ 全部 31 条通过
+TEST_EXIT lab/d421_t4_formal_off.js 0
+
+【d422】T5 客户存货出库 / 重拍开关
+  ✅ ★ 422-1 客户出库单车：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-001）
+  ✅ ★ 422-1 客户出库多车：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-001）
+  ✅ ★ 422-1 客户出库改单：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-002）
+  ✅ ★ 422-1 库管受理转闻喜库：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-001）
+  ✅ ★ 422-1 库管生成提货通知单：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-1 库管导出新版通知单：custOut 关着拒「客户存货出库暂停办理，请联系库管」、零副作用；开了同一请求办得成（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-003）
+  ✅ 422-1b custOut 关着：客户入库照办（ok KH-RK-20260927-001）
+[83] 开关文档不在，按关 custOut
+  ✅ ★ 422-1c 开关文档不在：出库申请拒（拒：客户存货出库暂停办理，请联系库管）
+[83] 开关读不到，按关 custOut -501001 database request timeout (stub nth doc)
+  ✅ ★ 422-2 读开关失败：出库申请按关拒、零副作用（触发 true，拒：客户存货出库暂停办理，请联系库管）
+[83] 开关读不到，按关 custOut -501001 database request timeout (stub nth doc)
+  ✅ ★ 422-2b 读开关失败：放货确认按关拒、回人工出口（触发 true，拒：客户存货出库暂停办理，请联系库管）
+  ✅ ★ 422-3 放货确认：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 补认批次：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 补账：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 差异结案（处置）：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 差异结案（复核通过）：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 差异结案（退回重办）：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-3 恢复执行：custOut 关着拒、manual、零副作用；开了过闸（拒：客户存货出库暂停办理，请联系库管 / ok KH-CK-20260927-007）
+  ✅ 422-3b custOut 关着：整车取消不挡（ok KH-CK-20260927-007）
+  ✅ 422-3c custOut 关着：按现场改不挡（拒：内容没有变化，要照原单继续请点恢复执行）
+  ✅ 422-3d custOut 关着：「转人工」那一类差异不挡（拒：选一种处置）
+  ✅ 422-3e custOut 关着：入库单上的差异不挡（ok ）
+  ✅ ★ 422-3f 已入账的出库单重复点确认：回原结果（already）、台账不补写（ok ）
+  ✅ 422-3g 差异结案读单失败：按关拒、零副作用（触发 true，拒：系统维护中，稍后再试）
+  ✅ ★ 422-4 custOut 关着：车牌对不上照记、开差异，不入账（ok ）
+  ✅ ★ 422-4b 两把开关都关：闻喜库首次上传照走（ok ）
+  ✅ ★ 422-5 申请重拍（出库单）：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / 拒：无权限或不存在）
+  ✅ ★ 422-5 申请重拍（客户存货）：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-5 同意重拍：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-5 撤销确认：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / ok ）
+  ✅ ★ 422-5 退回闻喜库（出库单）：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / 拒：无权限或不存在）
+  ✅ ★ 422-5 退回闻喜库（客户存货）：retake 关着拒、照片和状态一处不动；开了过闸（拒：重拍暂停办理，请联系库管 / 拒：选一类问题）
+  ✅ 422-5b retake 关着：不同意重拍照旧（ok ）
+  ✅ 422-5c retake 关着：退给客户照旧（拒：选一类问题）
+  ✅ 422-5d retake 关着：出库单退给业务经理照旧（拒：无权限或不存在）
+  ✅ 422-5e 开关值不是 true（写成字符串）：按关（拒：重拍暂停办理，请联系库管）
+✅ d422 全部通过（35 条）
+TEST_EXIT lab/d422_t5_custout_retake_gate.js 0
+
+【d423】T5③ 客户存货出库关闸只读扫描
+  ✅ ★ 423-1 跑完桩库一条没变（只读）
+  ✅ 423-2 没读出来 0（0/0/0/0）
+  ✅ ★ 423-3 历史半成品 5 件：申请写了一半 2、待提交 1、已受理没导（含通知单作废）2；入库、已受理的申请不算（KH-CK-V、KH-CK-W、KH-CK-ap1、KH-CK-ke1、KH-CK-ke2、KH-CK-ap1、KH-CK-ke1、KH-CK-ke2）
+  ✅ ★ 423-4 已导出通知单 3 张：异常看 prevState、带当前版次、老样式通知单也认
+  ✅ ★ 423-5 在途 3 车：待闻喜库 2（含异常）、待库管确认 1；带凭证条数、已同意暂停
+  ✅ 423-6 已办完、已撤、已驳回、入库单都不列
+  ✅ ★ 423-7 未核差异：open / review 的客户存货差异 3 件（出库 2、入库 1），关了的、别的业务不列；转人工的处置写人工核对
+  ✅ ★ 423-8 每一行都有处置
+  ✅ ★ 423-9 已导出、在途的每一单都进「通知库管」「通知闻喜库」两份（8 / 6）
+  ✅ 423-10 出库未核差异只通知库管；入库差异不进通知
+  ✅ ★ 423-11 七个文件里没有电话、姓名、openid、文件链接全文（只出末 12 位）
+  ✅ 423-12 七个文件带 BOM；汇总有截止时点、交审核那一行
+  ✅ ★ 423-13 客户存货整个读不出（四类都进）：进没读出来（1/1/1/1），汇总作废重跑、两份通知清单标不全
+  ✅ ★ 423-13 申请主记录读错：进没读出来（1/0/0/0），汇总作废重跑、两份通知清单标不全
+  ✅ ★ 423-13 差异读错：进没读出来（0/0/0/1），汇总作废重跑、两份通知清单标不全
+  ✅ 423-14 差异挂的单查不到：记没读出来，不当没有
+  ✅ 423-15 申请主记录、差异集合没建：按 0 件、记「集合不存在」、不算读失败
+  ✅ 423-16 超过 100 条翻页读全（在途 233）
+  ✅ ★ 423-19 停用中的通知单：进已导出（不当没导）、在途版次照列，标停用中，两份通知都有
+  ✅ ★ 423-17 源码没有写库调用、不引云函数入口
+  ✅ 423-18 不设密钥：打用法、退出码 1、没发请求（1）
+✅ d423 全部通过（21 条）
+TEST_EXIT lab/d423_t5_outscan.js 0
+
+【d424】T5④ 转人工出口 + E-4 补丁
+  ✅ ★ T5④-1 别家客户开转人工：拒、不留记录（拒：无权限或不存在）
+  ✅ T5④-1 没登录开转人工：拒、不留记录（拒：尚未注册）
+  ✅ T5④-1 业务经理开转人工：拒、不留记录（拒：无权限或不存在）
+  ✅ T5④-1 闻喜库开转人工：拒、不留记录（拒：闻喜库账号仅可查看提货任务并上传凭证）
+  ✅ T5④-1 公司领导开转人工：拒、不留记录（拒：无权限或不存在）
+  ✅ T5④-1 动作不在清单开转人工：拒、不留记录（拒：无权限或不存在）
+  ✅ T5④-1 原单不在开转人工：拒、不留记录（拒：无权限或不存在）
+  ✅ ★ T5④-2 客户开本公司单的转人工：回编号（ok CY-AEBD9FDF CY-AEBD9FDF）
+  ✅ T5④-2b 记录：客户存货、原单号、动作、不冻结、待处理
+  ✅ ★ T5④-2c 同一动作再开：回同一编号、不多开（ok CY-AEBD9FDF）
+  ✅ T5④-2d 库管拿 cs_ 前缀开：同一件
+  ✅ T5④-2e 通知只在第一次开时发，重试不再发（2 / 2 条）
+  ✅ T5④-2f 开转人工：原单、台账一字不动
+  ✅ T5④-3 处置选四选一里的「退库」：拒（拒：选一种处置）
+  ✅ T5④-3b 不写依据：拒（拒：写一句依据）
+  ✅ T5④-3c 已线下处理不带凭据：拒（拒：附一张照片或写线下单号）
+  ✅ T5④-3d 客户不能处置（拒：客户账号无权进行此操作）
+  ✅ ★ T5④-3e 已线下处理带线下单号：进待复核（ok ）
+  ✅ ★ T5④-4 处置人自己复核：拒（拒：处置人不能自己复核，请换一个人）
+  ✅ T5④-4b 运维复核通过：关闭（ok ）
+  ✅ ★ T5④-5 已线下处理结案后：原单、台账一字不动（不解禁、不写台账、不放占用）
+  ✅ ★ T5④-5b 结案后客户再出 Φ20：T1 闸照旧拒「在核对」（拒：Φ20×12000 的存货在核对，暂不能出库）
+  ✅ T5④-5c 结案后客户页 Φ20 仍是核对中
+  ✅ ★ T5④-6 客户看转人工：不带依据、凭据、人名（{"_id":"cy_aebd9fdf11615f5707a3a6c6","code":"CY-AEBD9FDF","bizCode":"KH-RK-20260927-001","spec":"差异结案","kind":"转人工","sta）
+  ✅ T5④-6b 别家客户看这件：拒
+  ✅ ★ T5④-7 差异集合不在：不回成功（拒：差异事项还没开通，请联系运维）
+  ✅ ★ T5④-7b 写差异超时：不回成功、没留记录（拒：系统忙，请重试）
+  ✅ ★ T5④-8 客户存货暂停拦下：弹「转人工」，点了回编号（["没办成","已转人工"]）
+  ✅ T5④-8b 出库单（biz=order）被拦：只原话，不给转人工
+  ✅ T5④-8c 闻喜库被拦：只原话，不给转人工
+  ✅ T5④-8d 库管转人工没转上：说原话，不回编号
+  ✅ ★ T5④-9 处置没办成：半屏不关、依据和单号都留着
+  ✅ ★ E4-1 库管待办有「闻喜库申请重拍」一行（[1]）
+  ✅ E4-1d 权限表：有待处理申请才给「处理重拍申请」（true / false）
+  ✅ E4-1b 申请处理过了：这一行没了
+  ✅ E4-1c 只库管有这一行
+  ✅ ★ E4-2 没有在办重拍就结束重拍：拒、不动单（拒：这张单没有在办的重拍）
+  ✅ E4-2b 权限表：没有在办重拍不给「结束重拍」、有了才给（false / true）
+  ✅ E4-2c 有在办重拍：结束重拍办得成（ok ）
+  ✅ ★ E4-3 退回业务经理补资料后：业务经理详情有「补不了」（ok SJTH-T-1 ["applyRequest","cannotFixSales"]）
+  ✅ E4-3b 库管详情不带「补不了」
+✅ d424 全部通过（41 条）
+TEST_EXIT lab/d424_t5_manual_exit.js 0
+
+【d425】T7 61 安全退出（按最终栈断言）
+
+一、go.backToParent
+  ✅ ★ 61-1 闻喜库（带父页也一样）→ 只剩提货任务 [/pages/wxtask/index] ← reLaunch /pages/wxtask/index
+  ✅ ★ 61-2 栈 [提货, 详情]、父页就在下面 → navigateBack 一步 [/pages/planexport/index] ← navigateBack
+  ✅ 61-2b 回到的是原来那一页（没重建，筛选、滚动在）
+  ✅ 61-2c 客户：父页「我的计划」在 list 槽里，按逻辑页认出来 → 回 list 槽 [/pages/stock/index, /pages/list/index] ← navigateBack
+  ✅ 61-2d 父页在下面两层 → navigateBack delta 2 [/pages/planexport/index] ← navigateBack
+  ✅ ★ 61-3 父页是页签、不在栈里 → switchTab，无权详情被关掉 [/pages/planexport/index] ← switchTab /pages/planexport/index
+  ✅ ★ 61-3b 再按返回：回不到无权详情（栈深 1，navigateBack 失败）
+  ✅ 61-3c 领导：父页「审批」→ planexport 槽 [/pages/planexport/index] ← switchTab /pages/planexport/index
+  ✅ ★ 61-4 父页不是页签、下面还有页 → redirectTo 替掉无权详情（不压栈） [/pages/stock/index, /pages/custstock/index] ← redirectTo /pages/custstock/index
+  ✅ ★ 61-5 栈深 1（冷启动）、父页不是页签 → 先切「我的」、再开父页 [/pages/mine/index, /pages/custstock/index] ← switchTab /pages/mine/index → navigateTo /pages/custstock/index
+  ✅ ★ 61-5b 客户栈深 1 → 宿主是现货槽，不落「我的」 [/pages/stock/index, /pages/custstock/index] ← switchTab /pages/stock/index → navigateTo /pages/custstock/index
+  ✅ 61-6 没有父页（sales）→ 本岗第一页签 /pages/stock/index [/pages/stock/index] ← switchTab /pages/stock/index
+  ✅ 61-6 没有父页（keeper）→ 本岗第一页签 /pages/stock/index [/pages/stock/index] ← switchTab /pages/stock/index
+  ✅ 61-6 没有父页（boss）→ 本岗第一页签 /pages/planexport/index [/pages/planexport/index] ← switchTab /pages/planexport/index
+  ✅ 61-6 没有父页（guest）→ 本岗第一页签 /pages/stock/index [/pages/stock/index] ← switchTab /pages/stock/index
+  ✅ 61-6 没有父页（purchase）→ 本岗第一页签 /pages/stock/index [/pages/stock/index] ← switchTab /pages/stock/index
+  ✅ ★ 61-6b 客户父页写成「我的」（不在客户页签里）→ 不许 switchTab 过去，落第一页签 [/pages/stock/index] ← switchTab /pages/stock/index
+
+  故障注入
+[go] backToParent 第 1 步失败 /pages/planexport/index { errMsg: 'navigateBack:fail 注入故障' }
+  ✅ ★ 61-7 navigateBack 失败 → 改 switchTab 父页 [/pages/planexport/index] ← navigateBack✗ → switchTab /pages/planexport/index
+[go] backToParent 第 1 步失败 /pages/custstock/index { errMsg: 'redirectTo:fail 注入故障' }
+  ✅ 61-7b redirectTo 失败 → 落第一页签 [/pages/stock/index] ← redirectTo✗ /pages/custstock/index → switchTab /pages/stock/index
+[go] backToParent 第 1 步失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[go] switchTab 失败 /pages/stock/index { errMsg: 'switchTab:fail 注入故障' }
+  ✅ ★ 61-7c 页签全切不过去 → 出 hard 弹框「没能打开所属列表」（1 个） [/pages/list/index, /pages/detail/index] ← switchTab✗ /pages/planexport/index → switchTab✗ /pages/stock/index
+[go] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ 61-7d 栈深 1：宿主切过去了、父页开不了 → hard 弹框 [/pages/mine/index] ← switchTab /pages/mine/index → navigateTo✗ /pages/custstock/index
+  ✅ 61-11 backToParent 函数体里没有定时器
+
+二、详情页（真服务端 resolveBiz）
+  ✅ ★ 61-D3 别家客户：出「这一单你看不到」，详情接口 0 次（resolveBiz 1 次）
+  ✅ 61-D3b 服务端回的父页是「我的存货」（/pages/custstock/index）
+  ✅ ★ 61-D3c 点「去所属列表」→ [现货槽, 我的存货]（原页没重建），无权详情不在栈里 [/pages/stock/index, /pages/custstock/index] ← navigateBack
+  ✅ ★ 61-D4 服务端：领导 × 客户存货的父页是「审批」（/pages/planapprove/index），不是客户存货
+  ✅ 61-D4b 客户本人：照旧能看、父页「我的存货」
+  ✅ ★ 61-D4c 领导无权块点按钮 → 落审批槽 planexport，不进客户存货页 [/pages/planexport/index] ← switchTab /pages/planexport/index
+  ✅ ★ 61-D1 库管无权：落提货页签，再按返回也回不到无权详情 [/pages/planexport/index] ← switchTab /pages/planexport/index → navigateBack✗
+  ✅ ★ 61-D6 没单号：出「这次定位已失效」（不是两行灰字）
+  ✅ 61-D6b 没有可重试的 → 去所属列表：客户落现货槽、一个请求没发 [/pages/stock/index] ← switchTab /pages/stock/index
+  ✅ ★ 61-D7 核权断网：只出「网络不通」，没有无权块、不取单据
+  ✅ 61-D7b 点重试：再问一次核权（2 次），过了取单据
+Error: 网络不太好，请稍后再试
+    at call (/private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:29:42)
+    at Object.loadPlan (/private/tmp/codex-round10-total.P7fcc1/miniprogram/pages/detail/index.js:967:5)
+    at Object.load (/private/tmp/codex-round10-total.P7fcc1/miniprogram/pages/detail/index.js:610:51)
+    at /private/tmp/codex-round10-total.P7fcc1/miniprogram/pages/detail/index.js:197:14
+    at call.then.setData.ready (/private/tmp/codex-round10-total.P7fcc1/miniprogram/pages/detail/index.js:223:9)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  kind: 'net'
+}
+  ✅ ★ 61-D7c 取单据断网：出「网络不通」+ 重试，不出无权、不出「暂无数据」
+Error: 无权限或不存在
+    at Object.qPlanDoc (/private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:141:118)
+    at /private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:30:77
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+  ✅ 61-D7d 取单据回「无权限或不存在」→ 无权块，父页 /pages/planexport/index
+Error: 计划已作废
+    at Object.qPlanDoc (/private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:144:118)
+    at /private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:30:77
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+  ✅ 61-D7e 其余出错：照现状出服务端原句（计划已作废）
+Error: 网络不太好，请稍后再试
+    at /private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:150:13
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  kind: 'net'
+}
+Error: 无权限或不存在
+    at /private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:151:31
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+Error: 别的
+    at /private/tmp/codex-round10-total.P7fcc1/lab/d425_t7_safe_exit.js:151:66
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+  ✅ ★ 61-D8 详情在屏上、刷新失败（断网 / 无权 / 别的）：屏上、输入一个字不变
+  ✅ ★ 61-D9 me 回不来人：reLaunch 启动页、不出无权块、不核权 [/pages/welcome/index] ← reLaunch /pages/welcome/index
+  ✅ 61-D9b 本机意图清掉了
+  ✅ 61-D12 闻喜库冷启动直进详情：回启动页重建，本页一个请求不发 [/pages/welcome/index] ← reLaunch /pages/welcome/index
+
+三、request 页
+  ✅ ★ 61-R1 有没存的改动按「‹ 返回」：先问三选一，不直接走
+  ✅ 61-R1b 选「继续编辑」：留在本页
+  ✅ 61-R1c 选「放弃」：回单据 [/pages/list/index, /pages/detail/index] ← navigateBack
+  ✅ ★ 61-R2 业务经理冷启动进补资料页（栈深 1）按返回 → 落流水 [/pages/list/index] ← navigateBack✗ → switchTab /pages/list/index
+  ✅ ★ 61-R3 栈深 1「补不了」交回库管 → 落流水（原来点了没反应） [/pages/list/index] ← navigateBack✗ → switchTab /pages/list/index
+  ✅ 61-R3b 正常进来的「补不了」→ 回单据 [/pages/list/index, /pages/detail/index] ← navigateBack
+
+四、api.js 真本
+[api] qPlanDoc cloud.callFunction:fail request:fail timeout
+  ✅ ★ 61-A1 读接口超时：kind=net（net）
+[api] qPlanDoc cloud.callFunction:fail errCode: -404011 cloud function execution error
+  ✅ 61-A1b 没部署：不打 net，照旧「服务暂不可用」
+✅ d425 全部通过（48 条）
+TEST_EXIT lab/d425_t7_safe_exit.js 0
+
+【d426】T7 62 同一对象能走通（按最终栈 + 真服务端断言）
+
+一、服务端每个待办 go 值 × 各岗（从「我的」点）
+  ✅ 62-0 收齐服务端 go 值 19 个（含 auditMiss / inboundHold）：approve arrival auditMiss binder coverplan custstock fixcannot inboundHold invoice list plan planapprove planexport recon reqverify saleinvoice salesfix settle verify
+  ✅ 62-0b 每个 go 都写了该落哪（没写的：）
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/plan/index?pool=1&from=todo { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/planapprove/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/settle/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ ★ 62-1 admin   19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/plan/index?pool=1&from=todo { errMsg: 'navigateTo:fail 注入故障' }
+[go] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/settle/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ ★ 62-1 boss    19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/plan/index?pool=1&from=todo { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/planapprove/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/settle/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ ★ 62-1 keeper  19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/plan/index?pool=1&from=todo { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/planapprove/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/pickup-tool/index?from=mine { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/settle/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ ★ 62-1 sales   19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/plan/index?pool=1&from=todo { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/planapprove/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[go] switchTab 失败 /pages/add/index { errMsg: 'switchTab:fail 注入故障' }
+  ✅ ★ 62-1 purchase19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/approve/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/binder/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?plan=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/custstock/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/detail/index?id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/list/index { errMsg: 'switchTab:fail 注入故障' }
+[go] switchTab 失败 /pages/add/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/planapprove/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] switchTab 失败 /pages/planexport/index { errMsg: 'switchTab:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/import/index?recon=1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/reqverify/index { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/request/index?type=edit&fix=1&id=X1 { errMsg: 'navigateTo:fail 注入故障' }
+[todonav] navigateTo 失败 /pages/settle/index { errMsg: 'navigateTo:fail 注入故障' }
+  ✅ ★ 62-1 guest   19 个 go：落点、单号、返回同一实例、失败出话
+[todonav] navigateTo 失败 /pages/reqverify/index?kind=auditMiss { errMsg: 'navigateTo:fail webview count limit exceed' }
+  ✅ 62-1b 栈满 10 层点待办 → 微信真拒，出「没能打开」 没能打开这一页
+
+二、审计待办（误跳的那一条）
+  ✅ 62-2 服务端：运维待办「审计没写上」1 笔，go:auditMiss（["审计没写上",1,"auditMiss"]）
+  ✅ ★ 62-2b 点下去落「审计没写上」分组（带 kind=auditMiss，不是结果未明那一组） [/pages/mine/index, /pages/reqverify/index] ← navigateTo /pages/reqverify/index /pages/reqverify/index?kind=auditMiss
+  ✅ ★ 62-2c 页面列出的正是 am_K1（只列这一组，不查结果未明）["am_K1"] 调了 qAuditMiss
+  ✅ ★ 62-2d 点「已补记」→ 服务端这一件关件、op_K1 补上（[true,{"oplogId":"op_K1","how":"backfill"}]）
+  ✅ 62-2e 页面就地刷新：这一件从列表里没了
+  ✅ ★ 62-2f 返回回到原来那一页「我的」（同一实例，没重建） [/pages/mine/index] ← navigateTo /pages/reqverify/index → navigateBack
+  ✅ 62-2g 服务端待办里这条没了
+  ✅ 62-2h 该谁办：领导调「已补记」服务端拒，这一件不动（拒：无权限或不存在）
+
+三、补资料 → 补不了 → 库管（同一张 O1）
+  ✅ 62-3 造场：库管把 O1 退给业务经理补资料（ok SJTH-T-426）
+  ✅ 62-3b 服务端：业务经理待办「补资料」指着 O1
+  ✅ ★ 62-3c 点下去开的是 O1 的修改申请页（只摆司机那几格） /pages/request/index?type=edit&fix=1&id=O1
+  ✅ ★ 62-3d 页面取到的正是 O1（单号 SJTH-T-426）
+  ✅ ★ 62-3e 点「补不了」→ 服务端 O1.salesFix=cannot（cannot）
+  ✅ ★ 62-3f 办完回到原来那一页「我的」（同一实例） [/pages/mine/index] ← navigateTo /pages/request/index → navigateBack
+  ✅ 62-3g 业务经理待办里这条没了
+  ✅ 62-3h 服务端：库管待办「补不了」指着同一张 O1
+  ✅ ★ 62-3i 库管点下去开的是 O1 的详情 /pages/detail/index?id=O1
+  ✅ ★ 62-3j 详情取到的正是 O1（先核权再取；resolveBiz,qOrderDoc,qPendingReq，单号 SJTH-T-426）
+  ✅ 62-3k 返回回「我的」同一实例 [/pages/mine/index] ← navigateTo /pages/detail/index → navigateBack
+
+四、冷启动深链（栈深 1）
+  ✅ 62-4 栈深 1 打开详情：记意图、回启动页重建 [/pages/welcome/index] ← reLaunch /pages/welcome/index
+  ✅ 62-4b 启动页认出有意图
+  ✅ ★ 62-4c 重建成 [父列表（提货）, 详情] [/pages/planexport/index, /pages/detail/index] ← reLaunch /pages/welcome/index → switchTab /pages/planexport/index → navigateTo /pages/detail/index
+  ✅ ★ 62-4d 重建后的详情取到的还是 O1（SJTH-T-426）
+  ✅ 62-4e 返回回父列表 [/pages/planexport/index] ← reLaunch /pages/welcome/index → switchTab /pages/planexport/index → navigateTo /pages/detail/index → navigateBack
+
+五、失效落点
+  ✅ ★ 62-5 已交回过的再点「补不了」：服务端拒、页面出话「没能交回库管：这张单没有在等补的资料」、不跳走
+  ✅ ★ 62-5b 单已作废、点旧待办：页面出「该单据已作废」（该单据已作废）
+  ✅ 62-5c 按返回回原页 [/pages/mine/index] ← navigateTo /pages/request/index → navigateBack
+✅ d426 全部通过（36 条）
+TEST_EXIT lab/d426_t7_same_object.js 0
+
+【d427】T8（66）改单删空司机电话：页面禁用 + 服务端拒 + 导出核对
+
+一 · 页面（客户存货详情 → 更多 → 改单）
+  ✅ 66-1a 打开改单：电话带原值（打码），没有错误行（139****0000）
+  ✅ 66-1b 原有电话改成空：出错误行、按钮置灰（c8PhDel）
+  ✅ 66-1c 删空后点提交：不发请求，单子一个字没动
+  ✅ 66-1d 只填空白：同样错误行、不发
+  ✅ 66-1l 只填零宽字符：同样错误行、不发
+  ✅ 66-1m 只填没有数字的（%u3164）：错误行、不发
+  ✅ 66-1m 只填没有数字的（%u2800）：错误行、不发
+  ✅ 66-1m 只填没有数字的（-）：错误行、不发
+  ✅ 66-1n 打码值「***」：不算删空，不出错误行
+  ✅ 66-1e 重新填上：错误行消失、按钮恢复
+  ✅ 66-1f 填上新号提交：照常发，新版单头是新号
+  ✅ 66-1g 原单本就没电话：填了又删不拦（不出错误行）
+  ✅ 66-1h 原单没电话：照常提交，电话还是空
+  ✅ 66-1i 关掉重开改单：错误行清掉、电话回原值
+  ✅ 66-1j 错误行文字照规格（.fixerr，只在改单半屏）
+  ✅ 66-1k 提交按钮在 c8PhDel 时置灰
+
+二 · 服务端直调（绕过页面）
+  ✅ ★ 66-2a 改单回传空串：拒「司机电话不能直接删空，请走库管核对 / 异常」，整单不动（单头、versions、changePending）
+  ✅ 66-2b 改单回传空白：同样拒，整单不动
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u200B）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u200C%u200D）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u2060）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%AD）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%20%u200B%u3000）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u3164）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u180E）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u115F）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u2800）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%uFFA0）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u034F）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（-）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（.）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2h 改单回传零宽 / 格式字符（%u3000%u3000）：同样拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2j 回传「***」：先判打码，按没改，收（单头还是全号）（ok）
+  ✅ 66-2k 全角数字的号：有数字，不算删空，照常收（ok）
+  ✅ ★ 66-2c 申请变更回传空串：拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2i 申请变更回传零宽空格：拒，整单不动（司机电话不能直接删空，请走库管核对 / 异常）
+  ✅ 66-2d 回传打码值：按没改，收（单头还是全号）
+  ✅ 66-2e 不带 driverPhone：按没改，收
+  ✅ 66-2f 原单本就没电话、回传空串：不拦，按没改（ok）
+  ✅ 66-2l 原单没电话、回传没有数字的（%u3164）：按没改，单头不落这个字（ok）
+  ✅ 66-2l 原单没电话、回传没有数字的（-）：按没改，单头不落这个字（ok）
+  ✅ 66-2g 只删电话、别的不改：拒删空，不回「内容没有变化」
+
+三 · 导出通知单印实际电话
+  ✅ 66-3a 删空被拒后导出：印原号（ok）
+  ✅ 66-3b 打码回传、库管同意后导出：印原全号，不印打码值
+  ✅ 66-3c 真改了新号、同意后导出：印新号
+  ✅ 66-3d 原单没电话：导出正常，不串别的号（ok）
+
+✅ d427 全部通过
+TEST_EXIT lab/d427_t8_phone_clear.js 0

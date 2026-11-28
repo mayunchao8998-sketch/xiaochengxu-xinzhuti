@@ -1,0 +1,22 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <brandload show="{{loading}}" tip="正在载入…" />
+  <view class="tip err" wx:if="{{error}}">{{error}}<view class="rty" wx:if="{{canRetry}}" bindtap="retry" aria-role="button">重试</view></view>
+
+  <block wx:if="{{vm && !error}}">
+    <view class="card">
+      <view class="sec">问</view>
+      <view class="dtx">{{vm.q}}</view>
+    </view>
+    <view class="card">
+      <view class="sec">混元答</view>
+      <view class="dtx">{{vm.text}}</view>
+    </view>
+    <view class="card">
+      <view class="sec">没过</view>
+      <view class="frow" wx:for="{{vm.fails}}" wx:key="n">
+        <text class="wtag">{{item.n}}</text><text class="fw">{{item.w}}</text>
+      </view>
+    </view>
+  </block>
+</view>

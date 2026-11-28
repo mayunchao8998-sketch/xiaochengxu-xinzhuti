@@ -1,0 +1,22 @@
+<!-- 到货通知单就地导出（2026-09-20 抽成组件，内容照 docs/规格-到货通知单就地弹层-20260919.md 一字不改）：
+     只一个「导出」按钮（标题已说清导的是什么）；不放「取消」——壳自带 ✕ 和点遮罩关。导出中不给关，防误关。 -->
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<sheet neutral="{{true}}" lite="{{lite}}" class="v1 {{lite ? 'lite' : ''}}" show="{{show}}" title="导出到货通知单" mask-close="{{false}}" bind:close="onSheetClose">
+  <picker mode="date" value="{{start}}" bindchange="onStart">
+    <view class="drow"><text class="dk">开始日期</text><text class="dv">{{start}}<text class="dar"><text class="zf"></text></text></text></view>
+  </picker>
+  <picker mode="date" value="{{end}}" bindchange="onEnd">
+    <view class="drow last"><text class="dk">结束日期</text><text class="dv">{{end}}<text class="dar"><text class="zf"></text></text></text></view>
+  </picker>
+  <view class="dwarn" wx:if="{{err}}">{{err}}</view>
+  <view slot="foot" class="foot">
+    <view class="dbtn in {{busy ? 'off' : ''}}" bindtap="doExport">{{busy ? '生成中…' : '导出'}}</view>
+  </view>
+</sheet>

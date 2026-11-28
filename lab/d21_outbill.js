@@ -28,7 +28,7 @@ const eq = (m, got, want) => {
 };
 function login(role) {
   S.users.length = 0;
-  S.users.push({ _id: 'u-' + role, _openid: 'lab', role: role, status: 'active',
+  S.users.push({ _id: 'u-' + role, _openid: 'lab', role: role, status: 'active', orgUnit: ['sales', 'keeper', 'purchase'].indexOf(role) >= 0 ? '贸易分公司' : undefined,
                  name: { keeper: '张库管', sales: '王业务', boss: '马超', purchase: '李物采' }[role] || role });
   sdk.__setOpenid('lab');
 }
@@ -54,6 +54,7 @@ const REAL = cells([
 ]);
 
 (async () => {
+  require('./lossfix').inject();   // 问055～057：亏损闸算不出即送领导，造数补一张带成本的底货，断言不动
   console.log('\n【d21】库房盖章出库单');
 
   console.log('\n══ ① 识别那张实物单 ══');
@@ -348,7 +349,7 @@ const REAL = cells([
   // 都得有人记着改，忘一次这道闸就等于没装）。老单没有戳，天然放行。
   const old1 = {
     _id: 'old-1', code: 'SJTH-202607-009', saleCode: 'XS-202607-009', salesOpenid: 'lab',  // 2026-09-23 待办 0.3：只按账号认单（0.9）
-    mode: 'out', channel: 'external', payStatus: 'paid', voided: false,
+    mode: 'out', wxStatus: 'done', channel: 'external', payStatus: 'paid', voided: false,
     date: '2026-07-20', party: '西安五创万鑫供应链管理有限公司', truck: '晋M99999',
     createTime: new Date('2026-07-20T10:00:00+08:00'),
     items: [{ spec: 'Φ32×12000', grade: 'HRB400E', weight: 30, pieces: 12, salePrice: 3400 }],
@@ -388,7 +389,7 @@ const REAL = cells([
   const inOrd = await (async () => {
     login('keeper');
     const x = await apiFn.main({ action: 'addOrder', order: {
-      mode: 'in', date: '2026-09-03', truck: '晋M66666', supplier: '山西建龙实业有限公司',
+      mode: 'in', stockOwner: '', date: '2026-09-03', truck: '晋M66666', supplier: '山西建龙实业有限公司',
       grade: 'HRB400E',
       items: [{ cat: '螺纹钢', spec: 'Φ32×12000', grade: 'HRB400E', weight: 30 }]
     } });
@@ -398,7 +399,8 @@ const REAL = cells([
   eq('入库单不盖戳（它压根不走销售结算这条路）', find(inOrd.data.id).wbRequired, false);
   const src = require('fs').readFileSync(
     require('path').join(__dirname, '..', 'cloudfunctions', 'settle', 'index.js'), 'utf8');
-  ok(/wbRequired: mode !== 'in'/.test(src), '出库清单导入那条路也盖了戳（扫 settle 真本）');
+  // 2026-09-27 第 74 条（审核 5dv ①）：出库清单导入 settle outImport 已下线，这条改核「确实下线了」
+  ok(/if \(_act === 'create' \|\| _act === 'outImport'\) return \{ ok: false, msg: '这个功能已停用' \}/.test(src) && !/event\.action === 'outImport'/.test(src), '出库清单导入那条路已下线（扫 settle 真本，回「这个功能已停用」）');
 
   console.log('\n══ ⑥ 卡口不能只设在开单那一条路上 ══');
   // 销售结算有三条路：计划单待导出页开单(issueSaleBill)、单据详情手工回填(settleSale)、

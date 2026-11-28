@@ -39,7 +39,8 @@ function order(o) {
   // ② 表：表头、序号说明、合计
   const ws = sheetBinder(c);
   ok(String(ws.A1.v).indexOf('2026 年 9 月') > 0 && String(ws.A1.v).indexOf('装订清单') > 0, '标题带月份');
-  ok(String(ws.A2.v).indexOf('序号即装订顺序') >= 0, '表头上方写明「序号即装订顺序」');
+  // 2026-10-17 审核：X12（22d829ea，10-16 导出 D 组照定稿）表头上方这行改成只写「导出时间：」，说明语删掉
+  ok(/^导出时间：/.test(String(ws.A2.v)) && String(ws.A2.v).indexOf('序号即装订顺序') < 0, '表头上方一行是「导出时间：」（X12）');
   ok(ws.A3.v === '装订序号' && ws.B3.v === '单号' && ws.I3.v === '盖章件' && ws.J3.v === '备注', '列头照清单');
   ok(ws.A7.v === '合计' && String(ws.J7.v).indexOf('还有 1 张缺盖章件') >= 0, '合计行提示还缺几张：' + ws.J7.v);
 
@@ -82,7 +83,7 @@ function order(o) {
   // ⑤ 页面登记、入口、跳转
   const mp = f => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', f), 'utf8');
   const appJson = JSON.parse(mp('app.json'));
-  ok(appJson.pages.indexOf('pages/binder/index') >= 0, 'binder 页登记在 app.json 里');
+  ok(require('./apppages.js')(appJson).indexOf('pages/binder/index') >= 0, 'binder 页登记在 app.json 里（09-28 起在分包）');
   ok(/binder:\s*'\/pages\/binder\/index'/.test(mp('utils/todonav.js')), '待办点「本月出库单该装订了」能跳过去');
   ok(/goBinder/.test(mp('pages/mine/index.js')) && /装订清单/.test(mp('pages/mine/index.wxml')), '「我的」里有装订清单入口');
   ok(/装订清单/.test(mp('pages/sfc/index.wxml')) && /收发存报表/.test(mp('pages/binder/index.wxml')), '两页互相串门');

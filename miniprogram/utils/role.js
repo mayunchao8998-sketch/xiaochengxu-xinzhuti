@@ -13,7 +13,7 @@ const ROLE_NAME = {
 
 const ROLE_DESC = {
   boss:     '查看经营看板、流水与库存余量，审批注册与单据修改作废申请（不参与结算录入）',
-  keeper:   '管实物：核实到货、登记入库、导提货单发库房、上传库房盖章出库单核定实发吨数；进出流水都能看',
+  keeper:   '管实物：登记入库、导提货单发库房、上传库房盖章出库单核定实发吨数；进出流水都能看',
   purchase: '对建龙：提货申请、指导价与厂库存录入、发货表核对、结算单回填、进项发票；只看进货流水',
   sales:    '对客户：计划单导入、出库与直发、报价与销售结算、销项发票、回款；流水全看，待办只列自己的',
   admin:    '系统运维岗，管小程序不参与公司业务；为排查问题保留全部功能访问，仅限指定账号',
@@ -35,18 +35,18 @@ const T = {
   // ─ 原有（在 tabBar.list 里，支持 switchTab）─
   board:     { path: '/pages/stock/index',       text: '看板',     icon: 'board' },
   add:       { path: '/pages/add/index',         text: '入库',     icon: 'add' },
+  // 2026-10-04 用户定 A：库管「提货」「入库」合成一个页签「出入库」，页内分段 提货｜入库；入库页(alt)也亮这一格
+  inout:     { path: '/pages/planexport/index',  alt: '/pages/add/index', text: '出入库', icon: 'inout' },
   flow:      { path: '/pages/list/index',        text: '流水',     icon: 'list' },
   settle:    { path: '/pages/settle/index',      text: '结算',     icon: 'settle' },
   mine:      { path: '/pages/mine/index',        text: '我的',     icon: 'mine' },
 
   // ─ C-19 新增（不在 tabBar.list，用 reLaunch 导航）─
   approve:   { path: '/pages/planapprove/index', text: '审批',     icon: 'approve' },
-  pickup:    { path: '/pages/planexport/index',  text: '提货',     icon: 'pickup' },
   salesplan: { path: '/pages/salesplan/index',   text: '计划',     icon: 'plan' },
   spot:      { path: '/pages/customer/index',    text: '现货',     icon: 'spot' },
   planEntry: { path: '/pages/plan/index',        text: '提计划',   icon: 'plan' },
   myplan:    { path: '/pages/myplan/index',      text: '我的计划', icon: 'myplan' },
-  custstock: { path: '/pages/custstock/index',   text: '我的存货', icon: 'spot' },
   wxtask:    { path: '/pages/wxtask/index',      text: '提货任务', icon: 'wxtask' }
 };
 
@@ -55,10 +55,10 @@ const T = {
 const ROLE_TABS = {
   // 领导：审批（节点卡+批准驳回）、看板、流水、我的
   boss:     [T.approve, T.board, T.flow, T.mine],
-  // 库管：看板、提货（待导出+节点卡，不显示单价）、入库（一键导入+到货核实）、流水、我的
+  // 库管：看板、出入库（提货＝待导出+节点卡，不显示单价｜入库＝一键导入+到货核实，页内分段）、流水、我的
   // 2026-09-18 马超定（走查 D1）：加回「流水」——到货通知单、核实到货这些待办都跳流水页
   //   （「待补磅单」相关显示 2026-09-19 按用户要求撤除，数据字段保留）
-  keeper:   [T.board, T.pickup, T.add, T.flow, T.mine],
+  keeper:   [T.board, T.inout, T.flow, T.mine],
   // 物采：看板、结算、流水、我的
   // 2026-09-11 马超定：把「入库」从页签挪进结算页的入口卡，看板还给他。
   // 入库是低频动作（到货才录），看板是天天要看的；页签位置该给高频的那个。
@@ -130,7 +130,11 @@ function setRole(r) {
 
 // 运维「我的 → 切换页签视图」用的预览标记。
 const PKEY = 'role_preview';
-function setPreview(on) { if (on) wx.setStorageSync(PKEY, 1); else wx.removeStorageSync(PKEY); }
+function setPreview(on) {
+  if (on) wx.setStorageSync(PKEY, 1); else wx.removeStorageSync(PKEY);
+  // 2026-09-24 设计预跑 #208（清单 43）：切预览 / 退预览清提交编号、本机意图（晚 require，免得和 api.js 绕成环）
+  try { require('./submitFlow.js').clearFlow(); require('./intent.js').clearAll(); } catch (e) {}
+}
 function isPreview() { return !!wx.getStorageSync(PKEY); }
 // 取待办时带上正在看的岗位：运维切了视角，服务端按这个岗位分「我的待办」；没切就不带（服务端只对运维认它）
 function todoArg() { return isPreview() ? { as: getRole() } : {}; }

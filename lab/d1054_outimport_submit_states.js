@@ -1,0 +1,10 @@
+const assert=require('assert');const {mkPage}=require('./mpload');const tick=()=>new Promise(r=>setImmediate(r));
+(async()=>{for(const mode of ['success','fail','unknown']){
+ const writes=[],dialogs=[],alerts=[];const p=mkPage('pages/outimport/index.js',{call:async(a,q)=>{writes.push([a,q]);if(a==='openIntent')return {intentId:'synthetic-intent'};if(a==='qReqResult')return {found:false};if(mode==='fail')throw new Error('合成计划拒绝');if(mode==='unknown')throw {unknown:true,reqId:'synthetic-request'};return {id:'synthetic-plan',schemeCode:'synthetic-code',status:'pending'};},modal:x=>dialogs.push(x),alert:(...a)=>alerts.push(a)});
+ Object.assign(p.data,{step:'preview',head:{date:'2026-10-09',party:'合成单位',ticket:''},projectName:'合成项目',address:'合成地址',salesManager:'合成业务经理',rows:[{spec:'Φ25×9000',weight:'1.000',pieces:'40',salePrice:'3000'}]});p.recalcStat();p.confirm();p.confirm();await tick();
+ const submit=writes.filter(x=>x[0]==='submitPlan');assert.strictEqual(submit.length,1);assert.strictEqual(submit[0][1].intentId,'synthetic-intent');assert.strictEqual(submit[0][1].rows[0].weight,1);assert.strictEqual(submit[0][1].rows[0].pieces,40);assert.strictEqual(submit[0][1].rows[0].quotePrice,3000);assert.strictEqual(p.data.busy,false);
+ if(mode==='success'){assert.strictEqual(p.data.step,'done');assert.strictEqual(p.data.result.code,'synthetic-code');assert.strictEqual(p._intentId,'');}else{assert.strictEqual(p.data.step,'preview');assert.strictEqual(p.data.rows[0].salePrice,'3000');if(mode==='unknown')assert.strictEqual(alerts[0][0],'还没确认是否提交上');else assert.strictEqual(dialogs[0].title,'提交失败');assert.strictEqual(p._intentId,'synthetic-intent');}
+ p.setChannel({currentTarget:{dataset:{c:'external'}}});assert.strictEqual(p.data.payMode,'prepay');
+ p.data.busy=false;p.reset();assert.strictEqual(dialogs[dialogs.length-1].title,'重新选文件？');dialogs[dialogs.length-1].success({confirm:false});assert.strictEqual(p.data.rows.length,1);
+ }console.log('d1054 出库导入：提交防重、真实意图/吨件价传递、成功编号、拒绝/未明留输入、对外付款方式、重选取消');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,23 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <bookbar bind:change="onBookChange" />
+  <view class="hd"><view class="ht">待我确认</view></view>
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="lempty" wx:if="{{!loading && !error && !list.length}}">没有待确认的亏损单</view>
+  <view class="it" wx:for="{{list}}" wx:key="id" data-i="{{index}}" bindtap="pick">
+    <view class="gl {{list.length > 1 && index === cur ? 'sel' : ''}}">
+      <view class="gt"><text class="gk">{{item.code}}{{item.by ? "　" + item.by : ""}}　{{item.party}}</text><text class="gsrc" data-id="{{item.id}}" catchtap="goSrc" aria-role="button">出处 <text class="zf"></text></text></view>
+      <view class="nmg"><view class="nmc" wx:for="{{item.cells}}" wx:for-item="c" wx:for-index="cj" wx:key="k" data-i="{{index}}" data-j="{{cj}}" catchtap="openEx"><text class="nmk">{{c.k}}</text><text class="nmv {{c.c}}">{{c.v}}<text class="nmx" wx:if="{{c.ex}}"> <text class="zf"></text></text></text></view></view>
+    </view>
+    <view class="lnote" wx:if="{{notes[item.id]}}"><text class="lnk">备注</text><text class="lnv">{{notes[item.id]}}</text></view>
+  </view>
+  <block wx:for="{{list}}" wx:key="id"><view class="bar" wx:if="{{index === cur}}">
+    <view class="gcap full">
+      <view class="ab gcap-b" data-i="{{index}}" bindtap="note" aria-role="button"><text class="zi ed gi"></text>{{notes[item.id] ? '改备注' : '加一句备注'}}</view>
+      <view class="ab gcap-b red" wx:if="{{item.kind !== 'dateChange' && item.kind !== 'direct'}}" data-i="{{index}}" bindtap="back" aria-role="button"><text class="zi bk gi"></text>退回</view>
+      <view class="ab go gcap-b {{busy ? 'off' : ''}}" data-i="{{index}}" bindtap="pass" aria-role="button"><text class="zk gi"></text>知道亏，照出</view>
+    </view>
+  </view></block>
+  <loss-confirm id="lossConfirm" lite="{{lite}}" />
+  <xsheet show="{{exShow}}" title="{{ex.title}}" val="{{ex.val}}" unit="{{ex.unit}}" neg="{{ex.neg}}" src="{{ex.src}}" lite="{{lite}}" bind:close="closeEx" />
+</view>

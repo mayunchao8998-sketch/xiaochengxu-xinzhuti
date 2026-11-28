@@ -6,7 +6,7 @@ const R = p => { try { return fs.readFileSync(path.join(__dirname, '..', 'minipr
 
 console.log('【d110】进项发票核销弹层组件');
 
-const base = 'components/invoice-sheet/';
+const base = 'pages/add-tool/sheets/invoice-sheet/';
 const js = R(base + 'index.js'), wxml = R(base + 'index.wxml'), wxss = R(base + 'index.wxss'), json = R(base + 'index.json');
 
 console.log('\n① 四件套齐、注册壳与 oksign');

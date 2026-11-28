@@ -1,12 +1,24 @@
 {
   "usingComponents": {
-    "saleinvoice-sheet": "/components/saleinvoice-sheet/index",
-    "invoice-sheet": "/components/invoice-sheet/index",
-    "settle-sheet": "/components/settle-sheet/index",
-    "arrival-sheet": "/components/arrival-sheet/index",
-    "verify-sheet": "/components/verify-sheet/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "invoice-sheet": "/pages/add-tool/sheets/invoice-sheet/index",
+    "settle-sheet": "/pages/add-tool/sheets/settle-sheet/index",
+    "arrival-sheet": "/pages/add-tool/sheets/arrival-sheet/index",
+    "inbound-hold-sheet": "/pages/add-tool/sheets/inbound-hold-sheet/index",
     "sheet": "/components/sheet/index",
-    "usercard": "/components/usercard/index"
+    "usercard": "/components/usercard/index",
+    "proxybar": "/components/proxybar/index",
+    "proxysheet": "/pages/add-tool/sheets/proxysheet/index",
+    "orgsheet": "/pages/register/orgsheet/index"
   },
-  "navigationBarTitleText": "我的"
+  "navigationBarTitleText": "我的",
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view",
+    "invoice-sheet": "view",
+    "settle-sheet": "view",
+    "arrival-sheet": "view",
+    "inbound-hold-sheet": "view",
+    "orgsheet": "view",
+    "proxysheet": "view"
+  }
 }

@@ -1,6 +1,7 @@
 // 建龙厂库存余量（内部采购参考）。单位：件。数据来自建龙每日库存图，
 // 由「我读图 → 你粘贴更新」录入（粘贴导入接口随后接）。当前为 8.21 实录数据。
 const { call, modal } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const AI = require('../../utils/ai.js');
 const { isPurchase } = require('../../utils/role.js');
 Page({
@@ -123,11 +124,11 @@ Page({
     }
     const asOf = m[1];
     this.setData({ importing: true, impErr: '' });
-    call('saveMillStock', { asOf: asOf, rows: rows }).then(() => {
+    submitFlow('saveMillStock', { asOf: asOf, rows: rows }).then(() => {
       this._rows = rows; this.regroup(rows);
       this.setData({ importing: false, impOpen: false }); this.setAsOf(asOf);
       wx.showToast({ title: '已更新 ' + rows.length + ' 条', icon: 'none' });
-    }).catch(e => this.setData({ importing: false, impErr: String((e && e.errMsg) || e) }));
+    }).catch(e => this.setData({ importing: false, impErr: String((e && (e.errMsg || e.message)) || e) }));
   },
 
   // ---- 图片识别导入（拍照/相册 → settle ocrMill → 逐条核对 → 入库）----
@@ -154,7 +155,7 @@ Page({
             this.setData({ step: 'ocrConfirm', ocrRows: rows, ocrDate: res.sheetDate || this.data.asOf, ocrErr: '' });
             this.aiShadow(this._upFile);
           })
-          .catch(e => { wx.hideLoading(); modal({ title: '识别失败', content: String((e && e.errMsg) || e), showCancel: false }); });
+          .catch(e => { wx.hideLoading(); modal({ title: '识别失败', content: String((e && (e.errMsg || e.message)) || e), showCancel: false }); });
       }
     });
   },
@@ -221,11 +222,11 @@ Page({
       return o;
     });
     this.setData({ ocrBusy: true, ocrErr: '' });
-    call('saveMillStock', { asOf: asOf, rows: rows }).then(() => {
+    submitFlow('saveMillStock', { asOf: asOf, rows: rows }).then(() => {
       this._rows = rows; this.regroup(rows);
       if (this._ai) { AI.confirmDoc('mill', this._ai.fileID, Object.assign(this.aiRule(), { sheetDate: asOf }), this._aiAdopted); this._ai = null; }
       this.setData({ ocrBusy: false, step: 'view', ocrRows: [], cfShow: false }); this.setAsOf(asOf);
       wx.showToast({ title: '已更新 ' + rows.length + ' 条', icon: 'none' });
-    }).catch(e => this.setData({ ocrBusy: false, ocrErr: String((e && e.errMsg) || e) }));
+    }).catch(e => this.setData({ ocrBusy: false, ocrErr: String((e && (e.errMsg || e.message)) || e) }));
   }
 });

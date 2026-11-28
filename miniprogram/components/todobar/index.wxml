@@ -3,12 +3,12 @@
      2026-09-20 删了「看全部」后面那个 ›：它不去任何地方，是**本页的筛选开关**
      （onAll → 宿主 locAll → setData 撤掉「只看这 N 笔」+ load()，人一步没动）。
      判据：做完他人在哪儿 —— 还在这一页就不许留箭头（跳转总则第 4 条）。 -->
-<view class="todobar {{mode === 'note' ? 'note' : ''}}">
+<view class="todobar {{mode === 'note' ? 'note' : ''}} {{lite ? 'lite' : ''}} {{mo}}">
   <block wx:if="{{mode === 'note'}}">
-    <text class="todobar-t">来自待办 · {{label}}</text>
+    <text class="todobar-t">来自待办　{{label}}</text>
   </block>
   <block wx:else>
-    <text class="todobar-t">来自待办 · {{n}} 笔</text>
+    <text class="todobar-t">来自待办　{{n}} 笔</text>
     <text class="todobar-all" bindtap="onAll" aria-role="button" aria-label="看全部，退出待办筛选">看全部</text>
   </block>
 </view>

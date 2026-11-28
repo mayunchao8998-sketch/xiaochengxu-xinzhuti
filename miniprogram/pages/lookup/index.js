@@ -1,5 +1,6 @@
 // 查库存：传一张清单（Excel 或图片），逐条比对当前结存，报有无 / 在库多少吨
 const AI = require('../../utils/ai.js');
+const UP = require('../../utils/upimg.js');   // 选图后先压缩、超 7MB 不传
 const { okSize } = require('../../utils/filesize.js');   // 选文件后、上传前的大小闸
 const R = require('../../utils/role.js');
 
@@ -7,6 +8,7 @@ Page({
   data: {
     // 光斑跟手机倾斜（L7），由 app.js 的 Page 包装统一喂
     gx: 0, gy: 0,
+    lite: false,
 
     busy: false,
     fileName: '',
@@ -18,6 +20,7 @@ Page({
   },
 
   onLoad() {
+    this.setData({ lite: require('../../utils/lite.js').lite() });   // 降级帧，同 aitrade/list
     // 走查 ⑫-1：拍照查单是内部工具，客户和闻喜库不给进（服务端也拦，这里是不让人先看见半页）
     if (!R.guardPage(['keeper', 'purchase', 'sales', 'boss'])) return;
   },
@@ -40,8 +43,7 @@ Page({
     wx.chooseMedia({
       count: 1, mediaType: ['image'], sourceType: ['album', 'camera'], sizeType: ['original'],
       success: res => {
-        const f = res.tempFiles[0];
-        this.run(f.tempFilePath, '清单图片.png', true);
+        UP.prep(res.tempFiles[0].tempFilePath).then(fp => { if (fp) this.run(fp, '清单图片.png', true); });
       },
       fail: () => {}
     });
@@ -52,10 +54,10 @@ Page({
     this.setData({ busy: true, error: '', aiTip: '', done: false, fileName: String(name || '').replace(/\.[a-zA-Z0-9]+$/, '') });   // 显示不带扩展名
     wx.showLoading({ title: isImage ? '识别中' : '解析中', mask: true });
     const ext = (String(name).split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    wx.cloud.uploadFile({
-      cloudPath: 'lookup/' + Date.now() + '.' + (ext || (isImage ? 'png' : 'xlsx')),
+    AI.upPath('lookup/', ext || (isImage ? 'png' : 'xlsx')).then(cp => wx.cloud.uploadFile({
+      cloudPath: cp,
       filePath: path
-    })
+    }))
     .then(r => { this._file = r.fileID; return wx.cloud.callFunction({
       name: 'settle',
       data: { action: 'lookupStock', fileID: r.fileID, isImage: isImage }

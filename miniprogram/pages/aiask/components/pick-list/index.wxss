@@ -1,0 +1,43 @@
+/* 问168 168-1/2/3 定稿：无底无线的行；序号灰 --fs-2、正文 --fs-3（10-29 收口：字面值改令牌，色走 --ink／--ink3／--kink）、右侧 ›；首项推荐用青瓷加粗；其他／不办了为灰。问183：段 16、块 32 */
+.pk { display: flex; flex-direction: column; margin-top: 32rpx; }
+.pk-lead { font-size: var(--fs-pick); line-height: 44rpx; color: var(--ink); margin-bottom: 16rpx; }
+.pk-st { display: flex; align-items: flex-start; min-height: 56rpx; margin-bottom: 8rpx; }
+.pk-r { display: flex; align-items: center; min-height: 88rpx; box-sizing: border-box; }
+.pk-n { width: 48rpx; flex-shrink: 0; font-size: var(--fs-2); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.pk-t { flex: 1; min-width: 0; font-size: var(--fs-pick); line-height: 44rpx; color: var(--ink); word-break: break-all; }
+.pk-g { margin-left: 16rpx; font-size: var(--fs-pick); color: var(--ink3); }
+.pk-r.rec .pk-t { color: var(--kink); font-weight: 600; }
+.pk-r.mute .pk-t { color: var(--ink3); }
+.pk-r.off { opacity: .4; }
+.pk-done { display: flex; align-items: center; min-height: 88rpx; font-size: var(--fs-2); color: var(--ink3); }
+
+/* 问1191 提问卡（Claude 式）：中性液态玻璃卡；选项间 0.5px 内缩线；选中圈青瓷；「下一步」青瓷染色玻璃、字 #4A4F4E；热区 ≥ 88rpx；4pt 网格、页边 32rpx */
+.pk-done { margin-top: 32rpx; }
+.qc { width: 100%; box-sizing: border-box; align-self: stretch; margin-top: 32rpx; border-radius: 32rpx; overflow: hidden; background: rgba(255,255,255,.58); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: .5px solid var(--line); box-shadow: var(--sh-float); }
+.qc-h { display: flex; align-items: center; justify-content: space-between; min-height: 104rpx; padding: 16rpx 8rpx 16rpx 32rpx; background: rgba(31,21,0,.04); box-sizing: border-box; }
+.qc-q { flex: 1; min-width: 0; font-size: var(--fs-pick); line-height: 44rpx; font-weight: 600; color: var(--ink); }
+.qc-pg { display: flex; align-items: center; flex-shrink: 0; margin-left: 16rpx; }
+.qc-ar { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
+.qc-ai { width: 16rpx; height: 16rpx; border-top: 3rpx solid var(--ink); border-right: 3rpx solid var(--ink); }
+.qc-ar.l .qc-ai { transform: rotate(-135deg); margin-left: 6rpx; }
+.qc-ar.r .qc-ai { transform: rotate(45deg); margin-right: 6rpx; }
+.qc-ar.off .qc-ai { border-color: var(--sand-8); }
+.qc-n { font-size: var(--fs-2); color: var(--ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qc-r { display: flex; align-items: flex-start; padding: 24rpx 32rpx; min-height: 112rpx; box-sizing: border-box; position: relative; }
+.qc-r + .qc-r::before { content: ""; position: absolute; left: 32rpx; right: 32rpx; top: 0; height: 0; border-top: .5px solid var(--line); }
+.qc-o { width: 44rpx; height: 44rpx; border-radius: 50%; box-sizing: border-box; border: 2rpx solid var(--sand-8); flex-shrink: 0; margin-right: 24rpx; display: flex; align-items: center; justify-content: center; }
+.qc-r.on .qc-o { border-color: var(--cel-11); }
+.qc-r.on .qc-o::after { content: ""; width: 22rpx; height: 22rpx; border-radius: 50%; background: #1F5A5C; }
+.qc-b { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qc-t { font-size: var(--fs-pick); line-height: 44rpx; font-weight: 500; color: var(--ink); word-break: break-all; }
+.qc-d { font-size: var(--fs-2); line-height: 40rpx; color: var(--ink3); margin-top: 8rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qc-i { margin-top: 16rpx; height: 88rpx; border-radius: 24rpx; box-sizing: border-box; padding: 0 24rpx; font-size: var(--fs-pick); color: var(--ink); background: rgba(255,255,255,.72); border: 2rpx solid var(--cel-11); }
+.qc-ph { color: var(--ink3); }
+.qc-f { display: flex; justify-content: flex-end; padding: 16rpx 32rpx 32rpx; }
+.qc-bt { min-width: 136rpx; height: 88rpx; border-radius: 44rpx; display: flex; align-items: center; justify-content: center; padding: 0 32rpx; box-sizing: border-box; font-size: var(--fs-pick); margin-left: 16rpx; color: var(--cel-ink); }
+.qc-bt.sk { background: rgba(31,21,0,.06); }
+.qc-bt.nx { background: rgba(120,190,186,.34); border: .5px solid var(--cel-7); font-weight: 600; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.qc-bt.nx.off { opacity: .4; }
+
+/* 问1191-01 提问卡主文字色以预览为准 #1F1E1D（只在本组件内，不动 app.wxss） */
+.qc { --ink: #1F1E1D; }

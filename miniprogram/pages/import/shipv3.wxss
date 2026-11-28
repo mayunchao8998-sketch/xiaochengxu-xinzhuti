@@ -1,0 +1,24 @@
+/* 问1269-03（导入页发货预览 v3，问1264／1266）：体检、发货表、明细三块照作图预览源 3导入页发货预览v3/改后.html 取值——标题前染色图标、染色数格、状态丸 */
+.v13.v13 .ic{position:relative;flex:none;width:48rpx;height:48rpx;border-radius:50%;box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7),0 4rpx 10rpx -2rpx rgba(60,60,60,.10)}
+.v13.v13 .ic::after{content:'';position:absolute;left:12rpx;top:12rpx;width:24rpx;height:24rpx;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;background:var(--c)}
+.v13.v13 .ic.tag{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(91,120,200,.32));--c:#4B52A6;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12V4h8l10 10-8 8z'/%3E%3Ccircle cx='7.5' cy='8.5' r='1'/%3E%3C/svg%3E")}
+.v13.v13 .ic.grid{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(150,120,200,.32));--c:#5E4A9A;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5'/%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5'/%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5'/%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5'/%3E%3C/svg%3E")}
+.v13.v13 .ic.warn{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(216,71,61,.32));--c:#B03A30;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2z'/%3E%3Cpath d='M12 10v5M12 18v.5'/%3E%3C/svg%3E")}
+.v13.v13 .ck-h,.v13.v13 .shipatt>.kt{display:flex;align-items:center;gap:16rpx}
+.v13.v13 .ck-h .kt,.v13.v13 .shipatt>.kt{font-size:28rpx;font-weight:600;color:#26282B;display:flex;align-items:center;gap:16rpx}
+.v13.v13 .ck-n{margin-left:auto;padding:0 20rpx;height:48rpx;line-height:48rpx;border-radius:24rpx;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(91,120,200,.22));box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7);color:#4A4F4E}
+.v13.v13 .sa-cells{gap:16rpx}
+.v13.v13 .sa-c{border-radius:24rpx;box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7);border:0!important}
+.v13.v13 .ckup .sa-c:nth-child(1){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(214,150,60,.26))}
+.v13.v13 .ckup .sa-c:nth-child(2){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(216,71,61,.22))}
+.v13.v13 .ckup .sa-c:nth-child(n+3){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(150,120,200,.18))}
+.v13.v13 .shipatt .sa-c:nth-child(1){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(190,100,160,.24))}
+.v13.v13 .shipatt .sa-c:nth-child(2){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(214,150,60,.26))}
+.v13.v13 .shipatt .sa-c:nth-child(3){background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(216,71,61,.22))}
+.v13.v13 .lh{display:flex;align-items:center;gap:16rpx;font-size:28rpx;font-weight:600;color:#26282B}
+.v13.v13 .nok,.v13.v13 .npend,.v13.v13 .ndup{display:inline-flex;align-items:center;padding:0 20rpx;height:48rpx;border-radius:24rpx;box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7)}
+.v13.v13 .nok{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(120,190,170,.34));color:#4A4F4E}
+.v13.v13 .npend{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(214,150,60,.34));color:#8A5A10}
+.v13.v13 .ndup{background:rgba(150,150,150,.16);color:#6E7378}
+/* 问1269-03（4 导入页选文件 v2，问1264-16）：选文件态只有提示行 .pn 变（28／600／#26282B），照预览源 4导入页选文件v2/改后.html；识别确认（问1269-01 照改前）与完成态（问1269-02 作图重设计）其余规则本轮不落 */
+.v13.v13 .pn{font-size:28rpx;font-weight:600;color:#26282B}

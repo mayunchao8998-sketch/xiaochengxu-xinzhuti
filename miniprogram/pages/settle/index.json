@@ -1,9 +1,22 @@
 {
   "usingComponents": {
+    "ai-entry": "/components/ai-entry/index",
     "custom-tab-bar": "/custom-tab-bar/index",
-    "saleinvoice-sheet": "/components/saleinvoice-sheet/index",
-    "invoice-sheet": "/components/invoice-sheet/index",
-    "emptydraw": "/components/emptydraw/index"
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "invoice-sheet": "/pages/add-tool/sheets/invoice-sheet/index",
+    "iob-card": "/pages/add-tool/sheets/iob-card/index",
+    "ioe": "/pages/add-tool/sheets/ioe/index",
+    "emptydraw": "/components/emptydraw/index",
+    "roll-num": "/components/roll-num/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "sheet": "/components/sheet/index"
   },
-  "navigationBarTitleText": "结算对账"
+  "navigationBarTitleText": "结算对账",
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view",
+    "invoice-sheet": "view",
+    "iob-card": "view",
+    "ioe": "view"
+  }
 }

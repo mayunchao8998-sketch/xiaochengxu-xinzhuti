@@ -1,6 +1,7 @@
 // 客户·我的：已提计划流水 + 状态。价格不下发（后端 myPlans 已把报价剥掉）。
 // 业务经理确认前客户可撤回；要改动跳到提计划页。底部页签走全局 custom-tab-bar。
-const { call, dropCache, modal } = require('../../utils/api.js');
+const { call, dropCache, modal, alert } = require('../../utils/api.js');   // 2026-09-24 F11：alert 认结果未明
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const PA = require('../../utils/planActs.js');   // 2026-09-23 待办 C1：计划动作全项目一份（详情钉底栏同一个函数）
 const live = require('../../utils/live.js');
@@ -31,7 +32,7 @@ function buildChainMy(p) {
   // 三种「停住」不许合并成一种：①他做错了要改（红）②③不是他的错（琥珀/灰）。
   var errAt = -1, errTone = '', action = '';
   if (st === 'rejected') {
-    phase = 2; errAt = 2; errTone = ''; action = '改这张单';          // 红：他要动手改
+    phase = 2; errAt = 2; errTone = ''; action = '修改单据';          // 红：他要动手改
   } else if (st === 'canceled' && p.lockExpired) {
     // 锁价满 3 天系统自动退回：**他没动过手，货和价一起退了**。
     // 用红等于责备他，用灰等于当成他自己撤的 —— 琥珀是「提醒你一件发生过的事」，正好。
@@ -70,10 +71,8 @@ const STV = require('../../utils/stview.js');
 // 不重复状态标已经说过的字（标说"等谁"，这句说"下一步 / 你要不要动"）
 function nextText(st, exp) {
   if (st === 'customer_submitted') return '确认前你还可以改或撤';
-  if (st === 'pending') return '业务经理已确认，你不用操作';
   if (st === 'approved') return exp ? '可安排车辆来提货' : '我们正在排提货申请单，排好通知你';
-  // 锁价有时限、过期自动退回（错位④：涉及钱与时限，压到一行但必须说）
-  if (st === 'locked') return '满 3 天未提货自动退回';
+  // 2026-09-26 72（用户令：锁货锁价取消 3 天期限）：原「满 3 天未提货自动退回」删掉，锁价单这一行不再写时限
   if (st === 'rejected') return '改好后可重新提交';
   if (st === 'canceled') return '需要的话可以重新提';
   return '';
@@ -87,30 +86,55 @@ function fmtTime(t) {
   return sameDayCN(t) ? ('今天 ' + s.slice(6)) : s;
 }
 
+const idOf = e => e.currentTarget.dataset.id, planOf = (t, id) => (t.data.plans || []).find(x => x._id === id), goTab0 = () => require('../../utils/go.js').goTab('/pages/plan/index');
 Page({
   data: {
+    lite: require('../../utils/lite.js').lite(),
     gx: 0, gy: 0,
-    loading: true, error: '',
-    plans: [], shown: [], seg: 'live', cntAll: 0, sumW: '0.000', cntLive: 0, busyId: '',
+    loading: true, error: '', staleTip: '',   // 2026-10-04 夜（待改清单 #5）：铺快照时「正在更新…」，拉新失败还留着旧内容时「缓存中」
+    ntUnread: 0,   // 2026-10-05 乙组 E14：通知行角标
+    plans: [], shown: [], seg: 'live', focusCode: '', cntAll: 0, sumW: '0.000', cntLive: 0, busyId: '',
     // 2026-09-23 待办 1.4 K3：公司卡 + 员工管理
     co: null, staffOpen: false, staff: { applicants: [], members: [] },
     meName: '', meCompany: '', maskPhone: '', cardStats: null   // 2026-09-23 待办 1.11 G7：工牌卡
   },
 
 
+  // 2026-09-28 C3：定位通知里那一张——不在当前分段就切过去，滚过去、柔光高亮，接着进详情
+  applyTodoLocate() {
+    const loc = this._loc; if (!loc) return; this._loc = null;
+    const c0 = loc.codes[0], plans = this.data.plans || [];
+    const hit = plans.filter(x => x.code === c0 || x.schemeCode === c0)[0];
+    if (!hit) { wx.showToast({ title: '这一笔已处理或不在列表里', icon: 'none' }); return; }
+    const seg = hit.live ? 'live' : 'done';
+    this.setData({ seg: seg, shown: plans.filter(x => seg === 'done' ? !x.live : x.live), focusCode: hit.code });
+    wx.nextTick(() => wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }));
+    require('../../utils/todolocate.js').openAfterFocus('myplan', loc, c0, '/pages/detail/index?plan=' + hit._id + '&from=myplan');
+  },
   // 2026-09-23 待办 3.3（规格 §六之二，审核定 A）：进详情「计划版」；navigateTo 保留本页，返回时展开态还在
   openFullDoc(e) {
-    const id = e.currentTarget.dataset.id;
+    const id = idOf(e);
     if (!id) return;
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=myplan', { what: '单据详情', hard: true });
   },
   onLoad(q) {
+    wx.setNavigationBarTitle({ title: '我的计划' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     // 2026-09-23 待办 1.4 K3：订阅消息「有人申请加入」点进来带 ?staff=1，公司卡取回来后自动打开员工管理
     this._openStaff = !!(q && q.staff === '1');
+    require('../../utils/todolocate.js').locateFromQuery('myplan', q);   // 2026-09-28 C3：服务通知 ?locate=计划号
     this.load(); this.setData({ previewing: isPreview() && ((peekMe() || {}).role || 'admin') === 'admin' }); },
   onShow() {
-    var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh(); if (this._loaded) this.load(); live.stop(this._live); this._live = live.start(() => this.load());
-    this.loadCo(); },
+    require('../../utils/route.js').restoreCtx(this, '/pages/myplan/index');   // 2026-10-04 乙组 E10：父页被重建时恢复筛选 / 滚动 / 定位（一次性钥匙）
+    this._loc = require('../../utils/todolocate.js').takeLocate('myplan') || this._loc;
+    var tb = this.selectComponent('#tabbar'); if (tb && tb.refresh) tb.refresh(); if (this._loaded && (!live.fresh(this) || this._loc)) this.load(); live.stop(this._live);   // 2026-10-16 R14：15 秒内刚成功读过不重拉（10-17 审核：带回程定位钥匙时照拉，d462）
+     this._live = live.start(() => { this.load(); this.loadNotice(true); });
+    this.loadCo(); this.loadNotice(); },
+
+  // 2026-10-05 乙组 E14：通知行角标（同「我的」页，utils/notice.js 一份）
+  loadNotice(force) {
+    require('../../utils/notice.js').unread(force).then(n => this.setData({ ntUnread: n }));
+  },
+  goNotices() { go('navigateTo', '/pages/notices/index', { what: '通知', hard: true }); },
 
   // ---- 2026-09-23 待办 1.4 K3 公司卡 / 员工管理 ----
   loadCo() {
@@ -134,6 +158,8 @@ Page({
         { k: '进行中（张）', v: String(d.cntLive || 0) }]
     });
   },
+  // 2026-10-05 E13：搜索入口 → 分包搜索页
+  goSearch() { go('navigateTo', '/pages/search/index', { what: '搜索' }); },
   goProfile() { go('navigateTo', '/pages/register/index?mode=edit', { what: '账号资料', hard: true }); },
   openStaff() {
     if (!this.data.co || !this.data.co.isOwner) return;   // 员工的卡不可点
@@ -144,32 +170,39 @@ Page({
   },
   closeStaff() { this.setData({ staffOpen: false }); this._tabHide(false); },
   _tabHide(on) {
-    const tb = this.selectComponent('#tabbar');
+    // 挂在外壳页槽里时没有 #tabbar，用宿主页的真页签条（pagecomp 给的 getTabBar；同 customer）
+    const tb = this.selectComponent('#tabbar') || (typeof this.getTabBar === 'function' && this.getTabBar());
     if (tb) tb.setData({ hide: !!on });
   },
   passJoin(e) {
-    call('reviewCompanyJoin', { id: e.currentTarget.dataset.id, pass: true })
-      .then(() => { wx.showToast({ title: '已同意', icon: 'success' }); this.loadCo(); })
-      .catch(err => modal({ title: '没能同意', content: String((err && err.message) || err), showCancel: false }));
+    if (this._joinBusy) return;   // 防连点：上一笔还在路上
+    this._joinBusy = true;
+    submitFlow('reviewCompanyJoin', { id: e.currentTarget.dataset.id, pass: true })
+      .then(() => { this._joinBusy = false; wx.showToast({ title: '已同意', icon: 'success' }); this.loadCo(); })
+      .catch(err => { this._joinBusy = false; alert('没能同意', err); });
   },
   rejectJoin(e) {
-    const id = e.currentTarget.dataset.id, n = e.currentTarget.dataset.n || '';
+    const id = idOf(e), n = e.currentTarget.dataset.n || '';
     // 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明
     modal({ title: '不同意 ' + n + ' 加入？', editable: true, placeholderText: '原因', confirmText: '不同意', success: m => {
       if (!m.confirm) return;
-      call('reviewCompanyJoin', { id: id, pass: false, note: String(m.content || '').trim() })
-        .then(() => { wx.showToast({ title: '已拒绝', icon: 'none' }); this.loadCo(); })
-        .catch(err => modal({ title: '没能拒绝', content: String((err && err.message) || err), showCancel: false }));
+      if (this._joinBusy) return;
+      this._joinBusy = true;
+      submitFlow('reviewCompanyJoin', { id: id, pass: false, note: String(m.content || '').trim() })
+        .then(() => { this._joinBusy = false; wx.showToast({ title: '已拒绝', icon: 'none' }); this.loadCo(); })
+        .catch(err => { this._joinBusy = false; alert('没能拒绝', err); });
     } });
   },
   removeStaff(e) {
-    const id = e.currentTarget.dataset.id, n = e.currentTarget.dataset.n || '';
+    const id = idOf(e), n = e.currentTarget.dataset.n || '';
     // 「之前提的计划不受影响」是真话：公司范围含已移除的人（服务端 loadCoIds），d154 验过
     modal({ title: '移除 ' + n + '？', content: '移除后' + n + '马上看不到公司的计划和存货。他之前提的计划不受影响。', confirmText: '移除', danger: true, success: m => {
       if (!m.confirm) return;
-      call('removeCompanyStaff', { id: id })
-        .then(() => { wx.showToast({ title: '已移除', icon: 'none' }); this.loadCo(); })
-        .catch(err => modal({ title: '没能移除', content: String((err && err.message) || err), showCancel: false }));
+      if (this._joinBusy) return;
+      this._joinBusy = true;
+      submitFlow('removeCompanyStaff', { id: id })
+        .then(() => { this._joinBusy = false; wx.showToast({ title: '已移除', icon: 'none' }); this.loadCo(); })
+        .catch(err => { this._joinBusy = false; alert('没能移除', err); });
     } });
   },
   onHide() { live.stop(this._live); this._live = null; },
@@ -184,7 +217,7 @@ Page({
     if (!snap || !snap.d || !snap.t || Date.now() - snap.t > 12 * 3600 * 1000) return;
     this._shown = true;
     const plans = snap.d.plans || [];
-    this.setData(Object.assign({}, snap.d, { loading: false,
+    this.setData(Object.assign({}, snap.d, { loading: false, staleTip: '正在更新…',
       shown: plans.filter(x => this.data.seg === 'done' ? !x.live : x.live) }), () => this._cardStats());
   },
   snapSave() {
@@ -216,7 +249,11 @@ Page({
         let stText = STV.label(p.st);
         // 客户动线错位④：锁价满 3 天系统自动退回，客户没做过任何动作，标成「已撤回」等于把
         // 系统的动作说成他的动作（官方 2.3「杜绝用户莫名其妙」）。分开说：到期是到期，撤回是撤回。
-        if (st === 'canceled' && p.lockExpired) stText = STV.label(p.st) + ' · 锁价已到期';
+        if (st === 'canceled' && p.lockExpired) stText = STV.label(p.st) + '　锁价已到期';
+        // 问734：先锁量后补价——待定价／待确认价各一个状态，补价的人只看到「补价」
+        const pPend = st === 'locked' && p.lockMode === true && p.priceState === 'pending';
+        const pConf = st === 'locked' && p.lockMode === true && p.priceState === 'confirming';
+        if (pPend) stText = '待定价'; else if (pConf) stText = '待确认价';
         // 车辆明细：单车放 trucks[0]，多车逐辆；价格已被服务端剥掉，这里也不显示
         const trucks = (p.trucks && p.trucks.length ? p.trucks : [{
           truckNo: p.truckNo || '', driver: p.driver || '', driverPhone: p.driverPhone || '',
@@ -231,8 +268,8 @@ Page({
           }))
         }));
         return {
-          _id: p._id,
-          code: p.code || p.schemeCode || '',
+          _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
+          code: p.code || p.schemeCode || '', schemeCode: p.schemeCode || '',
           st: st, stText: stText, tone: STV.tone(p.st),
           w: Number(p.totalWeight || 0).toFixed(3),
           submitText: fmtTime(p.createTime),
@@ -248,13 +285,15 @@ Page({
           // 这几种态是客户最会卡住、最需要找人的：被退回、锁价到期、已结算不给撤
           needHelp: st === 'rejected' || !!p.lockExpired || !!p.saleSettled,
           canCancel: st === 'customer_submitted',
-          // 锁价档（2026-09-20 N1）：他在这一页被警告「满 3 天未提货自动退回」，
+          // 锁价档（2026-09-20 N1）：他在这一页原来被警告「满 3 天未提货自动退回」（2026-09-26 72 已取消期限），
           // 而这一页原来三个按钮是「去修改 / 撤回 / 申请撤回」——**没有一个是「去提货」**。
           // 解法藏在「提计划」页签里某张卡的 actionsheet 里，而那个页签名完全不提示能对已锁的单动手。
           // 最坏的一种：他以为唯一出路是「撤回」——而撤回恰恰是他最不想要的结果。
           // 这里补上同一个动作的近路（复用 fillLockTrucks / issuePickup，不新造接口）；
           // pages/plan 那份列表一条不删——这是加近路，不是搬走。
-          canLockAct: st === 'locked',
+          canLockAct: st === 'locked' && !pPend && !pConf,   // 问734：没定价的不能补司机、不能提货
+          canFillPrice: pPend,
+          priceRows: pPend ? (function () { const by = {}, out = []; (p.rows || []).forEach(function (r) { if (!r.spec) return; if (!by[r.spec]) { by[r.spec] = { spec: r.spec, disp: specShort(r.spec), wn: 0 }; out.push(by[r.spec]); } by[r.spec].wn += Number(r.weight) || 0; }); return out.map(function (r) { return { spec: r.spec, disp: r.disp, w: r.wn.toFixed(3) }; }); })() : [],
           // 司机四项齐不齐：服务端出提货申请单时本来就拦（plan:316 口径），
           // 不齐就把按钮压灰、原因写在按钮上，别让他点一次才知道（§0.26）。
           lockReady: (function () {
@@ -276,23 +315,24 @@ Page({
           open: !!openWas[p._id],
           trucks: trucks,
           nextText: nextText(st, exp),
-          chain: buildChainMy({ st: st, exported: exp }).steps,
+          chain: (pPend || pConf) ? ['提交', '领导批', '补价', '确认价', '提货'].map(function (k, i) { return { k: k, s: i < (pPend ? 2 : 3) ? 'done' : (i === (pPend ? 2 : 3) ? 'now' : '') }; }) : buildChainMy({ st: st, exported: exp }).steps,
           action: buildChainMy({ st: st, exported: exp }).action
         };
       });
       this.setData({
-        loading: false,
+        loading: false, staleTip: '',
         plans: shaped,
         shown: shaped.filter(x => this.data.seg === 'done' ? !x.live : x.live),
         cntAll: shaped.length,
         sumW: shaped.reduce((s, p) => s + Number(p.w), 0).toFixed(3),
         cntLive: shaped.filter(p => p.live).length
       }, () => this._cardStats());
-      this._hasData = true;
+      this.applyTodoLocate();
+      this._hasData = true; live.ok(this);
       this.snapSave();
       done && done();
     }).catch(err => {
-      this.setData({ loading: false, error: String((err && err.message) || err) });
+      this.setData({ loading: false, error: this._hasData ? '' : String((err && err.message) || err), staleTip: (this.data.plans || []).length ? '缓存中' : '' });   // 待改清单 #5：旧内容还在屏上就标缓存中
       done && done();
     });
   },
@@ -301,7 +341,7 @@ Page({
 
   // 点一条：展开/收起车辆货物明细
   toggle(e) {
-    const id = e.currentTarget.dataset.id;
+    const id = idOf(e);
     const plans = this.data.plans.map(p => p._id === id ? Object.assign({}, p, { open: !p.open }) : p);
     // 2026-09-20 修：界面渲染的是 shown（wxml:23），原来只 setData(plans)，
     // shown 里还是旧对象——**点卡展开根本没反应**。两个一起更新（shown 由 plans 按当前分段过滤而来）。
@@ -327,16 +367,31 @@ Page({
   // 补司机车牌：落到**那一张单**的补司机态（plan:139 已就绪，带 edit=<id>&mode=lockfill）。
   // 措辞和 plan 那边一个字不差——同一个动作在两个地方出现，名字不一样他会以为是两件事。
   goLockFill(e) {
-    const id = e.currentTarget.dataset.id;
+    const id = idOf(e);
     if (!id) return;
-    wx.navigateTo({ url: '/pages/plan/index?edit=' + id + '&mode=lockfill',
-                    fail: () => wx.reLaunch({ url: '/pages/plan/index?edit=' + id + '&mode=lockfill' }) });
+    try { getApp().globalData.planEdit = { id: id, mode: 'lockfill' }; } catch (e) {}   // 2026-09-24 C13-5（审核定）：改哪张用一次性暂存参数，提计划按页签进
+    goTab0();
   },
   // 去提货（锁货单出提货申请单）：就地弹确认，不跳页。
   // 2026-09-23 待办 C1：动作搬进 utils/planActs.js（详情钉底栏同一个函数）。四项不齐的卡按钮是灰的、点不动，服务端那道拦一条没减
+  // 问734：补价半屏（待定价的锁货单；提交走 fillPlanPrice，办完刷新）
+  openPrice(e) {
+    const id = idOf(e);
+    const p = planOf(this, id);
+    if (!p || !p.priceRows || !p.priceRows.length) return;
+    this._priceId = id;
+    this.setData({ priceOpen: true, priceRows: p.priceRows, priceCode: p.code }); this._tabHide(true);   // 问1168-03：补价半屏开时藏页签条（d478）
+  },
+  closePrice() { this.setData({ priceOpen: false }); this._tabHide(false); },
+  onPriceSubmit(e) {
+    const id = this._priceId;
+    const p = planOf(this, id);
+    this.setData({ priceOpen: false }); this._tabHide(false);
+    if (p) PA.submitPrice({ _id: id, schemeCode: p.schemeCode || '' }, (e.detail && e.detail.prices) || {}, PA.hostOf(this));
+  },
   issuePickupHere(e) {
-    const id = e.currentTarget.dataset.id;
-    const p = (this.data.plans || []).find(x => x._id === id);
+    const id = idOf(e);
+    const p = planOf(this, id);
     if (!id) return;
     PA.issuePickup({ _id: id, schemeCode: (p && p.code) || '' }, PA.hostOf(this));
   },
@@ -344,11 +399,11 @@ Page({
   // 他得自己在列表里再找一遍那一张。目标端已就绪（plan:139 接 edit/mode），这里把 id 传上去就行。
   goEdit(e) {
     const id = e && e.currentTarget && e.currentTarget.dataset.id;
-    const url = '/pages/plan/index' + (id ? ('?edit=' + id + '&mode=mine') : '');
-    wx.navigateTo({ url: url, fail: () => wx.reLaunch({ url: url }) });
+    try { getApp().globalData.planEdit = id ? { id: id, mode: 'mine' } : null; } catch (e) {}   // 2026-09-24 C13-5（审核定）：改哪张用一次性暂存参数，提计划按页签进
+    goTab0();
   },
   // 去提新计划
-  goPlan() { go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true }); },
+  goPlan() { goTab0(); },   // 2026-09-24 C13-5：提计划是客户页签，按页签进
   okSign(text) {
     const c = this.selectComponent('#ok');
     if (c) c.play(text); else wx.showToast({ title: text, icon: 'success' });

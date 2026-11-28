@@ -1,0 +1,21 @@
+<!-- ⑧ 单据流转链路：这一单走到哪儿了，一条链上看。
+     「这单走到哪儿了」是他们每天问最多的一句，现在要读一串状态文字才知道。
+     做成链之后：绿的走到哪儿就是走到哪儿，琥珀那个呼吸的点就是卡住的地方，后面灰的还没走。
+     一眼，不用读字。
+     这一件不需要 canvas —— 线和点都是矩形和圆，用 view 就能画，只有 SVG 曲线才逼着上 canvas。 -->
+<view class="dc" wx:if="{{nodes.length}}">
+  <view class="dctrack" style="margin:0 {{pad}}%">
+    <view class="dcline"></view>
+    <view class="dcdone" style="width:{{doneW}}%"></view>
+    <view class="dcrunw" wx:if="{{doneW > 0}}" style="width:{{doneW}}%"><view class="dcrunt"><view class="dcrun"></view></view></view>
+    <view class="dcnode {{item.s}}" wx:for="{{nodes}}" wx:key="k"
+          style="left:{{item.x}}%"></view>
+  </view>
+  <view class="dckeys">
+    <view class="dck {{item.s}}" wx:for="{{nodes}}" wx:key="k">
+      <view class="dckn">{{item.kl}}</view>
+      <view class="dckt" wx:if="{{item.t}}">{{item.tl}}</view>
+    </view>
+  </view>
+  <view class="dchint" wx:if="{{hint}}">{{hint}}</view>
+</view>

@@ -2,6 +2,7 @@
   "navigationBarTitleText": "导入出库清单",
   "enablePullDownRefresh": false,
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
     "oksign": "/components/oksign/index"
   }
 }

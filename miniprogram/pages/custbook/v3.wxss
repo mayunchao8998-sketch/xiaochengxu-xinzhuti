@@ -1,0 +1,8 @@
+/* 问1269-03（2 客户账本 v3）：照预览源取值。预览基底里的 .ucap 单位胶囊（带 usr 图标）现行代码无此元素（单位切换在 bookbar 组件），该条不落，已报审核 */
+.v11.v11 .ftag.ftag{display:inline-flex;align-items:center;padding:0 20rpx;height:48rpx;line-height:48rpx;border-radius:24rpx;box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7)}
+.v11.v11 .ftag.over{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(216,71,61,.26))!important}
+.v11.v11 .ftag.near{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(214,150,60,.30))!important}
+.v11.v11 .bkt{flex:0 0 88rpx;text-align:center;align-self:center;padding:8rpx 0;border-radius:24rpx;box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7);margin-right:16rpx;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(150,120,200,.24))}
+.v11.v11 .nmv.over,.v11.v11 .nmv.near{display:inline-block;padding:0 16rpx;border-radius:24rpx}
+.v11.v11 .nmv.over{background:rgba(216,71,61,.14)}
+.v11.v11 .nmv.near{background:rgba(214,150,60,.18)}

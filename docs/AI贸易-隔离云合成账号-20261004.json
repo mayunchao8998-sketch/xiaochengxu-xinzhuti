@@ -1,0 +1,321 @@
+{
+  "_env": "isolated-only",
+  "_note": "合成数据，仅隔离云；禁止导入生产。导入后 ai_trade_config.CONFIG 保持 enabled=false，验证时逐项打开。",
+  "users": [
+    {
+      "_id": "U-B0",
+      "_openid": "oT-B0",
+      "name": "合成B0",
+      "role": "boss",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "公司领导",
+      "phone": "00000000001",
+      "synthetic": true
+    },
+    {
+      "_id": "U-B1",
+      "_openid": "oT-B1",
+      "name": "合成B1",
+      "role": "boss",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "公司领导",
+      "phone": "00000000002",
+      "synthetic": true
+    },
+    {
+      "_id": "U-B2",
+      "_openid": "oT-B2",
+      "name": "合成B2",
+      "role": "boss",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "公司领导",
+      "phone": "00000000003",
+      "synthetic": true
+    },
+    {
+      "_id": "U-B3",
+      "_openid": "oT-B3",
+      "name": "合成B3",
+      "role": "boss",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "电商分公司",
+      "phone": "00000000004",
+      "synthetic": true
+    },
+    {
+      "_id": "U-B4",
+      "_openid": "oT-B4",
+      "name": "合成B4",
+      "role": "boss",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "贸易分公司",
+      "phone": "00000000005",
+      "synthetic": true
+    },
+    {
+      "_id": "U-S1",
+      "_openid": "oT-S1",
+      "name": "合成S1",
+      "role": "sales",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "oldOpenid": "oT-S1-old",
+      "retiredOpenids": [
+        "oT-S1-retired"
+      ],
+      "revokedOpenids": [
+        "oT-S1-revoked"
+      ],
+      "phone": "00000000006",
+      "synthetic": true
+    },
+    {
+      "_id": "U-S2",
+      "_openid": "oT-S2",
+      "name": "合成S2",
+      "role": "sales",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "电商分公司",
+      "phone": "00000000007",
+      "synthetic": true
+    },
+    {
+      "_id": "U-G1a",
+      "_openid": "oT-G1a",
+      "name": "合成G1a",
+      "role": "guest",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "合成客户一",
+      "companyKey": "co-g1",
+      "companyRole": "owner",
+      "phone": "00000000008",
+      "synthetic": true
+    },
+    {
+      "_id": "U-G1b",
+      "_openid": "oT-G1b",
+      "name": "合成G1b",
+      "role": "guest",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "合成客户一",
+      "companyKey": "co-g1",
+      "companyRole": "staff",
+      "phone": "00000000009",
+      "synthetic": true
+    },
+    {
+      "_id": "U-G2a",
+      "_openid": "oT-G2a",
+      "name": "合成G2a",
+      "role": "guest",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "合成客户二",
+      "companyKey": "co-g2",
+      "companyRole": "owner",
+      "phone": "00000000010",
+      "synthetic": true
+    },
+    {
+      "_id": "U-G2b",
+      "_openid": "oT-G2b",
+      "name": "合成G2b",
+      "role": "guest",
+      "status": "removed",
+      "phoneVerified": true,
+      "company": "合成客户二",
+      "companyKey": "co-g2",
+      "companyRole": "staff",
+      "phone": "00000000011",
+      "synthetic": true
+    },
+    {
+      "_id": "U-P1",
+      "_openid": "oT-P1",
+      "name": "合成P1",
+      "role": "purchase",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "phone": "00000000012",
+      "synthetic": true
+    },
+    {
+      "_id": "U-K1",
+      "_openid": "oT-K1",
+      "name": "合成K1",
+      "role": "keeper",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "phone": "00000000013",
+      "synthetic": true
+    },
+    {
+      "_id": "U-A1",
+      "_openid": "oT-A1",
+      "name": "合成A1",
+      "role": "admin",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "phone": "00000000014",
+      "synthetic": true
+    },
+    {
+      "_id": "U-W1",
+      "_openid": "oT-W1",
+      "name": "合成W1",
+      "role": "wenxi",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "phone": "00000000015",
+      "synthetic": true
+    },
+    {
+      "_id": "U-S3off",
+      "_openid": "oT-S3off",
+      "name": "合成S3off",
+      "role": "sales",
+      "status": "disabled",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "phone": "00000000016",
+      "synthetic": true
+    },
+    {
+      "_id": "U-K2mig",
+      "_openid": "",
+      "name": "合成K2mig",
+      "role": "keeper",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "uid": "oT-K2mig-new",
+      "oldOpenid": "oT-K2mig-old",
+      "phone": "00000000017",
+      "synthetic": true
+    },
+    {
+      "_id": "U-K3set",
+      "_openid": "oT-K3set",
+      "name": "合成K3set",
+      "role": "settle",
+      "status": "active",
+      "phoneVerified": true,
+      "company": "山西建投物资贸易有限公司",
+      "orgUnit": "物资贸易总部",
+      "phone": "00000000018",
+      "synthetic": true
+    }
+  ],
+  "ai_trade_config": [
+    {
+      "_id": "CONFIG",
+      "rev": 1,
+      "schemaVersion": "trade-config-v1",
+      "enabled": false,
+      "roles": {
+        "boss": false,
+        "sales": false,
+        "purchase": false,
+        "keeper": false,
+        "guest": false,
+        "admin": false
+      },
+      "executionMode": "rules_only",
+      "scanIntervalMinutes": 5,
+      "digestTimeBJ": "09:00",
+      "quietHoursBJ": "22:00～08:00",
+      "sourceMaxRows": 20000,
+      "stock": {
+        "ageDays": 30,
+        "noOutboundDays": 14,
+        "minAvailableMilli": 1000
+      },
+      "market": {
+        "lookbackDays": 90,
+        "minPriceDays": 10,
+        "minTradeRows": 5,
+        "lowPercentile": 0.25
+      },
+      "replenish": {
+        "coverDays": 14,
+        "leadDays": 3,
+        "safetyMilli": 0
+      },
+      "business": {
+        "targetContributionFenPerTon": 3000,
+        "maxCommitmentFen": 50000000,
+        "cashReserveFen": 10000000,
+        "maxSpecExposureFen": 20000000
+      },
+      "responsibility": {
+        "purchaseOwners": [
+          "U-P1"
+        ],
+        "keeperOwners": [
+          "U-K1"
+        ],
+        "companyDeciders": [
+          "U-B0"
+        ]
+      },
+      "budget": {
+        "dailyCalls": 20,
+        "dailyTokens": 50000,
+        "perRole": {
+          "unit": 20,
+          "boss": 20,
+          "sales": 20,
+          "purchase": 20,
+          "keeper": 20,
+          "guest": 20,
+          "admin": 20
+        }
+      },
+      "notify": {
+        "externalEnabled": false,
+        "appid": null,
+        "templates": {},
+        "allowUserIds": [],
+        "environment": null
+      },
+      "customer": {
+        "orderHelp": true,
+        "commercialAdvice": false
+      },
+      "policyVersion": "fixture-1",
+      "approvedBy": "fixture",
+      "approvedAt": "2026-10-03"
+    }
+  ],
+  "aiconfig": [
+    {
+      "_id": "CONFIG",
+      "enabled": false,
+      "guestEnabled": false
+    }
+  ]
+}

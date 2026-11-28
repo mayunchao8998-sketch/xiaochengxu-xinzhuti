@@ -1,0 +1,43 @@
+@import "./index.wxss";
+/* 问597 单客户详情：打款批次、占用明细、底部固定操作条（让出安全区） */
+.page.hasbar{padding-bottom:calc(208rpx + env(safe-area-inset-bottom));}
+.top .cnm{margin-bottom:8rpx;}
+.prow,.irow{display:flex;align-items:center;padding:24rpx 0;border-bottom:1rpx solid var(--line);}
+.prow:first-child,.irow:first-child{padding-top:0;}
+.prow:last-child,.irow:last-child{border-bottom:none;padding-bottom:0;}
+.pno{flex:1;font-size:var(--fs-3);color:var(--ink);}
+.il{flex:1;min-width:0;}
+.icd{font-size:var(--fs-3);color:var(--ink);font-variant-numeric:tabular-nums;}
+.ipl{display:flex;margin-top:8rpx;}
+.pill{font-size:var(--fs-1);line-height:40rpx;border-radius:999rpx;margin-right:8rpx;}
+.pc{display:flex;flex-direction:column;align-items:flex-end;min-width:136rpx;}
+.pc.w{min-width:176rpx;margin-left:24rpx;}
+.pc .nmk{font-size:var(--fs-1);color:var(--gray);}
+.pc .nmv{margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;}
+.nmv.del{text-decoration:line-through;color:var(--gray);}
+.obar{position:fixed;left:0;right:0;bottom:0;display:flex;background:linear-gradient(180deg,rgba(250,248,244,0),rgba(250,248,244,.86) 32%);z-index:20;}
+.ob{flex:1;height:96rpx;line-height:96rpx;text-align:center;border-radius:999rpx;font-size:var(--fs-3);font-weight:600;}
+.ob.sub{color:var(--ink);background:rgba(255,255,255,.72);box-shadow:var(--sh-glass),var(--sh-float);margin-right:24rpx;}
+.ob.save{margin:0;}
+.ob{transition:var(--rl);}
+.ob:active{transform:scale(.985);transition:var(--pr);}
+.lite .ob.sub{background:rgba(255,255,255,1);box-shadow:var(--sh-ring);}
+.shn{font-size:var(--fs-2);font-weight:600;color:var(--ink);margin:0 8rpx 8rpx;}
+.frow{display:flex;align-items:center;min-height:104rpx;border-bottom:1rpx solid var(--line);}
+.fk{width:256rpx;font-size:var(--fs-3);color:var(--gray);flex-shrink:0;}
+.fv{flex:1;min-width:0;text-align:right;font-size:var(--fs-3);color:var(--numink);}
+.fpk{flex:1;min-width:0;}
+.save{height:96rpx;line-height:96rpx;text-align:center;border-radius:999rpx;font-size:var(--fs-3);font-weight:600;}
+.save.off{opacity:.45;pointer-events:none;}
+.cff{display:flex;width:100%;}
+.cfx{flex:1;height:96rpx;line-height:96rpx;text-align:center;border-radius:999rpx;font-size:var(--fs-3);color:var(--ink);background:rgba(255,255,255,.6);margin-right:24rpx;}
+.save.cfo{flex:1;margin:0;}
+/* 问1044：本页线性图标（mask，随字色，1em） */
+.lic-ed{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+/* 问1044：底部两钮合进一个中性玻璃胶囊；占用明细小胶囊改纯字 */
+.obar{padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));}
+.gcap .ob,.gcap .ob.sub,.gcap .ob.save{flex:1;height:88rpx;line-height:normal;margin:0;padding:0 24rpx;background:none;box-shadow:none;color:var(--cel-ink);}
+.gcap .ob + .ob{margin-left:16rpx;}
+.pill,.pill.pp,.pill.cr,.pill.pend,.pill.live,.pill.ar,.pill.used,.pill.gone{background:none;padding:0;}
+.pill.pp,.pill.cr,.pill.live,.pill.used,.pill.gone,.pill{color:var(--cel-ink);font-weight:400;}
+.pill.pend,.pill.ar{color:var(--amber-11);}

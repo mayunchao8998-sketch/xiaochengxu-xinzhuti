@@ -44,7 +44,7 @@ async function open(who, role, q, stubs) {
   ok(!r.ok, '闻喜库：拒（活在提货任务页）');
   let pg = await open('o-g', 'guest', { cs: J()._id });
   ok(pg.data.cs && pg.data.cs.code === J().code && pg.data.cs.dirText === '入库' && pg.data.cs.w === '23.427', '① 客户存货入库 · 申请号 · 23.427 吨');
-  ok(pg.data.stRow.label === '待审批' && pg.data.stRow.wait === '等 领导' && pg.data.stRow.line2 === '下一步：库管导出通知单', '② 待审批 · 等 领导；下一步是下一环');
+  ok(pg.data.stRow.label === '待审批' && pg.data.stRow.wait === '待领导处理' && pg.data.stRow.line2 === '下一步：库管导出通知单', '② 待审批 · 待领导处理；下一步是下一环');
   ok(pg.data.chain.length === 5 && pg.data.chain[1].s === 'now', '③ 进度卡在「领导审批」');
   ok(!pg.data.csPri, '客户：没有主按钮');
 
@@ -59,22 +59,20 @@ async function open(who, role, q, stubs) {
   console.log('\n③ 客户：驳回原因在 ② 第二行，「改了重提」回存货页');
   pg = await open('o-g', 'guest', { cs: J()._id });
   ok(pg.data.stRow.line2 === '驳回原因：车号和磅单对不上', '② 第二行：驳回原因');
-  ok(pg.data.csPri && pg.data.csPri.action === 'redo', '主按钮「改了重提」');
+  ok(!pg.data.csPri || pg.data.csPri.action !== 'redo', '问1184-02：客户已无「改了重提」主按钮（寄存货页面与入口已删）');
   pg.csPrimary();
-  ok(pg._navs[0] === '/pages/custstock/index?redo=' + J()._id, '点了回存货页（带单号，那边填回表单）');
-  const cp = mkPage('pages/custstock/index.js', { call: async (a, d) => { as('o-g'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; }, alert() {} });
-  global.wx.setStorageSync('user_role', 'guest'); global.wx.pageScrollTo = () => {};
-  cp.onLoad({ redo: J()._id }); cp.onShow(); await flush(); await flush(); await flush();
-  ok(cp.data.redoOf === J()._id && cp.data.truck === '晋LA0446', '存货页：自动填回表单（改了重提）');
-  cp.setData({ truck: '晋LA0447' }); cp.submit(); await flush(); await flush();
+  ok(!(pg._navs || []).some(u => /unitstock/.test(u)), '问1184-02：点主按钮不再跳 pages/unitstock（该页已删）');
+  // 10-04 客户存货页撤销（改单位寄存货）：重提不再走页面表单，服务端 redoOf 口子照旧，直接调
+  await call('o-g', { action: 'submitCustStock', direction: 'in', truck: '晋LA0447', driver: '袁艳', redoOf: J()._id, rows: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427 }] });
   const J2 = S.customer_stock_jobs[1];
-  ok(J2 && J().currentRole === '' && J2.redoOf === J()._id, '重提：新单 ' + (J2 && J2.code) + '，旧单不再等客户');
+  ok(J2 && J().redoneCode === J2.code && require('../miniprogram/utils/state12.js').of('custstock', J()).role === '' && J2.redoOf === J()._id,   /* 2026-09-24 C7 4-3 对齐：不再写 currentRole，旧单等谁按 state12（redoneCode → 没人等） */ '重提：新单 ' + (J2 && J2.code) + '，旧单不再等客户');
 
   console.log('\n④ 库管：就地导出通知单 → 确认入账');
   await call('o-b', { action: 'reviewCustStock', id: J2._id, pass: true });
   // export 云函数的桩：同真函数，生成通知单时在 job 上记 noticeGenerated / noticeFileID（服务端 exportCustStock 认这个）
-  global.wx.cloud.callFunction = async o => { const j = S.customer_stock_jobs.find(x => x._id === o.data.jobId); Object.assign(j, { noticeGenerated: true, noticeFileID: 'cloud://n.xlsx' }); return { result: { ok: true, fileID: 'cloud://n.xlsx', fileName: 'n.xlsx' } }; };
+  global.wx.cloud.callFunction = async o => { const j = S.customer_stock_jobs.find(x => x._id === o.data.jobId); Object.assign(j, { noticeGenerated: true, noticeFileID: 'cloud://n.xlsx', rev: Number(j.rev || 0) + 1 }); return { result: { ok: true, fileID: 'cloud://n.xlsx', fileName: 'n.xlsx', rev: j.rev } }; };   // 2026-09-25 审核 5f F6：同真 export——生成加 rev、回新 rev
   global.wx.cloud.downloadFile = async () => ({ tempFilePath: '/tmp/n.xlsx' });
+  global.wx.env = { USER_DATA_PATH: '/tmp' };   // 问870 后 openFile 读 wx.env.USER_DATA_PATH 拼规范文件名，桩须有
   global.wx.openDocument = o => o.success && o.success();
   pg = await open('o-k', 'keeper', { cs: J2._id });
   ok(pg.data.csPri && pg.data.csPri.label === '导出入库通知单', '主按钮「导出入库通知单」');
@@ -119,7 +117,7 @@ ok(J2.status === 'wenxi_pending', '就地导出后：服务端到了待闻喜库
   ok(JZ().status === 'completed' && JZ().ledgered === true && !JZ().zone, '★ 库区没填也能入账（到货是已发生的事，不拦）');
   pg = await open('o-k', 'keeper', { cs: 'csz' });
   const DW = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.wxml'), 'utf8');
-  ok(pg.data.cs.zone === '' && /\{\{cs\.zone \|\| '未填库区'\}\}/.test(DW) && /未填库区/.test(fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxml'), 'utf8')), '详情和存货列表显示「未填库区」');
+  ok(pg.data.cs.zone === '' && /\{\{cs\.zone \|\| '未填库区'\}\}/.test(DW), '详情和存货列表显示「未填库区」');
   ok(!pg.data.csPri && pg.data.csFix === true, '库管打开已入账的入库：钉底栏「更多 ···」（改库区，取自权限表 fixCustZone）');
   const ledBefore = JSON.stringify(S.customer_stock_ledger.filter(l => l.jobId === 'csz'));
   global.wx.showActionSheet = o => o.success && o.success({ tapIndex: 0 });
@@ -140,10 +138,7 @@ ok(J2.status === 'wenxi_pending', '就地导出后：服务端到了待闻喜库
 
   {
     const DWX = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.wxss'), 'utf8');
-    const CW = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxml'), 'utf8');
-    const CS = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxss'), 'utf8');
-    ok(/'vpend'\}\}">\{\{cs\.zone \|\| '未填库区'\}\}/.test(DW) && /\.vpend\{ color:var\(--warnfg\); \}/.test(DWX), '渲染复核 R2-1：「未填库区」琥珀字、不带下划线（不用红色 .vwarn）');
-    ok(/item\.status === 'completed'[^}]*\? 'done'/.test(CW) && /\.state\.done\{color:var\(--gray\)\}/.test(CS), '渲染复核 R2-2：列表「已完成 / 已驳回 / 已取消」灰字，琥珀只给等人动手的');
+    ok(/'vpend'\}\}">\{\{cs\.zone \|\| '未填库区'\}\}/.test(DW) && /\.vpend\s*\{\s*color:var\(--warnfg\);\s*\}/.test(DWX), '渲染复核 R2-1：「未填库区」琥珀字、不带下划线（不用红色 .vwarn）');
   }
 
   console.log('\n⑧ 审核插队：客户进「我的存货」不被全局闸弹回，看不到别家');
@@ -152,21 +147,18 @@ ok(J2.status === 'wenxi_pending', '就地导出后：服务端到了待闻喜库
     const sub = (APP.match(/var GUEST_SUB = \[([^\]]*)\]/) || ['', ''])[1];
     const R = require(path.join(__dirname, '..', 'miniprogram', 'utils', 'role.js'));
     const allow = R.tabsOf('guest').map(x => x.path.replace(/^\//, ''));
-    const route = 'pages/custstock/index';
+    const route = 'pages/unitstock/index';
     // 全局闸判据原样：客户，页面既不在自己页签、也不在 GUEST_SUB → reLaunch 回现货
     const bounced = allow.indexOf(route) < 0 && sub.indexOf("'" + route + "'") < 0;
-    ok(!bounced, '★ 客户从现货页点「我的存货」进 custstock：全局闸不再弹回（GUEST_SUB 有它）');
+    ok(bounced, '★ 客户直接打开单位寄存货：全局闸弹回现货槽（§八-13 客户入口已撤，GUEST_SUB 没有它）');
     const CJ = require('./pagesrc').readPageSrc('pages/customer/index.js');
-    ok(/navigateTo', '\/pages\/custstock\/index'/.test(CJ), '入口是现货页 navigateTo（不是页签）');
+    ok(!/unitstock\/index/.test(CJ), '现货页不再有进单位寄存货的 navigateTo（§八-13）');
     let rr = await call('o-g2', { action: 'custStockList' });
     ok(rr.ok && rr.data.jobs.every(j => j.company !== '山西立昂钢铁有限公司'), '别家客户 custStockList：只有自己公司的（看不到立昂的）');
     rr = await call('o-g2', { action: 'qCustStockDoc', id: S.customer_stock_jobs[0]._id });
     ok(!rr.ok, '别家客户查立昂的单：拒（' + rr.msg + '）');
   }
 
-  console.log('\n⑤ 列表入口');
-  const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxml'), 'utf8');
-  ok(/class="fulldoc"[^>]*catchtap="openFullDoc">查看完整单据 ›/.test(W), '存货页卡片最底「查看完整单据 ›」');
 
   console.log(bad ? ('\n❌ d167 有 ' + bad + ' 处不对') : '\n✅ d167 全部通过');
   process.exit(bad ? 1 : 0);

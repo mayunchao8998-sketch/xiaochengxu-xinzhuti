@@ -1,0 +1,80 @@
+/* 月末试结 + 差异清单（N07，2026-10-16 照编号预览 N07）：玻璃卡不套卡，数字一律数格，.lite 降级为实底 */
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));background:transparent;}
+.card{position:relative;border-radius:44rpx;padding:40rpx;margin-bottom:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:none;box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.tip{text-align:center;color:var(--gray);font-size:var(--fs-2);padding:96rpx 0;}
+.tip.err{color:var(--red);padding:32rpx 24rpx;line-height:1.6;text-align:left;}
+.mrow{display:flex;align-items:center;padding:8rpx 8rpx 24rpx;}
+/* 085 n2：照 N07 定稿——月份小号灰字加琥珀试结标，数格居中 */
+.mt{font-size:var(--fs-2);font-weight:400;color:var(--gray);margin:0 8rpx;font-variant-numeric:tabular-nums;}
+.marr{width:64rpx;height:64rpx;line-height:60rpx;text-align:center;font-size:var(--fs-3);color:var(--gray);}
+.marr.off{opacity:.25;}
+.chip{margin-left:16rpx;padding:8rpx 24rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--warnfg);background:rgba(176,136,70,.18);}
+.lite .chip{color:var(--sand-11);}
+.grid3{display:flex;}
+.g1{flex:1;min-width:0;padding:0 16rpx;text-align:center;}
+.g1:first-child{padding-left:0;}
+.g1:last-child{padding-right:0;}
+.g1 + .g1{border-left:1rpx solid var(--line);}
+.gk{font-size:var(--fs-1);color:var(--gray);}
+.gv{margin-top:8rpx;font-size:var(--fs-4);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:normal;word-break:break-all;}
+.gv.am{color:var(--warnfg);}
+.gu{font-size:var(--fs-1);font-weight:400;color:var(--gray2);margin-left:8rpx;}
+.lrow{display:flex;align-items:center;justify-content:space-between;margin-top:32rpx;padding-top:24rpx;border-top:1rpx solid var(--line);font-size:var(--fs-2);color:var(--numink);min-height:88rpx;box-sizing:border-box;}
+.arr{color:var(--gray2);font-size:var(--fs-4);}
+.sec{display:flex;align-items:baseline;font-size:var(--fs-2);font-weight:600;color:var(--gray);margin-bottom:24rpx;}
+.su{margin-left:16rpx;font-size:var(--fs-1);font-weight:400;color:var(--gray2);}
+.th,.tr{display:flex;align-items:center;}
+.th{font-size:var(--fs-1);color:var(--gray);padding-bottom:16rpx;}
+.tr{padding:24rpx 0;border-top:1rpx solid var(--line);font-size:var(--fs-2);color:var(--numink);font-variant-numeric:tabular-nums;}
+.c0{flex:0 0 160rpx;width:160rpx;min-width:0;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}   /* 问1300-10：项目列定宽、过长省略，不压到右边的日期列 */
+.c1{flex:0 0 208rpx;width:208rpx;min-width:0;box-sizing:border-box;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;}
+.tbw{width:100%;}
+.tbi{display:block;}
+.tbi .th,.tbi .tr{display:flex;flex-wrap:nowrap;width:100%;}
+.tbi.tt{width:784rpx;}
+.d0{flex:1.5;min-width:0;}
+.d1{flex:1;text-align:right;}
+.d2{flex:1.2;text-align:right;}
+.dt{font-size:var(--fs-2);}
+.dn{font-size:var(--fs-1);color:var(--gray);margin-top:8rpx;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.am{color:var(--warnfg);}
+.empty{text-align:center;color:var(--gray);font-size:var(--fs-2);padding:48rpx 0 24rpx;}
+/* 低端机降级：去 blur，实底 */
+.lite .card{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.96);box-shadow:var(--sh-ring),var(--sh-float);}
+.lite .chip{background:rgba(255,255,255,.96);}
+/* 10-17 间距：热区撑到 88rpx，不改版面 */
+.marr{position:relative;}
+.marr::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+.chip{position:relative;}
+.chip::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+/* 问088 L428（预览 L428-月度趋势小图）：近 6 个月三个小图——同卡三格、竖线分隔；青瓷折线＋淡面积；点开半屏 6 个月数格；.lite 不画面积 */
+.trg{display:flex;}
+.tri{flex:1;min-width:0;padding:0 8rpx;min-height:88rpx;}
+.tri + .tri{border-left:1rpx solid var(--line);}
+.trv{margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.trp{position:relative;margin:16rpx auto 0;}
+.tbp{position:relative;margin:16rpx auto 32rpx;}
+.tra{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(66,146,150,.28),rgba(66,146,150,0));color:var(--cel-ink);}
+.trl{position:absolute;height:4rpx;border-radius:8rpx;background:#3F8A8D;transform-origin:0 50%;color:var(--cel-ink);}
+.trx{display:flex;justify-content:space-between;margin-top:8rpx;font-size:var(--fs-1);color:var(--gray);font-variant-numeric:tabular-nums;}
+.tbg{flex-wrap:wrap;}
+.tbg .nmc{flex:0 0 33.33%;box-sizing:border-box;align-items:center;padding:24rpx 0;}
+.tbg .nmc:nth-child(3n+1){border-left:none;}
+.tbg .nmc:nth-child(n+4){border-top:1rpx solid var(--line);}
+.tbg .nmv{font-size:var(--fs-1);}
+.trok{width:100%;height:96rpx;line-height:96rpx;border-radius:999rpx;text-align:center;font-size:var(--fs-3);font-weight:600;color:var(--cel-ink);text-shadow:none;background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.lite .trok{background:#E1F0EF;box-shadow:var(--sh-ring);text-shadow:none;}
+.lite .trl{background:#2F6F72;color:var(--cel-ink);}
+.o3k{margin-top:24rpx;}
+.o3r{display:flex;justify-content:space-between;align-items:center;min-height:88rpx;border-top:1rpx solid var(--line);font-size:var(--fs-2);color:var(--numink);font-variant-numeric:tabular-nums;}
+.o3v.neg{color:var(--red-11);}
+/* ===== 问1044-b2 ===== */
+.zi{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;}
+.gcap-b .zi{font-size:var(--fs-3);vertical-align:middle;}
+.zi.rf{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2012a8%208%200%201%201-2.3-5.6M20%204v4.5h-4.5'/%3E%3C/svg%3E");}
+.chip.gcap,.lite .chip.gcap{margin-left:16rpx;padding:0 8rpx;height:88rpx;border-radius:999rpx;color:var(--cel-ink);background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.chip.gcap::after{display:none;}
+.grid3 .gv{white-space:nowrap;word-break:normal;}
+.grid3 .gk{white-space:nowrap;}
+.grid3 .g1{flex:1 1 auto;padding:0 8rpx;}
+.grid3 .g1:nth-child(2){flex:1.4 1 auto;}

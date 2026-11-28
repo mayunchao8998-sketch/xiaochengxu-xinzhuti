@@ -1,0 +1,51 @@
+// d721 · 运维代录选业务经理（2026-10-04 O1 前端）：计划页 / 确认页 / 出入库页
+const fs = require('fs'), path = require('path');
+const { mkPage } = require('./mpload');
+let bad = 0;
+const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'utf8');
+const W = globalThis.wx;
+let role = 'admin', calls = [];
+W.getStorageSync = k => (k === 'user_role' ? role : '');
+W.setStorageSync = () => {}; W.removeStorageSync = () => {}; W.pageScrollTo = () => {};
+const PEOPLE = [{ uid: 'u1', name: '张三', unit: '总公司' }, { uid: 'u2', name: '李四', unit: '分公司' }, { uid: 'u3', name: '李四', unit: '另一处' }];
+const call = async (a, d) => { calls.push([a, d]); if (a === 'qSalesNames') return d && d.people ? { names: ['张三', '李四'], people: PEOPLE } : ['张三', '李四']; return []; };
+async function open(r, rel) {
+  role = r; calls = [];
+  const pg = mkPage(rel || 'pages/plan/index.js', { call, askNotice: async () => true, alert: () => {}, me: { _openid: 'o', companyKey: 'CK', role: r } });
+  pg.onLoad({}); pg.onShow(); await sleep(80); return pg;
+}
+(async () => {
+  console.log('\n【d721】运维代录选业务经理');
+  let pg = await open('admin');
+  ok(pg.data.isAdmin === true, '计划页：运维 isAdmin');
+  ok(calls.some(c => c[0] === 'qSalesNames' && c[1] && c[1].people === true), '运维取名单带 people:true');
+  ok(pg.data.salesPeople.length === 3, '名单带出 uid／姓名／单位');
+  pg.onSalesPick({ detail: { uid: 'u1', name: '张三' } });
+  ok(pg.data.salesUid === 'u1' && pg.data.salesManager === '张三', '选中：uid 与姓名一并写入');
+  pg.onSalesPick({ detail: { uid: '', name: '' } });
+  ok(pg.data.salesUid === '' && pg.data.salesManager === '', '不指定：uid、姓名都清空');
+  pg.setData({ salesManager: '张三', salesUid: '' }); pg.syncUid();
+  ok(pg.data.salesUid === 'u1', '确认页预填：名单里唯一同名带出 uid');
+  pg.setData({ salesManager: '李四', salesUid: '' }); pg.syncUid();
+  ok(pg.data.salesUid === '', '重名不猜');
+  pg = await open('sales');
+  ok(pg.data.isAdmin === false && pg.data.salesPeople.length === 0, '业务经理：非运维，不取 people');
+  ok(!calls.some(c => c[0] === 'qSalesNames' && c[1] && c[1].people), '业务经理取名单不带 people');
+  const js = R('pages/plan/index.js'), wx = R('pages/plan/index.wxml'), cw = R('pages/add-tool/pg-plan/index.wxml'), ad = R('pages/add/index.js'), aw = R('pages/add/index.wxml');
+  ok(/if \(this\.data\.isAdmin && this\.data\.salesUid\) payload\.salesUid = this\.data\.salesUid/.test(js), '计划 payload：运维选了才带 salesUid');
+  ok(/!this\.data\.isAdmin && !String\(this\.data\.salesManager/.test(js) && /this\.data\.isAdmin && !this\.data\.salesUid\) \{ this\.setData\(\{ perr: '请选择业务经理'/.test(js), '问217-1：运维不选业务经理，提交前就拦（服务端同拦）');
+  const lz = R('pages/add-tool/lazy-plan.js');
+  ok(/mgr: this\.data\.isAdmin/.test(lz) && /summary\.mgr/.test(wx) && /summary\.mgr/.test(cw), '摘要有业务经理一行（页与槽内模块）');
+  ok(/<sales-pick wx:if="\{\{isAdmin\}\}"/.test(wx) && /<sales-pick wx:if="\{\{isAdmin\}\}"/.test(cw), '计划页控件只对运维渲染（页与槽内模块）');
+  ok(/salesUid: d\.isAdmin && d\.mode !== 'in' && d\.salesUid \? d\.salesUid : undefined/.test(ad), '出入库：出库／直发运维选了才带，入库不带');
+  ok(/<sales-pick [^>]*wx:if="\{\{isAdmin && mode !== 'in'\}\}"/.test(aw), '出入库页：入库不渲染（10-09 加 mru 属性在前，锚点放宽到同一标签内）');
+  const ap = await open('admin', 'pages/add/index.js');
+  ok(ap.data.isAdmin === true && ap.data.salesPeople.length === 3, '出入库页：运维取到名单');
+  const bp = await open('keeper', 'pages/add/index.js');
+  ok(bp.data.isAdmin === false && !calls.some(c => c[0] === 'qSalesNames' && c[1] && c[1].people), '出入库页：库管不取名单');
+  const sv = require('child_process').spawnSync('node', [path.join(__dirname, 'd721b_admin_nopick_server.js')], { encoding: 'utf8' });
+  ok(sv.status === 0 && /PASS/.test(sv.stdout || ''), '服务端 submitPlan：运维不指定被拦、业务经理自己仍必填（d721b）');
+  console.log(bad ? '【d721】❌ 失败 ' + bad : '【d721】✅ 全过'); process.exit(bad ? 1 : 0);
+})();

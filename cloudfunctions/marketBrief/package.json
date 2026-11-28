@@ -1,0 +1,9 @@
+{
+  "name": "marketBrief",
+  "version": "1.0.0",
+  "description": "问1064：行情分析（审核 Claude 每天写）。prep 取材料、write 写入（仅后台调用）、read 小程序端只读；不开 HTTP、不设钥匙",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2"
+  }
+}

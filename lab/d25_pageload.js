@@ -25,7 +25,7 @@ const handlers = {
 };
 
 const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
-const pages = app.pages || [];
+const pages = require('./apppages.js')(app);   // 含分包（09-28）
 
 (async () => {
   console.log('\n【d25】每个页面真加载一遍　共 ' + pages.length + ' 页');

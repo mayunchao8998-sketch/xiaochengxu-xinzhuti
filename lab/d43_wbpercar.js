@@ -100,7 +100,7 @@ const up = (truck, w) => ({ action: 'uploadWarehouseBill', id: 'o3', files: ['cl
      '缺哪两辆都点名了　→ ' + r.msg);
 
   console.log('\n⑦ 凭证打包：一车一张，文件名带各自车牌');
-  const ev = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions/dailyExportMail/evidence.js', 'utf8');
+  const ev = fs.readFileSync(require('path').resolve(__dirname, '..') + '/cloudfunctions/dailyExportMail/evidence.js', 'utf8');
   ok(/warehouseBills/.test(ev), 'evidence.js 读的是 warehouseBills 数组，不是单头那一个');
   ok(/wbList\.forEach/.test(ev), '逐条打包');
   ok(/order\.warehouseBill && order\.warehouseBill\.at \? \[order\.warehouseBill\]/.test(ev),
@@ -135,7 +135,7 @@ const up = (truck, w) => ({ action: 'uploadWarehouseBill', id: 'o3', files: ['cl
   // 老单的那份盖章单，truck 存的是整串「晋M05377D 等 2 车」；
   // 前端要是按字符串硬比，已经传过的那辆会被显示成没传，跟下面「还差 1 辆」自相矛盾。
   {
-    const src = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram/pages/detail/index.js', 'utf8');
+    const src = fs.readFileSync(require('path').resolve(__dirname, '..') + '/miniprogram/pages/detail/index.js', 'utf8');
     const i = src.indexOf('  buildWbCars(d) {');
     const j = src.indexOf('\n  },', i);
     ok(i > 0 && j > i, '切得出 buildWbCars');
@@ -156,8 +156,8 @@ const up = (truck, w) => ({ action: 'uploadWarehouseBill', id: 'o3', files: ['cl
   // 完成闭环了，现在改了吗？」——服务端早改了，这页没跟上：车号默认落第一辆、
   // 传完就弹「可以开单了」。同一件事两个入口，改一个漏一个（自检表 3.6）。
   {
-    const src = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram/pages/planexport/index.js', 'utf8');
-    const wx = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram/pages/planexport/index.wxml', 'utf8');
+    const src = fs.readFileSync(require('path').resolve(__dirname, '..') + '/miniprogram/pages/planexport/index.js', 'utf8');
+    const wx = fs.readFileSync(require('path').resolve(__dirname, '..') + '/miniprogram/pages/planexport/index.wxml', 'utf8');
     ok(/wbCars:\s*\(p\.wbTrucks \|\| \[\]\)\.map/.test(src), '每辆车一个口子，从服务端 wbTrucks 来');
     ok(/const truck = \(p\.wbMissing && p\.wbMissing\[0\]\)/.test(src) && /wbTruck: truck/.test(src), '默认落到还没传的第一辆，不是永远第一辆');
     ok(/r\.truck === truck/.test(src), '多车单只列本车拉的规格');

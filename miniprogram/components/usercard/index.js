@@ -15,7 +15,13 @@ Component({
     title: { type: String, value: '' },
     stats: { type: Array, value: [] }
   },
-  data: { tight: false, initial: '' },
+  data: { tight: false, initial: '', lite: false },
+  lifetimes: {
+    // V2：降级帧（低端机 / Android 恒 .lite）——纯色深灰，无模糊无光
+    attached() {
+      this.setData({ lite: require('../../utils/lite.js').lite() });
+    }
+  },
   observers: {
     stats(v) { this.setData({ tight: (v || []).some(function (x) { return String((x && x.v) == null ? '' : x.v).length >= 8; }) }); },
     name(v) { this.setData({ initial: String(v || '').slice(0, 1) }); }

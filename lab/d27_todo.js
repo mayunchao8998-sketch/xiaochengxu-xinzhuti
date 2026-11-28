@@ -1,6 +1,9 @@
 // 我的待办：一笔业务没走完就一直挂着，不能挂起不管（2026-08-31 用户定）。
 // 验四件：① 每个角色只看见卡在自己这儿的 ② 领导多一档「等我批」且能看全链
 // ③ 压的天数按单据日期算 ④ 全走完时是空态不是空白
+// 2026-09-28 V4 0929 发布前（第十二轮；Codex）：时钟拨死在北京 2026-09-15 中午，不跟真实日期走——原来赶上月末最后 3 天，库管多一条装订提醒，① 就红
+const { setClock } = require('./fixclock');
+setClock('2026-09-15T04:00:00Z');
 const { load, S, as } = require('./load');
 const api = load('cloudfunctions/api/index.js');
 const call = async (who, ev) => { as(who); return await api.main(ev); };
@@ -8,9 +11,9 @@ let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 
 S.users = [
-  { _id: 'u1', _openid: 'o-k', name: '张库管', role: 'keeper',   status: 'active' },
-  { _id: 'u2', _openid: 'o-s', name: '王业务', role: 'sales',    status: 'active' },
-  { _id: 'u3', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active' },
+  { _id: 'u1', _openid: 'o-k', name: '张库管', role: 'keeper',   status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u2', _openid: 'o-s', name: '王业务', role: 'sales',    status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u3', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active', orgUnit: '贸易分公司' },
   { _id: 'u4', _openid: 'o-b', name: '马超',   role: 'boss',     status: 'active' },
   { _id: 'u5', _openid: 'o-g', name: '客户甲', role: 'guest',    status: 'active' },
   { _id: 'u6', _openid: 'o-w', name: '闻喜库', role: 'wenxi',    status: 'active' },
@@ -62,7 +65,9 @@ const labels = x => x.mine.map(y => y.label);
   const k = (await call('o-k', { action: 'qTodo' })).data;
   // 2026-09-11 C-34 起库管多一类「入库单到了，到货通知单还没导出」；
   // 2026-09-13 马超归位：盖章单那条归闻喜库、库管这里两条；09-17 核实到货改归库管，变三条
-  ok(k.mine.length === 3, '库管 3 条：' + labels(k).join(' / '));
+  // 2026-09-29 审核（用户：「库管不需要再拍照核实到货」）：核实到货那条撤了，回到两条；上面那张没核实的入库单也不再冒出来
+  ok(k.mine.length === 2 && !labels(k).some(x => /核实/.test(x)), '库管 2 条、★ 没有核实到货：' + labels(k).join(' / '));
+  ok(!k.mine.some(x => x.go === 'binder'), '非月末（北京 09-15）：库管没有装订提醒');
   ok(k.mine.every(x => x.who === 'keeper'), '库管看到的全是 keeper 的');
   ok(k.others.length > 0 && k.others.every(x => x.who !== 'keeper' && x.whoName),
      '库管也看得到别人卡着的，且都标着是谁的（马超 09-13）');
@@ -137,9 +142,35 @@ const labels = x => x.mine.map(y => y.label);
   const e3 = kk2.mine.find(x => /提货申请单还没导出/.test(x.label));
   ok(e3 && e3.maxDays === 3, 'approvedDate 优先于 createTime　得 ' + (e3 && e3.maxDays));
   // 服务端确实在批准时写这个字段，别只在读的那头兜底
-  const apiSrc = require('fs').readFileSync(
-    require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions/api/index.js', 'utf8');
+  const apiSrc = require('fs').readFileSync(require('path').resolve(__dirname, '../cloudfunctions/api/index.js'), 'utf8');   // 2026-09-28 0929 定版候选 2：不依赖仓库文件夹名
   ok(/approvedDate: date/.test(apiSrc), 'reviewPlan 批准时真的写了 approvedDate');
+
+  console.log('\n══ ⑦ 月末装订提醒（固定时钟，北京时间每月最后 3 天）══');
+  const binderOf = x => (x && x.mine || []).filter(y => y.go === 'binder');
+  const CLK = [
+    ['2026-09-15T04:00:00Z', '北京 09-15（非月末）', false],
+    ['2026-09-27T04:00:00Z', '北京 09-27（倒数第 4 天）', false],
+    ['2026-09-28T04:00:00Z', '北京 09-28（倒数第 3 天）', true],
+    ['2026-09-30T04:00:00Z', '北京 09-30（最后一天）', true],
+    ['2026-02-27T04:00:00Z', '北京 2026-02-27（2 月只有 28 天）', true],
+    ['2026-09-30T16:30:00Z', '北京 10-01 00:30（UTC 还是 09-30）', false]];
+  for (const [iso, name, want] of CLK) {
+    setClock(iso);
+    S.plans = []; S.requests = [];
+    S.orders = [
+      { _id: 'M1', mode: 'out', voided: false, date: D(0), code: 'SJTH-M-1', party: '甲', totalWeight: 10, saleSettleStatus: 'none' },
+      { _id: 'M2', mode: 'out', voided: false, date: D(0), code: 'SJTH-M-2', party: '甲', totalWeight: 10, warehouseBill: wb, saleSettleStatus: 'none' },
+      { _id: 'M8', mode: 'in', voided: false, date: D(0), code: 'RK-M-8', party: '乙', totalWeight: 10, verified: true, settleStatus: 'settled', invoiceStatus: 'invoiced' },
+      { _id: 'M9', mode: 'out', voided: true, date: D(0), code: 'SJTH-M-9', party: '甲', totalWeight: 10 }];
+    const kb = binderOf((await call('o-k', { action: 'qTodo' })).data);
+    const bb2 = binderOf((await call('o-b', { action: 'qTodo' })).data);
+    const sb = binderOf((await call('o-s', { action: 'qTodo' })).data);
+    if (want) ok(kb.length === 1 && kb[0].n === 2 && kb[0].count === 1 && /其中 1 张缺盖章件/.test(kb[0].hint) && bb2.length === 1 && sb.length === 0,
+      name + '：库管、领导各一条装订提醒，本月出库 2 张（作废、入库不算）、1 张缺盖章，红点算 1；业务经理没有');
+    else ok(kb.length === 0 && bb2.length === 0, name + '：没有装订提醒');
+  }
+  setClock('2026-09-30T04:00:00Z'); S.orders = [];
+  ok(binderOf((await call('o-k', { action: 'qTodo' })).data).length === 0, '月末但本月一张出库单都没有：不提');
 
   console.log(bad ? '\nd27 不通过：' + bad + ' 项' : '\n✅ d27 全过');
   process.exit(bad ? 1 : 0);

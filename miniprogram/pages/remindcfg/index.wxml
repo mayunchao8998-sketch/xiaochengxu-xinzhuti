@@ -1,0 +1,18 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="list" wx:if="{{!loading && !error}}">
+    <view class="row {{edit === item.key ? 'sel' : ''}}" wx:for="{{rows}}" wx:key="key">
+      <view class="ric {{item.ic}}"></view>
+      <view class="rl"><text class="rn">{{item.name}}</text><text class="rs">{{item.sub}}</text></view>
+      <view class="rv" data-i="{{index}}" bindtap="openEdit" wx:if="{{edit !== item.key}}">{{item.text}}</view>
+      <view class="ed" wx:else>
+        <input class="ei" wx:for="{{ev}}" wx:for-item="v" wx:for-index="j" wx:key="j" type="digit" cursor-spacing="100" value="{{v}}" data-j="{{j}}" bindinput="onIn" focus="{{j === 0}}" />
+        <view class="gcap eb-g"><view class="gcap-b eb" bindtap="commit"><text class="zk gi"></text>好</view><view class="gcap-b eb g" bindtap="cancel"><text class="zx gi"></text>取消</view></view>
+      </view>
+      <view class="sw {{item.on ? 'on' : ''}}" data-i="{{index}}" bindtap="toggle"><view class="kn"></view></view>
+    </view>
+  </view>
+  <view class="ivgo gcap full" wx:if="{{!loading && !error}}" bindtap="goInterview"><text class="lic-sp gi"></text><text class="ivgo-t">让 AI 访谈建规则</text><text class="ivgo-a"><text class="zf"></text></text></view>
+  <view class="ivgo gcap full" wx:if="{{!loading && !error}}" bindtap="goDraft"><text class="lic-ls gi"></text><text class="ivgo-t">规则草稿</text><text class="ivgo-a"><text class="zf"></text></text></view>
+</view>

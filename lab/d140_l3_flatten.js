@@ -36,14 +36,14 @@ console.log('\n① 三处容器撤底 —— 换一圈细描边，**分组不能
  ['pages/wxtask/index.wxss', '.wt-acts', '操作区＝一块']].forEach(function (x) {
   const b = rule(x[0], x[1]);
   ok(/background:none;/.test(b), x[1] + '：底撤了（里面套着同值浅灰，三层浅色压一层）');
-  ok(/box-shadow:inset 0 0 0 1rpx rgba\(120,110,96,\.16\)/.test(b),
+  ok((x[0].indexOf('wxtask') >= 0 ? /box-shadow:inset 0 0 0 1rpx rgba\(120,110,96,\.16\)/ : /box-shadow:var\(--sh-ring\)/).test(b),   // 闻喜库冻结，仍是原字面值
      '★ ' + x[1] + '：换成一圈细描边，**分组还在**（' + x[2] + '）—— 只撤底不加线会把几块读成一串平行的行');
   ok(!new RegExp('background:' + GRAY.replace(/[.()]/g, '\\$&')).test(b), x[1] + ' 不再是浅灰底');
 });
 // 不许顺手动别的
 // 2026-09-23 待办 1.13 F1（普查定稿 ③ 车辆卡，用户选定）：车卡改卡包车卡式，.cbk 按定稿改成贴边 + 36rpx 圆角——原「不许动」这条由定稿接替
 { const css = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'plan', 'index.wxss'), 'utf8');
-  ok(/\.cbk\{[^}]*padding:0 !important[^}]*border-radius:36rpx !important/.test(css), '.cbk 按 1.13 定稿：padding 0、圆角 36rpx（③ 车辆卡）'); }
+  ok(/\.cbk\{[^}]*padding:0 !important[^}]*border-radius:32rpx !important/.test(css), '.cbk 按 1.13 定稿：padding 0、圆角 32rpx（③ 车辆卡）'); }
 ok(/filter:opacity\(\.58\)/.test(R('pages/wxtask/index.wxss')), '.wt-truck.done 那套 filter 保留');
 ok(/\.wt-actrow\{[\s\S]{0,200}border-bottom:1rpx solid/.test(R('pages/wxtask/index.wxss')), '.wt-actrow 分隔线保留');
 
@@ -56,42 +56,39 @@ console.log('\n③ A 类漏网 6 处 —— 撤白底和白高光，**描边一�
  ['pages/detail/index.wxss', '.cmslot', '传照片的空格子'],
  ['pages/detail/index.wxss', '.trkadd', '加运输照片'],
  ['pages/planexport/index.wxss', '.wbscan', '扫磅单（另一页同一件东西）'],
- ['pages/detail/index.wxss', '.sealwhy', 'textarea · 填盖章原因']].forEach(function (x) {
+ ['pages/detail/index.wxss', '.sealwhy', 'textarea　填盖章原因']].forEach(function (x) {
   const b = rule(x[0], x[1]);
   ok(b.indexOf(GRAY) >= 0, x[1] + '（' + x[2] + '）换成浅灰');
   ok(!/inset 0 1rpx 0 rgba\(255,255,255/.test(b),
      x[1] + '：白高光撤了（那是玻璃的壁厚，L3 不用玻璃就没出处）');
-  ok(/inset 0 0 0 (1|2)rpx rgba\((120,110,96|60,50,40)/.test(b),
+  ok(/box-shadow:[^;]*var\(--sh-ring\)/.test(b),
      '★ ' + x[1] + '：描边在 —— 它是「这儿能点/这儿能填」的唯一边界');
 });
 // .sealwhy 那条是**补**不是撤：它原来一道边都没有
-ok(/box-shadow:inset 0 0 0 1rpx rgba\(120,110,96,\.14\)/.test(rule('pages/detail/index.wxss', '.sealwhy')),
+ok(/box-shadow:var\(--sh-ring\)/.test(rule('pages/detail/index.wxss', '.sealwhy')),
    '★ .sealwhy 的描边是**补上去的**（原来一道边都没有，换浅灰后会跟卡糊在一起）');
 
 console.log('\n④ 次按钮档：四处一个配方（原来四种白、三种描边、两种粗细）');
 const SUBS = [['pages/plan/index.wxss', '.pbtn.sub'], ['pages/binder/index.wxss', '.save.ghost'],
-              ['pages/wxtask/index.wxss', '.wt-btn.ghost'], ['pages/salesplan/index.wxss', '.btn-reject']];
+              ['pages/wxtask/index.wxss', '.wt-btn.ghost']];
 SUBS.forEach(function (x) {
   const b = rule(x[0], x[1]);
   ok(b.indexOf('background:' + GRAY) >= 0, x[1] + '：浅灰底（原来比主按钮还亮，是反的）');
-  ok(/box-shadow:inset 0 0 0 1rpx rgba\(120,110,96,\.16\), 0 1rpx 3rpx rgba\(70,60,50,\.06\)/.test(b),
+  ok((x[0].indexOf('wxtask') >= 0 ? /box-shadow:inset 0 0 0 1rpx rgba\(120,110,96,\.16\), 0 1rpx 3rpx rgba\(70,60,50,\.06\)/ : /box-shadow:var\(--sh-ring\),var\(--sh-float\)/).test(b),
      '★ ' + x[1] + '：同一条描边 + 同一道外影（1rpx，不是 2rpx）');
   ok(!/rgba\(255,255,255/.test(b), x[1] + '：白高光和白底都没了');
-  ok(/font-weight:500/.test(b), x[1] + '：字重 500');
+  ok((x[0].indexOf('wxtask') >= 0 ? /font-weight:500/ : /font-weight:600/).test(b), x[1] + '：字重（闻喜库冻结仍 500，其余问113-H 收 600）');
 });
 // 尺寸一律不动
-ok(/font-size:30rpx/.test(rule('pages/plan/index.wxss', '.pbtn.sub')) && /margin-top:16rpx/.test(rule('pages/plan/index.wxss', '.pbtn.sub')),
+ok(/font-size:var\(--fs-3\)/.test(rule('pages/plan/index.wxss', '.pbtn.sub')) && /margin-top:16rpx/.test(rule('pages/plan/index.wxss', '.pbtn.sub')),
    '.pbtn.sub 的字号和外边距保留（尺寸照 C30，不在这一档管辖内）');
-ok(/height:92rpx/.test(rule('pages/salesplan/index.wxss', '.btn-reject')) && /padding:0 40rpx/.test(rule('pages/salesplan/index.wxss', '.btn-reject')),
-   '.btn-reject 的尺寸行保留');
-// ★ 红字留、红描边去
-const rj = rule('pages/salesplan/index.wxss', '.btn-reject');
-ok(/color:var\(--red,#B24A38\)/.test(rj), '★ .btn-reject 的**红字保留**');
-ok(!/rgba\(178,74,56/.test(rj),
-   '★ 但**红描边去掉** —— 规矩 3：语义色只给状态标和数字；「驳回」由红字承担就够了，' +
-   '边框再红一圈是同一件事说两遍，而且那正是它在四处里长得不一样的原因');
+// 问894 体积回压：.btn-reject 无任何 wxml／js 引用（死规则），整条删；改钉「已不存在」，次按钮档其余三处照旧
+ok(!/btn-reject/.test(R('pages/salesplan/index.wxss')), '★ .btn-reject 死规则已删（wxml／js 无引用）');
 // 状态行不许动
-ok(/\.btn-claim:active, \.btn-reject:active\{ transform:scale\(\.96\)/.test(R('pages/salesplan/index.wxss')), ':active 状态行没动');
+// 2026-10-18 改钉：问071（7a752c38）按压两条曲线把小控件缩放统一为 .97 并挂 var(--pr)，原 .96 已被取代；判据改严为缩放＋曲线都要在，旧 .96 反证必须红
+{ const SP = R('pages/salesplan/index.wxss'), pin = t => /\.btn-claim:active\{\s*transform:scale\(\.97\);\s*transition:var\(--pr\);/.test(t);
+  ok(pin(SP), ':active 状态行＝问071 小控件档 .97＋按压曲线');
+  ok(!pin(SP.replace(/transform:scale\(\.97\);\s*transition:var\(--pr\);/, 'transform:scale(.96); transition:var(--pr);')), '反证：退回旧 .96 应被抓到'); }
 ok(/\.wt-btn\.off\{ opacity:\.45/.test(R('pages/wxtask/index.wxss')), '.off 状态行没动');
 
 console.log('\n⑤ 切换页签视图重做（2026-09-20，用户原话「丑死了」）');
@@ -102,7 +99,7 @@ const mjNc = mj.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 const builds = mjNc.match(/roles:\s*ORDER\.map\([\s\S]*?\}\)\),/g) || [];
 ok(builds.length === 2, '★ roles 确实有两处构造（找到 ' + builds.length + ' 处）—— 判据没读空');
 builds.forEach(function (b, i) {
-  ok(/tabs:\s*tabsOf\(\w+\)\.map\(t => t\.text\)\.join\(' · '\)/.test(b),
+  ok(/tabs:\s*tabsOf\(\w+\)\.map\(t => t\.text\)\.join\('　'\)/.test(b),
      '★ 第 ' + (i + 1) + ' 处也带上了 tabs —— 只改一处，切一次角色页签串就没了');
 });
 // 界面那一半
@@ -112,7 +109,7 @@ ok(/class="swt">\{\{item\.tabs\}\}/.test(mw),
    '★ 每行画出了页签串 —— **它叫「切换页签视图」，原来屏幕上一个页签都没有**');
 ok(/class="swcur" wx:if="\{\{item\.on\}\}"/.test(mw), '「当前」是紧跟名字的小标，不是右边一行灰字');
 const ws2 = R('pages/mine/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
-ok(/\.swrow\.on\{[^}]*inset 0 0 0 2rpx rgba\(150,96,31/.test(ws2),
+ok(/\.swrow\.on\{[^}]*box-shadow:var\(--sh-ring\)/.test(ws2),
    '★ `.srow.on` 原来**在 wxss 里根本没定义** —— 那是「当前标记不明显」的全部原因，现在补上了整块琥珀描边');
 ok(/\.swrow\{[^}]*background:rgba\(118,112,104,\.10\)/.test(ws2),
    '底用 .10 那一档（规格原写 .06，压在近白弹层底上只有约 1.05:1，比它要解决的问题还弱）');

@@ -1,0 +1,54 @@
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); }
+.hd{ display:flex; align-items:center; padding:24rpx 0; }
+.ht{ flex:1; font-size:var(--fs-num); font-weight:600; color:var(--numink); letter-spacing:-1rpx; }
+.gl{ padding:24rpx 32rpx; border-radius:32rpx; background:rgba(255,255,255,.58); box-shadow:var(--sh-glass); }
+.lite .gl{ background:#F3F0EB; box-shadow:none; }
+.gh{ display:flex; align-items:center; font-size:var(--fs-1); color:var(--gray); margin-bottom:16rpx; }
+.ght{flex:1; color:var(--c-indigo); font-weight:600;}
+.nmg.tr{ padding:24rpx 0; border-top:1rpx solid var(--sand-a4); }
+.nmv.id{ font-size:var(--fs-1); white-space:nowrap; }
+.nmv.bdp{ align-self:flex-start; padding:8rpx 16rpx; border-radius:999rpx; background:rgba(90,78,62,.10); }
+.lite .nmv.bdp{ background:#ECEAE6; }
+.lys{margin-top:16rpx; font-size:var(--fs-2); font-weight:600; color:var(--c-indigo);}
+.ly{ padding:16rpx 0 16rpx; }
+.lempty,.err{ padding:48rpx 0; text-align:center; font-size:var(--fs-2); color:var(--gray); }
+.err{color:var(--red-11)}
+
+.shs{flex-shrink:0; margin-left:16rpx; padding:8rpx 24rpx; border-radius:999rpx; background:rgba(90,78,62,.10); font-size:var(--fs-1); color:var(--c-blue);}
+.lite .shs{ background:#ECEAE6; }
+.gx{ margin-top:16rpx; }
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.nmg{ position:relative; flex-wrap:nowrap; }
+.nmg::after{ content:''; position:absolute; left:0; right:0; top:-2rpx; bottom:-2rpx; }
+.shs{ position:relative; }
+.shs::after{ content:''; position:absolute; left:-20rpx; right:-20rpx; top:-28rpx; bottom:-28rpx; }
+
+/* 10-25 列对齐：表头行与数据行共用同一套列类，每列固定宽、不换行、不由内容撑宽；总宽超出时整表在 scroll-view 里横滑，首列固定宽不被裁 */
+.tbw{ width:100%; white-space:nowrap; }
+.tbi{ display:block; }
+.tbi.ta{ width:896rpx; }
+.tbi.tb{ width:840rpx; }
+.tbi.tc{ width:728rpx; }
+.tbi.td{ width:568rpx; }
+.tbi .nmg{ display:flex; flex-wrap:nowrap; width:100%; }
+.tbi .nmc{ flex:0 0 auto; min-width:0; box-sizing:border-box; }
+.tbi .nmc.cs{ flex:0 0 224rpx; width:224rpx; min-width:0; }
+.tbi .nmc.cl{ flex:0 0 160rpx; width:160rpx; min-width:0; }
+.tbi .nmc.ci{ flex:0 0 336rpx; width:336rpx; min-width:0; }
+.tbi .nmc.cp{ flex:0 0 200rpx; width:200rpx; min-width:0; align-items:flex-end; }
+.tbi .nmc.cu{ flex:0 0 144rpx; width:144rpx; min-width:0; align-items:flex-end; }
+.tbi .nmc.cb{ flex:0 0 176rpx; width:176rpx; min-width:0; }
+.tbi .nmc.cd{ flex:0 0 184rpx; width:184rpx; min-width:0; align-items:flex-end; }
+.tbi .nmc.cy{ flex:0 0 168rpx; width:168rpx; min-width:0; }
+.tbi .nmk,.tbi .nmv{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.rty{ display:flex; align-items:center; justify-content:center; min-width:176rpx; min-height:88rpx; margin:16rpx auto 0; font-size:var(--fs-2); font-weight:600; color:var(--direct,#6E5C47); }
+
+/* 问385-18：规格、单据、成本层名在本列内换行，不再单行溢出叠到吨数列上；数列仍不折行 */
+.tbi .nmc.cs .nmv,.tbi .nmc.cl .nmv,.tbi .nmc.ci .nmv{ white-space:normal; overflow-wrap:anywhere; word-break:break-all; line-height:1.4; }
+.tbi .nmc.cs,.tbi .nmc.cl,.tbi .nmc.ci{ padding-right:16rpx; }
+/* 问1143 颜色规范落地（预览 q1140-02__aiprio）：只引令牌 */
+.nmk{color:var(--c-ink3);}
+.nmv{color:var(--c-ink);}
+.nmv.bdp{color:var(--amber-11);}

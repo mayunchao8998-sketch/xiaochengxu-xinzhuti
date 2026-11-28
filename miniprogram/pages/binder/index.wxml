@@ -1,81 +1,80 @@
-<view class="page">
+<view class="v9 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
-  <view class="card" wx:if="{{!canUse}}">
-    <view class="tip">装订清单由库管导出<view class="tipsub">需要的话请联系库管</view></view>
-    <view class="back" bindtap="goBack">‹ 返回</view>
+  <bookbar wx:if="{{canUse}}" bind:change="onBookChange" />
+
+  <view class="binder-empty" wx:if="{{!canUse}}">
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="装订清单由库管导出" />
+    <view class="back" bindtap="goBack"><text class="zb"></text> 返回</view>
   </view>
 
   <block wx:else>
-    <view class="card">
-      <view class="sec">装订月份</view>
-      <view class="seg">
-        <view class="si {{quick === 'this' ? 'on' : ''}}" data-k="this" bindtap="pickQuick">本月</view>
-        <view class="si {{quick === 'last' ? 'on' : ''}}" data-k="last" bindtap="pickQuick">上月</view>
-      </view>
+    <view class="seg">
+      <view class="si {{quick === 'this' ? 'on' : ''}}" data-k="this" bindtap="pickQuick">本月</view>
+      <view class="si {{quick === 'last' ? 'on' : ''}}" data-k="last" bindtap="pickQuick">上月</view>
+    </view>
+    <view class="card mrow">
       <view class="frow">
         <text class="fk">月份</text>
         <picker class="fpk" mode="date" fields="month" value="{{ym}}" end="{{thisMonth}}" bindchange="onMonth">
-          <view class="fv">{{ymText}} <text class="arr">›</text></view>
+          <view class="fv">{{ymText}} <text class="arr"><text class="zf"></text></text></view>
         </picker>
       </view>
     </view>
 
     <!-- 出库单一本 -->
-    <view class="card arch" wx:if="{{stat && stat.out}}">
-      <view class="clip"></view>
-      <view class="estamp done" wx:if="{{stat.out.marked}}">已装订</view>
-      <view class="estamp" wx:elif="{{!stat.out.miss}}">已齐</view>
-      <view class="hv">{{stat.out.n}}<text class="hu">张 · 出库单</text></view>
-      <view class="crease"></view>
+    <view class="card arch" wx:if="{{stat && stat.n > 0 && stat.out}}">
+      <view class="ch"><text class="ct">出库单</text>
+        <view class="estamp done" wx:if="{{stat.out.marked}}">已装订</view>
+        <view class="estamp" wx:elif="{{!stat.out.miss}}">已齐</view>
+      </view>
       <view class="hstats">
-        <view class="hs1"><view class="hn">{{stat.out.ok}}</view><view class="hk">已齐</view></view>
-        <view class="hs1"><view class="hn {{stat.out.missStamp ? 'bad' : ''}}">{{stat.out.missStamp}}</view><view class="hk">缺盖章件</view></view>
-        <view class="hs1"><view class="hn {{stat.out.missPhoto ? 'bad' : ''}}">{{stat.out.missPhoto}}</view><view class="hk">缺闻喜库照片</view></view>
+        <view class="hs1"><view class="hk">总数（张）</view><view class="hn">{{stat.out.n}}</view></view>
+        <view class="hs1"><view class="hk">已齐（张）</view><view class="hn">{{stat.out.ok}}</view></view>
+        <view class="hs1"><view class="hk">缺章（张）</view><view class="hn {{stat.out.missStamp ? 'bad' : ''}}">{{stat.out.missStamp}}</view></view>
+        <view class="hs1"><view class="hk">缺照（张）</view><view class="hn {{stat.out.missPhoto ? 'bad' : ''}}">{{stat.out.missPhoto}}</view></view>
       </view>
       <view class="note done" wx:if="{{stat.out.marked && stat.out.hasNew}}">已标记装订，但之后新增了 {{stat.out.n - stat.out.markedCount}} 张单</view>
       <view class="note done" wx:elif="{{stat.out.marked}}">本月出库单已标记装订（{{stat.out.markedBy}}）</view>
-      <view class="note {{stat.out.miss ? 'warn' : ''}}" wx:else>{{stat.out.miss ? ('有 ' + stat.out.miss + ' 张还没传齐') : '都齐了，可以装订'}}</view>
-      <view class="brow">
-        <view class="save mini {{busy === 'out' ? 'off' : ''}}" data-book="out" bindtap="exportBook">{{busy === 'out' ? '生成中…' : '导出出库单清单'}}</view>
+      <view class="brow"><view class="gcap full">
+        <view class="gcap-b save mini wht {{busy === 'out' ? 'off' : ''}}" data-book="out" bindtap="openBk"><text class="zdl gi"></text>{{busy === 'out' ? '生成中…' : '导出出库单清单'}}</view>
         <block wx:if="{{canMark}}">
-          <view class="save mini ghost {{marking === 'out' ? 'off' : ''}}" data-book="out" bindtap="unmarkBook" wx:if="{{stat.out.marked}}">撤销装订</view>
-          <view class="save mini ghost {{marking === 'out' ? 'off' : ''}}" data-book="out" bindtap="markBook" wx:else>标记为已装订</view>
+          <view class="gcap-b red save mini dg {{marking === 'out' ? 'off' : ''}}" data-book="out" bindtap="unmarkBook" wx:if="{{stat.out.marked}}"><text class="zx gi"></text>撤销装订</view>
+          <view class="gcap-b save mini {{marking === 'out' || stat.out.miss ? 'off' : ''}}" data-book="out" bindtap="markBook" wx:else><text class="zk gi"></text>标记为已装订</view>
         </block>
-      </view>
+      </view></view>
     </view>
 
     <!-- 提货单一本 -->
-    <view class="card arch" wx:if="{{stat && stat.pickup}}">
-      <view class="clip"></view>
-      <view class="estamp done" wx:if="{{stat.pickup.marked}}">已装订</view>
-      <view class="estamp" wx:elif="{{!stat.pickup.miss}}">已齐</view>
-      <view class="hv">{{stat.pickup.n}}<text class="hu">张 · 提货单</text></view>
-      <view class="crease"></view>
+    <view class="card arch" wx:if="{{stat && stat.n > 0 && stat.pickup}}">
+      <view class="ch"><text class="ct">提货单</text>
+        <view class="estamp done" wx:if="{{stat.pickup.marked}}">已装订</view>
+        <view class="estamp" wx:elif="{{!stat.pickup.miss}}">已齐</view>
+      </view>
       <view class="hstats">
-        <view class="hs1"><view class="hn">{{stat.pickup.ok}}</view><view class="hk">已传盖章提货单</view></view>
-        <view class="hs1"><view class="hn {{stat.pickup.miss ? 'bad' : ''}}">{{stat.pickup.miss}}</view><view class="hk">缺盖章提货单</view></view>
+        <view class="hs1"><view class="hk">提货单（张）</view><view class="hn">{{stat.pickup.n}}</view></view>
+        <view class="hs1"><view class="hk">已传盖章（张）</view><view class="hn">{{stat.pickup.ok}}</view></view>
+        <view class="hs1"><view class="hk">缺盖章（张）</view><view class="hn {{stat.pickup.miss ? 'bad' : ''}}">{{stat.pickup.miss}}</view></view>
       </view>
       <view class="note done" wx:if="{{stat.pickup.marked && stat.pickup.hasNew}}">已标记装订，但之后新增了 {{stat.pickup.n - stat.pickup.markedCount}} 张单</view>
       <view class="note done" wx:elif="{{stat.pickup.marked}}">本月提货单已标记装订（{{stat.pickup.markedBy}}）</view>
-      <view class="note {{stat.pickup.miss ? 'warn' : ''}}" wx:else>{{stat.pickup.miss ? ('有 ' + stat.pickup.miss + ' 张还没传盖章提货单') : '都齐了，可以装订'}}</view>
-      <view class="brow">
-        <view class="save mini {{busy === 'pickup' ? 'off' : ''}}" data-book="pickup" bindtap="exportBook">{{busy === 'pickup' ? '生成中…' : '导出提货单清单'}}</view>
+      <view class="brow"><view class="gcap full">
+        <view class="gcap-b save mini wht {{busy === 'pickup' ? 'off' : ''}}" data-book="pickup" bindtap="openBk"><text class="zdl gi"></text>{{busy === 'pickup' ? '生成中…' : '导出提货单清单'}}</view>
         <block wx:if="{{canMark}}">
-          <view class="save mini ghost {{marking === 'pickup' ? 'off' : ''}}" data-book="pickup" bindtap="unmarkBook" wx:if="{{stat.pickup.marked}}">撤销装订</view>
-          <view class="save mini ghost {{marking === 'pickup' ? 'off' : ''}}" data-book="pickup" bindtap="markBook" wx:else>标记为已装订</view>
+          <view class="gcap-b red save mini dg {{marking === 'pickup' ? 'off' : ''}}" data-book="pickup" bindtap="unmarkBook" wx:if="{{stat.pickup.marked}}"><text class="zx gi"></text>撤销装订</view>
+          <view class="gcap-b save mini {{marking === 'pickup' || stat.pickup.miss ? 'off' : ''}}" data-book="pickup" bindtap="markBook" wx:else><text class="zk gi"></text>标记为已装订</view>
         </block>
-      </view>
+      </view></view>
     </view>
 
     <!-- 2026-09-20：换成统一空态件。**副标题另起一行留着** ——
          emptydraw 只收一个 text，而「这个月不用装订」才是有用的那半句
          （「没有出库单」只说了现象，「不用装订」才是他要的结论），丢了等于白换。 -->
-    <view class="card" wx:if="{{stat && !stat.n && !loading && !err}}">
-      <emptydraw show="{{true}}" text="{{ymText}}还没有出库单" />
+    <view class="binder-empty" wx:if="{{stat && !stat.n && !loading && !err}}">
+      <emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="{{ymText}}还没有出库单" />
       <view class="tipsub">这个月不用装订</view>
     </view>
-    <view class="card errcard" wx:if="{{err}}" bindtap="load"><view class="tip">{{err}}</view></view>
+    <view class="card errcard" wx:if="{{err}}" bindtap="load"><view class="edot"></view><view class="etx">{{err}}</view></view>
 
 
     <!-- ★施工图 5.1：`sfc`（收发存报表）并进本页。两页原来互相跳（本页 golink → sfc、
@@ -87,8 +86,9 @@
          惯例，未能对实物核验，不是官方条文。）
          **期间默认跟着上面选的装订月份** —— 这正是合并的意义：同一个月、一次归档。 -->
     <view class="card sfcrow" bindtap="openSfc">
+      <view class="sfci"><view class="sfcl"></view><view class="sfcl"></view><view class="sfcl"></view></view>
       <view class="sfck">收发存报表</view>
-      <view class="sfcs">{{ymText}} · 导出 Excel</view>
+      <view class="sfcs">导出 Excel</view>
     </view>
 
     <!-- 2026-09-20 代码已落 js：入口改 openSfc、`.sfcarr` 那个 `›` 已删（不跳走了，留着是骗人——总则第 4 条）。
@@ -103,20 +103,34 @@
           Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
           the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
          （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
-    <sheet show="{{sfcOpen}}" title="收发存报表" sub="{{ymText}}"
+    <sheet neutral="{{true}}" lite="{{lite}}" show="{{sfcOpen}}" title="收发存报表" sub="{{ymText}}"
            mask-close="{{false}}" bind:close="closeSfc">
       <view class="frow">
         <text class="fk">开始</text>
-        <picker class="fpk" mode="date" value="{{sfcStart}}" end="{{sfcEnd}}" bindchange="onSfcStart"><view class="fv">{{sfcStart}}<text class="arr"> ›</text></view></picker>
+        <picker class="fpk" mode="date" value="{{sfcStart}}" end="{{sfcEnd}}" bindchange="onSfcStart"><view class="fv">{{sfcStart}}<text class="arr"> <text class="zf"></text></text></view></picker>
       </view>
       <view class="frow last">
         <text class="fk">结束</text>
-        <picker class="fpk" mode="date" value="{{sfcEnd}}" start="{{sfcStart}}" bindchange="onSfcEnd"><view class="fv">{{sfcEnd}}<text class="arr"> ›</text></view></picker>
+        <picker class="fpk" mode="date" value="{{sfcEnd}}" start="{{sfcStart}}" bindchange="onSfcEnd"><view class="fv">{{sfcEnd}}<text class="arr"> <text class="zf"></text></text></view></picker>
       </view>
       <!-- 原 sfc 的「报表怎么算」6 条整组搬过来，一个字不改。先进先出那套口径删了会算错账，
            所以是折起来、不是删掉（同 2026-09-19 说明卡折叠那批）。 -->
       <view slot="foot" class="foot">
         <view class="save {{sfcBusy ? 'off' : ''}}" bindtap="exportSfc">{{sfcBusy ? '生成中…' : '生成收发存报表'}}</view>
+      </view>
+    </sheet>
+    <!-- 问1123-10（预览 q1123__10-绑单导出半屏）：点「导出出库单／提货单清单」出半屏，账分段在半屏里；问1152：半屏加「开始／结束」两行，默认当月 1 日到今天，云端 binder 导出收 start／end（不带仍按自然月） -->
+    <sheet neutral="{{true}}" lite="{{lite}}" show="{{bkOpen}}" title="{{bkBook === 'pickup' ? '导出提货单清单' : '导出出库单清单'}}" sub="{{ymText}}" mask-close="{{false}}" bind:close="closeBk">
+      <view class="frow">
+        <text class="fk">开始</text>
+        <picker class="fpk" mode="date" value="{{bkStart}}" end="{{bkEnd}}" bindchange="onBkStart"><view class="fv">{{bkStart}}<text class="arr"> <text class="zf"></text></text></view></picker>
+      </view>
+      <view class="frow last">
+        <text class="fk">结束</text>
+        <picker class="fpk" mode="date" value="{{bkEnd}}" start="{{bkStart}}" bindchange="onBkEnd"><view class="fv">{{bkEnd}}<text class="arr"> <text class="zf"></text></text></view></picker>
+      </view>
+      <view slot="foot" class="foot">
+        <view class="save {{busy ? 'off' : ''}}" data-book="{{bkBook}}" bindtap="exportBook">{{busy ? '生成中…' : '导出'}}</view>
       </view>
     </sheet>
   </block>

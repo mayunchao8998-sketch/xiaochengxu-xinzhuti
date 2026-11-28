@@ -95,11 +95,12 @@ function piiField(label) { return /电话|手机|证件|身份证/.test(String(l
 // ═══ 2026-09-24 个人信息出口统一（审核定；设计《清单-个人信息出口-20260924》§七）═══════════════════
 // 单据上的司机电话、证件号按岗位给：库管、闻喜库、运维、这一单的业务经理拿全号；领导、物采、客户（和不是这单的业务经理）拿打码版。
 // 详情、流水、导出、AI 走同一个判定 canFullPii；出口统一过 piiScrub。客户存货没有业务经理归属（kind 'custstock'）：业务经理也打码
-function _ids(me) { return [me && me._openid, me && me.uid, me && me.oldOpenid].filter(Boolean).map(String); }
+function _ids(me) { return [me && me._openid, me && me.uid, me && me.oldOpenid].concat((me && Array.isArray(me.retiredOpenids)) ? me.retiredOpenids : []).filter(Boolean).map(String); }   // 2026-09-26 审核 5cu 53b ①：换绑退役的旧微信（retiredOpenids）也算本人，旧单仍是他的；解除记的 revokedOpenids 不认
 function canFullPii(me, doc, kind) {
   const r = me && me.role;
   if (r === 'keeper' || r === 'wenxi' || r === 'admin') return true;
-  if (r === 'sales') return kind !== 'custstock' && !!doc && !!doc.salesOpenid && _ids(me).indexOf(String(doc.salesOpenid)) >= 0;
+  // 2026-09-26 审核 5dy 53e V1：业务经理先认服务端下发的 mine（同 permtable own 档）
+  if (r === 'sales') return kind !== 'custstock' && !!doc && (typeof doc.mine === 'boolean' ? doc.mine : (!!doc.salesOpenid && _ids(me).indexOf(String(doc.salesOpenid)) >= 0));
   return false;
 }
 const PHONE_KEYS = ['driverPhone', 'phone', 'contactorPhone'], ID_KEYS = ['driverIdNo', 'idNo'];   // 存疑定夺：客户联系人电话同一个 canFullPii
@@ -120,8 +121,15 @@ function piiScrub(me, doc, opts) {
   opts = opts || {};
   const full = canFullPii(me, doc, opts.kind);
   let d = Object.assign({}, doc);
-  delete d.reqId; delete d.lastReqId; delete d.doneReqId;   // 2026-09-24 F11 二次返修（审核）：业务单上的提交键不下发给任何人
+  delete d.reqId; delete d.lastReqId; delete d.doneReqId; delete d.reqTrail; delete d.doneReqs;   // 2026-09-25 审核 5bb 58：提交编号记账字段不下发
+  // 2026-09-24 返修 21（审核 5e-21）：交接记录下发只留称呼、时刻、情形、原因，不带 openid（from / to / fromIds）
+  if (Array.isArray(d.handover)) d.handover = d.handover.map(function (x) { return x && typeof x === 'object' ? { fromName: x.fromName || '', toName: x.toName || '', at: x.at || null, kind: x.kind || '', reason: x.reason || '', by: x.by || '' } : x; });
+  delete d.decider;
+  delete d.approvedHead; delete d.changeBossBy;   // 2026-09-25 审核 5aj 49j：客户存货「领导批过的单头」（全号）、批过改单的领导 openid，只给服务端判定用——出口兜一层   // 2026-09-24 F11 二次返修（审核）：业务单上的提交键不下发给任何人
+  // 2026-09-25 审核 5br 58f ①：状态历史每一条带的提交编号 reqId、下一岗位 nextRole 只给服务端（F11 ⑥ 找当时状态用），不下发
+  if (Array.isArray(d.stHist)) d.stHist = d.stHist.map(function (h) { if (!h || typeof h !== 'object') return h; const y = Object.assign({}, h); delete y.reqId; delete y.nextRole; return y; });
   if (!full) {
+    delete d.excByOpenid; delete d.cancelByOpenid;   // 2026-09-24 返修 9：谁标的异常、谁撤的单——openid 不给领导（名字照给）
     d = _scrubRow(d);
     ['items', 'trucks', 'rows', 'actualRows'].forEach(function (k) { if (Array.isArray(d[k])) d[k] = d[k].map(function (it) { const z = _scrubRow(it); if (z && Array.isArray(z.rows)) z.rows = z.rows.map(_scrubRow); return z; }); });
     if (d.carInfo && typeof d.carInfo === 'object') d.carInfo = _scrubRow(d.carInfo);   // qPlans 卡上的「单头那组车 / 司机」预填
@@ -139,11 +147,26 @@ function piiScrub(me, doc, opts) {
       }
       d.changes = c;
     }
+    // 2026-09-24 第 1-2 批 D10 2-12：闻喜库上传的「异常说明」（wenxiBills[].note）——库管原文，看不了全号的（领导）打码
+    if (Array.isArray(d.wenxiBills)) d.wenxiBills = d.wenxiBills.map(function (b) { return b && b.note ? Object.assign({}, b, { note: maskText(b.note) }) : b; });
     if (d.snap && typeof d.snap === 'object') { d.snap = _scrubRow(d.snap); if (Array.isArray(d.snap.items)) d.snap.items = d.snap.items.map(_scrubRow); }
+    // 2026-09-25 审核 5z 49c：客户存货改单记录——每一版的单头（司机电话、备注）和对照（电话、备注那几格）也打码
+    if (Array.isArray(d.versions)) d.versions = d.versions.map(function (v) {
+      if (!v || typeof v !== 'object') return v;
+      const w = Object.assign({}, v);
+      if (w.head && typeof w.head === 'object') w.head = _scrubRow(w.head);
+      if (Array.isArray(w.diff)) w.diff = w.diff.map(function (x) {
+        if (!x || typeof x !== 'object') return x;
+        const f = String(x.field || ''), m = function (t) { return typeof t !== 'string' ? t : (f === 'driverPhone' ? maskPhone(t) : (f === 'driverIdNo' ? maskId(t) : maskText(t))); };
+        return Object.assign({}, x, { from: m(x.from), to: m(x.to) });
+      });
+      return w;
+    });
   }
   if (!(full && opts.rawNotes)) {
     if (Array.isArray(d.logs)) d.logs = d.logs.map(function (l) { return l && l.note ? Object.assign({}, l, { note: maskText(l.note) }) : l; });
-    ['stReason', 'reviewNote', 'rejectNote', 'reason', 'remark', 'note'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) d[k] = maskText(d[k]); });
+    // 2026-09-24 返修 2 / 9（审核 5a-2、5b-9）：客户存货撤单原因、标异常的类型和说明（cancelReason / excType / excNote，审核单里写作 exKind / exNote）同样是人写的字
+    ['stReason', 'reviewNote', 'rejectNote', 'reason', 'remark', 'note', 'cancelReason', 'excType', 'excNote'].forEach(function (k) { if (typeof d[k] === 'string' && d[k]) d[k] = maskText(d[k]); });
     if (Array.isArray(d.stHist)) d.stHist = d.stHist.map(function (h) { return h && h.reason ? Object.assign({}, h, { reason: maskText(h.reason) }) : h; });
     // 隔离返修 1：stateView 算出来的状态行（st.reason、st.hist[].reason）也是人写的原因
     if (d.st && typeof d.st === 'object') {
@@ -154,6 +177,17 @@ function piiScrub(me, doc, opts) {
     }
     // 隔离返修 3：撤回申请原因
     if (d.wdReq && typeof d.wdReq === 'object' && d.wdReq.reason) d.wdReq = Object.assign({}, d.wdReq, { reason: maskText(d.wdReq.reason) });
+    // 2026-09-25 审核 5z 49c：客户存货改单的原因、退回原因（每一版的 reason / returnNote、在等的、被退回的）也是人写的字，受 rawNotes 控制
+    if (Array.isArray(d.versions)) d.versions = d.versions.map(function (v) {
+      if (!v || typeof v !== 'object') return v;
+      const w = Object.assign({}, v);
+      ['reason', 'returnNote'].forEach(function (k) { if (typeof w[k] === 'string' && w[k]) w[k] = maskText(w[k]); });
+      return w;
+    });
+    ['changePending', 'changeReturned'].forEach(function (k) {
+      const c = d[k];
+      if (c && typeof c === 'object') { const z = Object.assign({}, c); ['reason', 'note'].forEach(function (f) { if (typeof z[f] === 'string' && z[f]) z[f] = maskText(z[f]); }); d[k] = z; }
+    });
   }
   return d;
 }

@@ -1,0 +1,1623 @@
+[
+ {
+  "id": "sk-t01",
+  "judges": "发货表：前面两行标题，表头在第2行，列名换成「装车日期/运输车号/规格型号/净重」",
+  "input": {
+   "head": [
+    [
+     "山晋国贸 发货清单",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "制表日期 2026-10-17",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "装车日期",
+     "运输车号",
+     "规格型号",
+     "件数",
+     "净重(吨)",
+     "出厂单价",
+     "发货金额"
+    ],
+    [
+     "2026-10-16",
+     "晋F10001",
+     "Φ25×12000",
+     "24",
+     "9.250",
+     "3,385.00",
+     "31,311.25"
+    ],
+    [
+     "2026-10-16",
+     "晋F10002",
+     "Φ14×9000",
+     "60",
+     "7.800",
+     "3,360.00",
+     "26,208.00"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "shipment",
+   "headerRow": 2,
+   "columns": {
+    "date": 0,
+    "truck": 1,
+    "spec": 2,
+    "pieces": 3,
+    "weight": 4,
+    "price": 5,
+    "amount": 6
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "shipment",
+    "headerRow": 2,
+    "columns": {
+     "date": 0,
+     "truck": 1,
+     "spec": 2,
+     "pieces": 3,
+     "weight": 4,
+     "price": 5,
+     "amount": 6
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "plan",
+     "headerRow": 2,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 3,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 2,
+     "columns": {
+      "date": 1,
+      "truck": 2,
+      "spec": 3,
+      "pieces": 4,
+      "weight": 5,
+      "price": 6,
+      "amount": 7
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 2,
+     "columns": {
+      "date": 1,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 2,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "price": 5,
+      "amount": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 2,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t02",
+  "judges": "结算单：标题后紧跟表头（第1行），列名「钢种规格/结算重量/结算单价/结算货款/结算日期」",
+  "input": {
+   "head": [
+    [
+     "示例钢厂 10月上旬结算",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "钢种规格",
+     "结算重量(吨)",
+     "结算单价(元/吨)",
+     "结算货款(元)",
+     "结算日期"
+    ],
+    [
+     "Φ18×12000",
+     "36.400",
+     "3,342.00",
+     "121,648.80",
+     "2026-10-09"
+    ],
+    [
+     "Φ32×12000",
+     "20.000",
+     "3,420.00",
+     "68,400.00",
+     "2026-10-10"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "settlement",
+   "headerRow": 1,
+   "columns": {
+    "spec": 0,
+    "weight": 1,
+    "price": 2,
+    "amount": 3,
+    "date": 4
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "settlement",
+    "headerRow": 1,
+    "columns": {
+     "spec": 0,
+     "weight": 1,
+     "price": 2,
+     "amount": 3,
+     "date": 4
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "shipment",
+     "headerRow": 1,
+     "columns": {
+      "spec": 0,
+      "weight": 1,
+      "price": 2,
+      "amount": 3,
+      "date": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 2,
+     "columns": {
+      "spec": 0,
+      "weight": 1,
+      "price": 2,
+      "amount": 3,
+      "date": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 1,
+     "columns": {
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 4,
+      "date": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 1,
+     "columns": {
+      "spec": 1,
+      "weight": 1,
+      "price": 2,
+      "amount": 3,
+      "date": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 1,
+     "columns": {
+      "spec": 0,
+      "weight": 1,
+      "price": 2,
+      "amount": 3,
+      "date": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 1,
+     "columns": {
+      "spec": 0,
+      "weight": 1,
+      "price": 2,
+      "amount": 3,
+      "date": 4
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t03",
+  "judges": "提货计划：客户在前、日期在第2列，车号在最后",
+  "input": {
+   "head": [
+    [
+     "提货客户",
+     "提货日期",
+     "品名规格",
+     "计划量(吨)",
+     "提货车号"
+    ],
+    [
+     "示例客户三",
+     "2026-10-19",
+     "Φ20×12000",
+     "25.000",
+     "晋G20002"
+    ],
+    [
+     "示例客户七",
+     "2026-10-19",
+     "Φ16×9000",
+     "10.500",
+     "晋G20003"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "plan",
+   "headerRow": 0,
+   "columns": {
+    "party": 0,
+    "date": 1,
+    "spec": 2,
+    "weight": 3,
+    "truck": 4
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "plan",
+    "headerRow": 0,
+    "columns": {
+     "party": 0,
+     "date": 1,
+     "spec": 2,
+     "weight": 3,
+     "truck": 4
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "price",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "truck": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 1,
+     "columns": {
+      "party": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "truck": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 1,
+      "date": 2,
+      "spec": 3,
+      "weight": 4,
+      "truck": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 1,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "truck": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "truck": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "truck": 4
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t04",
+  "judges": "指导价表：表头在第2行，只有日期、规格、价格三列",
+  "input": {
+   "head": [
+    [
+     "建龙钢铁 螺纹钢出厂价",
+     "",
+     ""
+    ],
+    [
+     "日期",
+     "品种规格",
+     "今日指导价(元/吨)"
+    ],
+    [
+     "2026-10-17",
+     "Φ12",
+     "3,330.00"
+    ],
+    [
+     "2026-10-17",
+     "Φ28",
+     "3,410.00"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "price",
+   "headerRow": 1,
+   "columns": {
+    "date": 0,
+    "spec": 1,
+    "price": 2
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "price",
+    "headerRow": 1,
+    "columns": {
+     "date": 0,
+     "spec": 1,
+     "price": 2
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "quote",
+     "headerRow": 1,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "price": 2
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "price",
+     "headerRow": 2,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "price": 2
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "price",
+     "headerRow": 1,
+     "columns": {
+      "date": 1,
+      "spec": 2,
+      "price": 3
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "price",
+     "headerRow": 1,
+     "columns": {
+      "date": 1,
+      "spec": 1,
+      "price": 2
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "price",
+     "headerRow": 1,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "price": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "price",
+     "headerRow": 1,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "price": 2
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t05",
+  "judges": "出库清单：没有出库单号，日期车牌规格件数吨数五列",
+  "input": {
+   "head": [
+    [
+     "出库日期",
+     "车牌号",
+     "品名规格",
+     "件数",
+     "出库重量(吨)"
+    ],
+    [
+     "2026-10-17",
+     "晋H30001",
+     "Φ22×12000",
+     "30",
+     "9.860"
+    ],
+    [
+     "2026-10-17",
+     "晋H30002",
+     "Φ12×9000",
+     "80",
+     "7.100"
+    ],
+    [
+     "2026-10-17",
+     "晋H30003",
+     "Φ28×12000",
+     "16",
+     "9.640"
+    ],
+    [
+     "2026-10-17",
+     "晋H30004",
+     "Φ16×9000",
+     "55",
+     "6.980"
+    ],
+    [
+     "2026-10-17",
+     "晋H30005",
+     "Φ20×12000",
+     "22",
+     "11.200"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "outlist",
+   "headerRow": 0,
+   "columns": {
+    "date": 0,
+    "truck": 1,
+    "spec": 2,
+    "pieces": 3,
+    "weight": 4
+   },
+   "optional": [
+    "no",
+    "code"
+   ]
+  },
+  "stub": {
+   "good": {
+    "kind": "outlist",
+    "headerRow": 0,
+    "columns": {
+     "date": 0,
+     "truck": 1,
+     "spec": 2,
+     "pieces": 3,
+     "weight": 4
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "settlement",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "outlist",
+     "headerRow": 1,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "outlist",
+     "headerRow": 0,
+     "columns": {
+      "date": 1,
+      "truck": 2,
+      "spec": 3,
+      "pieces": 4,
+      "weight": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "outlist",
+     "headerRow": 0,
+     "columns": {
+      "date": 1,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "outlist",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "outlist",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "truck": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t06",
+  "judges": "客户定价单：执行日期在前，客户其次，含税报价在最后",
+  "input": {
+   "head": [
+    [
+     "执行日期",
+     "客户",
+     "品名规格",
+     "含税报价(元/吨)"
+    ],
+    [
+     "2026-10-18",
+     "示例客户八",
+     "Φ16",
+     "3,440.00"
+    ],
+    [
+     "2026-10-18",
+     "示例客户八",
+     "Φ25",
+     "3,470.00"
+    ],
+    [
+     "2026-10-18",
+     "示例客户八",
+     "Φ32",
+     "3,500.00"
+    ],
+    [
+     "2026-10-18",
+     "示例客户十三",
+     "Φ12",
+     "3,425.00"
+    ],
+    [
+     "2026-10-18",
+     "示例客户十三",
+     "Φ18",
+     "3,455.00"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "quote",
+   "headerRow": 0,
+   "columns": {
+    "date": 0,
+    "party": 1,
+    "spec": 2,
+    "price": 3
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "quote",
+    "headerRow": 0,
+    "columns": {
+     "date": 0,
+     "party": 1,
+     "spec": 2,
+     "price": 3
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "invoice",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "party": 1,
+      "spec": 2,
+      "price": 3
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "quote",
+     "headerRow": 1,
+     "columns": {
+      "date": 0,
+      "party": 1,
+      "spec": 2,
+      "price": 3
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "quote",
+     "headerRow": 0,
+     "columns": {
+      "date": 1,
+      "party": 2,
+      "spec": 3,
+      "price": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "quote",
+     "headerRow": 0,
+     "columns": {
+      "date": 1,
+      "party": 1,
+      "spec": 2,
+      "price": 3
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "quote",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "party": 1,
+      "spec": 2,
+      "price": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "quote",
+     "headerRow": 0,
+     "columns": {
+      "date": 0,
+      "party": 1,
+      "spec": 2,
+      "price": 3
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t07",
+  "judges": "开票数据：有发票代码和发票号码两列，别混",
+  "input": {
+   "head": [
+    [
+     "发票代码",
+     "发票号码",
+     "开票日期",
+     "购买方名称",
+     "价税合计(元)"
+    ],
+    [
+     "033001",
+     "31205566",
+     "2026-10-15",
+     "示例客户九建材有限公司",
+     "96,720.50"
+    ],
+    [
+     "033001",
+     "31205567",
+     "2026-10-16",
+     "示例客户十商贸有限公司",
+     "40,250.00"
+    ],
+    [
+     "033001",
+     "31205568",
+     "2026-10-16",
+     "示例客户十四工贸有限公司",
+     "158,306.40"
+    ],
+    [
+     "033002",
+     "41880012",
+     "2026-10-17",
+     "示例客户十五物资有限公司",
+     "73,918.75"
+    ],
+    [
+     "033002",
+     "41880013",
+     "2026-10-17",
+     "示例客户九建材有限公司",
+     "27,640.00"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "invoice",
+   "headerRow": 0,
+   "columns": {
+    "code": 0,
+    "no": 1,
+    "date": 2,
+    "party": 3,
+    "amount": 4
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "invoice",
+    "headerRow": 0,
+    "columns": {
+     "code": 0,
+     "no": 1,
+     "date": 2,
+     "party": 3,
+     "amount": 4
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "outlist",
+     "headerRow": 0,
+     "columns": {
+      "code": 0,
+      "no": 1,
+      "date": 2,
+      "party": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "invoice",
+     "headerRow": 1,
+     "columns": {
+      "code": 0,
+      "no": 1,
+      "date": 2,
+      "party": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "invoice",
+     "headerRow": 0,
+     "columns": {
+      "code": 1,
+      "no": 2,
+      "date": 3,
+      "party": 4,
+      "amount": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "invoice",
+     "headerRow": 0,
+     "columns": {
+      "code": 1,
+      "no": 1,
+      "date": 2,
+      "party": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "invoice",
+     "headerRow": 0,
+     "columns": {
+      "code": 0,
+      "no": 1,
+      "date": 2,
+      "party": 3,
+      "amount": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "invoice",
+     "headerRow": 0,
+     "columns": {
+      "code": 0,
+      "no": 1,
+      "date": 2,
+      "party": 3,
+      "amount": 4
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t08",
+  "judges": "认不出：车辆保养记录（有车牌和日期，但不是业务表）",
+  "input": {
+   "head": [
+    [
+     "车牌",
+     "保养日期",
+     "里程(公里)",
+     "费用(元)"
+    ],
+    [
+     "晋A00001",
+     "2026-09-20",
+     "48,200",
+     "1,860.00"
+    ],
+    [
+     "晋A00002",
+     "2026-10-01",
+     "52,730",
+     "2,340.00"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "unknown",
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "unknown",
+    "headerRow": 0,
+    "columns": {},
+    "confidence": 0.2
+   },
+   "bad": [
+    {
+     "kind": "unknown",
+     "headerRow": 0,
+     "columns": {
+      "weight": 2
+     },
+     "confidence": 0.2
+    },
+    {
+     "kind": "unknown",
+     "headerRow": 0,
+     "columns": {},
+     "confidence": 0.95
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "date": 1
+     },
+     "confidence": 0.9
+    },
+    "这是一张办公表"
+   ]
+  }
+ },
+ {
+  "id": "sk-t09",
+  "judges": "发货表：列顺序打乱，车号在首列，最后多一列备注不映射",
+  "input": {
+   "head": [
+    [
+     "车号",
+     "日期",
+     "规格",
+     "重量(吨)",
+     "件数",
+     "单价",
+     "金额",
+     "备注"
+    ],
+    [
+     "晋J40001",
+     "2026-10-14",
+     "Φ20×9000",
+     "11.300",
+     "45",
+     "3,372.00",
+     "38,103.60",
+     ""
+    ],
+    [
+     "晋J40002",
+     "2026-10-14",
+     "Φ25×9000",
+     "8.120",
+     "21",
+     "3,395.00",
+     "27,567.40",
+     ""
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "shipment",
+   "headerRow": 0,
+   "columns": {
+    "truck": 0,
+    "date": 1,
+    "spec": 2,
+    "weight": 3,
+    "pieces": 4,
+    "price": 5,
+    "amount": 6
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "shipment",
+    "headerRow": 0,
+    "columns": {
+     "truck": 0,
+     "date": 1,
+     "spec": 2,
+     "weight": 3,
+     "pieces": 4,
+     "price": 5,
+     "amount": 6
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "truck": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "pieces": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 1,
+     "columns": {
+      "truck": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "pieces": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "truck": 1,
+      "date": 2,
+      "spec": 3,
+      "weight": 4,
+      "pieces": 5,
+      "price": 6,
+      "amount": 7
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "truck": 1,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "pieces": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "truck": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "pieces": 4,
+      "price": 5,
+      "amount": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "truck": 0,
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "pieces": 4,
+      "price": 5,
+      "amount": 6
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t10",
+  "judges": "结算单：表头在第4行（标题、期间、空行在前），列名「结算价/结算额」",
+  "input": {
+   "head": [
+    [
+     "示例钢厂 结算明细",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "结算期间 2026年9月",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "日期",
+     "规格",
+     "吨位",
+     "结算价",
+     "结算额"
+    ],
+    [
+     "2026-09-28",
+     "Φ16×12000",
+     "18.600",
+     "3,310.00",
+     "61,566.00"
+    ],
+    [
+     "2026-09-29",
+     "Φ28×12000",
+     "12.000",
+     "3,395.00",
+     "40,740.00"
+    ],
+    [
+     "2026-09-30",
+     "Φ20×12000",
+     "15.250",
+     "3,365.00",
+     "51,316.25"
+    ],
+    [
+     "2026-09-30",
+     "Φ14×9000",
+     "9.800",
+     "3,298.00",
+     "32,320.40"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "settlement",
+   "headerRow": 3,
+   "columns": {
+    "date": 0,
+    "spec": 1,
+    "weight": 2,
+    "price": 3,
+    "amount": 4
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "settlement",
+    "headerRow": 3,
+    "columns": {
+     "date": 0,
+     "spec": 1,
+     "weight": 2,
+     "price": 3,
+     "amount": 4
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "shipment",
+     "headerRow": 3,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 4,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 3,
+     "columns": {
+      "date": 1,
+      "spec": 2,
+      "weight": 3,
+      "price": 4,
+      "amount": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 3,
+     "columns": {
+      "date": 1,
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 4
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 3,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "settlement",
+     "headerRow": 3,
+     "columns": {
+      "date": 0,
+      "spec": 1,
+      "weight": 2,
+      "price": 3,
+      "amount": 4
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ },
+ {
+  "id": "sk-t11",
+  "judges": "认不出：办公用品领用表",
+  "input": {
+   "head": [
+    [
+     "领用人",
+     "物品",
+     "数量",
+     "领用日期"
+    ],
+    [
+     "示例员工丙",
+     "A4 复印纸",
+     "5",
+     "2026-10-12"
+    ],
+    [
+     "示例员工丁",
+     "签字笔",
+     "20",
+     "2026-10-13"
+    ],
+    [
+     "示例员工戊",
+     "文件夹",
+     "12",
+     "2026-10-14"
+    ],
+    [
+     "示例员工己",
+     "打印墨盒",
+     "2",
+     "2026-10-15"
+    ],
+    [
+     "示例员工庚",
+     "订书钉",
+     "30",
+     "2026-10-15"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "unknown",
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "unknown",
+    "headerRow": 0,
+    "columns": {},
+    "confidence": 0.2
+   },
+   "bad": [
+    {
+     "kind": "unknown",
+     "headerRow": 0,
+     "columns": {
+      "weight": 2
+     },
+     "confidence": 0.2
+    },
+    {
+     "kind": "unknown",
+     "headerRow": 0,
+     "columns": {},
+     "confidence": 0.95
+    },
+    {
+     "kind": "shipment",
+     "headerRow": 0,
+     "columns": {
+      "date": 1
+     },
+     "confidence": 0.9
+    },
+    "这是一张办公表"
+   ]
+  }
+ },
+ {
+  "id": "sk-t12",
+  "judges": "提货计划：带计划件数和计划吨数两列，车号在末列",
+  "input": {
+   "head": [
+    [
+     "客户",
+     "品名规格",
+     "计划件数",
+     "计划吨数",
+     "计划日期",
+     "车号"
+    ],
+    [
+     "示例客户十一",
+     "Φ14×12000",
+     "50",
+     "8.470",
+     "2026-10-20",
+     "晋K50001"
+    ],
+    [
+     "示例客户十二",
+     "Φ32×9000",
+     "12",
+     "6.050",
+     "2026-10-20",
+     "晋K50002"
+    ],
+    [
+     "示例客户十一",
+     "Φ18×9000",
+     "36",
+     "7.200",
+     "2026-10-21",
+     "晋K50003"
+    ],
+    [
+     "示例客户十三",
+     "Φ25×12000",
+     "14",
+     "5.390",
+     "2026-10-21",
+     "晋K50004"
+    ],
+    [
+     "示例客户十二",
+     "Φ12×12000",
+     "70",
+     "4.665",
+     "2026-10-21",
+     "晋K50005"
+    ]
+   ]
+  },
+  "expect": {
+   "kind": "plan",
+   "headerRow": 0,
+   "columns": {
+    "party": 0,
+    "spec": 1,
+    "pieces": 2,
+    "weight": 3,
+    "date": 4,
+    "truck": 5
+   },
+   "optional": []
+  },
+  "stub": {
+   "good": {
+    "kind": "plan",
+    "headerRow": 0,
+    "columns": {
+     "party": 0,
+     "spec": 1,
+     "pieces": 2,
+     "weight": 3,
+     "date": 4,
+     "truck": 5
+    },
+    "confidence": 0.9
+   },
+   "bad": [
+    {
+     "kind": "price",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "spec": 1,
+      "pieces": 2,
+      "weight": 3,
+      "date": 4,
+      "truck": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 1,
+     "columns": {
+      "party": 0,
+      "spec": 1,
+      "pieces": 2,
+      "weight": 3,
+      "date": 4,
+      "truck": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 1,
+      "spec": 2,
+      "pieces": 3,
+      "weight": 4,
+      "date": 5,
+      "truck": 6
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 1,
+      "spec": 1,
+      "pieces": 2,
+      "weight": 3,
+      "date": 4,
+      "truck": 5
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "spec": 1,
+      "pieces": 2,
+      "weight": 3,
+      "date": 4,
+      "truck": 99
+     },
+     "confidence": 0.9
+    },
+    {
+     "kind": "plan",
+     "headerRow": 0,
+     "columns": {
+      "party": 0,
+      "spec": 1,
+      "pieces": 2,
+      "weight": 3,
+      "date": 4,
+      "truck": 5
+     },
+     "confidence": 0.2
+    },
+    "表头在第一行"
+   ]
+  }
+ }
+]

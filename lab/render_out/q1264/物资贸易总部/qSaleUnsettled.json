@@ -1,0 +1,22 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "id": "BF",
+   "code": "BCK1030",
+   "date": "2026-10-30",
+   "party": "太原客户乙",
+   "weight": 2,
+   "quote": 2600,
+   "fromPlan": false,
+   "lossPending": false,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 2,
+     "quote": 2600
+    }
+   ]
+  }
+ ]
+}

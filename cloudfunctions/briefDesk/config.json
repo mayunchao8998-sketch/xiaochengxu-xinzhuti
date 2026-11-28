@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "openapi": []
+  },
+  "timeout": 60,
+  "triggers": [
+    { "name": "briefPrep", "type": "timer", "config": "0 30 0 * * * *" },
+    { "name": "briefPick", "type": "timer", "config": "0 30 4 * * * *" },
+    { "name": "briefFinal", "type": "timer", "config": "0 0 5 * * * *" }
+  ]
+}

@@ -13,7 +13,7 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
-    { _id: 's', _openid: 'o-s', name: '业务', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
+    { _id: 's', _openid: 'o-s', name: '业务', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'g', _openid: 'o-g', name: '客户', role: 'guest', status: 'active', phoneVerified: true, company: '演练客户', companyKey: '演练客户' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-09-01', voided: false, items: [{ spec: '盘螺Φ6', weight: 100 }, { spec: '高线Φ8', weight: 100 }, { spec: 'Φ16×12000', weight: 100 }] }];

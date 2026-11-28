@@ -11,6 +11,26 @@
       "name": "lockSweep",
       "type": "timer",
       "config": "0 0 * * * * *"
+    },
+    {
+      "name": "weeklySeal",
+      "type": "timer",
+      "config": "0 15 2 * * * *"
+    },
+    {
+      "name": "monthlySeal",
+      "type": "timer",
+      "config": "0 15 2 1 * * *"
+    },
+    {
+      "name": "cloudWatchdog",
+      "type": "timer",
+      "config": "0 40 * * * * *"
+    },
+    {
+      "name": "keepAlive",
+      "type": "timer",
+      "config": "0 */5 * * * * *"
     }
   ]
 }

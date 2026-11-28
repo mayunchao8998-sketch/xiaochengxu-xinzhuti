@@ -146,7 +146,7 @@ function seed() {
   ok(/过磅吨数/.test(pxW) && /cmpWeigh/.test(pxJ), '过磅吨数按车填，并和实发合计比一比');
   ok(/wbOver/.test(pxJ) && /超过单车上限/.test(pxJ), '超单车上限单出一条，且不拦确认');
   // 2026-09-23 待办 1.11：旧用户卡 + 卡外 .pending-req 换成工牌卡（usercard）——点卡进资料页（bind:tapcard="goProfile"），资料状态收进卡下面板（u2-foot，wx:if=profReq），行为不变
-  ok(/<usercard[^>]*bind:tapcard="goProfile"/.test(mnW) && /class="u2-foot[^"]*" wx:if="\{\{profReq\}\}"/.test(mnW) && /资料修改待审批/.test(oaJ), '「我的」工牌卡可点进资料页，待审时面板底挂一条');
+  ok(/class="mh-card" bindtap="goProfile"/.test(mnW) && /class="u2-foot[^"]*" wx:if="\{\{profReq\}\}"/.test(mnW) && /资料修改待审批/.test(oaJ), '「我的」工牌卡可点进资料页，待审时面板底挂一条');
   // 2026-09-19 改口径：锁定字段平时只挂「不可改」一个词，点它才弹"谁能改"（常驻小字已撤）。
   // 断言随之改成：wxml 两个锁定字段都挂 whyLocked + 「不可改」标；解释文案在 js 里、分别指向业务经理/运维。
   const lockTap = (rgW.match(/bindtap="whyLocked"/g) || []).length;
@@ -155,7 +155,7 @@ function seed() {
   ok(/whyLocked\(/.test(rgJ) && /业务经理/.test(rgJ) && /运维/.test(rgJ),
      '资料页：点锁定字段说清找谁改（公司→业务经理、岗位→运维）');
   ok(/重新验证手机号/.test(rgW) && /不能手填/.test(rgW), '资料页：手机号走微信重验');
-  ok(/applyProfile/.test(rgJ) && /等领导批准后姓名才会改/.test(rgJ), '资料页：改姓名走申请，说明白批前不生效');
+  ok(/applyProfile/.test(rgJ) && /已提交，等领导批准/.test(rgJ) && !/等领导批准后姓名才会改/.test(rgJ), '资料页：改姓名走申请，成功只说状态「已提交，等领导批准」（2026-09-24 F11 话术⑤：解释句删）');
 
   console.log(bad === 0 ? '\n✅ d94 全部通过' : ('\n❌ d94 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

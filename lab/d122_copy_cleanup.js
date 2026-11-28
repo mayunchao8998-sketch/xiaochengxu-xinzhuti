@@ -26,10 +26,10 @@ console.log('\n① 删掉的别回来（教界面 / 机制 / 夸自己）');
 ].forEach(([f, t, why]) => ok(seen(f).indexOf(t) < 0, f.split('/')[1] + '：「' + t + '」已删 —— ' + why));
 
 console.log('\n② 行话翻成大白话');
-['pages/settle/index.wxml', 'components/settle-sheet/index.wxml'].forEach(f => {
+['pages/settle/index.wxml', 'pages/add-tool/sheets/settle-sheet/index.wxml'].forEach(f => {
   ok(seen(f).indexOf('红冲') < 0, f.split('/')[1] + '：「红冲」全换成「作废重开／作废退货」（会计行话，物采和库管都看得到）');
 });
-ok(seen('components/invoice-sheet/index.wxml').indexOf('勾稽') < 0, 'invoice-sheet：「勾稽核对」→「发票和单据对一遍」');
+ok(seen('pages/add-tool/sheets/invoice-sheet/index.wxml').indexOf('勾稽') < 0, 'invoice-sheet：「勾稽核对」→「发票和单据对一遍」');
 ok(/等领导审批/.test(seen('pages/outimport/index.wxml')), 'outimport：「待审批」→「等领导审批」（不说明谁＝没说）');
 
 console.log('\n③ 名字是接口：js 不许念一个已经被改掉的按钮名');
@@ -37,7 +37,7 @@ ok(seen('pages/detail/index.js').indexOf('「点这里传」') < 0, 'detail:168 
 ok(seen('pages/prices/index.js').indexOf('没有能一键补的日子') < 0, 'prices:250 不再念「一键」——那颗按钮已经不叫这个了');
 ok(seen('pages/request/index.js').indexOf('已解封待修正') < 0, 'request:326 两个自造词 + 「系统自动重新封账」机制尾巴已删');
 ok(seen('pages/planexport/index.js').indexOf('粘进粘贴栏') < 0, 'planexport:703 同一件事的第三遍已删');
-['pages/settle/index.js', 'components/settle-sheet/index.js'].forEach(f => {
+['pages/settle/index.js', 'pages/add-tool/sheets/settle-sheet/index.js'].forEach(f => {
   ok(seen(f).indexOf('本页仅用于建龙正式结算单的对账回填') < 0, f.split('/')[1] + '：删「本页仅用于…」机制话');
   ok(seen(f).indexOf('请到「出入库 → 一键导入」页') >= 0, f.split('/')[1] + '：**指路那半留着**——他传错了文件，正需要知道去哪');
 });
@@ -51,18 +51,21 @@ ok(!/保本价含压货成本/.test(seen('pages/profit/index.wxml')), '保本价
 console.log('\n⑤ 留下的别被下一个人删掉（涉钱 / 不可逆 / 找谁）');
 [['pages/customer/index.wxml', '以实际发货为准', '涉货免责，删了是我们承担风险（1.16 审核裁：留，同合规类）'],
    // aistats「数据每天 06:00 更新」（D128）1.16 审核裁：删
- ['pages/planexport/index.wxml', '货即将自动退回现货', '不可逆 + 涉钱'],
- ['pages/planexport/index.wxml', '开单即正式结算', '不可逆 + 涉钱'],
- ['pages/binder/index.wxml', '请联系库管', '无权限态的唯一出口——告诉他找谁'],
- ['pages/planexport/index.wxml', '粘贴司机信息', 'placeholder 只写字段名（2026-09-23 占位字统一 §85-3，审核定：原「车牌、司机、电话、身份证一起粘进来」改字段名）'],
- ['components/ai-confirm/index.wxml', '标黄', '用户定过的 AI 规矩（规矩 19）：不说他不知道要核对什么']
+   // 2026-09-26 用户令（审核 5cs 第 72 条）：锁货锁价取消 3 天期限——「货即将自动退回现货」这句随期限一起删，不再「留着」
+ // 后果警示已移到真正提交前的共享确认框，不再要求面板常驻重复提示。
+   // 2026-09-29 用户令：说明性小字全删——binder「需要的话请联系库管」随之删（页上仍有「‹ 返回」）
+ ['pages/planexport/index.wxml', '粘贴司机信息', 'placeholder 只写字段名（2026-09-23 占位字统一 §85-3，审核定：原「车牌、司机、电话、身份证一起粘进来」改字段名）']
 ].forEach(([f, t, why]) => ok(seen(f).indexOf(t) >= 0, f.split('/')[1] + '：「' + t + '」留着 —— ' + why));
+ok(/content: SB\.confirmText\(rows,/.test(seen('pages/planexport/index.js')) && /开出即正式结算：销售额定案、不再是暂估/.test(seen('utils/salebill.js')), '开单前确认框保留正式结算后果，共享文字不能被删');
+
+ok(seen('pages/planexport/index.wxml').indexOf('货即将自动退回现货') < 0, 'planexport：「货即将自动退回现货」随 3 天期限删了（用户 09-26 令）');
 
 console.log('\n⑥ add 的凭证那条：说拦 + 按钮先不亮（能不让他白点一次就别让他点）');
 const aw = seen('pages/add/index.wxml');
-ok(/不传交不上去/.test(aw), 'fromSettle 那支改成直接说拦，不摆规则口气');
+ok(!/不传交不上去/.test(aw), 'fromSettle 那句小字已删（2026-09-29 用户：说明性小字全删）');
 // 2026-09-23 待办 1.16 D12（用户定「提示语全部删掉」）：:else 那句规则解释删了，fromSettle 真拦那句留
-ok(/不传的话这车货算没核实/.test(aw), ':else 这句是动作前的后果警示——1.16 删过、按审核「后果警示留」回补');
+// 2026-09-29 审核（用户：「库管不需要再拍照核实到货」）：没有核实这一步了，这句后果警示跟着撤
+ok(!/没核实/.test(aw), '★ 「不传的话这车货算没核实」已撤（09-29 撤核实到货）');
 ok(/fromSettle && !photos\.length \? 'off' : ''/.test(aw) && /先拍一张凭证才能交/.test(aw), '补录没传凭证：按钮置灰 + 原因写在按钮上');
 ok(/结算单补录不传凭证交不上去/.test(seen('pages/add/index.js')), 'js 那句同口径（服务端 api:1539 真拦）');
 

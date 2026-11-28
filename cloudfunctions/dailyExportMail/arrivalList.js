@@ -6,8 +6,12 @@ const XLSX = require('xlsx-js-style');
 const db = cloud.database();
 const _ = db.command;
 
-const ORG = '山西建投物资贸易有限公司';   // 到货通知单「客户名称」列＝供货方，与用户模板一致
-function n3(v) { return Number(Number(v || 0).toFixed(3)); }
+const MB = require('./mailbook.js');   // 到货通知单「客户名称」列＝供货方，与用户模板一致
+function n3(v) { const x = Number(v); return (v === null || v === undefined || v === '' || !isFinite(x)) ? '' : Number(x.toFixed(3)); }   // 问894/问941：显示格没数不当 0，空着不显示
+function isCoilRow(it) {
+  if (!it) return false;
+  return it.cat ? String(it.cat) === '盘螺' : String(it.spec || '').indexOf('盘螺') >= 0;   // 2026-10-16 X02：同 export/index.js isCoilRow
+}
 function catOf(spec) {
   const s = String(spec || '');
   if (s.indexOf('盘螺') >= 0) return '盘螺';
@@ -26,10 +30,16 @@ function dateText(start, end) {
 async function fetchInOrders(start) {
   const out = [];
   let skip = 0;
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; ; i++) {
+    if (i >= 50) {   // 2026-10-04 C8/C9 补核（d740）：50 页到顶再探一条，还有就照抛（原来静默截断，外层记「没导出」）
+      const p1 = await db.collection('orders').where({ mode: 'in', voided: _.neq(true), date: _.gte(start) }).orderBy('date', 'asc').orderBy('createTime', 'asc').orderBy('_id', 'asc').skip(skip).limit(1).get();
+      if ((p1.data || []).length) throw new Error('超过 ' + skip + ' 张单没读全');
+      break;
+    }
     const r = await db.collection('orders')
       .where({ mode: 'in', voided: _.neq(true), date: _.gte(start) })
-      .orderBy('date', 'asc').orderBy('createTime', 'asc').skip(skip).limit(100).get();
+      // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+      .orderBy('date', 'asc').orderBy('createTime', 'asc').orderBy('_id', 'asc').skip(skip).limit(100).get();
     const d = r.data || [];
     out.push.apply(out, d);
     if (d.length < 100) break;
@@ -50,8 +60,9 @@ function arrivalSheet(orders, noticeNo) {
   orders.forEach(o => {
     (o.items || []).forEach((it, k) => {
       i++; wSum += Number(it.weight || 0);
-      rows.push([i, ORG, catOf(it.spec), it.grade || '', it.spec || '',
-        Number(it.pieces || 0), n3(it.weight), o.truck || '', k === 0 ? require('./pii.js').maskText(o.remark || '') : '']);   // 2026-09-24 个人信息出口 #37
+      rows.push([i, MB.get().org, catOf(it.spec), it.grade || '', it.spec || '',
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (isCoilRow(it) ? '' : Number(it.pieces || 0)), n3(it.weight), o.truck || '', k === 0 ? require('./pii.js').maskText(o.remark || '') : '']);   // 2026-09-24 个人信息出口 #37
     });
   });
   const head = [['到货通知单'], ['闻喜县承岳商贸有限公司：'], [intro]];
@@ -62,6 +73,8 @@ function arrivalSheet(orders, noticeNo) {
   aoa.push(['', '', '', '', '', '', '', '申请日期：' + dateText(start, end), '']);
   aoa.push(['', '', '', '', '', '', '', '申请单位盖章：', '']);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
+  // 2026-10-16 X4：重量格 0.000
+  aoa.forEach((row, ri) => { const a = XLSX.utils.encode_cell({ r: ri, c: 6 }); if (ws[a] && ws[a].t === 'n') ws[a].z = '0.000'; });
   const last = header.length - 1;
   const nRows = aoa.length;
   ws['!merges'] = [
@@ -77,7 +90,8 @@ function arrivalSheet(orders, noticeNo) {
 
 // 返回 { buf, count } —— count = 到货通知单张数（DH 号个数）；当天没有入库导入则返回 null
 async function buildArrivalBook(start, end) {
-  const orders = await fetchInOrders(start);
+  // 问452 留项（11-03 问498）：每日邮件是山晋自营账的桌面对账件——集采、本部的寄存入库单（stockOwner 非空）不进这份附件（同 exportCore 流水表只导自营）
+  const orders = (await fetchInOrders(start)).filter(MB.owned);   // 问1203：账本显式＝自营('')
   if (!orders.length) return null;
   // 按 DH 号分组；没有 noticeNo 的老单（改版前导入的）归到「未编号」一张，仍能落 Mac
   const groups = {};

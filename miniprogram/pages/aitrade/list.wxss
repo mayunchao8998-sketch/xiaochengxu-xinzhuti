@@ -1,0 +1,92 @@
+/* 山晋智能体建议·列表：一块玻璃列表（行间细线、不套卡）；.lite 为降级实色 */
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(160rpx + env(safe-area-inset-bottom));}
+.head{display:flex;flex-wrap:wrap;row-gap:8rpx;align-items:flex-end;justify-content:space-between;padding:8rpx 0 24rpx;}
+.ttl{font-size:var(--fs-num);font-weight:600;color:var(--ink);letter-spacing:-1rpx;}
+.scope{font-size:var(--fs-1);color:var(--gray);padding:8rpx 24rpx;margin-right:-24rpx;}
+/* 落地B2 行296：右上范围不再是胶囊，纯字 */
+.off{text-align:center;color:var(--gray);font-size:var(--fs-2);padding:160rpx 0;}
+.seg{margin-bottom:32rpx;}
+.bdg{margin-left:8rpx;min-width:32rpx;height:32rpx;line-height:32rpx;padding:0 8rpx;box-sizing:border-box;border-radius:16rpx;background:var(--red);color:var(--ondark);font-size:var(--fs-1);text-align:center;}
+.note{display:flex;align-items:center;justify-content:space-between;margin-bottom:24rpx;font-size:var(--fs-2);}
+.rf{font-size:var(--fs-2);padding:8rpx 16rpx;border-radius:16rpx;background:rgba(150,96,31,.14);}
+.skel .sk{height:140rpx;margin-bottom:24rpx;border-radius:32rpx;background:rgba(118,112,104,.10);}
+/* 10-05 修件：.empty/.exempty 改接 emptydraw */
+.list{overflow:hidden;}
+/* 落地B2 行261／296／310：列表去外卡，行间细线 */
+.list.dim .row{opacity:.6;}
+.row{display:flex;flex-wrap:wrap;align-items:flex-start;padding:32rpx 0;border-bottom:1rpx solid var(--sand-a4);}
+.row:last-child{border-bottom:none;}
+.dot{width:16rpx;height:16rpx;border-radius:8rpx;margin:16rpx 16rpx 0 0;background:#B8B2A8;flex-shrink:0;}
+.dot.un{background:var(--red);}
+.mid{flex:1;min-width:0;}
+.tt{word-break:keep-all;overflow-wrap:anywhere;font-size:var(--fs-3);font-weight:600;color:var(--ink);line-height:1.35;}
+.grid{display:flex;flex-wrap:wrap;flex:0 0 100%;box-sizing:border-box;padding-left:32rpx;margin-top:16rpx;}
+.gc{display:flex;flex-direction:column;flex:0 0 50%;max-width:50%;min-width:0;box-sizing:border-box;padding-right:16rpx;margin:0 0 8rpx;}
+.gl{font-size:var(--fs-1);color:var(--gray);}
+.gv{font-size:var(--fs-2);color:var(--numink);white-space:nowrap;}
+.chips{margin-top:16rpx;}
+.chip{display:inline-block;white-space:nowrap;font-size:var(--fs-1);color:var(--gray);padding:8rpx 0;margin-right:24rpx;}
+/* 行261／296／310：「11-03 前」「版本」不再是灰底胶囊，纯字 */
+.num{margin-left:24rpx;display:flex;flex-direction:row;align-items:baseline;white-space:nowrap;flex-shrink:0;}
+.nv{font-size:var(--fs-4);font-weight:600;color:var(--numink);}
+.nu{margin-left:8rpx;font-size:var(--fs-1);color:var(--gray);white-space:nowrap;}
+.more{text-align:center;font-size:var(--fs-2);}
+/* .lite 降级：实色 + 1px 线，无 blur / 投影 */
+.lite .list{background:none;box-shadow:none;border:none;}
+.chip.warn{color:var(--warnfg);}
+/* 10-04 待办 T07：执行结果块（22 §8）。数格标签在上、数字在下；回款阶段中灰；待核大于 0 暖色 */
+.ex{margin-bottom:32rpx;}
+.exh{display:flex;align-items:baseline;justify-content:space-between;padding:0 0 16rpx;}
+.ext{font-size:var(--fs-2);font-weight:600;color:var(--ink);}
+.exat{font-size:var(--fs-1);color:var(--gray);}
+.exc{overflow:hidden;padding:8rpx 0;}
+/* 行261：执行结果去外卡 */
+.exg{display:flex;flex-wrap:nowrap;padding:24rpx 0;}
+/* 问267-5：同行各格等分一行，不换行到上一格下面，列对齐 */
+.exg + .exg{border-top:1rpx solid var(--sand-a4);}
+.exgc{flex:1 1 0;max-width:none;display:flex;flex-direction:column;min-width:0;padding-right:16rpx;box-sizing:border-box;}
+.xk{font-size:var(--fs-1);color:var(--gray);}
+.xv{margin-top:8rpx;font-size:var(--fs-2);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.xv.warm{color:var(--warnfg);}
+.xv.gray{color:var(--gray);font-weight:400;}
+.exi{padding:24rpx 0;}
+.exi + .exi{border-top:1rpx solid var(--sand-a4);}
+.exi .exg{padding:16rpx 0 0;}
+.exil{display:flex;align-items:center;justify-content:space-between;}
+.exnone{padding:24rpx 0;text-align:center;font-size:var(--fs-2);color:var(--gray);}
+.exone{padding:24rpx 0;}
+.exit{flex:1;min-width:0;word-break:keep-all;overflow-wrap:anywhere;font-size:var(--fs-2);font-weight:600;color:var(--ink);}
+.exbad{font-size:var(--fs-1);color:var(--gray);}
+.expart{margin-left:16rpx;font-size:var(--fs-1);color:var(--warnfg);}
+.lite .exc{background:none;border:none;box-shadow:none;}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+.scope.outc{margin-left:24rpx;color:var(--numink);font-weight:600;}
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.scope{position:relative;}
+.scope::after{content:'';position:absolute;left:0;right:0;top:-22rpx;bottom:-22rpx;}
+.sg{position:relative;}
+.sg::after{content:'';position:absolute;left:0;right:0;top:-12rpx;bottom:-12rpx;}
+.note{position:relative;}
+.note::after{content:'';position:absolute;left:0;right:0;top:-6rpx;bottom:-6rpx;}
+/* 10-17 间距：范围胶囊不折行，标题换行、数字完整 */
+.pills{display:flex;flex-shrink:0;align-items:center;}
+.scope{white-space:nowrap;flex-shrink:0;}
+.pills .scope + .scope{margin-left:16rpx;}
+.ttl{min-width:0;white-space:nowrap;margin-right:16rpx;}
+.nv{word-break:break-all;}
+/* 10-25 状态行：单行不换行，文字过长省略号，刷新钮不被挤；同一行字号统一 28rpx */
+.note{white-space:nowrap;}
+.note > text:first-child{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.note .rf{flex:none;margin-left:16rpx;font-size:var(--fs-2);white-space:nowrap;}
+/* 问385-08：三格一行，不再 2＋1 落单 */
+.grid.g3 .gc{flex:0 0 33.3333%;max-width:33.3333%;}
+.grid.g3 .gl{white-space:nowrap;}
+/* 问1044：数据截至条去底纯字，刷新／加载更多改中性液态玻璃胶囊（照问1024e 改后） */
+.note{height:auto;min-height:88rpx;padding:0;background:none;border-radius:0;}
+.note.bad{background:none;color:var(--red);}
+.note.stale{background:none;color:var(--gray);}
+.note .rf,.more{display:inline-flex;align-items:center;justify-content:center;min-width:176rpx;height:88rpx;padding:0 32rpx;box-sizing:border-box;border-radius:999rpx;background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);font-weight:600;text-decoration:none;}
+.more{display:flex;width:fit-content;margin:24rpx auto 0;padding:0 40rpx;}
+.chip.warn,.expart{background:none;padding:8rpx 0;border-radius:0;}
+.gbr{ background:linear-gradient(90deg,#F0647A 0%,#F59A57 32%,#C86BD6 66%,#5B6CF0 100%); -webkit-background-clip:text; background-clip:text; color:var(--ink); -webkit-text-fill-color:transparent; }   /* 问1093-14（问916）：「山晋」彩色字，取问700 落地值，无发光无描边 */

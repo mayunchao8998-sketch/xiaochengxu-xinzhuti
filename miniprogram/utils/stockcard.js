@@ -16,7 +16,8 @@ const C = {
 const W = 1500;                       // 750rpx 的两倍图，发微信清楚、不糊
 const PAD = 56;
 
-const { tonsPieces } = require('./specs.js');   // 库存图标件数（09-09 第 30 条）
+const { tonsPieces } = require('./specs.js');
+const { isCoil } = require('./speckey.js');   // 库存图标件数（09-09 第 30 条）
 
 function groupOf(spec) {
   const s = String(spec || '');
@@ -28,6 +29,20 @@ function groupOf(spec) {
 function diaOf(spec) {
   const m = String(spec || '').match(/(\d+(?:\.\d+)?)/);
   return m ? Number(m[1]) : 0;
+}
+// 2026-10-16 X14：规格名按可用宽度截断（超长规格原来会压到右边的吨数上）。measure(str) 返回像素宽，画布与演练各传各的
+function fitText(measure, text, maxW) {
+  let t = String(text || '');
+  if (measure(t) <= maxW) return t;
+  while (t.length > 1 && measure(t + '…') > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+// 2026-10-16 X14：抬头按图里实际合并了哪些库来写，不再写死「闻喜承岳库」
+function titleOf(houseNames) {
+  const names = (houseNames || []).filter(Boolean);
+  if (names.length === 1) return names[0] + ' · 现货清单';
+  if (names.length > 1) return '现货清单 · ' + names.length + ' 个库合并';
+  return '现货清单';
 }
 function shortSpec(s) {
   return String(s || '').replace('×9000', '×9米').replace('×12000', '×12米').replace('（盘螺）', '');
@@ -125,21 +140,24 @@ function drawStockCard(ctx, data, H) {
     ctx.fillStyle = C.gray2; ctx.font = F(24);
     ctx.fillText(b.name, lx, y + 30); y += 62;
     b.rows.forEach(r => {
-      ctx.fillStyle = C.ink; ctx.font = F(30);
-      ctx.fillText(shortSpec(r.spec), lx, y + 40);
       const wtxt = Number(r.weight).toFixed(3);
+      // 右侧（件数＋吨数＋单位）先量出占多宽，规格名只能用左边剩下的
+      const pcs0 = isCoil(r.spec) ? 0 : tonsPieces(r.spec, Number(r.weight));
+      ctx.font = F(34, 600); const nw0 = ctx.measureText(wtxt).width;
+      ctx.font = F(23); const uw0 = ctx.measureText('吨').width;
+      const pw0 = pcs0 > 0 ? ctx.measureText(pcs0 + ' 件').width + 28 : 0;
+      const specMax = (rx - lx) - (uw0 + 12 + nw0 + pw0) - 24;
+      ctx.fillStyle = C.ink; ctx.font = F(30);
+      ctx.fillText(fitText(t => ctx.measureText(t).width, shortSpec(r.spec), specMax), lx, y + 40);
       ctx.textAlign = 'right';
       ctx.fillStyle = C.gray; ctx.font = F(23);
       ctx.fillText('吨', rx, y + 40);
-      const uw = ctx.measureText('吨').width;
       ctx.fillStyle = C.numink; ctx.font = F(34, 600);
-      ctx.fillText(wtxt, rx - uw - 12, y + 42);
+      ctx.fillText(wtxt, rx - uw0 - 12, y + 42);
       // 件数（第 30 条）：按件重折算，盘螺/高线无捆重不标
-      const pcs = tonsPieces(r.spec, Number(r.weight));
-      if (pcs > 0) {
-        const nw = ctx.measureText(wtxt).width;
+      if (pcs0 > 0) {   // 问139：盘螺不设件数（pcs0 已为 0）
         ctx.fillStyle = C.gray; ctx.font = F(23);
-        ctx.fillText(pcs + ' 件', rx - uw - 12 - nw - 28, y + 40);
+        ctx.fillText(pcs0 + ' 件', rx - uw0 - 12 - nw0 - 28, y + 40);
       }
       ctx.textAlign = 'left';
       ctx.strokeStyle = C.line; ctx.lineWidth = 2;
@@ -177,7 +195,10 @@ function drawStockCard(ctx, data, H) {
 // 页面级导出动作：看板「规格结存」和库存页两个入口共用这一份。
 // 两处显示的是同一批数字，导出当然该是同一张图；各写一份，迟早一处改了另一处没改。
 // rows 由各页自己按本页数据形状归堆好再传进来（[{spec, weight}]，已按规格合并）。
-function exportStockImage(page, rows, canvasId) {
+// 问1030/问1045：抬头第二行按「导出时看的那本账」写。账本键 self／集采分公司／物资贸易总部；不传＝自营（显式默认）；自营账但本人是集采／本部的人，写本人单位。不认识的账本写空，不拿山晋顶替。
+const BU = require('./bookunits.js'), ORG = { self: BU.SELF_FULL, [BU.CS]: BU.CS, [BU.HQ]: BU.HQ };   // 问1226-01：抬头第二行写单位全称（自营＝我方全称、本部＝物资贸易总部，全称取自 bookunits）   // 问1004-128：键取 bookunits 常量，不手写单位名
+function orgOf(b, u) { try { const p = require('./proxy.js').get(); u = u || (p ? p.unit : require('./user.js').peekMe().orgUnit); } catch (e) {} return ORG[b && b !== 'self' ? b : ORG[u] ? u : 'self'] || ''; }
+function exportStockImage(page, rows, canvasId, houseNames, book) {
   const { alert } = require('./api.js');
   const good = (rows || []).filter(function (r) { return Number(r.weight) > 0.0005; });
   if (!good.length) { wx.showToast({ title: '现在没有在库现货', icon: 'none' }); return; }
@@ -189,8 +210,8 @@ function exportStockImage(page, rows, canvasId) {
     layout: lay,
     calM: now.getUTCMonth() + 1,
     calD: String(now.getUTCDate()),
-    title: '闻喜承岳库 · 现货清单',
-    org: '山晋国际贸易（海南）有限公司',
+    title: houseNames === undefined ? '闻喜承岳库 · 现货清单' : titleOf(houseNames),   // 2026-10-16 X14：库存页传实际合并的库名；看板入口（单库闻喜）不传，沿用原抬头
+    org: orgOf(book),
     nSpec: good.length,
     totalText: tot.toFixed(3).replace(/\B(?=(\d{3})+(?!\d))/g, ',')   // 走查 E16：补 g
   };
@@ -215,4 +236,4 @@ function exportStockImage(page, rows, canvasId) {
   });
 }
 
-module.exports = { layout, drawStockCard, exportStockImage, W };
+module.exports = { layout, drawStockCard, exportStockImage, orgOf, fitText, titleOf, W };

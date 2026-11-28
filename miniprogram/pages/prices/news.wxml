@@ -1,0 +1,28 @@
+<!-- 问1253：新闻详情页（照预览：染色头带＋返回圆钮＋分享／更多胶囊＋来源名；栏目名、标题、要点、真图（有才出）、署名日期、相关；底部玻璃条＝复制链接＋阅读原文（仅公众号链接）） -->
+<view class="nd nd-{{it.cat === '政策' ? 'pol' : 'hot'}}" wx:if="{{it}}">
+  <view class="nd-hd">
+    <view class="nd-bar" style="padding-top:{{navTop}}px">
+      <view class="nd-back" bindtap="onBack" aria-role="button" aria-label="返回"><view class="nd-ic nd-i-back"></view></view>
+      <view class="nd-cap">
+        <view class="nd-cb" bindtap="onCopy" aria-role="button" aria-label="复制链接"><view class="nd-ic nd-i-share"></view></view>
+        <view class="nd-cb" bindtap="onMenu" aria-role="button" aria-label="更多"><view class="nd-ic nd-i-more"></view></view>
+      </view>
+    </view>
+    <view class="nd-name">{{it.src}}</view>
+  </view>
+  <view class="nd-menu" wx:if="{{menu}}" bindtap="onMenu"><view class="nd-mn" catchtap="noop"><view class="nd-mi" bindtap="onCopy">复制链接</view><view class="nd-mi" wx:if="{{it.oa}}" bindtap="onOpen">阅读原文</view></view></view>
+  <view class="nd-bd">
+    <view class="nd-cat">{{it.cat}}<text class="nd-no" wx:if="{{it.no}}">{{it.no}}</text></view>
+    <view class="nd-t">{{it.title}}</view>
+    <view class="nd-g" wx:if="{{it.gist}}">{{it.gist}}</view>
+  </view>
+  <image class="nd-img" wx:if="{{it.img}}" src="{{it.img}}" mode="aspectFill" />
+  <view class="nd-bd">
+    <view class="nd-m" wx:if="{{it.meta}}">{{it.meta}}</view>
+    <block wx:if="{{rel.length}}">
+      <view class="nd-rh">相关</view>
+      <view class="nd-ri" wx:for="{{rel}}" wx:key="k" data-k="{{item.k}}" bindtap="onRel" aria-role="button"><view class="nd-rs">{{item.src}}<text class="nd-rd" wx:if="{{item.md}}">{{item.md}}</text></view><view class="nd-rt">{{item.title}}</view></view>
+    </block>
+  </view>
+  <view class="nd-ft"><view class="nd-fb nd-f1" bindtap="onCopy" aria-role="button">复制链接</view><view class="nd-fb nd-f2" wx:if="{{it.oa}}" bindtap="onOpen" aria-role="button">阅读原文</view></view>
+</view>

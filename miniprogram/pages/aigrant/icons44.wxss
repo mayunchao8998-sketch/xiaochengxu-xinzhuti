@@ -1,0 +1,2 @@
+/* 问1044：本包页用到的线性图标（线性、24 格、线宽 1.5、圆头；1em 跟字号、currentColor 跟字色；zu／zl 在全局 icons.wxss） */
+.gcap-b .zu{font-size:var(--fs-3);vertical-align:middle}

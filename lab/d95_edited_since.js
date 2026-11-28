@@ -62,7 +62,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); 
   console.log('\n══ ⑤ 流水表多一列「改过」 ══');
   const { _t } = exp;
   const src = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'export', 'index.js'), 'utf8');
-  ok(/'备注', '改过'\]/.test(src), '表头最后加了「改过」列');
+  ok(/'备注', '改过', '资料待补'\)/.test(src), '表头在「备注」后加了「改过」列（2026-09-25 51b 起「改过」后面再接一列「资料待补」）');
   ok(/function editedNote\(o\)/.test(src), '这一列的文字有专门的算法，不在行里现拼');
   // editedNote 现在用共享 stamp()（北京日）——隔离 eval 时把 stamp 注入作用域，跟 export 里逐字一致
   const stamp = function (d) { const b = d ? new Date(d) : new Date(); const x = new Date(b.getTime() + 8 * 3600 * 1000); const pad = function (n) { return String(n).padStart(2, '0'); }; return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); };

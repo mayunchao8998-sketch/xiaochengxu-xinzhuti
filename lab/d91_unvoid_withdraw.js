@@ -125,14 +125,14 @@ function seed(planStatus) {
   const MP = path.join(__dirname, '..', 'miniprogram');
   const R = f => fs.readFileSync(path.join(MP, f), 'utf8');
   const mpW = R('pages/myplan/index.wxml'), mpJ = R('pages/myplan/index.js');
-  const paW = R('pages/planapprove/index.wxml'), paJ = R('pages/planapprove/index.js');
+  const paW = R('components/pg-approve/index.wxml'), paJ = R('pages/planapprove/logic.js');
   const dtW = R('pages/detail/index.wxml'), dtJ = R('pages/detail/index.js');
   // 2026-09-23 待办 C1：撤回 / 申请撤回 / 撤回申请 / 不同意撤回挪进计划详情钉底栏（按 acts），动作在 utils/planActs.js——改查新家
   const paU = R('utils/planActs.js');
-  ok(/key: 'applyWd', label: '申请撤回'/.test(dtJ) && /call\('applyPlanWithdraw'/.test(paU), '客户：确认之后详情里出「申请撤回」');
-  ok(/key: 'cancelMine', label: '撤回'/.test(dtJ) && /call\('cancelMyPlan'/.test(paU) && /action: 'cancelMyPlan', [^\n]*states: \['to_submit'\]/.test(R('utils/permtable.js')), '确认前仍是直接撤，两种态分开（权限表 to_submit 一行、申请撤回另一行）');
-  ok(/撤回申请待审批/.test(dtW) && /key: 'cancelWd', label: '撤回申请'/.test(dtJ) && /call\('cancelRequest'/.test(paU), '待审时显示状态并能撤回这条申请');
-  ok(/已开结算，如需撤回请联系业务经理/.test(mpW), '已开结算的说清找谁');
+  ok(/key: 'applyWd', label: '申请撤回'/.test(dtJ) && /(call|submitFlow)\('applyPlanWithdraw'/.test(paU), '客户：确认之后详情里出「申请撤回」');
+  ok(/key: 'cancelMine', label: '撤回'/.test(dtJ) && /(call|submitFlow)\('cancelMyPlan'/.test(paU) && /action: 'cancelMyPlan', [^\n]*states: \['to_submit'\]/.test(R('utils/permtable.js')), '确认前仍是直接撤，两种态分开（权限表 to_submit 一行、申请撤回另一行）');
+  ok(/撤回申请待审批/.test(dtW) && /key: 'cancelWd', label: '撤回申请'/.test(dtJ) && /(call|submitFlow)\('cancelRequest'/.test(paU), '待审时显示状态并能撤回这条申请');
+  ok(!/如需撤回请联系业务经理/.test(mpW), '「已开结算，如需撤回请联系业务经理」已删（2026-09-29 用户：说明性小字全删）');
   ok(/withdraws/.test(paW) && /passWithdraw/.test(paJ) && /key: 'denyWd', label: '不同意'/.test(dtJ), '审批页：撤回申请是一张卡能批；不同意（要写原因）在详情里');
   ok(/已出提货申请单，批准撤回后提货申请单同时作废/.test(paW), '已出提货单的有警示（库房那时可能在备货）');
   // 2026-09-23 待办 3.3 D5：申请恢复收进钉底栏「更多」
@@ -146,7 +146,7 @@ function seed(planStatus) {
   ok(/class="rqdt">\{\{typeText\}\}[\s\S]{0,80}\{\{code\}\}/.test(rqW), '结果卡第①段：单号（他回头问进度、跟人对，靠的就是这串号）');
   ok(/class="rqds">已提交/.test(rqW), '第②段：状态');
   ok(/class="rqds">[^<]*等 领导/.test(rqW), '第③段：等谁——写岗位名，不写「待审批」（2026-09-23 设计 6.3 复核 §四-11 改为「已提交 · 等 领导」）');
-  ok(/class="diffs rqdd"[\s\S]{0,400}\{\{d\.from\}\}[\s\S]{0,80}\{\{d\.to\}\}/.test(rqW), '「改成什么」搬进结果卡（原值 → 新值），不用他回头翻一张没用的表单');
+  ok(/class="diffs rqdd"[\s\S]{0,1200}\{\{d\.from\}\}[\s\S]{0,600}\{\{d\.to\}\}/.test(rqW) && /class="dk">旧<[\s\S]{0,900}class="dk">新</.test(rqW), '「改成什么」搬进结果卡（原值 → 新值），不用他回头翻一张没用的表单');
 
   console.log(bad === 0 ? '\n✅ d91 全部通过' : ('\n❌ d91 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

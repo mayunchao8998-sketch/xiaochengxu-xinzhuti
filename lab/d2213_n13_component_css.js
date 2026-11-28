@@ -1,0 +1,47 @@
+// d2213 N13-v4 组件样式与结构：动效类名与关键帧都在；.lite 与减弱动态效果静止；无纯黑纯白、无说明性灰字；数格不串点。反证：改文件，对应断言必须变红
+require('./rep_gate'); // 问1104-28：反证替换命中闸（.rg＝.replace＋没命中就记红）
+const path = require('path'), fs = require('fs');
+const DIR = path.join(__dirname, '../miniprogram/pages/approve/aisug/');
+const CSS = fs.readFileSync(DIR + 'index.wxss', 'utf8'), WX = fs.readFileSync(DIR + 'index.wxml', 'utf8');
+let bad = 0, n = 0;
+const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
+const checks = (css, wx) => {
+  const r = {};
+  const kf = ['fu3', 'rl', 'gh', 'fx', 'psw', 'lit', 'wb', 'shn', 'stl', 'glw', 'lbl', 'lblr'];
+  r.kf = kf.every(k => new RegExp('@keyframes ' + k + '\\b').test(css));
+  r.cls = ['.an', '.dc', '.bar', '.pi', '.k3::before', '.sg::after', '.prop::after'].every(k => css.indexOf(k) >= 0) && /class="dg"/.test(wx) && /class="dc"/.test(wx);
+  const rm = /@media \(prefers-reduced-motion:reduce\)\{([\s\S]*?)\n\}/.exec(css);
+  r.rm = !!rm && /animation:none/.test(rm[1]) && /\.k3::before/.test(rm[1]) && /\.dc/.test(rm[1]) && /\.pi/.test(rm[1]);
+  r.lite = /\.lite \.an[^{]*\{[^}]*animation:none/.test(css) && /\.lite \.dc/.test(css) && /\.lite \.pi/.test(css) && /\.lite \.sg\{[^}]*backdrop-filter:none/.test(css) && /<block wx:if="\{\{lite\}\}">/.test(wx);
+  r.pure = !/#(fff|ffffff|000|000000)\b/i.test(css) && !/\bcolor:\s*(white|black)\b/i.test(css) && !/rgba?\(\s*(0,\s*0,\s*0|255,\s*255,\s*255)\s*\)/.test(css);
+  r.ondark = (css.match(/var\(--ondark,#FDFBF7\)/g) || []).length >= 2;
+  r.hint = !/(请|可以|点击|如需|提示|说明|注意)/.test(wx.replace(/出处 ›/g, ''));
+  r.dot = !/·/.test(wx + css);
+  r.loop = /shn 7s linear infinite/.test(css) && /wb 4\.6s ease-in-out infinite/.test(css);
+  r.glass = /backdrop-filter:blur\(24px\)/.test(css) && /rgba\(var\(--tc\),\.2/.test(css);
+  return r;
+};
+const R = checks(CSS, WX);
+ok(R.kf, '1 十二个关键帧都在（fu3 rl gh fx psw lit wb shn stl glw lbl lblr）');
+ok(R.cls, '2 动效类名在样式和结构里都有（an dg dc bar pi k3::before sg::after prop::after）');
+ok(R.rm, '3 减弱动态效果下全部 animation:none 并藏光效层');
+ok(R.lite, '4 .lite 下动效一律停、玻璃换实底、数字直接输出文本');
+ok(R.pure, '5 没有纯黑纯白色值');
+ok(R.ondark, '6 按钮与 AI 角标字色用 var(--ondark,#FDFBF7)');
+ok(R.hint, '7 结构里没有教人怎么填的说明性文字');
+ok(R.dot, '8 没有「·」串联数字');
+ok(R.loop, '9 持续光效照预览：shn 7 秒、wb 4.6 秒循环');
+ok(R.glass, '10 颜色染在玻璃里：模糊 24px＋--tc 渐变，不是实心色块');
+console.log('--- 反证 ---');
+const mut = (name, cs, wx, key) => { const r = checks(cs, wx); ok(r[key] === false, '反证：' + name + ' → 对应断言变红'); };
+mut('删 rl 关键帧', CSS.rg('@keyframes rl', '@keyframes rlx'), WX, 'kf');
+mut('减弱动态效果不再关动画', CSS.rg(/(@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?)animation:none/, '$1animation:x'), WX, 'rm');
+mut('.lite 不停动效', CSS.rg('.lite .pi,', ''), WX, 'lite');
+mut('.lite 不出文本', CSS, WX.split('wx:if="{{lite}}"').join('wx:if="{{false}}"'), 'lite');
+mut('按钮字改纯白', CSS.rg('color:var(--ondark,#FDFBF7); background:linear', 'color:#fff; background:linear'), WX, 'pure');
+mut('光效不再循环', CSS.rg('shn 7s linear infinite', 'shn 7s linear 1'), WX, 'loop');
+mut('结构里加说明灰字', CSS, WX.rg('<view class="ft">', '<view class="ft"><text>点击下方按钮可以查看</text>'), 'hint');
+mut('数格改点号串', CSS, WX.rg('{{c.u}}', '·{{c.u}}'), 'dot');
+mut('玻璃换实心色', CSS.split('backdrop-filter:blur(24px)').join('backdrop-filter:none'), WX, 'glass');
+console.log(bad ? '失败 ' + bad : '全部通过 ' + n);
+process.exit(bad ? 1 : 0);

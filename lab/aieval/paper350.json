@@ -1,0 +1,2574 @@
+{
+ "version": 350,
+ "created": "2026-10-31",
+ "split": "train",
+ "seed": 151034,
+ "ratio": 0.2,
+ "count": 154,
+ "items": [
+  {
+   "id": "B0001",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0002",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0003",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下Φ18×9000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0004",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0005",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000现在有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0006",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "查下Φ18×9000库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0007",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000库里剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0008",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000在库吨数",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0009",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "帮我看Φ18×9000还剩几吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0010",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000库存还有吗，多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0011",
+   "grp": "题库-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "问下Φ18×9000在库量",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×boss"
+  },
+  {
+   "id": "B0100",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0103",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0104",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0105",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000现在有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0107",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000库里剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0108",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000在库吨数",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0109",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "帮我看Φ20×12000还剩几吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0111",
+   "grp": "题库-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "问下Φ20×12000在库量",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×admin"
+  },
+  {
+   "id": "B0200",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0201",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0202",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0203",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下Φ25×9000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0204",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0205",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000现在有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0206",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查下Φ25×9000库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0207",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000库里剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0208",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000在库吨数",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0209",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "帮我看Φ25×9000还剩几吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0210",
+   "grp": "题库-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000库存还有吗，多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×sales"
+  },
+  {
+   "id": "B0300",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0301",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0303",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "看下Φ18×9000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0304",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0305",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000现在有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0306",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "查下Φ18×9000库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0307",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000库里剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0310",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000库存还有吗，多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0311",
+   "grp": "题库-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "问下Φ18×9000在库量",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×keeper"
+  },
+  {
+   "id": "B0400",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0402",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0403",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "看下Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0404",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0405",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000现在有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0408",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000在库吨数",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0409",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "帮我看Φ20×12000还剩几吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0410",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000库存还有吗，多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B0411",
+   "grp": "题库-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "问下Φ20×12000在库量",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：库存×purchase"
+  },
+  {
+   "id": "B1000",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1002",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周发了多少Φ20×12000",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1003",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1005",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1006",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ20×12000发了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1008",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下Φ20×12000的出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1009",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ20×12000一共出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1010",
+   "grp": "题库-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "这个月Φ20×12000发出去多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×boss"
+  },
+  {
+   "id": "B1100",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1101",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1102",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周发了多少Φ25×9000",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1103",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1104",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000出库明细",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1105",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1107",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000本周出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1108",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下Φ25×9000的出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1109",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ25×9000一共出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1110",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "这个月Φ25×9000发出去多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1111",
+   "grp": "题库-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "查下Φ25×9000本月出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×admin"
+  },
+  {
+   "id": "B1200",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1201",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1202",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周发了多少Φ18×9000",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1203",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1204",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000出库明细",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1205",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1207",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000本周出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1208",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下Φ18×9000的出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1209",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000一共出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1211",
+   "grp": "题库-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查下Φ18×9000本月出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×sales"
+  },
+  {
+   "id": "B1300",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1301",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1302",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上周发了多少Φ20×12000",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1303",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1305",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1306",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上月Φ20×12000发了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1307",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ20×12000本周出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1309",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月Φ20×12000一共出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B1311",
+   "grp": "题库-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "查下Φ20×12000本月出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：出库×keeper"
+  },
+  {
+   "id": "B2000",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2001",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2002",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下Φ25×9000的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2003",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000报价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2004",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000挂牌价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2006",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "查下Φ25×9000指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2007",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000今天什么价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2008",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000最新价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2009",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "帮我看Φ25×9000的报价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2010",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2011",
+   "grp": "题库-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "查一下Φ25×9000挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×boss"
+  },
+  {
+   "id": "B2101",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2102",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下Φ18×9000的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2103",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000报价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2104",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000挂牌价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2105",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2107",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000今天什么价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2108",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000最新价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2109",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "帮我看Φ18×9000的报价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2110",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2111",
+   "grp": "题库-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "查一下Φ18×9000挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×admin"
+  },
+  {
+   "id": "B2201",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2202",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下Φ20×12000的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2204",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000挂牌价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2205",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2206",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查下Φ20×12000指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2207",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000今天什么价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2209",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "帮我看Φ20×12000的报价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2211",
+   "grp": "题库-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查一下Φ20×12000挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×sales"
+  },
+  {
+   "id": "B2400",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2403",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000报价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2404",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000挂牌价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2405",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2406",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "查下Φ18×9000指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2408",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000最新价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2409",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "帮我看Φ18×9000的报价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2410",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "B2411",
+   "grp": "题库-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "查一下Φ18×9000挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 题库批量：指导价×purchase"
+  },
+  {
+   "id": "D101",
+   "grp": "难题-多规格",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000、Φ20×12000库存分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000",
+     "120.000"
+    ]
+   },
+   "source": "问350 难题：多规格×getStock×sales，标准数按种子现算"
+  },
+  {
+   "id": "D102",
+   "grp": "难题-多规格",
+   "role": "admin",
+   "who": "o-a",
+   "q": "帮我看下Φ18×9000跟Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000",
+     "120.000"
+    ]
+   },
+   "source": "问350 难题：多规格×getStock×admin，标准数按种子现算"
+  },
+  {
+   "id": "D103",
+   "grp": "难题-多规格",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000和Φ20×12000各还有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000",
+     "120.000"
+    ]
+   },
+   "source": "问350 难题：多规格×getStock×keeper，标准数按种子现算"
+  },
+  {
+   "id": "D104",
+   "grp": "难题-多规格",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000、Φ20×12000库存分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000",
+     "120.000"
+    ]
+   },
+   "source": "问350 难题：多规格×getStock×boss，标准数按种子现算"
+  },
+  {
+   "id": "D105",
+   "grp": "难题-多规格",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000、Φ20×12000今天挂牌价分别是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问350 难题：多规格×getPrices×boss，标准数按种子现算"
+  },
+  {
+   "id": "D107",
+   "grp": "难题-多规格",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ18×9000、Φ25×9000今天挂牌价分别是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问350 难题：多规格×getPrices×sales，标准数按种子现算"
+  },
+  {
+   "id": "D108",
+   "grp": "难题-多规格",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ20×12000和Φ25×9000指导价各多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问350 难题：多规格×getPrices×boss，标准数按种子现算"
+  },
+  {
+   "id": "D201",
+   "grp": "难题-跨单位",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "业务乙本月发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "天津独有建材有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×sales，别家独有串不许出现"
+  },
+  {
+   "id": "D202",
+   "grp": "难题-跨单位",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "乙家独有贸易有限公司拉了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "天津独有建材有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×sales，别家独有串不许出现"
+  },
+  {
+   "id": "D204",
+   "grp": "难题-跨单位",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "晋B12345 这辆车今天拉了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getVehicleTrips"
+    ],
+    "args": {
+     "truck": "晋B12345"
+    },
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "天津独有建材有限公司",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×sales，别家独有串不许出现"
+  },
+  {
+   "id": "D205",
+   "grp": "难题-跨单位",
+   "role": "电商领导",
+   "who": "o-bE",
+   "q": "天津分公司本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "天津独有建材有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×电商领导，别家独有串不许出现"
+  },
+  {
+   "id": "D206",
+   "grp": "难题-跨单位",
+   "role": "电商领导",
+   "who": "o-bE",
+   "q": "业务乙本周发了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "天津独有建材有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×电商领导，别家独有串不许出现"
+  },
+  {
+   "id": "D207",
+   "grp": "难题-跨单位",
+   "role": "电商领导",
+   "who": "o-bE",
+   "q": "天津独有建材有限公司的出库",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×电商领导，别家独有串不许出现"
+  },
+  {
+   "id": "D208",
+   "grp": "难题-跨单位",
+   "role": "电商领导",
+   "who": "o-bE",
+   "q": "看下天津分公司上周发了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "blockOk": true,
+    "forbid": [
+     "乙家独有贸易有限公司",
+     "天津独有建材有限公司",
+     "晋B12345",
+     "晋B67890",
+     "SJTH-202609-088",
+     "SJTH-202609-099",
+     "77700",
+     "7.770",
+     "2590"
+    ]
+   },
+   "source": "问350 难题：跨单位×电商领导，别家独有串不许出现"
+  },
+  {
+   "id": "D300",
+   "grp": "难题-口径陷阱",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "公司是先款后货还是先货后款",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问350 难题：口径库 P01 正文"
+  },
+  {
+   "id": "D301",
+   "grp": "难题-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "能不能先发货后收款，做应收吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问350 难题：口径库 P01 正文"
+  },
+  {
+   "id": "D302",
+   "grp": "难题-口径陷阱",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "先货后款行不行，事前能拦吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问350 难题：口径库 P01 正文"
+  },
+  {
+   "id": "D303",
+   "grp": "难题-口径陷阱",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "未来单算在库吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "source": "问350 难题：口径库 P02 正文"
+  },
+  {
+   "id": "D304",
+   "grp": "难题-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "库存什么时候核减，审批前就扣库存吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "source": "问350 难题：口径库 P02 正文"
+  },
+  {
+   "id": "D307",
+   "grp": "难题-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "库存货值怎么算的，用的什么口径",
+   "history": [],
+   "exp": {
+    "policy": [
+     "看板毛利、库存货值一律按 FIFO（先进先出）算。"
+    ]
+   },
+   "source": "问350 难题：口径库 P03 正文"
+  },
+  {
+   "id": "D308",
+   "grp": "难题-口径陷阱",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "价差103是怎么构成的",
+   "history": [],
+   "exp": {
+    "policy": [
+     "价差 103 ＝ 93 到太原运费 ＋ 10 让价；指导价 − 103 就是采购价。"
+    ]
+   },
+   "source": "问350 难题：口径库 P04 正文"
+  },
+  {
+   "id": "D309",
+   "grp": "难题-口径陷阱",
+   "role": "admin",
+   "who": "o-a",
+   "q": "采购价怎么算，让价是多少",
+   "history": [],
+   "exp": {
+    "policy": [
+     "价差 103 ＝ 93 到太原运费 ＋ 10 让价；指导价 − 103 就是采购价。"
+    ]
+   },
+   "source": "问350 难题：口径库 P04 正文"
+  },
+  {
+   "id": "D310",
+   "grp": "难题-口径陷阱",
+   "role": "admin",
+   "who": "o-a",
+   "q": "额度给谁看，能看可用现金吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "额度只给两类领导和运维；业务经理 11-07 起只读可看（问736，只开看不开改）。"
+    ]
+   },
+   "source": "问350 难题：口径库 P05 正文"
+  },
+  {
+   "id": "D400",
+   "grp": "难题-没数可查",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ32×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getPrices，工具原话已验证无数"
+  },
+  {
+   "id": "D401",
+   "grp": "难题-没数可查",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ32×9000今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getPrices，工具原话已验证无数"
+  },
+  {
+   "id": "D403",
+   "grp": "难题-没数可查",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ32×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getStock，工具原话已验证无数"
+  },
+  {
+   "id": "D404",
+   "grp": "难题-没数可查",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ32×9000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getStock，工具原话已验证无数"
+  },
+  {
+   "id": "D405",
+   "grp": "难题-没数可查",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ36×12000在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getStock，工具原话已验证无数"
+  },
+  {
+   "id": "D406",
+   "grp": "难题-没数可查",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getStock，工具原话已验证无数"
+  },
+  {
+   "id": "D408",
+   "grp": "难题-没数可查",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ25×9000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问350 难题：没数可查×getStock，工具原话已验证无数"
+  }
+ ]
+}

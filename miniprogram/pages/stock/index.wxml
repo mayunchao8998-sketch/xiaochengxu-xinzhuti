@@ -14,13 +14,14 @@
   <!-- 首屏视觉带（2026-09-06 v3）：出血大图 + 主体自己动，纯装饰、不带任何数据。
        样式在 app.wxss（customer / stock 两页共用）。它自带商号与「降本增效·快捷直达」。 -->
   <!-- 首屏视觉带（线稿动画，customer/stock 共用 app.wxss 的 sjh-*）。2026-09-16 由五台山照片改回原样 -->
-  <view class="sjhero">
+  <view class="sjhero {{b4.lite ? 'lite' : ''}}">
     <view class="sjh-sun"></view>
     <view class="sjh-sc sjh-s1">
       <view class="sjh-far"></view>
       <view class="sjh-near"></view>
       <view class="sjh-b sjh-ta"></view>
       <view class="sjh-b sjh-talit"></view>
+      <view class="sjh-band sjh-bd-ta"></view>
       <view class="sjh-bead"></view>
       <view class="sjh-mist sjh-m1"></view>
       <view class="sjh-mist sjh-m2"></view>
@@ -32,24 +33,20 @@
       <view class="sjh-lt sjh-ljinmao"></view>
       <view class="sjh-lt sjh-lswfc"></view>
       <view class="sjh-lt sjh-lshtower"></view>
+      <view class="sjh-band sjh-bd-jinmao"></view>
+      <view class="sjh-band sjh-bd-swfc"></view>
+      <view class="sjh-band sjh-bd-shtower"></view>
       <view class="sjh-mist sjh-m2"></view>
     </view>
-    <view class="sjh-sc sjh-s3">
-      <view class="sjh-far"></view>
-      <view class="sjh-b sjh-pav"></view>
-      <view class="sjh-dotwrap sjh-dw-pav"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
-      <view class="sjh-lanlight sjh-ll1"></view>
-      <view class="sjh-lanlight sjh-ll2"></view>
-      <view class="sjh-lantern sjh-lan1"></view>
-      <view class="sjh-lantern sjh-lan2"></view>
-      <view class="sjh-mist sjh-m1"></view>
+    <!-- 第三、四幕：乔家大院、平遥古城（10-04 定稿四幕）。三张图打进本包 images/board4（不靠云存储）；鹳雀楼、应县木塔两幕已撤 -->
+    <view class="sjh-sc sjh-s3 sjh-sc-qj">
+      <view class="sjh-qj"><image class="sjh-qj-img" src="/images/board4/qj.png" mode="scaleToFill"></image><view class="sjh-qj-bd"></view><view class="sjh-ln sjh-ln1"></view><view class="sjh-ln sjh-ln2"></view><view class="sjh-ln sjh-ln3"></view><view class="sjh-ln sjh-ln4"></view></view>
     </view>
     <view class="sjh-sc sjh-s6">
-      <view class="sjh-far"></view>
-      <view class="sjh-near"></view>
-      <view class="sjh-b sjh-pagoda"></view>
-      <view class="sjh-dotwrap sjh-dw-pagoda"><view class="sjh-dot sjh-dot-a"></view><view class="sjh-dot sjh-dot-b"></view><view class="sjh-dot sjh-dot-c"></view></view>
-      <view class="sjh-mist sjh-m1"></view>
+      <image class="sjh-ink-pj" src="/images/board4/pj-ink.png" mode="scaleToFill"></image>
+      <view class="sjh-cmr"><view class="sjh-cm"><view class="sjh-rp"></view><view class="sjh-cmm"><view class="sjh-cla"></view><view class="sjh-clb" style="animation-delay:-.2s"></view></view><view class="sjh-cmc sjh-cm1"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-0.37s"></view><view class="sjh-clb" style="animation-delay:-0.37s"></view></view><view class="sjh-cmc sjh-cm2"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-0.74s"></view><view class="sjh-clb" style="animation-delay:-0.74s"></view></view><view class="sjh-cmc sjh-cm3"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-1.11s"></view><view class="sjh-clb" style="animation-delay:-1.11s"></view></view><view class="sjh-cmc sjh-cm4"><view class="sjh-cb"></view><view class="sjh-cla" style="animation-delay:-1.48s"></view><view class="sjh-clb" style="animation-delay:-1.48s"></view></view></view></view>
+      <image class="sjh-pj-b" src="/images/board4/pj-b.png" mode="scaleToFill"></image>
+      <view class="sjh-band sjh-bd-pj"></view>
       <view class="sjh-mist sjh-m2"></view>
     </view>
     <view class="sjh-txt">
@@ -78,16 +75,15 @@
        数据照常全量加载，运维切视角时所有数都在，不用重新请求。
        业务经理这一档几乎全隐藏，后果见 index.js render() 里那段留痕。 -->
   <view class="hero">
-    <text class="hlabel">在库合计</text>
+    <view class="hlh"><text class="hlabel">在库合计（吨）</text><text class="hnote">不含直发</text></view>
     <view class="hmain">
       <text class="hdelta {{heroDeltaUp ? '' : 'dn'}}" wx:if="{{heroDelta}}">{{heroDelta}}</text>
       <text class="hbig {{totalNeg ? 'neg' : ''}} {{fHero}}">{{heroNum}}</text>
-      <text class="hunit">吨</text>
-      <view class="hbadge {{momUp ? 'up' : 'down'}}" wx:if="{{momText}}">
-        <view class="harw"></view>{{momText}}
-      </view>
     </view>
-    <view class="hsub">{{totalPieces}} 件 · 不含直发<text wx:if="{{momAbs}}"> · 较月初 {{momAbs}} 吨</text></view>
+    <view class="hsub">
+      <view class="hcell"><text class="kbcl">件数（件）</text><text class="hcn">{{totalPieces}}</text></view>
+      <view class="hcell" wx:if="{{momAbs}}"><text class="kbcl">较月初（吨）</text><text class="hcn">{{momAbs}}</text></view>
+    </view>
   </view>
 
   <!-- 走查 G9：取数失败时，首屏那些 0.000 吨看着像「库里真没货」。
@@ -98,32 +94,49 @@
        身份没核准前 pin 带 preready 只出 brandload。光斑跟手机倾斜由本页传进去 -->
   <view class="spot-host"><pg-spot wx:if="{{spotMode}}" id="spot" gx="{{gx}}" gy="{{gy}}" /></view>
 
-  <!-- 本月利润 · 周转（马超 2026-09-13：曲线图换掉，改成利润和周转次数/天数）。
-       口径与经营报告同源：utils/kpi.js。毛利＝销售额−出库成本(全历史加权均价)；
-       周转次数＝本月出货吨÷平均库存，周转天数＝本月天数÷次数，两个数同一个基准。 -->
-  <view class="kpiwrap" wx:if="{{kpiReady && !error && canReport}}">
-    <!-- 数字优先，无圆环（马超 2026-09-16：圆圈元素太多）。利润卡配一条细毛利率条，周转两张纯数字。 -->
-    <view class="kcard kbig" data-k="profit" bindtap="openKpi">
-      <view class="kbtop">
-        <!-- 2026-09-23 待办 1.7 U2/U3：分公司领导的利润只算本单位，标上单位名（公司领导、运维不标） -->
-        <view class="kblab">本月利润<text class="kscope" wx:if="{{scopeTag}}">{{scopeTag}}</text></view>
-        <view class="kbnum">{{kpi.gross}}<text class="kbu">万元</text></view>
+  <!-- 问499 丙甲：公司领导档、运维＝丙三卡叠放（看三家，点卡顶换前卡）；各分公司领导＝丙只出本家前卡；员工＝甲单块（本月三列＋周转 2×2，无比例条、无三家图例）。服务端按人锁账，这里只管画 -->
+  <view class="kpiwrap" wx:if="{{kpiReady && !error && (canReport || kfront)}}">
+    <block wx:if="{{cardMode === 'tri' || cardMode === 'one'}}">
+      <view class="btop bt{{index}}" wx:for="{{bookTops}}" wx:key="k" data-k="{{item.k}}" bindtap="pickBook">
+        <text class="btn">{{item.n}}</text>
+        <view class="btr"><text class="btl">在库（吨）</text><text class="btv">{{item.tons}}</text></view>
       </view>
-      <view class="kbsub">毛利率 {{kpi.rate}} · 销售额 {{kpi.sale}} 万元</view>
-      <view class="kmeter" wx:if="{{kpi.hasRate}}"><view class="kmfill" style="width:{{kpi.ratePct}}%"></view></view>
-      <view class="kwarn" wx:if="{{kpi.noAvg}}">{{kpi.noAvg}} 吨没有进价，利润偏高</view>
-    </view>
-    <view class="kpi2">
-      <view class="kcard ksm2" data-k="turns" bindtap="openKpi">
-        <!-- 周转用全公司口径（分母是全公司库存），紧挨着标了单位的利润卡，不标会被当成同一范围 -->
-        <view class="kslab">周转次数<text class="kscope" wx:if="{{scopeTag}}">全公司</text></view>
-        <view class="ksnum">{{kpi.turns}}<text class="ksu">次</text></view>
-        <view class="kssub">本月出 {{kpi.outW}} 吨</view>
+      <view class="bfront" wx:if="{{!noMoney}}">
+        <view class="bfh"><text class="bfn">{{cardOn ? cardOn.n : cardName}}</text><text class="bftag" wx:if="{{cardOn ? cardOn.tag : cardTag}}">{{cardOn ? cardOn.tag : cardTag}}</text></view>
+        <view class="bfc bfp" data-k="profit" bindtap="openKpi"><text class="kbcl">本月利润（万元）</text><text class="bfpn">{{kpi.gross}}</text></view>
+        <view class="bfg">
+          <view class="kg3" data-k="profit" bindtap="openKpi"><text class="kbcl">毛利率（%）</text><text class="kg3n">{{kpi.rateC}}</text></view>
+          <view class="kg3" data-k="profit" bindtap="openKpi"><text class="kbcl">销售额（万元）</text><text class="kg3n">{{kpi.sale}}</text></view>
+          <view class="kg3" data-k="turns" bindtap="openKpi"><text class="kbcl">本月出（吨）</text><text class="kg3n">{{kpi.outW}}</text></view>
+        </view>
+        <view class="bfg">
+          <view class="kg3" data-k="turns" bindtap="openKpi"><text class="kbcl">平均在库（吨）</text><text class="kg3n">{{kpi.avgStock}}</text></view>
+          <view class="kg3" data-k="turns" bindtap="openKpi"><text class="kbcl">周转次数（次）</text><text class="kg3n">{{kpi.turns}}</text></view>
+          <view class="kg3" data-k="days" bindtap="openKpi"><text class="kbcl">周转天数（天）</text><text class="kg3n">{{kpi.turnDays}}</text></view>
+        </view>
+        <!-- 问1166：原「待核（吨）」改写真实缺项「缺进价或售价（吨）」，不隐藏 -->
+        <view class="bfg" wx:if="{{kpi.noAvg}}">
+          <view class="kg3 kgpend" data-k="pend" bindtap="openKpi"><text class="kbcl">缺进价或售价（吨）</text><text class="kg3n">{{kpi.noAvg}}<text class="kgpgo"></text></text></view>
+        </view>
       </view>
-      <view class="kcard ksm2" data-k="days" bindtap="openKpi">
-        <view class="kslab">周转天数<text class="kscope" wx:if="{{scopeTag}}">全公司</text></view>
-        <view class="ksnum">{{kpi.turnDays}}<text class="ksu">天</text></view>
-        <view class="kssub">平均在库 {{kpi.avgStock}} 吨</view>
+    </block>
+  </view>
+  <view class="kpiwrap" wx:if="{{kpiReady && !error && isStaffV && !canReport && !kfront}}">
+    <view class="kcard kflat" wx:if="{{cardMode === 'flat'}}">
+      <view class="bfh"><text class="bfn">{{cardName}}本月</text><text class="bftag" wx:if="{{cardTag}}">{{cardTag}}</text></view>
+      <view class="bfg">
+        <view class="kg3 kgp"><text class="kbcl">利润（万元）</text><text class="kg3n">{{kpi.gross}}</text></view>
+        <view class="kg3"><text class="kbcl">毛利率（%）</text><text class="kg3n">{{kpi.rateC}}</text></view>
+        <view class="kg3"><text class="kbcl">销售额（万元）</text><text class="kg3n">{{kpi.sale}}</text></view>
+      </view>
+      <view class="bfh bfh2"><text class="bfn">{{cardName}}周转</text></view>
+      <view class="bfg">
+        <view class="kg2"><text class="kbcl">周转次数（次）</text><text class="kg3n">{{kpi.turns}}</text></view>
+        <view class="kg2"><text class="kbcl">周转天数（天）</text><text class="kg3n">{{kpi.turnDays}}</text></view>
+      </view>
+      <view class="bfg">
+        <view class="kg2"><text class="kbcl">本月出（吨）</text><text class="kg3n">{{kpi.outW}}</text></view>
+        <view class="kg2"><text class="kbcl">平均在库（吨）</text><text class="kg3n">{{kpi.avgStock}}</text></view>
       </view>
     </view>
   </view>
@@ -131,47 +144,32 @@
   <!-- KPI 明细浮层（马超 2026-09-16）：点卡片看这个指标怎么算出来的 -->
   <!-- 走查 V3/V4：遮罩拦住滑动，弹层限高、中间内容自己滚 -->
   <view class="kmask" wx:if="{{kpiSheet}}" bindtap="closeKpi" catchtouchmove="noop">
-    <view class="ksheet" catchtap="noop">
+    <view class="sxh ksheet" catchtap="noop">
       <view class="kshandle"></view>
-      <view class="kstitle">{{kpiSheet.title}}<text class="ksmain">{{kpiSheet.main}}</text></view>
+      <view class="sxb" bindtap="closeKpi" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="kstitle sxt sxj">{{kpiSheet.title}}<text class="ksmain">{{kpiSheet.main}}</text></view>
       <scroll-view scroll-y style="flex:1;min-height:0">
-        <view class="ksrow {{item.hl ? 'hl' : ''}} {{item.sub ? 'sub' : ''}}" wx:for="{{kpiSheet.rows}}" wx:key="k">
+        <view class="kxeq" wx:if="{{kpiSheet.eq}}"><block wx:for="{{kpiSheet.eq}}" wx:key="index"><text class="kxop" wx:if="{{item.op}}">{{item.op}}</text><view class="kxec {{item.res ? 'res' : ''}}" wx:else><text class="kxel">{{item.lab}}</text><text class="kxev">{{item.v}}</text></view></block></view>
+        <view class="kxgd" wx:if="{{kpiSheet.grid}}"><view class="kxgc" wx:for="{{kpiSheet.grid}}" wx:key="lab"><text class="kxel">{{item.lab}}</text><text class="kxev">{{item.v}}</text></view></view>
+        <view class="ksrow {{item.hl ? 'hl' : ''}} {{item.sub ? 'sub' : ''}}" wx:for="{{kpiSheet.rows}}" wx:key="index">
           <text class="ksk">{{item.k}}</text>
           <text class="ksv">{{item.v}}</text>
         </view>
         <view class="ksnote" wx:if="{{kpiSheet.note}}">{{kpiSheet.note}}</view>
+        <view class="kxai {{b4.lite ? 'lite' : ''}}" wx:if="{{kpiSheet.ai}}"><text class="kxat">混元</text><text class="kxas">{{kpiSheet.ai}}</text></view>
+        <view class="kxr" wx:for="{{kpiSheet.ranks}}" wx:key="k"><view class="kxh">{{item.k}}</view><view class="kxi" wx:for="{{item.segs}}" wx:for-item="g" wx:key="lab"><view class="kxl"><view class="kxn"><text class="kxcode">{{g.lab}}</text><text class="kxcu" wx:if="{{g.cust}}">{{g.cust}}</text></view><text class="kxv {{item.neg ? 'neg' : ''}}">{{g.v}}</text></view><view class="kxt"><view class="kxf {{item.neg ? 'neg' : ''}}" style="width:{{g.pct}}%"></view></view></view></view>
+        <view class="kxgd kxtot" wx:if="{{kpiSheet.totals}}"><view class="kxgc {{item.neg ? 'neg' : ''}}" wx:for="{{kpiSheet.totals}}" wx:key="lab"><text class="kxel">{{item.lab}}</text><text class="kxev">{{item.v}}</text></view></view>
       </scroll-view>
       <view class="ksmore" wx:if="{{canReport}}" bindtap="goReport">查看完整经营报告 ›</view>
     </view>
   </view>
 
-  <!-- 预付额度 · 各批余额（马超 2026-09-13）。能不能看由服务端 getConfig 决定：
-       领导 / 库管 / 物采 / 运维才拿得到 fundBatches，业务经理拿到的是空数组。 -->
-  <view class="fbcard" wx:if="{{fbReady && !bossOnly && !isKeeperV && !isSalesV && !isPur}}" bindtap="goClimit">
-    <view class="fbhd">
-      <text class="fbt">预付额度</text>
-      <text class="fbsum">可用 {{fbRemain}} 万元 / 共 {{fbTotal}} 万元</text>
-    </view>
-    <view class="fbrow" wx:for="{{fbList}}" wx:key="id">
-      <view class="fbline">
-        <text class="fbno">第 {{item.no}} 批</text>
-        <text class="fbdt">{{item.date}}</text>
-        <text class="fbv {{item.done ? 'done' : ''}}">{{item.done ? '已用完' : '剩 ' + item.remain + ' 万元'}}</text>
-      </view>
-      <view class="fbbar"><view class="fbfill {{item.done ? 'full' : ''}}" style="width:{{item.pct}}%"></view></view>
-      <view class="fbfoot">
-        <text>打款 {{item.amount}} 万元</text>
-        <text wx:if="{{item.done}}">{{item.doneDate}} 用完 · 周转 {{item.turnDays}} 天</text>
-        <text wx:else>已用 {{item.used}} 万元</text>
-      </view>
-    </view>
-    <view class="fbover" wx:if="{{fbOver}}">各批次余额不足，缺口 {{fbOver}} 万元</view>
-  </view>
-
   <!-- 2026-09-23 待办 1.14（D15）：每日指导价 · 报价。**首屏以下**（D14：大图 + 山晋国贸 + 闻喜库 + 在库合计不动，preflight【三十九】钉住），
        利润卡之后、快捷入口之前；业务经理那档中间块本来就隐藏，所以对他是紧跟在库合计。
-       只作参考、不做实际定价：指导价 = 建龙价；自提价 = 建龙价 + 加价（默认 +15）；送货价 = 自提价 + 所选地区运费。
-       加价能看到这块的人都能调，**只在自己手机上测算**（页面内存，不存、不上服务端，离开看板回到 +15）。 -->
+       只作参考、不做实际定价：指导价 = 建龙价；自提价 = 建龙价 − 90 + 加价（默认 +15）；送货价 = 建龙价 + 加价 + 所选地区运费（09-29）。
+       加价领导、运维可调（用户 10-02），其余岗只读 +15；调的人**只在自己手机上测算**（页面内存，不存、不上服务端，离开看板回到 +15）。 -->
+  <!-- 问1189-04：行情滚动条从指导价卡标题区挪出，独立一条黄玻璃，夹在利润卡与指导价卡之间 -->
+  <view class="tk tk-solo" wx:if="{{tk && dp && dpRole}}" bindtap="onTk" aria-role="button"><view class="tk-win"><view class="tk-i {{index === tk.i ? 'on' : ''}}" wx:for="{{tk.list}}" wx:key="ly"><text class="tk-tg">{{item.tg}}</text><image class="tk-ar" wx:if="{{item.ar}}" src="{{tk.ic[item.ar]}}" mode="aspectFit" /><text class="tk-tx">{{item.tx}}</text></view></view><image class="tk-chev" src="{{tk.ic.chev}}" mode="aspectFit" /></view>
   <view class="card dp" wx:if="{{dp && dpRole}}">
     <view class="dp-hd"><view class="dp-t">每日指导价 · 报价</view><view class="dp-date {{dp.stale || dp.trying ? 'stale' : ''}}">{{dp.dateText}}</view></view>
     <view class="dp-seg"><view class="dp-s {{index === dpCat ? 'on' : ''}}" wx:for="{{dp.cats}}" wx:key="*this" data-i="{{index}}" bindtap="onDpCat">{{item}}</view></view>
@@ -179,7 +177,7 @@
       <view class="dp-bar"><text class="dp-to">送到</text><view class="dp-region">{{dpRegions[dpRegionIdx]}}</view><text class="dp-fr">{{dp.frText}}</text></view>
     </picker>
     <view class="dp-th"><text class="dpc1">规格</text><text class="dpc2">指导价</text><text class="dpc3">加价</text><text class="dpc4">自提价</text><text class="dpc5">送货价</text></view>
-    <view class="dp-row" wx:for="{{dp.rows}}" wx:key="dia" wx:if="{{dpAll || index < 8}}" data-dia="{{item.dia}}" bindtap="openDpTrend">
+    <view class="dp-row {{item.chg ? 'hit' : ''}}" wx:for="{{dp.rows}}" wx:key="dia" wx:if="{{dpAll || index < 8}}" data-dia="{{item.dia}}" bindtap="openDpTrend">
       <text class="dpc1">{{item.s}}</text>
       <view class="dpc2">{{item.base}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{item.chg}}">{{item.chg}}</text></view>
       <text class="dpc3">{{item.add}}</text>
@@ -187,11 +185,11 @@
       <text class="dpc5">{{item.p2}}</text>
     </view>
     <view class="dp-more" wx:if="{{dp.rows.length > 10 && !dpAll}}" bindtap="dpShowAll">展开全部 {{dp.rows.length}} 个规格</view>
-    <view class="dp-ft"><text class="dp-act" bindtap="onDpAct">{{dp.act}}</text></view>
+    <view class="dp-ft" wx:if="{{dpCanAdd}}"><text class="dp-act" bindtap="onDpAct">{{dp.act}}</text></view>
   </view>
 
   <!-- 进货价趋势：红涨绿跌，可点切规格（数据来自历史指导价 net 进货价）-->
-  <view class="grid" wx:if="{{!isSalesV}}">
+  <view class="grid" wx:if="{{!isSalesV || salesInv}}"><!-- 2026-10-15 用户令：业务经理的库存入口只给贸易分公司的业务经理；格子里其余（进货价、经营周报）业务经理仍不看 -->
     <!-- 2026-09-23 用户定：领导看板加库存入口（待办 0.6，去掉 !bossOnly）；各规格卡 speccard 1.15 起领导也看（见下） -->
     <view class="gi" bindtap="goInventory">
       <view class="gicon-wrap">
@@ -199,50 +197,30 @@
         <view class="gicon ginv"></view>
       </view>
       <view class="gt">库存</view>
-      <view class="gsub">{{specCount}} 种在库</view>
     </view>
-    <view class="gi" wx:if="{{priceReady && !bossOnly && !isKeeperV}}" bindtap="togglePrice">
+    <view class="gi" wx:if="{{priceReady && !isKeeperV && !isSalesV}}" bindtap="togglePrice">
       <view class="gicon-wrap">
         <view class="gpulse"></view>
         <view class="gicon gprice"></view>
       </view>
       <view class="gt">进货价</view>
-      <view class="gsub">{{priceTabs.length}} 种有价格走势</view><!-- 2026-09-23 返修 F4：priceTabs 没有日期过滤，「近 7 日」是假话 -->
     </view>
-    <view class="gi" wx:if="{{canReport}}" bindtap="goReport">
+    <view class="gi" wx:if="{{canReport && !noMoney}}" bindtap="goReport">
       <view class="gicon-wrap">
         <view class="gpulse"></view>
         <view class="gicon grpt"></view>
       </view>
       <view class="gt">经营周报</view>
-      <view class="gsub">本周数据可查</view><!-- 2026-09-23 返修 F5：报告默认本周一到今天 -->
     </view>
   </view>
 
-  <!-- ④ 今日车流（常驻）：今天进几车就走几趟车，出几车就走几趟。
-       8 秒一轮：前 2.7 秒车在走，后 5.3 秒屏幕是安静的（马 2026-09-05：原来 14 秒太少）。
-       2026-09-05 用户：「没车也做出车的动画」——今天没记录时也跑一辆，
-       但车调淡、底下文字写「今日暂无进库」。车数只在有记录时才等于车次，
-       没记录那天它只是氛围，数据一律以文字为准。 -->
-  <view class="lanewrap" wx:if="{{!isSalesV}}">
-    <view class="glabel">今日进出</view>
-    <view class="lane">
-      <view class="road"></view>
-      <view class="truck in {{todayIn.idle ? 'idle' : ''}}" wx:for="{{todayIn.list}}" wx:key="*this" style="animation-delay:{{item}}s"></view>
-      <view class="truck out {{todayOut.idle ? 'idle' : ''}}" wx:for="{{todayOut.list}}" wx:key="*this" style="animation-delay:{{item}}s"></view>
-    </view>
-    <view class="lanek">
-      <text class="lki" wx:if="{{!todayIn.idle}}">进 {{todayIn.n}} 车 · {{todayIn.w}} 吨</text>
-      <text class="lk-idle" wx:else>今日暂无进库</text>
-      <text class="lko" wx:if="{{!todayOut.idle}}">出 {{todayOut.n}} 车 · {{todayOut.w}} 吨</text>
-      <text class="lk-idle" wx:else>今日暂无出库</text>
-    </view>
-  </view>
+  <!-- ④ 今日进出车流块已删（2026-10-16 用户：「圈住的，删掉。整个小程序」）。
+       wxss 里 .lanewrap/.truck 与 js 的 todayIn/todayOut 暂留，不再渲染。 -->
 
   <!-- 今日要点那张 AI 卡撤了（2026-09-18 马超：「这个不要放在看板，别人问再回答」）：
        内容没删，改成问「问AI」才答（getDaily 那条链原样留着） -->
 
-  <view class="card ptrend" wx:if="{{priceReady && showPrice && !bossOnly && !isKeeperV && !isSalesV}}">
+  <view class="card ptrend" wx:if="{{priceReady && showPrice && !isKeeperV && !isSalesV}}">
     <view class="ph-head">
       <text class="sec-title">进货价趋势</text>
       <text class="ph-delta {{priceUp ? 'up' : 'down'}}" wx:if="{{priceDelta}}">{{priceDelta}}</text>
@@ -262,9 +240,10 @@
     <view class="trend-foot"><text>较早</text><text wx:if="{{!priceActive}}">最新 · {{priceNowDate}}</text><text wx:else class="ttclose" bindtap="clearPriceActive">复位</text></view>
   </view>
 
-  <view class="card fund" wx:if="{{fund && !isSalesV}}">
+  <view class="card fund" wx:if="{{fund && !isSalesV && !noMoney}}">
     <view class="fhead">
       <text class="sec-title">预付额度</text>
+      <text class="fhu" wx:if="{{!fund.unavailable}}">万元</text>
     </view>
 
     <view class="fring">
@@ -278,25 +257,22 @@
       <view class="ringwrap">
         <view class="ringsvg" style="{{ringStyle}}"></view>
         <view class="ringpct">
-          <text class="rpn {{fund.over ? 'over' : ''}}">{{ringPct}}%</text>
+          <text class="rpn {{fund.over ? 'over' : ''}}">{{fund.unavailable ? '暂不可用' : ringPct + '%'}}</text><!-- 2026-09-26 规格-76b -->
           <text class="rpk">已用</text>
         </view>
       </view>
       <view class="rdetail">
-        <view class="rd">
-          <view class="rdot avail"></view>
-          <text class="rdk">可用</text>
-          <text class="rdv big {{fund.availNeg ? 'neg' : ''}} {{fAvail}}">{{fund.avail}}<text class="rdu">万元</text></text>
+        <view class="rd" data-k="avail" catchtap="openFs">
+          <text class="rdk">可用<text class="fsa">›</text></text>
+          <text class="rdv big {{fund.availNeg ? 'neg' : ''}} {{fAvail}}">{{fund.avail}}</text>
         </view>
-        <view class="rd">
-          <view class="rdot used"></view>
-          <text class="rdk">已用</text>
-          <text class="rdv {{fUsed}}">{{fund.used}}<text class="rdu">万元</text></text>
+        <view class="rd" data-k="used" catchtap="openFs">
+          <text class="rdk">已用<text class="fsa">›</text></text>
+          <text class="rdv {{fUsed}}">{{fund.used}}</text>
         </view>
-        <view class="rd">
-          <view class="rdot pre"></view>
-          <text class="rdk">已预付</text>
-          <text class="rdv">{{fund.limit}}<text class="rdu">万元</text></text>
+        <view class="rd" data-k="limit" catchtap="openFs">
+          <text class="rdk">已预付<text class="fsa">›</text></text>
+          <text class="rdv">{{fund.limit}}</text>
         </view>
       </view>
     </view>
@@ -308,158 +284,132 @@
          这三个是资金卡里的**附属数据**，不配也不需要翻牌，改裸数字。
          零值降灰（.zero）：0.00 不该和有值的数字一样重。 -->
     <view class="frow">
-      <view class="fc">
+      <view class="fc" data-k="stock" catchtap="openFs">
         <view class="fbare {{fund.stockZero ? 'zero' : ''}}">{{fund.stock}}</view>
-        <view class="fck">存货占用（万元）</view>   <!-- 走查 G8：金额要带单位 -->
+        <view class="fck">存货占用</view>   <!-- 走查 G8：金额要带单位 -->
       </view>
-      <view class="fc">
+      <view class="fc" data-k="sale" catchtap="openFs">
         <view class="fbare {{fund.saleZero ? 'zero' : ''}}">{{fund.sale}}</view>
-        <view class="fck">累计销售（万元）</view>
+        <view class="fck">累计销售</view>
       </view>
-      <view class="fc">
+      <view class="fc" data-k="direct" catchtap="openFs">
         <view class="fbare {{fund.directZero ? 'zero' : ''}}">{{fund.directAll}}</view>
-        <view class="fck">直发金额（万元）</view>
+        <view class="fck">直发金额</view>
       </view>
     </view>
 
+    <!-- 问426 乙：原「各批余额」独立块并进本卡，收成一行（各批按打款额占比的分段条 + 第 N 批剩 X（照定稿乙帧））；点这一行下钻额度页看各批明细。
+         能不能看仍由服务端 getConfig 决定（fbReady && fundSee）：领导 / 运维才有，业务经理拿到空数组。读不到额度（fbDown）整行写「暂不可用」。 -->
+    <view class="fbtog" wx:if="{{fbReady && fundSee && !noMoney}}" bindtap="goClimit">
+      <view class="fbtr">
+        <text class="fbtk">各批余额</text>
+        <text class="fbtv" wx:if="{{fbDown}}">暂不可用<text class="fsa">›</text></text>
+        <text class="fbtv" wx:elif="{{fbCur}}">第 {{fbCur.no}} 批剩 {{fbCur.remain}}<text class="fsa">›</text></text>
+        <text class="fbtv" wx:else>各批已用完<text class="fsa">›</text></text>
+      </view>
+      <view class="fbstk" wx:if="{{!fbDown}}"><view class="fbseg {{item.done ? 'done' : ''}}" wx:for="{{fbList}}" wx:key="id" style="flex:{{item.amount}}"><view class="fbfill" wx:if="{{!item.done}}" style="width:{{item.pct}}%"></view></view></view>
+      <view class="fbover" wx:if="{{fbOver}}">各批次余额不足，缺口 {{fbOver}}</view>
+    </view>
     <view class="fnote gray" wx:if="{{fund.empty}}">
       暂无金额数据
     </view>
     <view class="fwarn" wx:if="{{fund.noPrice > 0}}" catchtap="goPrices">
-      <text class="fwn">{{fund.noPrice}} 行待定价</text>
-      <text class="fwt">，金额暂算不出</text>
+      <text class="fwn">缺价 {{fund.noPrice}} 行</text>
+      <text class="fwt"></text>
       <text class="fwa">去补价 ›</text>
     </view>
 
-    <!-- 用价对账：金额按发货当日指导价（建龙价−当期价差）暂估，这里摊开让人逐行核 -->
-    <!-- 领导只看 ring + 可用/已用/已预付三个数；「用价对账」是**诊断**，给运维和物采查数用 -->
-    <view class="covtoggle" wx:if="{{!bossOnly}}" bindtap="toggleCov">
-      {{showCov ? '收起用价对账 ▲' : covLabel}}
-    </view>
-    <view class="diag" wx:if="{{showCov && !bossOnly}}">
-      <view class="diagp" wx:for="{{fund.costRows}}" wx:key="spec">
-        <text class="diagpd">{{item.sshort}}</text>
-        <text class="diagps">{{item.left}} 吨 × {{item.avg}} ＝ {{item.amt}} 万元</text>
-      </view>
-      <view class="diagp" wx:for="{{fund.priceCov}}" wx:key="date">
-        <text class="diagpd">{{item.date}}（{{item.n}} 条）</text>
-        <text class="diagps">{{item.specs}}</text>
-      </view>
-      <view class="diagt2" wx:if="{{fund.hasDirectAll}}">
-        直发 {{fund.directAll}} 万元<text wx:if="{{fund.hasDirect}}">；其中 {{fund.direct}} 万元尚未回款</text>
-      </view>
-      <view class="diagt2 amber" wx:if="{{fund.est}}">
-        含 {{fund.estLines}} 行为指导价暂估
-      </view>
-    </view>
-
-    <!-- 诊断明细：缺价具体规格 + 各日期已存报价，便于定位 -->
-    <view class="diag" wx:if="{{fund.noPrice > 0}}">
-      <view class="diagt">待定价明细（{{fund.missList.length}} 项）</view>
-      <view class="diagr" wx:for="{{fund.missList}}" wx:key="mk">
-        <text class="diagd">{{item.date}}</text>
-        <text class="diags">{{item.sshort}}</text>
-      </view>
-      <block wx:if="{{!showCov}}">
-        <view class="diagp" wx:for="{{fund.priceCov}}" wx:key="date">
-          <text class="diagpd">{{item.date}}（{{item.n}} 条）</text>
-          <text class="diagps">{{item.specs}}</text>
+    <!-- 问093-6 用价对账 -->
+    <view class="covtoggle rctg" wx:if="{{fund.rc}}" bindtap="toggleCov">{{showCov ? '用价对账 ▲' : '用价对账 ▼'}}</view>
+    <block wx:if="{{showCov && fund.rc}}">
+      <view class="rc {{b4.lite ? 'lite' : ''}}">
+        <view class="ga gl">
+          <view class="ac" wx:for="{{fund.rc.a}}" wx:key="lb">
+            <view class="lb">{{item.lb}}</view>
+            <view class="nm {{item.mut ? 'mut' : ''}}">{{item.v}}<text class="bd" wx:if="{{item.bd}}">{{item.bd}}</text></view>
+          </view>
+          <view class="ac r2 {{index === 0 ? 'f' : ''}}" wx:for="{{fund.rc.b}}" wx:key="lb">
+            <view class="lb">{{item.lb}}</view>
+            <view class="nm">{{item.v}}</view>
+          </view>
+          <view class="ac r2 e"></view>
         </view>
-      </block>
-    </view>
+        <view class="gc" wx:if="{{fund.rc.gaps.length}}">
+          <view class="c2">
+            <view class="r h">发货日</view><view class="r h">规格</view>
+            <block wx:for="{{fund.rc.gaps}}" wx:key="mk"><view class="r">{{item.date}}</view><view class="r">{{item.sshort}}</view></block>
+          </view>
+        </view>
+        <view class="pj" catchtap="goPrices">
+          <view class="pjt">价目 ›</view>
+          <view class="pjc"><view class="lb">期数</view><view class="un">期</view><view class="nm">{{fund.rc.pjN}}</view></view>
+          <view class="pjc"><view class="lb">最近一期</view><view class="un">日期</view><view class="nm">{{fund.rc.pjLast}}</view></view>
+        </view>
+      </view>
+    </block>
   </view>
 
-  <view class="glabel" wx:if="{{!isSalesV}}">{{mMon}} 月进出<text class="mcapy">{{mYear}} 年</text></view>
-  <view class="bare" wx:if="{{!isSalesV}}">
-    <!-- ② 翻牌铺开：月度三个数也用机场牌翻。
-         同一套拟物语言原来只用在资金那三块牌上，用在一处是浪费。 -->
-    <view class="mrow">
-      <view class="mcell">
-        <view class="mdot in"></view>
-        <view class="fflapbox mflap">
-          <view class="fflap {{mflip.in ? 'go' : ''}}">
-            <view class="fhalf t"><text class="fnum">{{mIn.w}}</text></view>
-            <view class="fhalf b"><text class="fnum">{{mprev.in}}</text></view>
-            <view class="fdrop"></view>
-            <view class="ffold ft"><text class="fnum">{{mprev.in}}</text><view class="fsh"></view></view>
-            <view class="ffold fb"><text class="fnum">{{mIn.w}}</text><view class="fsh"></view></view>
-          </view>
-        </view>
-        <view class="mk">入库 · {{mIn.cars}} 车</view>
-      </view>
-      <view class="mcell">
-        <view class="mdot out"></view>
-        <view class="fflapbox mflap">
-          <view class="fflap {{mflip.out ? 'go' : ''}}">
-            <view class="fhalf t"><text class="fnum">{{mOut.w}}</text></view>
-            <view class="fhalf b"><text class="fnum">{{mprev.out}}</text></view>
-            <view class="fdrop"></view>
-            <view class="ffold ft"><text class="fnum">{{mprev.out}}</text><view class="fsh"></view></view>
-            <view class="ffold fb"><text class="fnum">{{mOut.w}}</text><view class="fsh"></view></view>
-          </view>
-        </view>
-        <view class="mk">出库 · {{mOut.cars}} 车</view>
-      </view>
-      <view class="mcell">
-        <view class="mdot direct"></view>
-        <view class="fflapbox mflap">
-          <view class="fflap {{mflip.direct ? 'go' : ''}}">
-            <view class="fhalf t"><text class="fnum">{{mDirect.w}}</text></view>
-            <view class="fhalf b"><text class="fnum">{{mprev.direct}}</text></view>
-            <view class="fdrop"></view>
-            <view class="ffold ft"><text class="fnum">{{mprev.direct}}</text><view class="fsh"></view></view>
-            <view class="ffold fb"><text class="fnum">{{mDirect.w}}</text><view class="fsh"></view></view>
-          </view>
-        </view>
-        <view class="mk">直发 · {{mDirect.cars}} 车</view>
-      </view>
-    </view>
+  <view class="glabel mmg" wx:if="{{!isSalesV}}">{{mMon}} 月进出<text class="mcapy">{{mYear}} 年</text></view>
+  <!-- 问447 方案一：三个数直接落在页面底上，三列等分、列内左对齐，标签灰在上、数字墨色、车数小字在下；不做卡、底色、分隔线 -->
+  <view class="mm {{(mIn.w.length > 7 || mOut.w.length > 7 || mDirect.w.length > 7) ? 'xs' : ((mIn.w.length > 6 || mOut.w.length > 6 || mDirect.w.length > 6) ? 'sm' : '')}} {{b4.lite ? 'lite' : ''}}" wx:if="{{!isSalesV}}">
+    <view class="mc"><view class="ml">入库（吨）</view><view class="mn">{{mIn.w}}</view><view class="ms">{{mIn.cars}} 车</view></view>
+    <view class="mc"><view class="ml">出库（吨）</view><view class="mn">{{mOut.w}}</view><view class="ms">{{mOut.cars}} 车</view></view>
+    <view class="mc"><view class="ml">直发（吨）</view><view class="mn">{{mDirect.w}}</view><view class="ms">{{mDirect.cars}} 车</view></view>
   </view>
 
   <!-- 磅单不再在界面体现（2026-09-19 用户定）：撤「待补磅单」胶囊，并从显示条件去掉 missCount，免留空条 -->
-  <scroll-view class="pills" scroll-x enable-flex wx:if="{{!isSalesV && ((pendCount > 0 && !scopeTag) || (isPur && unbilledCount > 0))}}"><!-- 2026-09-23 返修 V8：外层条件跟内层 !scopeTag 走，分公司领导不留空条 -->
+  <!-- 问108-18：公司领导、运维看未结算数格（服务端 pendStat 只给他们），点击去处同原胶囊；其他岗位仍是原胶囊 -->
+  <view class="ust {{b4.lite ? 'lite' : ''}}" wx:if="{{!isSalesV && !noMoney && pendStat && pendCount > 0 && !scopeTag}}" bindtap="goList" data-flt="settle">
+    <view class="uc"><view class="lb">未结算（万元）</view><view class="nm">{{pendStat.amt}}<text class="bd" wx:if="{{pendStat.chk}}">缺进价 {{pendStat.chk}}</text></view></view>
+    <view class="uc"><view class="lb">张数（张）</view><view class="nm">{{pendStat.n}}</view></view>
+    <view class="uc"><view class="lb">平均压（天）</view><view class="nm">{{pendStat.w}}</view></view>
+    <view class="uc"><view class="lb">最长压（天）</view><view class="nm">{{pendStat.mx}}</view></view>
+    <view class="uar"></view>
+  </view>
+  <scroll-view class="pills" scroll-x enable-flex wx:if="{{!isSalesV && !noMoney && (pendCount > 0 && !scopeTag && !pendStat)}}"><!-- 2026-09-23 返修 V8：外层条件跟内层 !scopeTag 走，分公司领导不留空条 -->
     <!-- 2026-09-23 待办 1.7：未结算是入库单（归公司领导范围），分公司领导流水里看不到，这颗不给他（点进去是空的） -->
-    <view class="pill2" wx:if="{{pendCount > 0 && !scopeTag}}" bindtap="goList" data-flt="settle">
+    <view class="pill2" wx:if="{{!noMoney && pendCount > 0 && !scopeTag && !pendStat}}" bindtap="goList" data-flt="settle">
       <view class="pdot"></view>未结算 {{pendCount}}
-    </view>
-    <!-- 2026-09-20 用户定：「看板是展示我们的秀场，其他的是操作的地方」。
-         这个数原来点了会把人甩到核销页（后改成就地开核销弹层，同样是把办事搬进秀场，一并撤）。
-         现在**不可点**：只报"现在什么情况"，要办去自己的操作场所（物采的结算页）。
-         没有现成的明细展示，所以宁可不能点，也不要点了把人甩走。加 .nt 去掉按压态——
-         能点的样子而点不动，比不能点更糟（可供性总则第 4 条）。 -->
-    <view class="pill2 nt" wx:if="{{isPur && unbilledCount > 0}}">
-      <view class="pdot"></view>未核发票 {{unbilledCount}}
     </view>
   </scroll-view>
 
-  <!-- 2026-09-23 待办 1.15（用户定）：领导看板直接看库存——去掉 !bossOnly，原位置原样；公司 / 分公司领导都看全公司（库存不分单位），不标单位；导出是库管的活，领导不给 -->
+  <!-- 2026-09-23 待办 1.15（用户定）：领导看板直接看库存——去掉 !bossOnly，原位置原样；公司 / 分公司领导都看全公司（库存不分单位），不标单位；11-11 问879 用户令：领导也给导出现货图 -->
   <view class="card speccard">
     <!-- 导出就摆在这张卡的标题行上。用户 2026-08-31 连着两次找不到入口——
          他正对着这一屏库存数字，按钮却在另一页的角落里。同一份数字在哪儿显示，
          导出就该在哪儿。画的是同一张图（utils/stockcard.js）。 -->
     <view class="spechd">
       <view class="sec-title ink speccap">规格结存</view>
-      <view class="expbtn" wx:if="{{!bossOnly}}" bindtap="exportCard"><text class="expi"></text>导出现货图</view>
+      <view class="expbtn" bindtap="exportCard"><text class="expi"></text>导出现货图</view>
     </view>
-    <view class="srow" wx:for="{{specs}}" wx:key="spec">
-      <view class="sname">{{item.sshort}}</view>
-      <view class="sbar-wrap">
-        <view class="sbar {{item.neg ? 'neg' : ''}}" style="width:{{item.bar}}%"><view class="shn"></view></view>
+    <!-- 2026-10-24 问099（用户令）：结存为 0 的规格不显示，有了库存再显示；超卖负数、已锁照显示 -->
+    <view class="sblk {{fundSee ? 'sx' : ''}} {{b4.lite ? 'lite' : ''}}" wx:for="{{specsShow}}" wx:key="spec">
+      <view class="srow" bindtap="{{sbTap ? 'openSpecBatch' : 'noop'}}" data-spec="{{item.spec}}">
+        <view class="sname sgn" wx:if="{{item.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{item.sseg.kind}}">{{item.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{item.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></view>
+        <view class="sname" wx:else>{{item.sshort}}</view>
+        <view class="sbar-wrap">
+          <view class="sbar {{item.neg ? 'neg' : ''}}" style="width:{{item.bar}}%"><view class="shn"></view></view>
+        </view>
+        <view class="sval {{item.neg ? 'neg' : ''}}">
+          <text class="svt">{{item.leftText}}</text>
+          <text class="svp" wx:if="{{!item.coil}}">{{item.pieces}} 件</text>
+          <text class="svl" wx:if="{{item.lockText}}">已锁 {{item.lockText}} 吨</text>
+          <text class="svo" wx:if="{{item.over}}">出超入</text>
+        </view>
       </view>
-      <view class="sval {{item.neg ? 'neg' : ''}}">
-        <text class="svt">{{item.leftText}}</text>
-        <text class="svp">{{item.pieces}} 件</text>
-        <text class="svl" wx:if="{{item.lockText}}">已锁 {{item.lockText}} 吨</text>
-      </view>
+      <view class="nmg svo-g" wx:if="{{item.over}}"><view class="nmc"><text class="nmk">入库（吨）</text><text class="nmv">{{item.ovIn}}</text></view><view class="nmc"><text class="nmk">出库（吨）</text><text class="nmv">{{item.ovOut}}</text></view><view class="nmc"><text class="nmk">超出（吨）</text><text class="nmv am">{{item.ovT}}</text></view><view class="nmc"><text class="nmk">超出（占比）</text><text class="nmv am">{{item.ovPm}}</text></view></view>
     </view>
-    <emptydraw show="{{!loading && specs.length === 0 && !error}}" text="这个月还没有出入库记录" />
+    <emptydraw show="{{!loading && specsShow.length === 0 && !error}}" text="这个月还没有出入库记录" />
   </view>
 
   <view class="glabel">最近单据</view>
   <view class="bare">
-    <view class="rrow {{item.voided ? 'voided' : ''}}" wx:for="{{recent}}" wx:key="_id"
-          data-id="{{item._id}}" bindtap="goDetail">
+    <view class="rrow {{item.voided ? 'voided' : ''}} {{item.trim ? 'notap' : ''}}" wx:for="{{recent}}" wx:key="_id"
+          data-id="{{item._id}}" data-trim="{{item.trim}}" bindtap="goDetail">
       <view class="ricon"><text class="arw {{item.mode}}">{{item.mode === 'in' ? '↓' : item.mode === 'out' ? '↑' : '→'}}</text></view>
+      <!-- 2026-10-02 待办 1.7 补丁乙 E：裁过的入库行只出规格和吨件，日期、车牌不回（越5），供应商一律「—」 -->
+      <view class="rmid" wx:if="{{item.trim}}"><view class="rtruckline"><text class="rtruck">{{item.specLine}}</text></view><view class="rng"><view class="rngc"><view class="rngl">规格（个）</view><view class="rngv">{{item.specN}}</view></view><view class="rngc" wx:if="{{item.specPcs}}"><view class="rngl">件数（件）</view><view class="rngv">{{item.specPcs}}</view></view></view></view>
+      <block wx:else>
       <view class="rcal" wx:if="{{item.hasCal}}">
         <view class="rcalm">{{item.calM}} 月</view>
         <view class="rcald">{{item.calD}}</view>
@@ -469,8 +419,9 @@
           <text class="rtruck plate">{{item.truck}}</text>
           <text class="rmore" wx:if="{{item.moreCars > 1}}">等 {{item.moreCars}} 车</text>
         </view>
-        <view class="rsub"><text wx:if="{{item.calY}}">{{item.calY}} 年 · </text><text wx:if="{{!item.hasCal}}">{{item.date}} · </text>{{item.party || '—'}}</view>
+        <view class="rng"><view class="rngc rngy" wx:if="{{item.calY}}"><view class="rngl">年</view><view class="rngv">{{item.calY}}</view></view><view class="rngc rngd" wx:if="{{!item.hasCal}}"><view class="rngl">日期</view><view class="rngv">{{item.date}}</view></view><view class="rngc rngn"><view class="rngl">客户</view><view class="rngv rngname">{{item.party || '—'}}</view></view></view>
       </view>
+      </block>
       <view class="rw">{{item.mode === 'in' ? '+' : item.mode === 'out' ? '−' : ''}}{{item.w}}</view>
     </view>
     <emptydraw show="{{!loading && recent.length === 0 && !error}}" text="还没有单据" />
@@ -484,8 +435,11 @@
 </view>
 
 <!-- 2026-09-23 待办 1.14（D15）：点规格一行 → 本页半屏看近 30 期建龙价（不跳页） -->
+<xsheet show="{{fsShow}}" title="{{fs.title}}" val="{{fs.val}}" unit="{{fs.unit}}" neg="{{fs.neg}}" eq="{{fs.eq}}" ws="{{fs.ws}}" bar="{{fs.bar}}" tbl="{{fs.tbl}}" lite="{{b4.lite}}" bind:close="closeFs" />
+<!-- 问805：规格结存点规格行 → 半屏列这个规格在库每一批；采购价列只给有权看成本的岗位 -->
+<specbatch show="{{sbOpen}}" title="{{sbTitle}}" rows="{{sbRows}}" total="{{sbTotal}}" see-money="{{sbMoney}}" lite="{{b4.lite}}" bind:close="closeSpecBatch" />
 <sheet show="{{dpTrendOpen}}" title="{{dpTrend.title}}" sub="建龙价（元/吨）· 近 30 期" has-foot="{{false}}" bind:close="closeDpTrend">
-  <view class="dp-row" wx:for="{{dpTrend.rows}}" wx:key="d"><text class="dpc1">{{item.d}}</text><text class="dpc2">{{item.mill}}</text><view class="dpc4">{{item.p1}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{item.chg}}">{{item.chg}}</text></view></view>
+  <view class="dp-row dpt" wx:for="{{dpTrend.rows}}" wx:key="d"><text class="dpc1">{{item.d}}</text><text class="dpc2">{{item.mill}}</text><view class="dpc4">{{item.p1}}<text class="dp-chg {{item.up ? 'up' : 'dn'}}" wx:if="{{item.chg}}">{{item.chg}}</text></view></view>
 </sheet>
 <!-- 2026-09-23 待办 1.14（D15）：调加价。只改自己手机上的测算，不保存到服务端、不影响别人和客户，所以不弹确认、不留痕 -->
 <sheet show="{{dpAddOpen}}" title="调加价 · 本机测算" sub="" mask-close="{{false}}" confirm-close="{{dpDirty}}" bind:close="closeDpAdd">
@@ -505,3 +459,4 @@
     <view class="dpa-ok" bindtap="applyDpAdd">按这个算</view>
   </view>
 </sheet>
+<newscard wx:if="{{nc}}" item="{{nc}}" bind:close="onNcClose" bind:more="onNcMore" />

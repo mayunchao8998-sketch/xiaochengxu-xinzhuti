@@ -59,13 +59,16 @@ const run = (start, end, extra) => exFn.main(Object.assign({ type: 'arrival', st
   const io0 = fs;
   const navSrc = fs.readFileSync(path.join(MP, 'utils', 'todonav.js'), 'utf8');
   // 2026-09-20 改口径：arrival 不再跳流水页（那条路要靠 openDocRange 钥匙帮他展开面板＝界面没落完），
-  // 改成宿主页就地开 components/arrival-sheet，日期跨度由宿主从待办卡 dataset 直接喂给组件。
+  // 改成宿主页就地开 pages/add-tool/sheets/arrival-sheet，日期跨度由宿主从待办卡 dataset 直接喂给组件。
   // 所以这里改成断言"跨度没丢"，而不是断言它还走 openDocRange。
   // 2026-09-20 最终口径：**正路**是宿主页当场开弹层（下面两条断言钉住）；
   // 走到 todonav 说明宿主没接住 → **兜底退回老行为**（落钥匙 + 去流水页），能办事。
   // 不许在兜底里写「请到 XX 页点开」——指路比老行为更糟（§0.4）。防线是 preflight 第二十五条。
   const arrBlk = (navSrc.match(/if \(g === 'arrival'\)[\s\S]*?\n  \}/) || [''])[0];
-  ok(/openDocRange/.test(arrBlk) && /switchTab/.test(arrBlk), 'todonav：arrival 兜底退回老行为（宿主接不住时照样能办事）');
+  // 问837 改落点：用户令「凡页内下钻一律二级页（navigateTo，带返回键）」，兜底改成 navigateTo 流水二级页 list-tool，
+  // 钥匙 openDocRange 照落（二级页 pages/list-tool/logic.js 照接）；不许再 switchTab 到 /pages/list/index。
+  ok(/openDocRange/.test(arrBlk) && /navigateTo['"]\s*,\s*(LIST_TWIN|'\/pages\/list-tool\/index')/.test(arrBlk), 'todonav：arrival 兜底落 openDocRange 并 navigateTo 流水二级页（问837，宿主接不住时照样能办事）');
+  ok(!/switchTab/.test(arrBlk) && !/pages\/list\/index/.test(arrBlk), 'todonav：arrival 兜底不再 switchTab 到流水页签页（问837）');
   ok(!/showToast/.test(arrBlk), 'todonav：兜底里没有「请到 XX 页点开」这类指路');
   ok(/openDocRange/.test(io0.readFileSync(path.join(MP, 'pages/list/index.js'), 'utf8')),
      'openDocRange 只摘掉 arrival 这一处：流水页自己的「按日导单」还在用，没被整个删掉');
@@ -78,10 +81,14 @@ const run = (start, end, extra) => exFn.main(Object.assign({ type: 'arrival', st
     const s = fs.readFileSync(path.join(MP, f), 'utf8');
     ok(/goTodoNav\(/.test(s), f + '：待办跳转走 todonav 那一份');
   });
-  ['pages/mine/index.wxml', 'pages/settle/index.wxml', 'pages/add/index.wxml'].forEach(function (f) {
+  ['pages/mine/index.wxml', 'pages/add/index.wxml'].forEach(function (f) {
     const s = fs.readFileSync(path.join(MP, f), 'utf8');
+    // 2026-10-05 甲-2 D09：settle「等我办的」列表换成「今天要处理」卡，日期跨度由 utils/todaycard.js dsOf 带（from / to），见 d966
+    if (f === 'pages/settle/index.wxml') { ok(/from: t\.dateFrom \|\| '', to: t\.dateTo \|\| ''/.test(fs.readFileSync(path.join(MP, 'utils/todaycard.js'), 'utf8')), f + '：待办项带 data-from/data-to（今天要处理卡经 todaycard.dsOf）'); return; }
     ok(/data-from="\{\{item\.dateFrom\}\}"/.test(s), f + '：待办项带 data-from/data-to');
   });
+  const settleJs = fs.readFileSync(path.join(MP, 'pages/settle/index.js'), 'utf8');
+  ok(/SETTLE_GO\s*=\s*\{\s*settle:\s*1,\s*planexport:\s*1,\s*saleinvoice:\s*1\s*\}/.test(settleJs), '结算页仅保留结算相关待办，到货由入库页和我的页承接');
   const li = fs.readFileSync(path.join(MP, 'pages/list/index.js'), 'utf8');
   ok(/docStart: f, docEnd: t2/.test(li), '流水页收到跨度后预填起止日期');
 

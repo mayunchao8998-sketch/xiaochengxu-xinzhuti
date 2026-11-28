@@ -7,9 +7,10 @@ Page({
   data: {
     // 光斑跟手机倾斜（L7），由 app.js 的 Page 包装统一喂
     gx: 0, gy: 0,
- loading: true, error: '', b: null, judge: '', tone: 'flat',
+ lite: false, loading: true, error: '', b: null, judge: '', tone: 'flat',
     hasChg: false, chgSign: '', chgDigits: [], chgArrow: '' },   // 涨跌翻牌板
   onLoad(q) {
+    this.setData({ lite: require('../../utils/lite.js').lite() });   // 降级帧，同 aitrade/list
     // 正常从客户「现货行情」页点播报条进来，品种挂在 globalData 上（只带涨跌 chg，2026-09-19 起不带绝对价 mill——客户侧一律不给挂牌价）。
     // 深链或 globalData 丢失时只有 url 的 spec，补出 dia/cat/title，涨跌下面向服务端补（服务端也不下发 mill）。
     let b = (getApp().globalData && getApp().globalData.quotePick) || null;
@@ -20,16 +21,23 @@ Page({
   },
   load(b) {
     if (!b) { this.setData({ loading: false }); return; }
+    this.setData({ loading: true, error: '', judge: '', hasChg: false });
     call('qGuestQuotes').then(d => {
-      const items = (d && d.items) || [];
+      if (!d || !Array.isArray(d.items)) throw new Error('行情回包不完整');
+      const items = d.items;
       // 同一直径各定尺挂牌价一致，取该品类+直径任一条即可
       const one = items.filter(it => it.dia === b.dia && it.cat === b.cat)[0] || null;
+      // 定稿空态：没有有效涨跌不是“持平”，也不拿进页时的旧值顶替实时行情。
+      if (!one || typeof one.chg !== 'number' || !Number.isFinite(one.chg)) {
+        this.setData({ loading: false, b: null, judge: '', hasChg: false, chgDigits: [], chgSign: '', chgArrow: '' });
+        return;
+      }
       const patch = {};
       if (one) {
         // 2026-09-19：挂牌价 mill(绝对价)不再从服务端来，也不补给客户；只补涨跌 chg。b.mill 一律不设。
-        if (b.chg === undefined || b.chg === null) patch['b.chg'] = one.chg;
+        patch['b.chg'] = one.chg;
       }
-      const chg = (one && typeof one.chg === 'number') ? one.chg : (Number(b.chg) || 0);
+      const chg = one.chg;
       const up = chg > 0, down = chg < 0;
       // 走查 L36 当初改的是「上涨时文案不对」；2026-09-18 再改一次，换的是性质：
       // 这三句原来在给客户出交易建议（「建议尽早锁价」「可择机采购」），那是替客户做买卖判断，

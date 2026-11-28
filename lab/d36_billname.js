@@ -5,8 +5,8 @@
 // 追问后定：括号里放「客户简称·项目名」，出库单和销售结算单都加，提货申请单不加。
 const fs = require('fs');
 const { load } = require('./load.js');
-const E = require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions/export/index.js';
-const M = require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions/dailyExportMail/exportCore.js';
+const E = require('path').resolve(__dirname, '..') + '/cloudfunctions/export/index.js';
+const M = require('path').resolve(__dirname, '..') + '/cloudfunctions/dailyExportMail/exportCore.js';
 const src = fs.readFileSync(E, 'utf8');
 
 // 把两个纯函数抠出来跑（这两个函数没有依赖，切片即可运行）

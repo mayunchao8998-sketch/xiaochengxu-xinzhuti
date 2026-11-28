@@ -1,0 +1,63 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "_id": "BC",
+   "mode": "in",
+   "date": "2026-10-12",
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 3,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 2066.6666666666665,
+     "costAmount": 6200
+    }
+   ],
+   "stockOwner": "物资贸易总部"
+  },
+  {
+   "_id": "BD",
+   "mode": "in",
+   "date": "2026-10-20",
+   "settleStatus": "settled",
+   "settleDate": "2026-10-31",
+   "settleNo": "BJS-IN-1",
+   "code": "BRK1020",
+   "truck": "晋A83120",
+   "party": "建龙钢铁",
+   "totalCost": 16600,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 10,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 1660,
+     "costAmount": 16600
+    }
+   ],
+   "stockOwner": "物资贸易总部"
+  },
+  {
+   "_id": "BA",
+   "mode": "in",
+   "date": "2026-10-28",
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 32,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 1937.5,
+     "costAmount": 62000,
+     "invoiced": true,
+     "invoiceNo": "FP-B0928",
+     "invoiceDate": "2026-11-09"
+    }
+   ],
+   "stockOwner": "物资贸易总部"
+  }
+ ]
+}

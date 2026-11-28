@@ -11,7 +11,7 @@
 const fs = require('fs');
 const { load } = require('./load.js');
 const settle = load('cloudfunctions/settle/index.js');
-const S = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions/settle/index.js', 'utf8');
+const S = fs.readFileSync(require('path').resolve(__dirname, '..') + '/cloudfunctions/settle/index.js', 'utf8');
 
 let bad = 0;
 function eq(name, got, want) {

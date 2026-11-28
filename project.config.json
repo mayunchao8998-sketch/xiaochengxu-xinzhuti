@@ -88,7 +88,7 @@
         "type": "glob"
       },
       {
-        "value": "_to_delete",
+        "value": "_to_delete_归档",
         "type": "folder"
       },
       {

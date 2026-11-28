@@ -101,7 +101,7 @@ const job = (id, extra) => Object.assign({ _id: id, code: 'KC-' + id, direction:
     call: async (a, d) => { as('o-k'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; } });
   pg2.okSign = () => {};
   pg2.onLoad({ cs: 'g' }); pg2.onShow(); await flush(); await flush();
-  ok(pg2.data.csNoteable === true && /库管未写说明<\/view><view class="cs-addnote" wx:if="\{\{csNoteable && cs\.status === 'completed' && !cs\.confirmNote\}\}" catchtap="csAddNote">补写说明 ›<\/view>/.test(DW), '入账没写说明的：横幅琥珀「库管未写说明」+ 单独一块「补写说明 ›」（热区 ≥ 88rpx，渲染复核三批 1）');
+  ok(pg2.data.csNoteable === true && /库管未写说明<\/view><view class="cs-addnote" wx:if="\{\{csNoteable && cs\.status === 'completed' && !cs\.confirmNote\}\}" catchtap="csAddNote">补写说明 <text class="zf"><\/text><\/view>/.test(DW) && /\.cs-addnote\{[^}]*min-height:88rpx/.test(fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/detail/index.wxss'), 'utf8')), '入账没写说明的：横幅琥珀「库管未写说明」+ 单独一块「补写说明」＋ 箭头图标 .zf（问807 全站图标化，原文字「›」已换；热区 ≥ 88rpx，渲染复核三批 1）');
   {
     let shown2 = 0, contents = [];
     const pg3 = mkPage('pages/detail/index.js', { me: me, modal: o => { shown2++; contents.push(o.content); if (shown2 === 1) o.success({ confirm: true, content: 'x' }); },
@@ -112,8 +112,6 @@ const job = (id, extra) => Object.assign({ _id: id, code: 'KC-' + id, direction:
   }
   pg2.csAddNote(); await flush(); await flush();
   ok(J('g').confirmNote === '事后补：客户少发', '点「补写说明」写一句，落单');
-  const CW = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxml'), 'utf8');
-  ok(/wx:if="\{\{item\.mismatch\}\}"> · 现场不一致/.test(CW), '存货列表卡头琥珀「· 现场不一致」');
 
   console.log('\n⑥ 审核 / 审查员返修（09-23）');
   // 2 / 5：两个库管同时补写——后到的不盖先写的、logs 不重复
@@ -131,7 +129,7 @@ const job = (id, extra) => Object.assign({ _id: id, code: 'KC-' + id, direction:
   r = await call('o-k', { action: 'confirmCustStock', id: 'j', note: { a: 1 } });
   ok(!r.ok && /写一句说明/.test(r.msg) && J('j').status === 'keeper_confirm', '确认入账传 note:{}：拦');
   // 8：事后知会只发公司领导，没有公司领导只发运维，不发分公司领导
-  S.users = S.users.filter(u => u.role !== 'boss').concat([{ _id: 'u-bT', _openid: 'o-bT', name: '天津领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '天津分公司' },
+  S.users = S.users.filter(u => u.role !== 'boss').concat([{ _id: 'u-bT', _openid: 'o-bT', name: '天津领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '集采分公司' },
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active', phoneVerified: true }]);
   S.__sent = [];
   r = await call('o-k', { action: 'confirmCustStock', id: 'j' });
@@ -144,7 +142,8 @@ const job = (id, extra) => Object.assign({ _id: id, code: 'KC-' + id, direction:
   ok(!r.ok && r.msg === '无权限或不存在', '★ 分公司领导查任意单：「无权限或不存在」');
   S.users.push({ _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' });
   r = await call('o-b', { action: 'custStockList' });
-  ok(r.ok && r.data.jobs.length > 0, '公司领导照旧全看');
+  // 2026-09-24 D9（1.7 U9，审核插件）：公司领导只列待他审批的入库，其余不列
+  ok(r.ok && r.data.jobs.every(j => j.status === 'pending_approval' && j.direction === 'in') && r.data.jobs.length === S.customer_stock_jobs.filter(j => j.status === 'pending_approval' && j.direction === 'in').length, '公司领导：只列待审批的入库（D9，' + r.data.jobs.length + ' 张）');
   r = await call('o-k', { action: 'custStockList' });
   ok(r.ok && r.data.jobs.length > 0, '库管照旧全看');
   const API = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');

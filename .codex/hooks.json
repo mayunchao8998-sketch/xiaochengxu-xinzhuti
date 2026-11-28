@@ -1,0 +1,56 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '/Users/machao/Desktop/小程序-新主体/.codex/hooks/prebackup.py'",
+            "timeout": 15,
+            "statusMessage": "改前备份"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '/Users/machao/Desktop/小程序-新主体/.codex/hooks/postcheck.py'",
+            "timeout": 120,
+            "statusMessage": "改后检查"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "auto|manual",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '/Users/machao/Desktop/小程序-新主体/.codex/hooks/compact_hook.py'",
+            "timeout": 10,
+            "statusMessage": "压缩前记日志"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 '/Users/machao/Desktop/小程序-新主体/.codex/hooks/compact_hook.py'",
+            "timeout": 10,
+            "statusMessage": "压缩后恢复"
+          }
+        ]
+      }
+    ]
+  }
+}

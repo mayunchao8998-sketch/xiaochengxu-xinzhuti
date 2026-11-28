@@ -1,0 +1,17 @@
+<view class="sp-row {{lite ? 'lite' : ''}} {{mo}}" bindtap="show">
+  <text class="sp-k">业务经理</text>
+  <view class="sp-v" wx:if="{{cur}}"><text class="sp-av">{{cur.ch}}</text><text class="sp-n">{{cur.name}}</text><text class="sp-go"><text class="zf"></text></text></view>
+  <view class="sp-v" wx:else><text class="sp-no"><text class="sp-dot"></text>未指定</text><text class="sp-go"><text class="zf"></text></text></view>
+</view>
+<!-- 2026-10-09 定稿 运维代录选业务经理 图2：最近用过的人居中胶囊，不加标签字 -->
+<view class="sp-mru" wx:if="{{chips.length}}">
+  <text class="sp-c {{item.uid === uid ? 'on' : ''}}" wx:for="{{chips}}" wx:key="uid" data-u="{{item.uid}}" bindtouchstart="pick">{{item.name}}</text>
+</view>
+<!-- 定稿 图3：标题「选择业务经理」；首行「不指定」（— 头像）；每行玻璃行，选中行抬亮、右侧 ✓ 单位 -->
+<!-- 问1093-02（问892）：半屏放进 root-portal 脱离父级，宿主卡的 backdrop-filter 不再把 fixed 遮罩和半屏困在卡内 -->
+<root-portal enable="{{true}}">
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{open}}" title="选择业务经理" has-foot="{{false}}" bind:close="hide">
+  <view class="sp-li {{uid ? '' : 'on'}}" data-u="" bindtap="pick"><text class="sp-av dim">—</text><text class="sp-n">不指定</text></view>
+  <view class="sp-li {{item.uid === uid ? 'on' : ''}}" wx:for="{{people}}" wx:key="uid" data-u="{{item.uid}}" bindtap="pick"><text class="sp-n">{{item.name}}</text><text class="sp-un {{item.uid === uid ? 'ck' : ''}}"><text wx:if="{{item.uid === uid}}" class="zk"></text> {{item.unit}}</text></view>
+</sheet>
+</root-portal>

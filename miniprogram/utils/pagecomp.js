@@ -36,7 +36,7 @@ module.exports = function pagecomp(opts, logicalRoute) {
     pullDown: function () { if (typeof opts.onPullDownRefresh === 'function') call(this, 'onPullDownRefresh'); else wx.stopPullDownRefresh(); },
     reachBottom: function () { call(this, 'onReachBottom'); },
     pageScroll: function (e) { call(this, 'onPageScroll', [e]); },
-    canLeave: function () { return typeof opts.canLeave === 'function' ? opts.canLeave.call(this) : true; },
+    canLeave: function (done) { return typeof opts.canLeave === 'function' ? opts.canLeave.call(this, done) : true; },   // 2026-09-24 第 1-2 批 F4：带上「选完再走」的回调
     // —— 页面级能力的替身 ——
     getTabBar: function () { const h = hostPage(); return h && typeof h.getTabBar === 'function' ? h.getTabBar() : null; }
   });
@@ -46,6 +46,8 @@ module.exports = function pagecomp(opts, logicalRoute) {
     lifetimes: {
       created: function () {
         this.route = String(logicalRoute || '').replace(/^\//, '');
+        // 2026-10-06 修件 wff：非函数的顶层键（如 plan 的 _draftKeys）Component 不收，照 Page 的样子深拷挂到实例上——缺了它 plan onLoad 末行 DB.attach 抛错，「提计划」一直「正在载入计划…」
+        Object.keys(opts).forEach(k => { if (k !== 'data' && !LIFE[k] && typeof opts[k] !== 'function' && opts[k] !== undefined) this[k] = JSON.parse(JSON.stringify(opts[k])); });
         const raw = this.setData;
         const self = this;
         this.setData = function (d, cb) { if (self._unloaded) return; return raw.call(self, d, cb); };

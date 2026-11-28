@@ -8,6 +8,7 @@
 #   环境变量 BIGTABLE 可指定大表路径，默认 厂边库/04-库存台账/山晋国贸出入库总表.xlsx
 import json, os, shutil, subprocess, sys, tempfile, datetime
 import openpyxl
+import _tmpclean   # 问1090-03：临时目录退出／被信号杀都清
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DESK = os.path.abspath(os.path.join(HERE, '..', '..'))

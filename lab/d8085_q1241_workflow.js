@@ -1,0 +1,20 @@
+// 问1241：workflow 静态核——uses 钉 SHA、权限最小、只一个 Claude 认证、日志不打业务数、模拟没额度须带测试日期
+const fs = require('fs'), path = require('path');
+const t = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/brief-writer.yml'), 'utf8');
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('红：' + m); } else console.log('绿：' + m); };
+const uses = t.split('\n').filter(l => /^\s*uses:/.test(l));
+ok(uses.length === 2, 'uses 只有两处（checkout、claude-code-action），实际 ' + uses.length);
+ok(uses.every(l => /@[0-9a-f]{40}\s/.test(l)), '每个 uses 都钉 40 位 SHA');
+ok(/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515/.test(t), 'claude-code-action 钉审核指定 SHA');
+ok(!/id-token/.test(t), '没有 id-token');
+ok(/permissions:\n  contents: read\n/.test(t), 'permissions 只有 contents: read');
+ok(/claude_code_oauth_token:/.test(t) && !/anthropic_api_key/i.test(t), '认证只留 claude_code_oauth_token');
+ok(/show_full_output: false/.test(t), 'show_full_output 关');
+ok(/MB_DESK_READ_KEY/.test(t) && /MB_DESK_WRITE_KEY/.test(t), '读写两把钥匙分名');
+ok(/\"action\":\"pull\"|"action":"pull"/.test(t) || /action.*pull/.test(t), '取数走读口');
+ok(/模拟没额度必须填测试日期/.test(t), '模拟没额度无测试日期即退出');
+ok(/quota_simulated/.test(t) && /else: whole = 'other'|whole = 'other'/.test(t), '判不出一律 other 走回落');
+ok(!/echo .*(\$\{?MB_DESK|OAUTH)/.test(t), '不回显钥匙');
+ok(/date -u -d 'tomorrow'/.test(t), '月报核 UTC 明天是 1 号');
+console.log(bad ? 'd8085 红 ' + bad : 'd8085 全绿');
+process.exit(bad ? 1 : 0);

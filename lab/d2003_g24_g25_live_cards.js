@@ -1,0 +1,27 @@
+process.env.FIXED_NOW = "2026-10-12T02:00:00Z";
+const path = require("path");
+process.env.NODE_PATH = [path.join(__dirname, "node_modules"), path.join(__dirname, "vendor/node_modules")].join(path.delimiter);
+require("module").Module._initPaths();
+require("./clock_fixed");
+const F = require("./g22_fixture");
+const RT = require("../cloudfunctions/ai/remind_trend.js");
+let bad = 0, n = 0;
+const ok = (c, m) => { n++; console.log((c ? "  ✅ " : "  ❌ ") + m); if (!c) bad++; };
+const clone = x => JSON.parse(JSON.stringify(x));
+const run = (doc, o) => RT.serve(doc, Object.assign({ orders: F.orders(), today: "2026-10-12", credit: null, hour: 10, sentToday: 0 }, o || {}));
+const end = () => { console.log("\n" + (n - bad) + "/" + n + " 通过" + (bad ? "（有失败）" : "")); process.exit(bad ? 1 : 0); };
+// d2003 · G24 老客户很久没下单 ＋ G25 预付额度快用满：实时卡；G25 读不到写暂不可用；先款后货下 G25 只看预付额度
+let r = run(F.sealed()); const g = r.g24;
+ok(g.status === "ok" && g.count === 1 && g.cards[0].title === "老客户X 好久没下单了" && !/\d/.test(g.cards[0].title.replace("老客户X", "")) && g.cards[0].cells[1].v === "14" && g.cards[0].cells[1].k === "往常间隔（天）" && g.cards[0].cells[0].k === "上次下单（天前）" && g.cards[0].cells[0].v === "44", "1 G24 老客户X 44 天、往常 14 天一单（实得 " + (g.cards[0] && g.cards[0].title) + "）");
+ok(g.cards[0].cells[2].v === "1,500.00" && g.cards[0].cells[2].k === "近 90 天毛利（元）" && g.cards[0].action, "1b G24 带近 90 天毛利和处理建议");
+r = run(F.sealed(), { today: "2026-08-30" });
+ok(r.g24.count === 0, "2 离上次下单才 1 天：不命中");
+r = run(F.sealed(), { cfg: { g22_staleFactor: 5 } });
+ok(r.g24.count === 0, "2b 倍数调到 5（要 70 天）：不命中");
+ok(r.g25.status === "unavailable" && r.g25.reason === "NO_CREDIT", "3 没有预付台账：G25 暂不可用");
+r = run(F.sealed(), { credit: [{ name: "甲客户", prepaidFen: 1000000, occupiedFen: 900000, state: "ok" }, { name: "乙客户", prepaidFen: 1000000, occupiedFen: 100000, state: "ok" }, { name: "丙客户", prepaidFen: 0, occupiedFen: 0, state: "unknown" }] });
+ok(r.g25.status === "ok" && r.g25.count === 1 && r.g25.cards[0].id === "G25" && /甲客户/.test(r.g25.cards[0].title), "4 预付 90% 已占用的甲客户出卡，乙客户、读不到的丙客户不出（实得 " + r.g25.count + "）");
+ok(!/欠款|未回款|回款/.test(JSON.stringify(r.g25)), "4b G25 没有欠款字样");
+r = run(F.sealed(), { credit: [{ name: "甲客户", prepaidFen: 1000000, occupiedFen: 900000, state: "ok" }], cfg: { creditUsedPct: 95 } });
+ok(r.g25.count === 0, "5 门槛调到 95%：不命中");
+end();

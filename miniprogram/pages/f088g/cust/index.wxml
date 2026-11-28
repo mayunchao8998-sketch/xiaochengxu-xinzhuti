@@ -1,0 +1,34 @@
+<view class="pg page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{error}}"><text>{{error}}</text></view>
+  <view class="nm">{{party}}</view>
+  <block wx:if="{{f}}">
+    <view class="g3 cd">
+      <view class="cells">
+        <view class="ce"><view class="ck">近三月成交（吨）</view><view class="cv">{{f.head.tons3m}}</view></view>
+        <view class="ce"><view class="ck">成交（笔）</view><view class="cv">{{f.head.n3m}}</view></view>
+        <view class="ce"><view class="ck">上次成交</view><view class="cv">{{f.head.date}}</view></view>
+      </view>
+    </view>
+    <view class="g3 cd rw">
+      <view class="ln"><text class="k">常买规格</text><text class="v">{{f.head.spec}}</text></view>
+      <view class="ln"><text class="k">上次价（元/吨）</text><text class="v">{{f.head.price}}</text></view>
+      <view class="ln"><text class="k">上次数量（吨）</text><text class="v">{{f.head.qty}}</text></view>
+    </view>
+    <view class="fbar {{lite ? 'lite' : ''}}"><view class="gcap full"><view class="gcap-b cbtn" bindtap="open"><text class="lic-sp gi"></text>生成跟进话术</view></view></view>
+  </block>
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="跟进话术草稿" has-foot="{{true}}" bind:close="close">
+    <view class="sh {{lite ? 'lite' : ''}}" wx:if="{{f}}">
+      <view class="tag cer" wx:if="{{f.checked}}">已自检</view>
+      <view class="tx">{{f.text}}</view>
+      <view class="cells g3 mini">
+        <view class="ce"><view class="ck">成交规格</view><view class="cv s">{{f.cells.lastSpec}}</view></view>
+        <view class="ce"><view class="ck">上次价（元/吨）</view><view class="cv s">{{f.cells.price}}</view></view>
+        <view class="ce"><view class="ck">上次时间</view><view class="cv s">{{f.cells.date}}</view></view>
+      </view>
+    </view>
+    <view slot="foot" class="dfoot {{lite ? 'lite' : ''}}">
+      <view class="gcap full"><view class="gcap-b wbtn {{busy ? 'off' : ''}}" bindtap="another"><text class="lic-rd gi"></text>换一版</view><view class="gcap-b cbtn {{f && f.checked ? '' : 'off'}}" bindtap="copy"><text class="lic-cp gi"></text>{{copied ? '已复制' : '复制'}}</view></view>
+    </view>
+  </sheet>
+  <fade-blur wx:if="{{f}}" anchor="144" />
+</view>

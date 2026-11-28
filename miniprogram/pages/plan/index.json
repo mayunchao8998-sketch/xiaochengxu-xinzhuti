@@ -3,9 +3,20 @@
   "navigationBarTextStyle": "black",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
     "oksign": "/components/oksign/index",
-    "brandload": "/components/brandload/index",
+    "skel": "/components/skel/index",
     "emptydraw": "/components/emptydraw/index",
-    "custom-tab-bar": "/custom-tab-bar/index"
+    "sheet": "/components/sheet/index",
+    "price-sheet": "/components/price-sheet/index",
+    "plan-check": "/components/plan-check/index",
+    "custom-tab-bar": "/custom-tab-bar/index",
+    "sales-pick": "/components/sales-pick/index",
+    "dup-sheet": "/pages/pickup-tool/sheets/dup-sheet/index",
+    "cbook": "/pages/custbook/cbook/index"
+  },
+  "componentPlaceholder": {
+    "dup-sheet": "view",
+    "cbook": "view"
   }
 }

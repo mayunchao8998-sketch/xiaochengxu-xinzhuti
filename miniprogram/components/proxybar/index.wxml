@@ -1,0 +1,8 @@
+<!-- 问353 353-04：青瓷染色液态玻璃常驻条；青瓷只点缀在小点与退出钮字；退出钮热区 88 -->
+<view class="pbar {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{p}}">
+  <view class="l">
+    <view class="l1"><view class="dot"></view>正在替<text class="nm">{{p.name}}</text>办</view>
+    <view class="l2"><text>{{p.roleName}}</text><text wx:if="{{p.unit}}">{{p.unit}}</text></view>
+  </view>
+  <view class="hot" bindtap="out" aria-role="button" aria-label="退出代办"><text class="out">退出代办</text></view>
+</view>

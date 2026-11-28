@@ -3,6 +3,7 @@ const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
 const { load, S, as } = require('./load');
+if (!S.__newGate) S.__newGate = 'on';   // 2026-09-27 第 54 条（审核 09-26 ⑤）：桩没记录默认按关，本演练钉的是开闸行为，显式开（offrun 那一遍已写 'off' 的照关）
 const settle = load('cloudfunctions/settle/index.js');
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;

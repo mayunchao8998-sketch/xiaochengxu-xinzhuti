@@ -1,0 +1,6 @@
+{
+  "F|aistats/index.wxss|.s+.s": "分段控件（UISegmentedControl 式）：同一控件的几段紧贴，不是并排独立按钮；每段高 ≥88rpx，段与段不留缝是该控件的标准形态",
+  "F|aitrade/detail.wxss|.sg+.sg": "同上，分段控件",
+  "F|aitrade/list.wxss|.sg+.sg": "同上，分段控件",
+  "E|aitrade/list.wxss|.scope": "扫描按类名判：.scope 本身只是范围标签（不可点），可点的是 .scope.outc「建议结果账」，实际宽 ≥ 左右 padding 32＋5 字×22＝142rpx"
+}

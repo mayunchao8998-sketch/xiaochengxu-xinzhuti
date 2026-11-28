@@ -1,0 +1,4 @@
+<view class="us-one" wx:if="{{items.length === 1}}">{{items[0].label}}</view>
+<view class="us-seg {{lite ? 'lite' : ''}}" wx:else>
+  <view class="us-sg {{idx === it.i ? 'on' : ''}}" wx:for="{{items}}" wx:for-item="it" wx:key="i" data-i="{{it.i}}" bindtap="onTap" aria-role="button">{{it.label}}</view>
+</view>

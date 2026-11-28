@@ -1,0 +1,255 @@
+<!-- 结算对账 · 弹层业务组件（2026-09-20）。内容与 pages/settle 那段一字不差地搬来，
+     只把宿主身份 isPurchase 改成组件属性 canWrite（身份由宿主传，组件不自查角色）。
+     两种呈现一份实现：inline=true 平铺（settle 页自己用，第二段才接）、否则套 components/sheet 的壳。 -->
+<block wx:if="{{inline}}">
+    <view class="card pick" wx:if="{{canWrite}}" bindtap="choose">
+      <view class="pt">{{fileName || '上传建龙结算单'}}</view>
+      <view class="ps">{{fileName ? '重新选择' : ''}}</view>
+    </view>
+
+    <view class="tip err" wx:if="{{canWrite && error}}">{{error}}</view>
+    <block wx:if="{{canWrite && stat}}">
+
+      <!-- 2026-09-05 试过汇总裸顶 + 每车裸块，马看过并排后选**保留有框**。回退。 -->
+      <view class="card stat">
+        <view class="srow">
+          <!-- 走查 H36：汇总数的是「行」，下面分组数的是「车」，标签里写明白，别让两个数看着对不上 -->
+          <view class="sc"><view class="sv ok">{{stat.matched}}</view><view class="sk">已匹配（行）</view></view>
+          <view class="sc"><view class="sv warn">{{stat.diff}}</view><view class="sk">数量不符（行）</view></view>
+          <view class="sc"><view class="sv miss">{{stat.missing}}</view><view class="sk">未登记（行）</view></view>
+          <view class="sc"><view class="sv gray">{{stat.extra}}</view><view class="sk">我方多出（行）</view></view>
+        </view>
+        <view class="exp" bindtap="exportSettle">导出对账表 Excel</view>
+      </view>
+
+      <block wx:if="{{diffGroups.length}}">
+        <view class="gtitle warn-t">数量不符　{{diffGroups.length}} 车</view>
+        <view class="card g" wx:for="{{diffGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}">　{{item.area}}</text></view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">结算 {{r.qty}}</text>
+            <text class="rq">登记 {{r.ourQty}}</text>
+            <text class="rd">差 {{r.diffText}}</text>   <!-- 走查 H36：带正负号和单位 -->
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{missGroups.length}}">
+        <view class="gtitle miss-t">未登记　{{missGroups.length}} 车</view>
+        <view class="card g" wx:for="{{missGroups}}" wx:key="key" wx:for-index="gi">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}">　{{item.area}}</text></view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf">
+            <view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view>
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{redPairedGroups.length}}">
+        <view class="gtitle gray-t">作废重开　{{stat.redPaired}} 行</view>
+        <view class="card g" wx:for="{{redPairedGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf"><view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view></view>
+        </view>
+      </block>
+
+      <block wx:if="{{redGroups.length}}">
+        <view class="gtitle warn-t">作废退货　{{stat.redAlone}} 行</view>
+        <view class="card g" wx:for="{{redGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf"><view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view></view>
+        </view>
+      </block>
+
+      <block wx:if="{{extraList.length}}">
+        <view class="gtitle gray-t">我方多出　{{extraList.length}} 项</view>
+        <view class="card">
+          <view class="gr" wx:for="{{extraList}}" wx:key="index">
+            <text class="rs sgn" wx:if="{{item.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{item.sseg.kind}}">{{item.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{item.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{item.sshort}}</text>
+            <text class="plate rqp">{{item.truck}}</text><text class="rq">{{item.date}}</text>
+            <text class="ra">{{item.qty}} 吨</text>
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{okGroups.length}}">
+        <view class="gtitle ok-t" bindtap="toggleOk">已匹配　{{okGroups.length}} 车　{{showOk ? '收起' : '展开'}}</view>
+        <block wx:if="{{showOk}}">
+          <view class="card g" wx:for="{{okGroups}}" wx:key="key">
+            <view class="gh">
+              <text class="plate">{{item.truck}}</text>
+              <text class="gd">{{item.date}}</text>
+            </view>
+            <view class="gp" wx:if="{{item.code}}">{{item.code}}</view>
+            <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+              <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+              <view class="rq-pair"><view class="rq-cell"><text class="rq-label">数量（吨）</text><text class="rq-value">{{r.qty}}</text></view><view class="rq-cell"><text class="rq-label">单价（元/吨）</text><text class="rq-value">{{r.price}}</text></view></view>
+              <text class="ra">{{r.amount}} 元</text>
+            </view>
+          </view>
+        </block>
+        <button class="apply" loading="{{applying}}" bindtap="apply">回填 {{stat.matched}} 行金额</button>
+      </block>
+
+    </block>
+</block>
+
+<!-- mask-close 一律 false（2026-09-20 审核插队）：点遮罩是**误触** —— 他手指本来冲着内容去的、
+     偏一点落在外面，那条路不该有毁掉他填的东西的权力。原来只传 `{{!busy}}`，**只挡住了"上传中"那一半，
+     漏了"填了一半"那一半**。✕ 那条路是他自己决定要走，该问一句，但要动壳 + 七个宿主，明天做。
+     依据：Apple《Human Interface Guidelines · Modality》原文
+     「When necessary, help people avoid data loss by getting confirmation before closing a modal view.
+      Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
+      the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
+     （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
+<sheet neutral="{{true}}" lite="{{lite}}" class="v5 {{lite ? 'lite' : ''}}" wx:else show="{{show}}" title="对建龙结算单" sub="上传结算单，逐车比对后回填结算价"
+       mask-close="{{false}}" has-foot="{{false}}" confirm-close="{{!!fileName}}" bind:close="onSheetClose">
+    <view class="card pick" wx:if="{{canWrite}}" bindtap="choose">
+      <view class="pt">{{fileName || '上传建龙结算单'}}</view>
+      <view class="ps">{{fileName ? '重新选择' : ''}}</view>
+    </view>
+
+    <view class="tip err" wx:if="{{canWrite && error}}">{{error}}</view>
+    <block wx:if="{{canWrite && stat}}">
+
+      <!-- 2026-09-05 试过汇总裸顶 + 每车裸块，马看过并排后选**保留有框**。回退。 -->
+      <view class="card stat">
+        <view class="srow">
+          <!-- 走查 H36：汇总数的是「行」，下面分组数的是「车」，标签里写明白，别让两个数看着对不上 -->
+          <view class="sc"><view class="sv ok">{{stat.matched}}</view><view class="sk">已匹配（行）</view></view>
+          <view class="sc"><view class="sv warn">{{stat.diff}}</view><view class="sk">数量不符（行）</view></view>
+          <view class="sc"><view class="sv miss">{{stat.missing}}</view><view class="sk">未登记（行）</view></view>
+          <view class="sc"><view class="sv gray">{{stat.extra}}</view><view class="sk">我方多出（行）</view></view>
+        </view>
+        <view class="exp" bindtap="exportSettle">导出对账表 Excel</view>
+      </view>
+
+      <block wx:if="{{diffGroups.length}}">
+        <view class="gtitle warn-t">数量不符　{{diffGroups.length}} 车</view>
+        <view class="card g" wx:for="{{diffGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}">　{{item.area}}</text></view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">结算 {{r.qty}}</text>
+            <text class="rq">登记 {{r.ourQty}}</text>
+            <text class="rd">差 {{r.diffText}}</text>   <!-- 走查 H36：带正负号和单位 -->
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{missGroups.length}}">
+        <view class="gtitle miss-t">未登记　{{missGroups.length}} 车</view>
+        <view class="card g" wx:for="{{missGroups}}" wx:key="key" wx:for-index="gi">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gp" wx:if="{{item.project}}">{{item.project}}<text wx:if="{{item.area}}">　{{item.area}}</text></view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf">
+            <view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view>
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{redPairedGroups.length}}">
+        <view class="gtitle gray-t">作废重开　{{stat.redPaired}} 行</view>
+        <view class="card g" wx:for="{{redPairedGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf"><view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view></view>
+        </view>
+      </block>
+
+      <block wx:if="{{redGroups.length}}">
+        <view class="gtitle warn-t">作废退货　{{stat.redAlone}} 行</view>
+        <view class="card g" wx:for="{{redGroups}}" wx:key="key">
+          <view class="gh">
+            <text class="plate">{{item.truck}}</text>
+            <text class="gd">{{item.date}}</text>
+          </view>
+          <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+            <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+            <text class="rq">{{r.qty}} 吨</text>
+            <text class="ra">{{r.amount}} 元</text>
+          </view>
+          <view class="gf"><view class="gsum-grid"><view class="gsum-cell"><text class="gsum-label">项目</text><text class="gsum-value">{{item.n}}<text>项</text></text></view><view class="gsum-cell"><text class="gsum-label">吨数</text><text class="gsum-value">{{item.qty}}<text>吨</text></text></view><view class="gsum-cell"><text class="gsum-label">金额</text><text class="gsum-value">{{item.amount}}<text>元</text></text></view></view></view>
+        </view>
+      </block>
+
+      <block wx:if="{{extraList.length}}">
+        <view class="gtitle gray-t">我方多出　{{extraList.length}} 项</view>
+        <view class="card">
+          <view class="gr" wx:for="{{extraList}}" wx:key="index">
+            <text class="rs sgn" wx:if="{{item.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{item.sseg.kind}}">{{item.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{item.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{item.sshort}}</text>
+            <text class="plate rqp">{{item.truck}}</text><text class="rq">{{item.date}}</text>
+            <text class="ra">{{item.qty}} 吨</text>
+          </view>
+        </view>
+      </block>
+
+      <block wx:if="{{okGroups.length}}">
+        <view class="gtitle ok-t" bindtap="toggleOk">已匹配　{{okGroups.length}} 车　{{showOk ? '收起' : '展开'}}</view>
+        <block wx:if="{{showOk}}">
+          <view class="card g" wx:for="{{okGroups}}" wx:key="key">
+            <view class="gh">
+              <text class="plate">{{item.truck}}</text>
+              <text class="gd">{{item.date}}</text>
+            </view>
+            <view class="gp" wx:if="{{item.code}}">{{item.code}}</view>
+            <view class="gr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="index">
+              <text class="rs sgn" wx:if="{{r.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{r.sseg.kind}}">{{r.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{r.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{r.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></text><text class="rs" wx:else>{{r.sshort}}</text>
+              <view class="rq-pair"><view class="rq-cell"><text class="rq-label">数量（吨）</text><text class="rq-value">{{r.qty}}</text></view><view class="rq-cell"><text class="rq-label">单价（元/吨）</text><text class="rq-value">{{r.price}}</text></view></view>
+              <text class="ra">{{r.amount}} 元</text>
+            </view>
+          </view>
+        </block>
+        <button class="apply" loading="{{applying}}" bindtap="apply">回填 {{stat.matched}} 行金额</button>
+      </block>
+
+    </block>
+</sheet>

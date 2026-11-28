@@ -17,7 +17,7 @@ const w2 = n => (n/10000).toFixed(3);   // 万元三位小数（09-09）
 // 起始账：入库 100 吨 Φ20（302,500），出库 40 吨，直发 0
 let ORDERS = [
   { _id:'i1', mode:'in',  date:'2026-08-10', items:[{ spec:'Φ20×12000', weight:100, pieces:0 }] },
-  { _id:'o1', mode:'out', date:'2026-08-15', items:[{ spec:'Φ20×12000', weight:40,  pieces:0 }], saleAmount:143000, payStatus:'paid' },
+  { _id:'o1', mode:'out', wxStatus:'done', date:'2026-08-15', items:[{ spec:'Φ20×12000', weight:40,  pieces:0 }], saleAmount:143000, payStatus:'paid' },
 ];
 let SALE = [{ _id:'paid', s:143000 }, { _id:'unpaid', s:0 }];
 
@@ -85,7 +85,7 @@ ok(!pg.data.flip || (pg.data.flip.stock === true && pg.data.flip.sale === true &
    '三块牌都翻了（进页必翻；桩环境翻牌动画可能不触发，不阻断业务断言）');
 
 // —— 步骤 2：卖掉 20 吨 Φ16，收款 71,000（对外未回款）
-ORDERS.push({ _id:'o2', mode:'out', date:'2026-08-28', items:[{ spec:'Φ16×12000', weight:20, pieces:0 }], saleAmount:71000, payStatus:'unpaid' });
+ORDERS.push({ _id:'o2', mode:'out', wxStatus:'done', date:'2026-08-28', items:[{ spec:'Φ16×12000', weight:20, pieces:0 }], saleAmount:71000, payStatus:'unpaid' });
 SALE = [{ _id:'paid', s:143000 }, { _id:'unpaid', s:71000 }];
 await new Promise(r=>pg.load(r));
 const c = snap();
@@ -135,14 +135,24 @@ ok(e.sale === '299.000', '只有销售额跟着变：'+e.sale);
 // 旧公式（存货+应收+直发未回款），领导两个页面看到两个数。
 console.log('\n  ⑥ 已用只准一份算法');
 const fs = require('fs');
-const MP = require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram/';
+const MP = require('path').resolve(__dirname, '..') + '/miniprogram/';
 const src = f => fs.readFileSync(MP + f, 'utf8');
 ok((src('utils/price.js').match(/function fundUsed\(/g) || []).length === 1,
    'fundUsed 在 utils/price.js 里只定义一次');
-['pages/stock/index.js', 'pages/inventory/index.js', 'pages/report/index.js', 'pages/climit/index.js']
+['pages/stock/index.js', 'pages/inventory/index.js', 'pages/climit/index.js']
   .forEach(function (f) {
     ok(/fundUsed\(/.test(src(f)), f.replace('pages/', '').replace('/index.js', '') + ' 用的是 fundUsed');
   });
+// 10-04 18 号周报新页不再自算，额度占用改由服务端 qWeeklyReport 出：服务端那份也得是同一个 fundUsed（api/price.js 与 utils/price.js 同一函数体），页面不再碰
+{
+  const API = require('path').resolve(__dirname, '..') + '/cloudfunctions/api/';
+  const body = t => (t.match(/\nfunction fundUsed\([\s\S]*?\n\}/) || [''])[0];
+  ok(/PRICE\.fundUsed\(/.test(fs.readFileSync(API + 'weeklyreport.js', 'utf8')) && body(fs.readFileSync(API + 'price.js', 'utf8')) !== '' && body(fs.readFileSync(API + 'price.js', 'utf8')) === body(src('utils/price.js')),
+     'report（服务端 qWeeklyReport）用的是 fundUsed，且与 utils/price.js 同一函数体');
+  // 10-09 Y 路周报 D：页面读服务端 inventoryComparison.fundUsedFen（两个期末点已用差额，服务端算好）——只读回包字段不算自算；
+  //   仍禁：调用 fundUsed(…) 自算、碰 fundLimit 额度配置、loadPriced。
+  ok(!/fundUsed\s*\(|fundLimit|loadPriced/.test(src('pages/report/index.js')), 'report 页面不自算已用（不调 fundUsed()）、不读额度配置');
+}
 // 报告页不许再出现旧公式的痕迹
 ok(!/const occ = stockCost \+ recv \+ dOcc/.test(src('pages/report/index.js')),
    '经营报告里那条旧的「存货+应收+直发」合计占用已经清干净');

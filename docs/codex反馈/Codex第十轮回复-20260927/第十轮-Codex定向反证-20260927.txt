@@ -1,0 +1,6 @@
+AUDIT_TODO true
+AUDIT_DESTINATION {"ok":true,"data":{"list":[]}}
+[73] auditMiss 读失败 database request timeout
+AUDIT_READFAIL {"ok":true,"hasAuditTodo":false}
+BINDER_READFAIL {"text":"2026-09：出库单还没标装订（本月 1 张）；提货单还没标装订（本月 1 张）。","table":[{"本册":"出库单","已装订":"否","张数":1},{"本册":"提货单","已装订":"否","张数":1}]}
+PHONE_READFAIL {"text":"已按你说的填好，改一下就能提交。","draft":{"rows":[{"spec":"Φ16×12000","pieces":0,"weight":2}],"planDate":"","projectName":"","address":"","customerName":"","truckNo":"晋A12345","driver":"测试司机","driverPhone":""},"needConfirm":true}

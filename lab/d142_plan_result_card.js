@@ -16,7 +16,8 @@ ok(/doneCode:\s*''/.test(js), 'doneCode 初值空串');
 ok(/doneText:\s*''/.test(js), 'doneText 初值空串');
 
 console.log('\n② 主提交路径捕获 schemeCode');
-ok(/call\('submitPlan',\s*payload\)\)\.then\(\s*res\s*=>/.test(js),
+// 2026-09-27 第 64 条：提交改成先开业务意图再交（规格-U 预付计划防重 §3.1），写法变成 send().then(res => …)；核的仍是「回调接收 res」
+ok(/(call|submitFlow)\('submitPlan',\s*payload\)\)\.then\(\s*res\s*=>/.test(js) || (/submitFlow\('submitPlan', Object\.assign\(\{\}, payload/.test(js) && /send\(\)\.then\(res =>/.test(js)),
    'submitPlan 回调接收 res（原来没接返回值）');
 ok(/doneCode:\s*\(res && res\.schemeCode\)/.test(js), 'doneCode 取 res.schemeCode');
 ok(/okDone:\s*true/.test(js), '成功后 okDone 置 true');

@@ -27,7 +27,7 @@ var COLS = ['customer_stock_jobs', 'customer_stock_ledger', 'plans', 'orders'];
 function normCompanyKey(str) {
   var x = String(str == null ? '' : str);
   // 2026-09-24 隔离复查 ③：先 NFKC，再去掉组合附加符（\p{Mn}，含变体选择符）和半角韩文填充 U+FFA0（同 api）
-  x = x.normalize('NFKC').replace(/[\p{Mn}\uFFA0]/gu, '');
+  x = x.normalize('NFKC').replace(/[\p{Mn}\p{Me}\p{Cc}\p{Co}\uFFA0]/gu, '');   // 返修单 9：再去掉控制符 Cc、私用区 Co、包围符 Me；繁简不归一
   x = x.replace(/[！-～]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
   x = x.replace(/　/g, ' ');
   // 2026-09-24 隔离返修 1 / 7：去全部格式字符（\p{Cf}：零宽、方向控制、U+180E、U+061C…）+ 韩文填充 U+3164 / U+115F、盲文空白 U+2800、U+034F——
@@ -47,7 +47,8 @@ async function all(col, where) {
   var out = [], skip = 0;
   for (;;) {
     var r;
-    try { r = await db.collection(col).where(where).skip(skip).limit(100).get(); }
+    // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+    try { r = await db.collection(col).where(where).orderBy('_id', 'asc').skip(skip).limit(100).get(); }
     catch (e) { if (looksAbsent(e)) { if (MISSING.indexOf(col) < 0) MISSING.push(col); return out; } throw e; }
     out = out.concat(r.data || []);
     if (!r.data || r.data.length < 100) break;
@@ -197,7 +198,7 @@ exports.main = async function (event) {
       var x = out.fixes[f];
       // 条件写：只写还没有 companyKey 的（跑两次、或上线后新单已带 companyKey，都不覆盖）
       // 上线后新单业务经理录的计划 / 它出的单 companyKey 写的是空串，也算「没有」
-      var w = await db.collection(x.col).where(_.and([{ _id: x.id }, _.or([{ companyKey: _.exists(false) }, { companyKey: '' }])]))
+      var w = await db.collection(x.col).where(_.and([{ _id: x.id }, _.or([{ companyKey: _.exists(false) }, { companyKey: '' }, { companyKey: null }])]))   // 2026-09-24 隔离返修单 8：null 也算没有
         .update({ data: { companyKey: x.key, companyKeyFrom: FROM, companyKeyAt: db.serverDate() } });
       out.rep.fixed += (w && w.stats && w.stats.updated) || 0;
     }

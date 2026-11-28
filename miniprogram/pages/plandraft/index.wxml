@@ -1,0 +1,77 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{error}}"><text class="ed"></text>{{error}}</view>
+  <view class="gl" wx:if="{{loading}}"><view class="ld">读取中</view></view>
+  <block wx:if="{{has}}">
+    <view class="gl">
+      <view class="nmg">
+        <view class="nmc"><text class="nmk">草稿（张）</text><text class="nmv">{{cnt.total}}</text></view>
+        <view class="nmc"><text class="nmk">已核对（张）</text><text class="nmv ok">{{cnt.checked}}</text></view>
+        <view class="nmc"><text class="nmk">待核对（张）</text><text class="nmv wn">{{cnt.todo}}</text></view>
+        <view class="nmc"><text class="nmk">缺项（张）</text><text class="nmv bad">{{cnt.missing}}</text></view>
+      </view>
+    </view>
+    <view class="gl lst">
+      <view class="rw" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openOne">
+        <view class="ck {{item.pick ? 'on' : ''}} {{item.canPick || item.pick ? '' : 'off'}}"><text wx:if="{{item.pick}}"><text class="zk"></text></text></view>
+        <view class="rm"><text class="rc">{{item.customer}}</text><text class="rs">{{item.specs}}</text><text class="re" wx:if="{{item.err}}">{{item.err}}</text></view>
+        <view class="nmc rt"><text class="nmk">合计（吨）</text><text class="nmv sm">{{item.tons}}</text></view>
+        <text class="tg {{item.st}}">{{item.tag}}</text>
+      </view>
+    </view>
+  </block>
+  <view class="bar" wx:if="{{has || error}}">
+    <view class="bs" bindtap="{{has ? 'startCheck' : 'pick'}}">{{has ? '逐张核对' : '重新导入'}}</view>
+    <view class="bm {{cnt.checked && !submitting ? '' : 'off'}}" wx:if="{{has}}" bindtap="submitChecked">提交已核对 {{cnt.checked}} 张</view>
+  </view>
+
+  <view class="mask" wx:if="{{sheet}}" bindtap="sheetClose" catchtouchmove="noop"></view>
+  <view class="sxh sxo sh" wx:if="{{sheet}}">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="sheetClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">核对第 {{sheet.n}} 张　{{sheet.customer}}</view>
+    <view class="sxs">
+    <view class="fr" wx:if="{{sheet.miss.length}}"><text class="k">缺项</text><text class="v bad">{{sheet.missText}}</text></view>
+    <block wx:if="{{!sheet.edit}}">
+      <view class="fr"><text class="k">客户</text><text class="v">{{sheet.customer}}</text></view>
+      <block wx:for="{{sheet.items}}" wx:key="i"><view class="fr"><text class="k">规格</text><text class="v">{{item.spec || item.specRaw}}</text></view><view class="fr"><text class="k">该规格吨数（吨）</text><text class="v">{{item.tons || '—'}}</text></view></block>
+      <view class="fr"><text class="k">吨数（吨）</text><text class="v">{{sheet.tons}}</text></view>
+      <view class="fr"><text class="k">付款</text><text class="v">{{sheet.pay || '—'}}</text></view>
+      <view class="fr"><text class="k">提货日</text><text class="v">{{sheet.date || '—'}}</text></view>
+      <view class="fr"><text class="k">来源</text><text class="v">{{sheet.src}}</text></view>
+    </block>
+    <block wx:if="{{sheet.edit}}">
+      <view class="fr"><text class="k">客户</text><input cursor-spacing="100" class="ip" value="{{sheet.customer}}" data-k="customer" bindinput="inp" /></view>
+      <block wx:for="{{sheet.items}}" wx:key="i">
+        <view class="fr"><text class="k">规格</text><text class="v">{{item.spec || item.specRaw}}</text></view>
+        <view class="fr chips" wx:if="{{item.cands.length}}"><text class="k">选定尺</text><view class="cs"><text class="cp segc" wx:for="{{item.cands}}" wx:for-item="c" wx:key="*this" data-i="{{item.i}}" data-n="{{c}}" bindtap="pickSpec">{{c}}</text></view></view>
+        <view class="fr"><text class="k">吨数</text><input cursor-spacing="100" class="ip" type="digit" value="{{item.tons}}" data-k="tons" data-i="{{item.i}}" bindinput="inp" /></view>
+        <view class="fr"><text class="k">单价（元/吨）</text><input cursor-spacing="100" class="ip" type="digit" value="{{item.price}}" data-k="price" data-i="{{item.i}}" bindinput="inp" /></view>
+      </block>
+      <view class="fr"><text class="k">付款</text><text class="cp segc {{sheet.pay === '先款后货' ? 'on' : ''}}" bindtap="setPay">先款后货</text></view>
+      <view class="fr"><text class="k">项目名称</text><input cursor-spacing="100" class="ip" value="{{sheet.project}}" data-k="project" bindinput="inp" /></view>
+      <view class="fr"><text class="k">项目地点</text><input cursor-spacing="100" class="ip" value="{{sheet.address}}" data-k="address" bindinput="inp" /></view>
+      <view class="fr"><text class="k">提货日</text><input cursor-spacing="100" class="ip" value="{{sheet.date}}" data-k="date" bindinput="inp" /></view>
+      <view class="fr" wx:if="{{sheet.admin}}"><text class="k">业务经理</text><input cursor-spacing="100" class="ip" value="{{sheet.manager}}" data-k="manager" bindinput="inp" /></view>
+    </block>
+    <view class="sb sv"><view class="bs" bindtap="sheetSave">存入草稿</view></view>
+    <view class="sb">
+      <view class="bs {{sheet.first ? 'off' : ''}}" bindtap="sheetPrev">上一张</view>
+      <view class="bs" bindtap="{{sheet.edit ? 'sheetClose' : 'sheetEdit'}}">{{sheet.edit ? '收起' : '改'}}</view>
+      <view class="bm {{sheet.miss.length ? 'off' : ''}}" bindtap="sheetOk">核对无误</view>
+    </view>
+    </view>
+  </view>
+  <view class="mask" wx:if="{{fullShow}}" bindtap="fullCancel" catchtouchmove="noop"></view>
+  <view class="sxh sxo sh" wx:if="{{fullShow}}">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="fullCancel" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">草稿已满</view>
+    <view class="sxs">
+    <view class="fr"><text class="k">最早一份客户</text><text class="v">{{fullOld.customer}}</text></view>
+    <view class="fr"><text class="k">合计（吨）</text><text class="v">{{fullOld.tons}}</text></view>
+    <view class="fr"><text class="k">保存于</text><text class="v">{{fullOld.at}}</text></view>
+    <view class="sb"><view class="bs" bindtap="fullToDelete">去删除草稿</view><view class="bs" bindtap="fullCancel">不保存</view></view>
+    <view class="sb sv"><view class="bm" bindtap="fullOverwrite">覆盖最早一份并保存</view></view>
+    </view>
+  </view>
+</view>

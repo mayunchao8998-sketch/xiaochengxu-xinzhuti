@@ -1,0 +1,71 @@
+/* 山晋智能体建议·提醒：分组玻璃列表＋选规格抽屉；.lite 为降级实色（样式随 J05 自设置页迁来） */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(48rpx + env(safe-area-inset-bottom)); }
+.off{ text-align:center; color:var(--gray); font-size:var(--fs-2); padding:160rpx 0; }
+.grp{ overflow:hidden; }   /* 落地B2 行263／298：去外卡，行间细线 */
+.row{ display:flex; align-items:center; padding:0; min-height:104rpx; border-bottom:1rpx solid var(--sand-a4); font-size:var(--fs-3); }
+.row:last-child{ border-bottom:none; }
+.k{ flex:1; color:var(--ink); }
+.ar{ color:var(--gray); }
+.bigbtn{ margin-top:24rpx; height:96rpx; line-height:96rpx; text-align:center; border-radius:999rpx; font-size:var(--fs-3); color:var(--sand-11); background:linear-gradient(180deg, rgba(255,253,250,.95), rgba(244,239,230,.9)); box-shadow:var(--sh-ring),var(--sh-float); }
+.msg{ margin-top:16rpx; text-align:center; font-size:var(--fs-2); color:var(--warnfg); }
+.lite .grp{ background:none; box-shadow:none; border:none; }
+.lite .bigbtn{ background:#FAF8F4; box-shadow:none; border:1rpx solid var(--sand-6); }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+.swt switch{pointer-events:none}
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.ar{position:relative;top:-1rpx;}
+
+/* J05 库存提醒行＋选规格底部抽屉（照 J05 预览②） */
+.wk{ flex:1; display:flex; flex-direction:column; padding:24rpx 0; }
+.wt{ font-size:var(--fs-3); color:var(--ink); font-weight:600; }
+.ws{ font-size:var(--fs-1); color:var(--gray); margin-top:8rpx; }
+.mask{ position:fixed; left:0; right:0; top:0; bottom:0; background:transparent; z-index:20; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:21; box-sizing:border-box; padding:40rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-radius:44rpx 44rpx 0 0;
+  background:linear-gradient(180deg, rgba(255,255,255,.8), rgba(250,248,244,.78)); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  box-shadow:var(--sh-glass),var(--sh-sheet); }
+.st{ font-size:var(--fs-3); font-weight:600; color:var(--ink); margin-bottom:24rpx; }
+.chips{ white-space:nowrap; margin-bottom:32rpx; }
+.chip{ display:inline-block; margin-right:16rpx; padding:0 32rpx; height:72rpx; line-height:72rpx; border-radius:999rpx; font-size:var(--fs-2); color:var(--ink); background:rgba(255,255,255,.7); box-shadow:var(--sh-ring); }
+.chip.on{ background:rgba(246,226,178,.8); color:var(--cel-ink); box-shadow:var(--sh-ring); }
+.stp{ display:flex; align-items:center; margin-bottom:32rpx; font-size:var(--fs-3); }
+.pm{ width:72rpx; height:56rpx; line-height:56rpx; text-align:center; border-radius:16rpx; background:rgba(120,108,92,.14); color:var(--ink); font-size:var(--fs-3); }
+.stp .k{ flex:none; margin-right:16rpx; }
+.stg{ display:flex; align-items:center; margin-left:auto; }
+.tv{ min-width:136rpx; margin:0 16rpx; white-space:nowrap; text-align:center; color:var(--ink); }
+.go2{ margin-top:0; color:var(--cel-ink); background:linear-gradient(180deg,#6F8A7B,#46594E); }
+.lite .sheet{ background:#FAF8F4; box-shadow:none; border-top:1rpx solid var(--sand-6); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.lite .chip{ background:var(--ondark); box-shadow:none; border:1rpx solid var(--sand-6); }
+.wic{ width:64rpx; height:64rpx; border-radius:50%; margin-right:24rpx; flex:none; display:flex; align-items:center; justify-content:center; font-size:var(--fs-3); color:var(--sand-11); }   /* 行263／298：图标去白圆底、去金色 */
+.lite .wic{ background:none; box-shadow:none; border:none; }
+
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.chip{ position:relative; }
+.chip::after{ content:''; position:absolute; left:0; right:0; top:-8rpx; bottom:-8rpx; }
+.pm{ position:relative; }
+.pm::after{ content:''; position:absolute; left:-8rpx; right:-8rpx; top:-16rpx; bottom:-16rpx; }
+.go2{ position:relative; }
+.go2::after{ content:''; position:absolute; left:0; right:0; top:-26rpx; bottom:-26rpx; }
+
+/* 问001 K 系列青瓷：K05-22 保存 主档；K03-3 规格选中 选中档（token 见 app.wxss；亮边走 ::before，不动热区 ::after） */
+.bigbtn.go2{ position:relative; isolation:isolate; color:var(--cel-ink); text-shadow:none; background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); }
+.bigbtn.go2::before{ display:var(--af,block); content:''; position:absolute; z-index:-1; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; box-shadow:var(--kep); -webkit-mask-image:var(--kmask); mask-image:var(--kmask); }
+.lite .bigbtn.go2{ background:var(--kbp); box-shadow:var(--kshp); color:var(--cel-ink); border-color:transparent; }
+.chip.on{ position:relative; isolation:isolate; color:var(--cel-ink); text-shadow:none; background:var(--kbs); box-shadow:var(--ksht); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); }
+.chip.on::before{ display:var(--af,block); content:''; position:absolute; z-index:-1; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; box-shadow:var(--kep); -webkit-mask-image:var(--kmask); mask-image:var(--kmask); }
+.lite .chip.on{ background:var(--kbs); box-shadow:var(--ksht); color:var(--kink); border-color:transparent; }
+.wic.g{ color:var(--sand-11); }
+.wic.cube{ background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNUI2RkE2JyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyA3LjVsOS00LjUgOSA0LjV2OWwtOSA0LjUtOS00LjV6Jy8+PHBhdGggZD0nTTMgNy41bDkgNC41IDktNC41TTEyIDEydjknLz48L3N2Zz4="); background-repeat:no-repeat; background-position:center; background-size:32rpx 32rpx; }
+
+/* 问088补 L330 盯库存时限数格、续盯（qc-）：标签在上、数字在下；到期前 2 小时数字标黄；.lite 实底 */
+.qc-wg{ display:flex; margin-top:16rpx; }   /* 行263／298：数格去小盒，只留格间竖线 */
+.qc-wg > view{ flex:1; padding:8rpx 24rpx; }
+.qc-wg > view:first-child{ padding-left:0; }
+.qc-wg > view + view{ border-left:1rpx solid var(--sand-a5); }
+.qc-wg .k{ font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); }
+.qc-wg .v{ font-size:var(--fs-3); line-height:40rpx; font-weight:600; color:var(--sand-12); font-variant-numeric:tabular-nums; }
+.qc-wg .soon .v{ color:var(--warnfg); }
+.qc-end{ display:flex; align-items:center; gap:16rpx; margin-top:8rpx; }
+.qc-tag{ height:48rpx; line-height:48rpx; font-size:var(--fs-1); color:var(--sand-11); }   /* 行298：「已结束」不再是灰胶囊 */
+.qc-re{ min-width:88rpx; height:88rpx; display:flex; align-items:center; justify-content:center; padding:0 24rpx; box-sizing:border-box; font-size:var(--fs-2); color:var(--cel-11); font-weight:600; }
+.lite .qc-wg{ background:none; box-shadow:none; border:none; }

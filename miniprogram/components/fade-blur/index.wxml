@@ -1,0 +1,10 @@
+<view wx:if="{{!bar && show}}" class="fb {{on && !kb ? 'on' : ''}} {{lite ? 'lite' : ''}}" style="height:calc({{anchor}}rpx + env(safe-area-inset-bottom))" aria-hidden="true">
+  <block wx:if="{{!lite}}">
+    <view class="l l1"></view>
+    <view class="l l2"></view>
+    <view class="l l3"></view>
+    <view class="l l4"></view>
+    <view class="l l5"></view>
+  </block>
+  <view wx:else class="g"></view>
+</view>

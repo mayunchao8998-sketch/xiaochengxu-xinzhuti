@@ -13,7 +13,7 @@
 // 五件事：
 //   ① 老 appid 取老模板：ID、四个字段名、时间带秒
 //   ② 新 appid 取新模板：ID、四个字段名、时间不带秒（time 类型带秒会被判格式错整条不发）
-//   ③ 认不出的 appid 回落到在用的那个，绝不静默不发
+//   ③ 认不出的 appid（含定时触发拿不到 APPID）不发、报错，不回落老主体（2026-09-28 V2 改口径）；NOTICE_APPID 优先
 //   ④ 前端 utils/api.js 和云函数 api/index.js 两张表逐个 appid 对得上（这是「两处同时改」的机器保障）
 //   ⑤ 源码里没有残留的写死常量（SUBSCRIBE_TMPL_ID / NOTICE_TMPL_ID）
 const fs = require('fs');
@@ -80,10 +80,30 @@ async function pushOnce(appid) {
     ok(a.data.thing10.value.length <= 20, 'thing 不超 20 字：' + a.data.thing10.value);
   }
 
-  console.log('\n======== ③ 认不出的 appid 回落在用的那个 ========');
+  console.log('\n======== ③ 认不出的 appid 不发，NOTICE_APPID 优先 ========');
+  const ce = console.error; let errs = [];
+  console.error = function () { errs.push([].slice.call(arguments).join(' ')); };
   sent = await pushOnce('wxWhoKnows');
-  ok(sent.length > 0, '照样推，不静默吞');
-  if (sent.length) ok(sent[0].arg.templateId === OLD_ID, '回落到老主体的模板');
+  ok(sent.length === 0 && errs.some(e => /认不出主体/.test(e)), '认不出的 appid：不发、报错，不回落老主体');
+  errs = []; sent = await pushOnce('');
+  ok(sent.length === 0 && errs.some(e => /认不出主体/.test(e)), '★ 定时触发（APPID 空）不配 NOTICE_APPID：不发、报错');
+  process.env.NOTICE_APPID = NEW;
+  sent = await pushOnce('');
+  ok(sent.length > 0 && sent[0].arg.templateId === NEW_ID && sent[0].arg.data.time8, '★ 定时触发配 NOTICE_APPID=新主体：用新模板');
+  sent = await pushOnce(OLD);
+  ok(sent.length > 0 && sent[0].arg.templateId === NEW_ID, 'NOTICE_APPID 优先于上下文 APPID');
+  process.env.NOTICE_APPID = 'wxWhoKnows';
+  errs = []; sent = await pushOnce(NEW);
+  ok(sent.length === 0 && errs.some(e => /认不出主体/.test(e)), 'NOTICE_APPID 配错：不发、报错（不退回上下文 APPID 猜）');
+  delete process.env.NOTICE_APPID;
+  process.env.NOTICE_ALLOW = 'o-x, o-y';
+  sent = await pushOnce(NEW);
+  ok(sent.length === 0, '★ NOTICE_ALLOW 配了、审批人不在名单：不发');
+  process.env.NOTICE_ALLOW = 'o-x，o-b';
+  sent = await pushOnce(NEW);
+  ok(sent.length > 0 && sent.every(x => x.arg.touser === 'o-b'), 'NOTICE_ALLOW 名单里的人照发（反证）');
+  delete process.env.NOTICE_ALLOW;
+  console.error = ce;
 
   console.log('\n======== ④ 前后端两张表逐个 appid 对得上 ========');
   const srvSrc = fs.readFileSync(path.join(ROOT, 'cloudfunctions/api/index.js'), 'utf8');

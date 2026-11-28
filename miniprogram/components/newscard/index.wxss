@@ -1,0 +1,27 @@
+/* 问1253：新闻大卡片（照预览：半屏浮卡，页边 32、底 48、圆角 44；热点染赭红、政策染靛蓝） */
+.nc-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 800; background: transparent; }
+.nc { position: fixed; left: 32rpx; right: 32rpx; bottom: calc(48rpx + env(safe-area-inset-bottom)); z-index: 801; overflow: hidden; border-radius: 56rpx; box-sizing: border-box;
+  backdrop-filter: blur(40px) saturate(1.6); -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  box-shadow: 0 0 0 1rpx rgba(255, 255, 255, .5) inset, 0 -1rpx 0 rgba(255, 255, 255, .8) inset, 0 16rpx 48rpx rgba(40, 44, 52, .18); }
+.nc-hot { background: linear-gradient(160deg, rgba(236, 98, 70, .20), rgba(236, 98, 70, .09) 55%, rgba(255, 255, 255, .72)); }   /* 问1253-03：照定稿预览 .n-sheet */
+.nc-pol { background: linear-gradient(160deg, rgba(86, 112, 224, .20), rgba(86, 112, 224, .09) 55%, rgba(255, 255, 255, .72)); }
+/* 低端机降级（d1311 L5）：只去模糊，其余不变 */
+.nc.lite { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.nc-band { height: 8rpx; padding-top: 16rpx; box-sizing: content-box; }   /* 照预览：抓手 16 上距＋8 高，图区紧贴其下（问1253-03） */
+.nc-grab { width: 80rpx; height: 8rpx; border-radius: 999rpx; background: rgba(80, 88, 95, .3); margin: 0 auto; }
+.nc-img { display: block; width: 100%; height: 352rpx; }
+.nc-body { padding: 0 40rpx 40rpx; }
+.nc-src { display: flex; align-items: baseline; margin-top: 40rpx; font-size: var(--fs-1); line-height: 40rpx; }
+.nc-src-i { margin-top: 32rpx; }
+.nc-sn { font-weight: 600; }
+.nc-hot .nc-sn { color: #D6402F; }
+.nc-pol .nc-sn { color: #3E5BDC; }
+.nc-no { margin-left: 16rpx; color: #4A4F4E; }
+.nc-t { margin-top: 8rpx; font-size: 40rpx; line-height: 56rpx; font-weight: 700; letter-spacing: .5px; text-wrap: balance; color: #1F2327; }
+.nc-g { margin-top: 16rpx; font-size: 28rpx; line-height: 44rpx; color: #4A4F4E; }
+.nc-m { margin-top: 16rpx; font-size: 24rpx; line-height: 40rpx; color: #4A4F4E; }
+.nc-act { display: flex; gap: 16rpx; margin-top: 32rpx; }
+.nc-b { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: 44rpx; font-size: 28rpx; font-weight: 600; color: #2A2F34; box-shadow: 0 0 0 1rpx rgba(255, 255, 255, .6) inset; }
+.nc-b1 { background: rgba(255, 255, 255, .72); }
+.nc-hot .nc-b2 { background: linear-gradient(180deg, rgba(222, 150, 140, .78), rgba(230, 172, 162, .78)); }
+.nc-pol .nc-b2 { background: linear-gradient(180deg, rgba(140, 152, 214, .78), rgba(170, 180, 224, .78)); }

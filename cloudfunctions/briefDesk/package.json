@@ -1,0 +1,9 @@
+{
+  "name": "briefDesk",
+  "version": "1.0.0",
+  "description": "问1241：凌晨写稿（备数、交稿口程序核、挑稿、定稿、测试模式）；只收 HTTP 访问服务和定时触发",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2"
+  }
+}

@@ -1,0 +1,1 @@
+const assert=require('assert');const {mkPage}=require('./mpload');const p=mkPage('pages/profit/index.js',{});global.wx.getDeviceInfo=()=>({platform:'android',benchmarkLevel:50});p.onLoad();assert.strictEqual(p.data.lite,true,'安卓出库定价必须使用批准的lite帧');console.log('d1073 出库定价：安卓高性能机仍降级，不改FIFO、报价和权限');

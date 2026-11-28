@@ -1,0 +1,19 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <skel show="{{loading}}" />
+  <view class="tip err" wx:if="{{error}}">{{error}}<view class="rty" wx:if="{{canRetry}}" bindtap="retry" aria-role="button">重试</view></view>
+
+  <block wx:if="{{!loading && !error}}">
+    <view class="grid3 hg">
+      <view class="g1"><view class="gk">{{split}}错题（道）</view><view class="gv">{{list.length}}</view></view>
+      <view class="g1" wx:if="{{prevWrong !== null}}"><view class="gk">上次错题（道）</view><view class="gv">{{prevWrong}}</view></view>
+    </view>
+    <view class="card">
+      <view class="wrow" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+        <view class="wtop"><text class="wq">{{item.q}}</text><text class="wface">{{item.face}}</text></view>
+        <view class="wtags"><text class="wtag" wx:for="{{item.fails}}" wx:for-item="f" wx:key="*this">{{f}}</text></view>
+      </view>
+      <view class="empty" wx:if="{{!list.length}}">这场全部通过</view>
+    </view>
+  </block>
+</view>

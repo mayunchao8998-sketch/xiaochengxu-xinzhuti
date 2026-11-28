@@ -3,7 +3,7 @@
 """第四道闸门「渲染几何」的量具：把 wxml/wxss 渲染成网页，量出来，不靠眼看。
 
     # 1) 在设备上打包（容器里没有小程序源码）
-    cd ~/Desktop/小程序-新主体/miniprogram
+    cd <仓库根>/miniprogram
     tar czf ../lab/_render.tgz app.wxss app.json $(find pages custom-tab-bar components -name '*.wxml' -o -name '*.wxss')
     # 2) 把包搬进容器，解开，然后
     python3 render_geo.py          # 生成 out/*.html
@@ -126,12 +126,27 @@ def css(w):
     w = re.sub(r'([\d.]+)rpx', lambda m: '%spx' % m.group(1), w)
     # wxss 的 page 选择器 = html/body
     w = re.sub(r'(^|\})\s*page\s*\{', r'\1 body{', w)
+    # 标签转成 div/span 后，类型选择器也必须同步，否则 picker 的收缩规则丢失。
+    tags = sorted(set(BLOCKISH) | set(INLINE) | set(SELF), key=len, reverse=True)
+    pattern = r'(?<![\w.#-])(' + '|'.join(map(re.escape, tags)) + r')(?![\w-])'
+    w = re.sub(r'([^{}]+)\{', lambda m: re.sub(pattern,
+        lambda t: '[data-wx="%s"]' % t.group(1), m.group(1)) + '{', w)
     return w
+
+def page_paths(app):
+    pages = list(app.get('pages') or [])
+    for sp in (app.get('subpackages') or []) + (app.get('subPackages') or []):
+        pages.extend(sp['root'].strip('/') + '/' + p for p in sp.get('pages', []))
+    return list(dict.fromkeys(pages))
+
+def page_name(route):
+    return route.replace('/', '__')
 
 if __name__ == '__main__':
     root = '.'
     app = css(open('app.wxss', encoding='utf-8').read())
-    pages = json.load(open('app.json', encoding='utf-8'))['pages']
+    _aj = json.load(open('app.json', encoding='utf-8'))
+    pages = page_paths(_aj)
     os.makedirs('out', exist_ok=True)
     made = []
     for p in pages:
@@ -140,7 +155,7 @@ if __name__ == '__main__':
         if not os.path.exists(wxml): continue
         body = conv(open(wxml, encoding='utf-8').read())
         pc = css(open(wxss, encoding='utf-8').read()) if os.path.exists(wxss) else ''
-        name = d.split('/')[1]
+        name = page_name(d)
         doc = ('<!doctype html><meta charset="utf-8"><style>\n'
                'html,body{margin:0;padding:0;width:750px}\n'
                '*{box-sizing:border-box}\n'

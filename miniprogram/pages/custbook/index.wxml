@@ -1,0 +1,31 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
+  <skel show="{{loading}}" />
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+  <block wx:if="{{!loading && !error}}">
+    <view class="card top">
+      <view class="hstats">
+        <view class="hs1"><view class="hk">客户（家）</view><view class="hn big">{{sum.n}}</view></view>
+        <view class="hs1"><view class="hk">超额（家）</view><view class="hn big {{sum.over ? 'over' : ''}}">{{sum.over}}</view></view>
+        <view class="hs1"><view class="hk">接近（家）</view><view class="hn big {{sum.near ? 'near' : ''}}">{{sum.near}}</view></view>
+      </view>
+    </view>
+    <view class="seg" wx:if="{{!mineOnly}}">
+      <view class="si {{seg === 'all' ? 'on' : ''}}" data-s="all" bindtap="setSeg">全部</view>
+      <view class="si {{seg === 'over' ? 'on' : ''}}" data-s="over" bindtap="setSeg">超额</view>
+      <view class="si {{seg === 'near' ? 'on' : ''}}" data-s="near" bindtap="setSeg">接近</view>
+    </view>
+    <view class="sec0" wx:if="{{shown.length}}"><text>客户</text><text>万元</text></view>
+    <view class="card lst" wx:if="{{shown.length}}">
+      <view class="cust" wx:for="{{shown}}" wx:key="key" data-k="{{item.key}}" bindtap="{{item.noCredit ? 'noop' : 'open'}}">
+        <view class="cnm"><text class="cnt">{{item.name}}</text><text class="ftag {{item.flag}}" wx:if="{{item.tag}}">{{item.tag}}</text><text class="chev" wx:if="{{!item.noCredit}}"><text class="zf"></text></text></view>
+        <view class="bkr" wx:for="{{item.books}}" wx:for-item="b" wx:key="t">
+          <text class="bkt">{{b.t}}</text>
+          <view class="nmg"><view class="nmc"><text class="nmk">{{b.k1}}</text><text class="nmv">{{b.v1}}</text></view><view class="nmc"><text class="nmk">{{b.k2}}</text><text class="nmv">{{b.v2}}</text></view><view class="nmc"><text class="nmk">可用</text><text class="nmv {{b.f}}">{{b.v3}}</text></view></view>
+        </view>
+      </view>
+    </view>
+    <view class="tip" wx:if="{{!shown.length}}">没有客户</view>
+  </block>
+</view>

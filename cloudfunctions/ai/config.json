@@ -8,6 +8,16 @@
       "name": "aiDaily",
       "type": "timer",
       "config": "0 0 6 * * * *"
+    },
+    {
+      "name": "aiExamTick",
+      "type": "timer",
+      "config": "0 * * * * * *"
+    },
+    {
+      "name": "marketFetch",
+      "type": "timer",
+      "config": "0 20 * * * * *"
     }
   ]
 }

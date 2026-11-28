@@ -1,0 +1,33 @@
+// d2723 · 问088 L066：数字出处覆盖率（回答里有出处的数 ÷ 全部数，目标 100%）。
+// 反证：删掉 aieval/tools/numcover.js 重跑，崩溃（全红）。末行「共 N 项，通过 M，失败 K」。
+const NC = require('./aieval/tools/numcover'), fs = require('fs'), path = require('path'), cp = require('child_process');
+let N = 0, M = 0, K = 0;
+const ok = (c, m) => { N++; if (c) M++; else K++; console.log((c ? '通过 ' : '失败 ') + m); };
+const c0 = { q: '十八毫米现在有几吨', history: [] };
+const run = (text, extra) => Object.assign({ text, toolOut: ['{"text":"库存 120.5 吨，另有 3 车在途，合计 2.4 万元"}'], calls: [{ args: { spec: '18' } }] }, extra || {});
+let r = NC.cover(c0, run('库存 120.5 吨，3 车在途，货值 2.4 万元。'));
+ok(r.counted && r.total === 3 && r.covered === 3, '1 三个数都在工具结果里：3/3');
+r = NC.cover(c0, run('库存 120.5 吨，货值 24000 元。'));
+ok(r.covered === 2 && r.foreign.length === 0, '2 万元换算成元也算有出处（24000＝2.4 万）');
+r = NC.cover(c0, run('库存 120.5 吨，比上月多 37 吨。'));
+ok(r.total === 2 && r.covered === 1 && r.foreign.join() === '37', '3 编的 37 吨没出处：被抓出');
+r = NC.cover(c0, run('库存 120.5 吨', { toolOut: [] }));
+ok(!r.counted, '4 没调工具的回答不进分母');
+r = NC.cover(c0, run('只有 1 个，没有 0 个。'));
+ok(r.total === 0, '5 数字 0 和 1 不算数（与 grounded 同口径）');
+r = NC.cover(c0, run('十八毫米库存 120.5 吨，其中 18 毫米规格见问句。'));
+ok(r.foreign.length === 0, '6 问句里出现过的数（18）算有出处');
+const s = NC.summarize([{ id: 'a', c: c0, run: run('库存 120.5 吨。') }, { id: 'b', c: c0, run: run('库存 120.5 吨，涨了 37 吨。') }, { id: 'c', c: c0, run: run('闲聊 99 句', { toolOut: [] }) }]);
+ok(s.total === 3 && s.covered === 2 && s.bad.length === 1 && /^数字出处覆盖率：2\/3（66\.7%），目标 100%；无出处：b：37$/.test(NC.line(s)), '7 汇总行原文，闲聊 c 不计');
+const env = Object.assign({}, process.env, { UNITSTOCK_LEGACY_NEW: '1' });
+const res = cp.spawnSync('perl', ['-e', 'alarm 300; exec @ARGV', 'node', path.join(__dirname, 'aieval/run.js'), '--id', 'stock-all'], { env, encoding: 'utf8', cwd: path.join(__dirname, '..') });
+const dir = ((res.stdout || '').match(/结果：(.+)/) || [])[1];
+const cli = () => cp.spawnSync('node', [path.join(__dirname, 'aieval/tools/numcover.js'), dir], { encoding: 'utf8' });
+let o = cli();
+ok(o.status === 0 && /^数字出处覆盖率：\d+\/\d+（100\.0%）/.test(o.stdout), '8 真跑一遍评测，覆盖率 100%，退出码 0');
+const tf = path.join(dir, 'transcripts', fs.readdirSync(path.join(dir, 'transcripts'))[0]);
+const j = JSON.parse(fs.readFileSync(tf, 'utf8')); j.run.text += ' 另外多出 987654 吨。'; fs.writeFileSync(tf, JSON.stringify(j));
+o = cli();
+ok(o.status === 1 && /无出处：.*987654/.test(o.stdout), '9 往落盘回答里塞一个编的数：抓出，退出码 1');
+console.log('共 ' + N + ' 项，通过 ' + M + '，失败 ' + K);
+process.exit(K ? 1 : 0);

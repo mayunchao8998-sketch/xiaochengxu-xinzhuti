@@ -1,0 +1,11 @@
+{
+ "ok": true,
+ "data": {
+  "role": "boss",
+  "roleName": "领导",
+  "mine": [],
+  "others": [],
+  "total": 0,
+  "maxDays": 0
+ }
+}

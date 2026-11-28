@@ -1,0 +1,37 @@
+/* 2026-10-25 问088补 L401（版式沿用 f088g 客户详情）：玻璃卡、数格、胶囊；.lite 降级实色 */
+.g3{border-radius:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-float);}
+.lite .g3{background:#FDFBF7;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring);}
+.cells{display:flex;}
+.ce{flex:1;min-width:0;text-align:center;padding:8rpx 0;}
+.ce + .ce{border-left:1rpx solid var(--sand-a4);}
+.ck{font-size:var(--fs-1);color:var(--sand-11);}
+.cv{font-size:var(--fs-4);font-weight:600;color:var(--sand-12);margin-top:8rpx;font-variant-numeric:tabular-nums;}
+.cer{display:inline-flex;align-items:center;border-radius:24rpx;font-size:var(--fs-1);font-weight:600;white-space:nowrap;}
+.cbtn{display:flex;align-items:center;justify-content:center;font-size:var(--fs-3);font-weight:600;white-space:nowrap;}
+.cbtn.off{opacity:.48;pointer-events:none;}
+.lite .cbtn{background:#CDE5E4;box-shadow:var(--sh-ring);text-shadow:none;}
+.wbtn{display:flex;align-items:center;justify-content:center;font-size:var(--fs-3);font-weight:600;white-space:nowrap;}
+.lite .wbtn{background:#F4F2EE;box-shadow:var(--sh-ring);}
+.err{display:flex;align-items:center;padding:24rpx 32rpx;margin-bottom:24rpx;border-radius:24rpx;font-size:var(--fs-2);line-height:1.5;color:var(--red);background:rgba(176,88,72,.20);}
+.pg{padding:24rpx 32rpx calc(200rpx + env(safe-area-inset-bottom));box-sizing:border-box;min-height:100vh;}
+.nm{font-size:var(--fs-4);font-weight:600;color:var(--sand-12);padding:8rpx 8rpx 24rpx;}
+.cd{padding:24rpx 0;margin-bottom:24rpx;}
+.fbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(246,246,244,.9));}
+.fbar.lite{background:#FDFBF7;border-top:1rpx solid var(--sand-6);}
+.srch{display:flex;margin:0 0 24rpx;}
+.tx{padding:24rpx 32rpx;margin-bottom:24rpx;}
+.tt{font-size:var(--fs-1);color:var(--sand-11);}
+.tb{font-size:var(--fs-2);line-height:1.7;color:var(--sand-12);margin-top:8rpx;}
+.dfoot{display:flex;width:100%;box-sizing:border-box;padding:0 32rpx;}
+.dfoot > view{flex:1;}
+.dfoot > view + view{margin-left:24rpx;}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.cbtn,.wbtn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}
+/* 问1044：本页线性图标（mask，随字色，1em） */
+.lic-rd{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5v5h-5M19 10a8 8 0 1 0 1 5'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+.lic-cp{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 9h10v10H9zM5 15V5h10'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+/* 问1044：重写、复制话术合进一个胶囊；已查标签改纯深灰字 */
+.dfoot .gcap .cbtn,.dfoot .gcap .wbtn,.lite .dfoot .gcap .cbtn,.lite .dfoot .gcap .wbtn{flex:1;margin:0;height:88rpx;background:none;box-shadow:none;color:var(--cel-ink);font-size:var(--fs-2);}
+.dfoot .gcap .cbtn.off,.dfoot .gcap .wbtn.off{opacity:.4;}
+.cer,.lite .cer{background:none;box-shadow:none;padding:0;height:auto;color:var(--cel-ink);}

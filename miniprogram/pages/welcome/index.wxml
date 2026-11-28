@@ -1,7 +1,6 @@
-<view class="wrap" bindtap="skip">
-  <view class="spglow"></view>
-  <view class="spta"><view class="sptalit"></view></view>
-  <view class="spwm"></view>
+<view class="wrap {{lite ? 'lite' : ''}} {{mo}}" bindtap="skip">
+  <!-- 2026-10-04 欢迎页印章 A 案（设计 7ec3833，27-welcome）：浅色页底＋印章原图（192×240，不放大）＋SHANJIN GUOMAO＋玻璃判定条；大白塔与「山晋国贸」描线撤 -->
+  <view class="seal"><image class="seal-img" src="/images/seal-logo.png" mode="widthFix" /><text class="seal-en">SHANJIN GUOMAO</text></view>
   <!-- ★ 判定结论（2026-09-20）：这一页原来**整页一个文字节点都没有**（塔和「山晋国贸」都是 SVG 背景），
        所以账号进不去的人在这儿等 2.8 秒、然后被弹回首页，**全程没有一个字告诉他发生了什么**。
        每一档都要说两句：**判成了什么** + **接下来干什么**。

@@ -1,0 +1,31 @@
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="{{off ? (oos ? '到货提醒　' + oos.spec : '到货提醒') : (oos ? '缺货信号　' + oos.spec : '缺货信号')}}" has-foot="{{false}}" bind:close="close">
+  <view class="oos {{lite ? 'lite' : ''}} {{mo}}">
+    <view class="oerr" wx:if="{{err}}">{{err}}</view>
+    <block wx:elif="{{oos && off}}">
+      <view><view class="pill ok">缺货已解除</view></view>
+      <view class="ocel">
+        <view class="oc"><view class="k">到货（吨）</view><view class="v">{{oos.arrive}}</view></view>
+        <view class="oc"><view class="k">在库可用（吨）</view><view class="v">{{oos.avail}}</view></view>
+        <view class="oc"><view class="k">询价客户（家）</view><view class="v">{{oos.n}}</view></view>
+      </view>
+      <view class="otb">
+        <view class="oh"><view class="c1">客户</view><view class="c2">询价（吨）</view><view class="c4"></view></view>
+        <view class="orr" wx:for="{{oos.rows}}" wx:key="name"><view class="c1">{{item.name}}</view><view class="c2">{{item.tons}}</view><view class="c4"><view class="gob" data-pid="{{item.pid}}" bindtap="go">去回复</view></view></view>
+      </view>
+    </block>
+    <block wx:elif="{{oos}}">
+      <view><view class="pill">今日询价</view></view>
+      <view class="ocel">
+        <view class="oc"><view class="k">{{oos.nLabel}}</view><view class="v">{{oos.n}}</view></view>
+        <view class="oc"><view class="k">合计（吨）</view><view class="v">{{oos.tons}}</view></view>
+        <view class="oc"><view class="k">在库可用（吨）</view><view class="v">{{oos.avail}}</view></view>
+      </view>
+      <view class="otb">
+        <view class="oh"><view class="c1">客户</view><view class="c2">询价（吨）</view><view class="c3">时间</view></view>
+        <view class="orr" wx:for="{{oos.rows}}" wx:key="name"><view class="c1">{{item.name}}</view><view class="c2">{{item.tons}}</view><view class="c3">{{item.at}}</view></view>
+      </view>
+      <view class="osrc" bindtap="srcTap"><view class="src">出处 <text class="zf"></text></view></view>
+      <view class="ocodes" wx:if="{{src}}"><view class="ocd" wx:for="{{oos.rows}}" wx:key="name">{{item.name}}　{{item.code}}</view></view>
+    </block>
+  </view>
+</sheet>

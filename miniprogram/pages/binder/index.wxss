@@ -1,95 +1,121 @@
 /* 装订清单（2026-09-18，设计定稿）：骨架沿用 sfc，另加归档卡的纸质细节 */
-.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); background:transparent; }
-.card{ position:relative; border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
-}
-.tip{ text-align:center; color:var(--gray); font-size:26rpx; padding:48rpx 0 16rpx; }
-.tipsub{ margin-top:8rpx; font-size:24rpx; }
-.back{ position:relative; text-align:center; font-size:26rpx; color:var(--ink2); padding:16rpx 0 8rpx; }
-.note{ position:relative; overflow:hidden; font-size:24rpx; color:var(--ink2); line-height:1.6; padding:16rpx 24rpx; margin-bottom:32rpx; border-radius:16rpx; background:rgba(118,112,104,.08); }
-.note::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; background:var(--in); border-radius:16rpx 0 0 16rpx; }
-.sec{ font-size:26rpx; font-weight:500; color:var(--gray); margin-bottom:16rpx; }   /* 走查 C34：卡片内分区标题 26rpx / 500 / 灰 */
-.seg{ display:flex; padding:8rpx; margin:8rpx 0 8rpx; border-radius:28rpx; background:rgba(118,112,104,.12); }
-.si{ flex:1; text-align:center; padding:24rpx 0; border-radius:20rpx; font-size:30rpx; font-weight:500; color:var(--gray); }   /* 走查 C33：分段控件统一（外框 8/28，每段 24/20/30rpx/500） */
-.si.on{ background:#FFFFFF /* PURE-OK iOS 分段控件选中块是实白 */; color:var(--numink); font-weight:600; box-shadow:0 6rpx 20rpx rgba(60,50,40,.12), 0 0 0 1rpx rgba(60,50,40,.04); }
-.frow{ display:flex; align-items:center; min-height:104rpx; border-bottom:1rpx solid var(--line); }
-.fk{ width:200rpx; font-size:30rpx; color:var(--gray); flex-shrink:0; }   /* 走查 C35：输入行 104 高、标签 200 宽 30rpx 灰、值右对齐 30rpx 近黑 */
-.fpk{ flex:1; min-width:0; }
-.fv{ text-align:right; font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; }
-.arr{ color:var(--gray); }
-.save{ height:92rpx; line-height:92rpx; text-align:center; border-radius:46rpx; /* 走查 C30：卡片内按钮 92 / 46 / 30rpx */ margin-top:32rpx; font-size:30rpx; font-weight:600; color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048); box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28); }
-.save.off{ opacity:.45; pointer-events:none; }   /* 走查 C32 */
-.li{ display:flex; align-items:flex-start; font-size:26rpx; color:var(--ink2); line-height:1.7; padding:8rpx 0; }
-.li .dot{ flex-shrink:0; width:10rpx; height:10rpx; border-radius:50%; background:var(--gray2); margin:18rpx 16rpx 0 4rpx; }
-.save:active,.si:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
-.errcard:active,.golink:active{ transform:scale(.99); transition:transform .12s cubic-bezier(.2,0,0,1); }   /* §9：可点的要有按压反馈 */
-
-/* ══ 归档卡（装订清单，2026-09-18 设计）：仍是 L2 磨砂卡，只加纸质细节 ══ */
-.arch{ padding-top:72rpx; }
-/* 回形针：照 wxtask 库存页签那套写法，只换位置（设计 09-18） */
-.clip{ position:absolute; left:48rpx; top:-16rpx; width:44rpx; height:96rpx; z-index:2; }
-.clip::before{ content:""; position:absolute; left:0; top:0;
-  width:40rpx; height:92rpx;
-  border:4rpx solid #B8B0A4; border-radius:20rpx;
-  border-bottom-color:transparent;
-  background:linear-gradient(180deg, rgba(255,255,255,.7) 0%, transparent 36%); }
-.clip::after{ content:""; position:absolute; left:9rpx; top:12rpx;
-  width:22rpx; height:66rpx;
-  border:3rpx solid #9A9286; border-radius:11rpx;
-  border-top-color:transparent;
-  box-shadow:0 2rpx 4rpx rgba(70,60,50,.14); }
-/* 对折过的压痕 */
-.crease{ height:2rpx; margin:24rpx -40rpx 0;
-  background:linear-gradient(90deg, transparent, rgba(120,108,92,.18) 12%, rgba(120,108,92,.18) 88%, transparent); }
-/* 全齐时盖一枚章（缺件时不盖） */
-.estamp{ position:absolute; right:32rpx; top:32rpx; transform:rotate(-8deg);
-  padding:6rpx 24rpx; border-radius:999rpx; font-size:22rpx; font-weight:600; letter-spacing:4rpx;
-  color:var(--in); opacity:.55; pointer-events:none;
-  box-shadow:inset 0 0 0 3rpx rgba(67,110,77,.42), inset 0 0 0 5rpx rgba(67,110,77,.1); }
-.hv{ font-size:76rpx; font-weight:700; color:var(--numink); line-height:1.1; font-variant-numeric:tabular-nums; }
-.hu{ margin-left:12rpx; font-size:26rpx; font-weight:400; color:var(--gray); }
-.hstats{ display:flex; margin-top:24rpx; }
-.hs1{ flex:1; }
-.hn{ font-size:30rpx; color:var(--numink); font-variant-numeric:tabular-nums; }
-.hn.bad{ color:var(--warnfg); }   /* 缺件数字用警示色（§3：语义色只用在数字和状态标上） */
-.hk{ margin-top:4rpx; font-size:22rpx; color:var(--gray); }
-.note.warn::before{ background:var(--warnfg); }
-/* 已装订：章和左标改成中性稳态色（区别于「已齐」的绿），提示条左标同色 */
-.estamp.done{ color:var(--ink2); box-shadow:inset 0 0 0 3rpx rgba(90,84,76,.42), inset 0 0 0 5rpx rgba(90,84,76,.1); opacity:.6; }
-.note.done::before{ background:var(--ink2); }
-/* 一本卡底部两个按钮并排：导出 + 标记/撤销 */
-.brow{ display:flex; gap:16rpx; margin-top:24rpx; }
-.save.mini{ flex:1; height:80rpx; line-height:80rpx; font-size:26rpx; margin-top:0; }
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));background:transparent;}
+.card{position:relative;border-radius:44rpx;padding:40rpx;margin-bottom:32rpx;/* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/ background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);border:none;box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.tip{text-align:center;color:var(--gray);font-size:var(--fs-2);padding:48rpx 0 16rpx;}
+.tipsub{margin-top:8rpx;font-size:var(--fs-1);text-align:center;color:var(--gray);}
+.binder-empty{margin-bottom:32rpx;}
+.back{position:relative;text-align:center;font-size:var(--fs-2);color:var(--ink2);padding:16rpx 0 8rpx;}
+.note{position:relative;overflow:hidden;font-size:var(--fs-1);color:var(--ink2);line-height:1.6;padding:16rpx 24rpx;margin-bottom:32rpx;border-radius:16rpx;background:transparent;}
+/* 问351-13：去灰底提示条，改一行字色状态 */
+.sec{font-size:var(--fs-2);font-weight:600;color:var(--gray);margin-bottom:16rpx;}
+/* 走查 C34：卡片内分区标题 26rpx / 500 / 灰 */
+.seg{display:flex;margin:0 0 24rpx;border-radius:44rpx;}
+.si{flex:1;text-align:center;padding:24rpx 0;border-radius:32rpx;font-size:var(--fs-3);font-weight:600;color:var(--gray);}
+/* 走查 C33：分段控件统一（外框 8/28，每段 24/20/30rpx/500） */
+.si.on{color:var(--numink);font-weight:600;}
+.frow{display:flex;align-items:center;min-height:104rpx;border-bottom:1rpx solid var(--line);}
+.fk{width:200rpx;font-size:var(--fs-3);color:var(--gray);flex-shrink:0;}
+/* 走查 C35：输入行 104 高、标签 200 宽 30rpx 灰、值右对齐 30rpx 近黑 */
+.fpk{flex:1;min-width:0;}
+.fv{text-align:right;font-size:var(--fs-3);color:var(--numink);font-variant-numeric:tabular-nums;}
+.arr{color:var(--gray);}
+.save{height:92rpx;line-height:92rpx;text-align:center;border-radius:999rpx;/* 走查 C30：卡片内按钮 92 / 46 / 30rpx */ margin-top:32rpx;font-size:var(--fs-3);font-weight:600;color:var(--cel-ink);background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(160deg,rgba(176,214,203,.7),rgba(214,230,224,.85));box-shadow:var(--sh-glass),var(--sh-float);}
+/* 问267-13 主按钮；问419 横扫：定稿黑改青瓷染色玻璃 */
+.save.off{opacity:.45;pointer-events:none;}
+/* 走查 C32 */
+.li{display:flex;align-items:flex-start;font-size:var(--fs-2);color:var(--ink2);line-height:1.7;padding:8rpx 0;}
+.save:active,.si:active{transform:scale(.985);transition:var(--pr);}
+.errcard:active,.golink:active{transform:scale(.985);transition:var(--pr);}
+/* §9：可点的要有按压反馈 */
+/* ══ 归档卡（27 号定稿）：标题行＋右上章胶囊＋数格，不再回形针／压痕／大数 ══ */
+.arch{padding:32rpx 32rpx 32rpx;}
+.ch{display:flex;align-items:center;justify-content:space-between;}
+.ct{font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+.estamp{padding:8rpx 24rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--in);background:rgba(255,255,255,.78);box-shadow:var(--sh-glass),var(--sh-ring);}
+.estamp.done{color:var(--ink2);}
+.hstats{display:flex;margin-top:24rpx;}
+.hs1{flex:1;min-width:0;padding:0 16rpx;border-left:1rpx solid var(--line);}
+.hs1:first-child{padding-left:0;border-left:none;}
+.hk{font-size:var(--fs-1);color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* 问385-28：标签不逐字折行落单字 */
+.hn{margin-top:8rpx;font-size:var(--fs-2);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;}
+.hn.bad{color:var(--red-11);}
+.brow{display:flex;gap:16rpx;margin-top:24rpx;}
+.save.mini{flex:1;height:88rpx;line-height:88rpx;font-size:var(--fs-2);margin-top:0;}
+.save.wht{color:var(--ink2);background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.78));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+/* 问001 K05-11 次档青瓷白玻璃（token 见 app.wxss；.lite 的 .lite .save.wht 在后，降级仍实色） */
+.v9.v9 .save.wht{color:var(--sand-12);text-shadow:none;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(250,250,252,.86));box-shadow:var(--sh-glass),var(--sh-float);}
+/* 问351-13：导出钮白中性（原青瓷次档） */
 /* 次按钮档（2026-09-20 定，全项目四处同一配方）。
      为什么要有这一档：`.pbtn` 基类今天换成浅灰之后，**次按钮反而比主按钮还亮**，压淡压成了更亮。
      而四处原来各写各的（四种白、三种描边、两种粗细）—— 不是四个人做错了，是没有这一档，各造一个。
      白高光整条撤掉：那是「玻璃的壁厚」，L3 不用玻璃，壁厚就没出处。描边统一 1rpx。
      **分界**：有描边 = 能点，无描边 = 能填。尺寸一律照 C30 原样不动。 */
-.save.ghost{ color:var(--ink2); font-weight:500;
-  background:rgba(118,112,104,.10);
-  box-shadow:inset 0 0 0 1rpx rgba(120,110,96,.16), 0 1rpx 3rpx rgba(70,60,50,.06); }
-.arch .note{ margin-top:24rpx; margin-bottom:0; }
+.save.ghost{color:var(--ink2);font-weight:600;background:rgba(118,112,104,.10);box-shadow:var(--sh-ring),var(--sh-float);}
+.arch .note{margin-top:24rpx;margin-bottom:0;}
 /* 页底次级入口 */
-.golink{ padding:24rpx 8rpx; text-align:center; font-size:26rpx; color:var(--ink2); }
-
+.golink{padding:24rpx 8rpx;text-align:center;font-size:var(--fs-2);color:var(--ink2);}
 /* 说明卡折叠（2026-09-19 删啰嗦）：内容一个字不删——收发存/装订这套口径删了会算错账，
    但它不该常驻铺在页上。改成点标题展开。依据：C 端规则说明走帮助入口/折叠面板，不常驻；
    官方《设计指南》1.1「每页明确重点、去无关干扰」。热区 88rpx（规矩 9）。 */
-.sec-fold{ display:flex; align-items:center; min-height:88rpx; margin-bottom:0; }
-
 /* ── 收发存报表入口（施工图 5.1：sfc 并进本页）────────────────────────────
    入口按"卡片行"做（同 mine 的业务入口行）：一行标题 + 一行说明，热区整卡。
    弹层内部沿用本页现成的 .frow/.fk/.fpk/.fv/.save/.sec-fold/.li —— 两页样式本来就一样，不新造。 */
-.sfcrow{ padding:32rpx; }
-.sfcrow:active{ transform:scale(.99); transition:transform .12s cubic-bezier(.2,0,0,1); }
-.sfck{ display:flex; align-items:center; font-size:30rpx; font-weight:600; color:var(--numink); }
-.sfcs{ margin-top:8rpx; font-size:22rpx; color:var(--gray); line-height:1.6; }
+.sfcrow{display:flex;align-items:center;padding:24rpx 32rpx;min-height:88rpx;box-sizing:border-box;}
+.sfci{width:64rpx;height:64rpx;border-radius:16rpx;margin-right:24rpx;display:flex;flex-direction:column;justify-content:center;padding:0 16rpx;box-sizing:border-box;background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.6));box-shadow:var(--sh-glass),var(--sh-ring);}
+.sfcl{height:4rpx;margin:8rpx 0;border-radius:8rpx;background:var(--gray2);}
+.sfcrow:active{transform:scale(.985);transition:var(--pr);}
+.sfck{display:flex;align-items:center;font-size:var(--fs-3);font-weight:600;color:var(--numink);}
+.sfck{flex:1;}
+.sfcs{font-size:var(--fs-2);color:var(--gray);}
 /* 弹层里最后一行不要底线（壳自己有内边距） */
-.frow.last{ border-bottom:none; }
-
+.frow.last{border-bottom:none;}
 /* 弹层底部按钮区：slot="foot" 那个 view 是 .sheet-act（display:flex）的**直接 flex 项**，
    不给宽度就收缩到文字宽 —— 而按钮自己的 flex:1 在一个不是 flex 容器的父节点里是空操作。
    所以这一层必须自己撑满。写法照 components/saleinvoice-sheet/index.wxss:47，不另造。 */
-.foot{ display:flex; align-items:center; width:100%; }
+.foot{display:flex;align-items:center;width:100%;}
 /* .save 本来是卡片里的块级按钮（没有 flex:1），进了 flex 容器要自己撑；
    margin-top 是卡片内的间距，到了按钮区里会多出一截，归零。 */
-.foot .save{ flex:1; margin-top:0; }
+.foot .save{flex:1;margin-top:0;}
+.mrow{padding:8rpx 32rpx;}
+.mrow .frow{border-bottom:none;}
+/* .lite 降级帧：实色、无模糊、无阴影 */
+.lite .card,.lite .seg{background:#F6F6F4;border:1rpx solid var(--sand-6);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.lite .si.on,.lite .save.wht,.lite .estamp,.lite .sfci{background:#FFFEFC;box-shadow:none;border:1rpx solid var(--sand-7);}
+.lite .save{box-shadow:none;background:#D6E6E0;}
+.lite .save.wht{background:#FFFEFC;}
+.errcard{display:flex;align-items:center;padding:24rpx 32rpx;border-radius:32rpx;background:linear-gradient(180deg, rgba(178,74,56,.16), rgba(178,74,56,.10));box-shadow:var(--sh-glass),var(--sh-ring);min-height:88rpx;box-sizing:border-box;}
+.edot{width:16rpx;height:16rpx;border-radius:50%;flex-shrink:0;margin-right:16rpx;background:var(--red);}
+.etx{font-size:var(--fs-2);color:var(--red);}
+.lite .errcard{background:#F0D6CF;}
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.arr{position:relative;top:-1rpx;}
+/* 10-17 间距：热区撑到 88rpx，不改版面 */
+.back::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+/* 问071：弹回曲线统一 */
+.save,.si,.errcard,.golink,.sfcrow{transition:var(--rl);}
+/* 落地B3 行275：入库登记主钮深色中性，不再青瓷实块 */
+.v9.v9 .save:not(.wht):not(.dg){background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),linear-gradient(160deg,rgba(176,214,203,.7),rgba(214,230,224,.85));color:var(--cel-ink);}
+.lite.v9.v9 .save:not(.wht):not(.dg){background:#D6E6E0;}
+/* 落地 行275（问267 第4组定稿、问351 已派）：出库单／提货单去外卡直排；「已装订」「已齐」章去胶囊底改纯字；「撤销装订」中性描边＋红字，不实心 */
+.v9.v9 .card.arch,.lite.v9.v9 .card.arch{background:transparent;border:none;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;margin-bottom:48rpx;min-height:88rpx;}
+/* 清红1102 项2：.card 在本页有可点用法，去外卡后补下限 88（本块实高远超，外观不变） */
+.v9.v9 .estamp,.lite.v9.v9 .estamp{padding:0;background:none;border:none;border-radius:0;box-shadow:none;}
+.v9.v9 .save.mini.dg,.lite.v9.v9 .save.mini.dg{background:transparent;color:var(--red);text-shadow:none;box-shadow:var(--sh-ring);--pbg:transparent;--psh:none;}
+.v9.v9 .save.mini.dg::after{display:none;}
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.save.save{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}
+/* ===== 问1044（照问1024e binder 右栏）：分段去灰槽；四钮并成两个胶囊，导出加图标，撤销装订系统红 ===== */
+.seg,.lite .seg{background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;}
+.si.si{min-height:88rpx;padding:0;display:flex;align-items:center;justify-content:center;}
+.si.on{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.lite .si.on{background:#FFFEFC;box-shadow:var(--sh-ring);}
+.v9.v9.v9.v9 .gcap .gcap-b.save{flex:1;margin:0;height:88rpx;line-height:1;border:none;border-radius:999rpx;background:none;box-shadow:none;--pbg:none;--psh:none;color:var(--cel-ink);text-shadow:none;}
+.v9.v9.v9.v9 .gcap .gcap-b.save.red{color:var(--red);}
+.v9.v9.v9.v9 .gcap .gcap-b.save + .gcap-b.save{margin-left:16rpx;}
+.v9.v9.v9.v9 .gcap .gcap-b.save.off{opacity:.4;}
+.v9.v9 .foot .save,.v9.v9 .foot .save:not(.wht):not(.dg){background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);}
+.lite.v9.v9 .gcap{background:#FAF8F4;box-shadow:var(--sh-ring);}
+.sfcrow .sfck{color:var(--cel-ink);}
+
+.ubk{display:block;margin:16rpx 0;}   /* 问1192：上下各 16rpx */

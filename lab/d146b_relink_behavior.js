@@ -209,7 +209,7 @@ async function cardVisible() {
   };
   const openPage = role => {
     wx.setStorageSync('user_role', role);
-    return mkPage('pages/mine/index.js', { call: callReal, alert: m => alerts.push(String(m)),
+    return mkPage('pages/mine/index.js', { call: callReal, alert: (t, e) => alerts.push(String(t) + ' ' + String((e && e.message) || e || '')),  // 10-10 随 S 路 d1350：mine 改按真 api.alert(标题, 正文) 调用，桩跟着取标题+正文
       modal: o => { modals.push(o); } });
   };
   const flush = () => new Promise(res => setTimeout(res, 30));

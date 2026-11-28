@@ -1,6 +1,7 @@
 // 演练五十 · 2026-09-06 全链路抓 bug：提计划→审批建单→导出→闻喜库传实发件数→业务经理开结算。
 // 重点：闻喜库件数一致→开结算卡口真打通、开得出；不符→开不了、库管上传盖章单订正后才开得出。
 const { load, S, as, stub } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -10,8 +11,8 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active' }

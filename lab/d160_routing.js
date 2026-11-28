@@ -15,8 +15,8 @@ const src = f => fs.readFileSync(path.join(MP, f), 'utf8').replace(/\/\/[^\n]*/g
   console.log('\n【d160】路由清理 + 通知直达');
   console.log('\n① 2.1 四处普通流程不再 reLaunch');
   ok(/go\('redirectTo', '\/pages\/salesplan\/index'/.test(src('pages/outimport/index.js')) && !/go\('reLaunch'/.test(src('pages/outimport/index.js')), 'outimport 提交后去计划列表：redirectTo（换掉已提交的表单，返回回进来前那页）');
-  ok(/go\('navigateTo', '\/pages\/settle\/index'/.test(src('pages/add/index.js')) && !/reLaunch', '\/pages\/settle/.test(src('pages/add/index.js')), 'add 回结算页：栈里没有就 navigateTo（结算页是子页面）');
-  ok(!/go\('reLaunch', url/.test(src('pages/aiask/index.js')) && /wx\.navigateTo\(\{ url, fail/.test(src('pages/aiask/index.js')), 'aiask 客户存草稿去提计划：navigateTo，返回回到对话');
+  ok(/logicalOf\('\/' \+ prev\.route[^\n]*settle\/index'\) wx\.navigateBack\(\)/.test(src('pages/add/index.js')) && /navigateBack\(\{ fail: \(\) => require\('..\/..\/utils\/go\.js'\)\.goTab\('\/pages\/settle\/index'\)/.test(src('pages/add/index.js')) && !/reLaunch', '\/pages\/settle/.test(src('pages/add/index.js')), 'add 回结算页：上一页按逻辑页认是结算就返回；回不去按页签进结算（不 reLaunch）');   /* 2026-09-24 C2 口径审核 3 对齐：结算页现在是槽里的页签 */
+  ok(!/go\('reLaunch', url/.test(src('pages/aiask/index.js')) && /go\('navigateTo', url, \{ what: '提计划页'/.test(src('pages/aiask/index.js'))   /* 2026-09-24 C13-7：走 go.js */, 'aiask 客户存草稿去提计划：navigateTo，返回回到对话');
   ok(!/_nav\('reLaunch'/.test(src('utils/todonav.js')), '待办跳自己的假页签：不再 reLaunch，能返回待办');
 
   console.log('\n② 2.3 服务通知带 ?locate=单号');
@@ -40,7 +40,12 @@ const src = f => fs.readFileSync(path.join(MP, f), 'utf8').replace(/\/\/[^\n]*/g
   if (!pages.length) console.log('  ⚠ 演练里没配订阅模板，推送被跳过——改为直接验 noticePage');
   const np = api.__noticePage || null;
   ok(r.ok, '业务经理提计划' + (r.ok ? '' : '：' + r.msg));
-  ok(!pages.length || pages.some(p => p === 'pages/planapprove/index?locate=' + encodeURIComponent(code)), '推给领导的通知：pages/planapprove/index?locate=' + code + '（实得 ' + pages.join('、') + '）');
+  const planId = S.plans.length ? S.plans[S.plans.length - 1]._id : '';
+  ok(!pages.length || pages.some(p => {
+    const u = new URL(p, 'https://fixture.invalid/');
+    return u.pathname === '/pages/planapprove/index' && u.searchParams.get('locate') === code
+      && u.searchParams.get('bizType') === 'plan' && u.searchParams.get('bizId') === planId;
+  }), '通知保留 locate 且携带该计划的 bizType/bizId（实得 ' + pages.join('、') + '）');
 
   console.log('\n③ 目标页接住 ?locate=，交给待办定位那一套');
   global.wx = { _s: {}, getStorageSync(k) { return this._s[k] || ''; }, setStorageSync(k, v) { this._s[k] = v; }, removeStorageSync(k) { delete this._s[k]; } };
@@ -51,12 +56,11 @@ const src = f => fs.readFileSync(path.join(MP, f), 'utf8').replace(/\/\/[^\n]*/g
   ok(TL.takeLocate('planapprove') === null, '取完即删，下次进页不再乱定位');
   TL.locateFromQuery('planapprove', {});
   ok(TL.takeLocate('planapprove') === null, '没带 locate 什么都不做');
-  for (const [pg, go] of [['plan', 'plan'], ['planexport', 'planexport'], ['planapprove', 'planapprove'], ['approve', 'approve'], ['custstock', 'custstock']]) {
-    ok(new RegExp("locateFromQuery\\('" + go + "'").test(src('pages/' + pg + '/index.js')), pg + ' 页 onLoad 接 ?locate=');
+  for (const [pg, go] of [['plan', 'plan'], ['planexport', 'planexport'], ['planapprove', 'planapprove'], ['approve', 'approve']]) {
+    ok(new RegExp("locateFromQuery\\('" + go + "'").test(src('pages/' + pg + (pg === 'planapprove' ? '/logic.js' : '/index.js'))), pg + ' 页 onLoad 接 ?locate=');   // planapprove 壳化（b8bacb849）：onLoad 逻辑在 logic.js
   }
-  ok(/todofocus-wrap/.test(fs.readFileSync(path.join(MP, 'pages/custstock/index.wxml'), 'utf8')), '客户存货页定位用同一个柔光包裹层（设计线资产，不另造）');
   const apiSrc = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
-  ok(/page: noticePage\(/.test(apiSrc) && /'pages\/custstock\/index': 1/.test(apiSrc), '服务端所有服务通知都过 noticePage（能定位的页带 ?locate=）');
+  ok(/page: noticePage\(/.test(apiSrc) && /'pages\/salesplan\/index': 1/.test(apiSrc), '服务端所有服务通知都过 noticePage（能定位的页带 ?locate=）');
 
   console.log(bad ? ('\n❌ d160 有 ' + bad + ' 处不对') : '\n✅ d160 全部通过');
   process.exit(bad ? 1 : 0);

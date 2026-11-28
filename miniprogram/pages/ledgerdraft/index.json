@@ -1,0 +1,13 @@
+{
+  "navigationBarTitleText": "出账稿",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "bookbar": "/components/bookbar/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "skel": "/components/skel/index",
+    "ai-tag": "/components/ai-tag/index"
+  },
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view"
+  }
+}

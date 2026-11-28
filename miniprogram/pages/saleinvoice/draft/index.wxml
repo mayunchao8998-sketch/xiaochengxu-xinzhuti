@@ -1,0 +1,42 @@
+<view class="dr page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{error}}"><view class="edot"></view><text class="etx">{{error}}</text></view>
+
+  <!-- 一 · 草稿：已结算出库单按客户分组，预勾由程序定，人改完才提交 -->
+  <block wx:if="{{step === 'draft'}}">
+    <block wx:for="{{groups}}" wx:for-item="g" wx:for-index="gi" wx:key="party">
+      <view class="sec0"><text>{{g.party}}　已结算出库单</text><view class="cer">AI 草稿</view></view>
+      <view class="g3 card rows">
+        <view class="pkx" wx:for="{{g.rows}}" wx:key="id" data-g="{{gi}}" data-i="{{index}}" bindtap="toggle">
+          <view class="cb {{item.on ? 'on' : ''}}"><text wx:if="{{item.on}}"><text class="zk"></text></text></view>
+          <view class="m"><view class="mc">{{item.code}}</view><view class="ms">{{item.spec}}</view></view>
+          <view class="q"><view class="ql">数量（吨）</view><view class="qv">{{item.tonsText}}</view></view>
+          <view class="q amt"><view class="ql">金额（元）</view><view class="qv">{{item.amountText}}</view></view>
+        </view>
+      </view>
+    </block>
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{loaded && !groups.length && !error}}" text="没有已结算待开票的出库单" />
+
+    <view class="fbar {{lite ? 'lite' : ''}}" wx:if="{{groups.length}}">
+      <view class="cells">
+        <view class="ce"><view class="ck">已选（张）</view><view class="cv">{{selN}}</view></view>
+        <view class="ce"><view class="ck">合计（吨）</view><view class="cv">{{selTons}}</view></view>
+        <view class="ce"><view class="ck">金额（元）</view><view class="cv">{{selAmt}}</view></view>
+      </view>
+      <view class="cbtn {{!selN || busy ? 'off' : ''}}" bindtap="submit">提交开票申请</view>
+    </view>
+  </block>
+
+  <!-- 二 · 已提交：每个客户一张开票申请，下一步是开票、寄出 -->
+  <block wx:if="{{step === 'done'}}">
+    <view class="g3 card appc" wx:for="{{apps}}" wx:key="no">
+      <view class="ah"><view class="ano">{{item.no}}</view><view class="cer">已提交</view></view>
+      <view class="cells ac">
+        <view class="ce"><view class="ck">已选（张）</view><view class="cv">{{item.n}}</view></view>
+        <view class="ce"><view class="ck">合计（吨）</view><view class="cv">{{item.tonsText}}</view></view>
+        <view class="ce"><view class="ck">金额（元）</view><view class="cv">{{item.amountText}}</view></view>
+      </view>
+      <view class="fs"><view class="d"><text class="zk"></text> 开票申请</view><view class="n">开票</view><view>寄出</view></view>
+    </view>
+  </block>
+  <fade-blur wx:if="{{step === 'draft' && groups.length}}" anchor="268" />
+</view>

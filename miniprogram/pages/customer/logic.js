@@ -1,30 +1,16 @@
 // 2026-09-24 C2（路由表-C2-v2 §一-④）：原 pages/customer/index.js 的全部逻辑搬到这里，一份两用——
 // 原页 Page(require('./logic.js')())；stock 槽里的 components/pg-spot 用 pagecomp(require(...)(), ...)。导出工厂：每次给一份新对象（app.js 会就地包 Page 选项，不能共享）
 // 客户·现货一览：各规格现货结存（吨）+ 按型号查余量，无金额/流水/客户信息
-const { call, dropCache, modal } = require('../../utils/api.js');
+const { call, dropCache, modal, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const live = require('../../utils/live.js');
 const { SPEC_NAMES, specShort } = require('../../utils/specs.js');
+const { isCoil } = require('../../utils/speckey.js');
 const orgask = require('../../utils/orgask.js');   // 2026-09-23 待办 0.7 R5：页顶补资料提示条
 const { fetchMe } = require('../../utils/user.js');
 const { FREIGHT } = require('../../utils/freight.js');   // 2026-09-23 待办 1.14（D15）：今日报价的地区列表（运费由服务端按它算）
 const DQ_KEY = 'dqRegion';   // 客户自己改过的送货地区，记在本机
-
-// 「我的存货」卡副行（2026-09-23 待办 0.7 S4，规格-客户存货入口 §二）：按状态只说最要紧的一件，驳回优先
-const CS_WAIT = { pending_approval: '等领导审批', keeper_export: '等库管导出通知单', wenxi_pending: '等闻喜库核实', keeper_confirm: '等库管确认' };
-function mineLine(d) {
-  const jobs = (d && d.jobs) || [];
-  const bal = (d && d.balance) || {};
-  const avail = Object.keys(bal).reduce(function (s, k) { return s + Math.max(0, Number((bal[k] || {}).weight || 0)); }, 0);
-  const rej = jobs.filter(function (j) { return j.st && j.st.code === 'rejected' && j.st.role === 'guest'; });   // 2026-09-24 C9：客户不再下发 currentRole，按 st 认
-  if (rej.length) return { text: rej.length + ' 张被驳回，要改了重提', dot: true };
-  const open = jobs.filter(function (j) { return !!CS_WAIT[j.status]; });
-  if (open.length === 1) return { text: (open[0].code || '') + ' 等' + CS_WAIT[open[0].status].slice(1), dot: false };
-  if (open.length >= 2) return { text: '可用 ' + avail.toFixed(3) + ' 吨 · ' + open.length + ' 张在办理', dot: false };
-  if (avail > 0.0005) return { text: '可用 ' + avail.toFixed(3) + ' 吨', dot: false };
-  return { text: MINE_EMPTY, dot: false };
-}
-const MINE_EMPTY = '寄存在库的货，可申请入库、出库';
 
 module.exports = function () { return {
   data: {
@@ -40,7 +26,7 @@ module.exports = function () { return {
     // 现在就地开弹层，数据直接用现成的 broadcasts[qIdx]，不新增字段。pages/market 保留不删，回退＝改回 navigateTo。
     qOpen: false, qIdx: -1,
     // 2026-09-23 待办 0.7：页顶补资料提示条（R5）、「我的存货」卡副行（S4）；取不到时副行用空态文案，不显示 0 吨
-    profReq: null, mineText: MINE_EMPTY, mineDot: false
+    profReq: null
   },
 
   // 2026-09-23 待办 0.7 R6：撤掉 onLoad 里的 checkCompany()——它每进一次现货页就弹输入框、走 setCompany 直接绑定不经审批；
@@ -72,10 +58,11 @@ module.exports = function () { return {
           setTimeout(() => this._promptCompany(), 900); return;
         }
         wx.showLoading({ title: '绑定中', mask: true });
-        call('setCompany', { company }).then(() => {
+        submitFlow('setCompany', { company }).then(() => {
           wx.hideLoading(); wx.showToast({ title: '已绑定', icon: 'success' });
         }).catch(err => {
           wx.hideLoading();
+          if (err && err.unknown) { alert('', err, { form: true }); return; }   // 2026-09-24 F11 话术（设计复核 202，审核定）①：结果未明不说「绑定失败」
           modal({ title: '绑定失败', content: String((err && err.message) || err),
             showCancel: false, success: () => this._promptCompany() });
         });
@@ -90,8 +77,6 @@ module.exports = function () { return {
   loadMine() {
     Promise.all([fetchMe(), call('myProfileReq')]).then(([me, d]) => this.setData({ profReq: orgask.bar(me, d) }))
       .catch(() => this.setData({ profReq: null }));
-    call('custStockList').then(d => { const m = mineLine(d); this.setData({ mineText: m.text, mineDot: m.dot }); })
-      .catch(() => this.setData({ mineText: MINE_EMPTY, mineDot: false }));
   },
   profAct() {
     const q = this.data.profReq;
@@ -99,7 +84,6 @@ module.exports = function () { return {
     if (q.act === 'cancel') orgask.cancelReq(q.id, () => this.loadMine());   // 2026-09-23 返修 F1：bar() 给的字段叫 id
     else orgask.goFix();
   },
-  goMine() { go('navigateTo', '/pages/custstock/index', { what: '我的存货', hard: true }); },
   onHide() { live.stop(this._live); this._live = null; },
   onUnload() { live.stop(this._live); this._live = null; },
   retry() { this.load(); },   // 2026-09-24 审核 A：出错态那一行点了重试
@@ -153,7 +137,7 @@ module.exports = function () { return {
             left: Number(s.left),
             leftText: Number(s.left).toFixed(3),
             // 件数（2026-09-05 用户要求客户页也显示件数）：服务端 qGuestStock 一直带着 pieces，只是没显示
-            pieces: Math.max(0, Math.round(Number(s.pieces || 0))),
+            pieces: isCoil(s.spec) ? 0 : Math.max(0, Math.round(Number(s.pieces || 0))),   // 问139：盘螺不设件数，pieces 为 0 时件数不渲染
             bar: 0
           }));
         const maxLeft = Math.max.apply(null, specs.map(s => s.left).concat([1]));
@@ -163,7 +147,7 @@ module.exports = function () { return {
           return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
         });
         const total = specs.reduce((s, r) => s + r.left, 0);
-        const lockedTotal = (d.locked || []).reduce((a, x) => a + Number(x.weight || 0), 0);
+        const lockedTotal = Number(d.lockedTotal) || 0;
         this._all = specs;
         this.setData({ loading: false, kinds: specs.length, total: total.toFixed(3), lockedTotal: lockedTotal.toFixed(3) });
         this.applyFilter();
@@ -175,17 +159,20 @@ module.exports = function () { return {
       })
       .catch(err => {
         // 2026-09-24 审核 A：取不到（含读开关关着「系统维护中」）时大数字和规格数都换「—」，别让人以为库里没货；原因显示在大数字下面
-        this.setData({ loading: false, error: String((err && err.message) || err), total: '—', kinds: '—' });
+        // 2026-09-26 审核 5el ④ 77b：读不全时规格列表、已锁合计一起清掉（原来还挂着上一次的，看着像这次的现货）
+        this._all = [];
+        this.setData({ loading: false, error: String((err && err.message) || err), total: '—', kinds: '—', shown: [], lockedTotal: '0.000' });   // lockedTotal 回 '0.000'：wxml 按它藏「另有 X 吨已锁」那行
         done && done();
       });
   },
 
   goPlan() {
-    go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true });
+    require('../../utils/go.js').goTab('/pages/plan/index');   // 2026-09-24 C13-4：提计划是客户的页签，按页签进（R11）
   },
 
   goLock() {
-    go('navigateTo', '/pages/plan/index?lock=1', { what: '提计划页', hard: true });
+    try { getApp().globalData.planEdit = { lock: true }; } catch (e) {}   // 2026-09-24 C13-4：锁货入口用一次性暂存参数带过去
+    require('../../utils/go.js').goTab('/pages/plan/index');
   },
 
   // 底部切换：去「我的」（已提计划流水）

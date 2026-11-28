@@ -1,0 +1,35 @@
+<!-- 2026-09-25 审核 5ak 50b：结果未明核实（只运维）——每件四栏 + 两个按钮；有痕迹没完成不出「没办」，查询出错先出「重查」 -->
+<view class="v28 page {{lite ? 'lite' : ''}} {{mo}}">
+  <block wx:if="{{!am}}">
+  <view class="err" wx:if="{{err}}" bindtap="recheck"><view class="edot"></view><text>{{err}}</text></view>
+  <view class="empty" wx:if="{{ready && !err && !list.length}}"><emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="没有等核实的" /></view>
+  <view class="card grp {{err ? 'stale' : ''}}" wx:if="{{list.length}}">
+  <view class="it {{focusId === item.id ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:key="id">
+    <view class="t"><text class="tt">{{item.t}}</text><text class="code" wx:if="{{item.code}}">{{item.code}}</text></view>
+    <view class="row">{{item.sum}}</view>
+    <view class="row tr">{{item.tr}}</view>
+    <view class="row gray">{{item.who}}</view>
+    <view class="btns">
+      <view class="b ok {{busy === item.id ? 'off' : ''}}" wx:if="{{!item.noDone}}" data-id="{{item.id}}" data-v="done" bindtap="decide">已办成</view>
+      <view class="b {{busy === item.id ? 'off' : ''}}" wx:if="{{item.canVoid}}" data-id="{{item.id}}" data-v="void" bindtap="decide">没办</view>
+      <view class="b" wx:elif="{{item.recheck}}" bindtap="recheck">重查</view>
+    </view>
+  </view>
+  </view>
+  </block>
+  <!-- 2026-09-27 T2：审计没写上（操作键、动作名、发生时刻、已补记） -->
+  <view class="gh" wx:if="{{!am && (amErr || amList.length)}}">审计没写上</view>
+  <view class="err" wx:if="{{amErr}}" bindtap="recheck"><view class="edot"></view><text>{{amErr}}</text></view>
+  <view class="empty" wx:if="{{am && amReady && !amErr && !amList.length}}"><emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="没有没写上的" /></view>
+  <view class="card grp {{amErr ? 'stale' : ''}}" wx:if="{{amList.length}}">
+  <view class="it" wx:for="{{amList}}" wx:key="id">
+    <view class="t"><text class="tt">{{item.t}}</text><text class="code">{{item.code}}</text></view>
+    <view class="row" wx:if="{{item.sum}}">{{item.sum}}</view>
+    <view class="row gray">{{item.who}}</view>
+    <view class="btns">
+      <view class="b ok {{busy === item.id ? 'off' : ''}}" data-id="{{item.id}}" bindtap="backfill">{{item.fence ? '已核对' : '已补记'}}</view>
+    </view>
+  </view>
+  </view>
+  <view class="empty" wx:if="{{amMore}}">至少 200 件</view>
+</view>

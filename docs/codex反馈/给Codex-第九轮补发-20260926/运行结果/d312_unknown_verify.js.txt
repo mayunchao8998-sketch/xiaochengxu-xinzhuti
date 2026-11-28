@@ -1,0 +1,111 @@
+
+【d312】50b · 结果未明转运维核实
+
+一 · 转核实：开一件运维待办，字段齐、号码打码、同一原请求只一件
+[api] addFundBatch Error: crash after write (stub)
+    at crashHook (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:216:66)
+    at Query.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:176:20)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1852:84)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d312_unknown_verify.js:52:11 {
+  errCode: -504003
+}
+  ✅ 1-0 前提：预付写完崩了，结果未明（库里已多 1 批、单上有痕迹没完成点）
+  ✅ 1-1 提交人对自己的结果未明点「转运维核实」能成——为什么：5ac「结果未明没有转有权人核实的出口」，这是那个出口（undefined）
+  ✅ 1-2 运维「我的待办」多一行、1 件——为什么：落成运维待办，运维不用盯日志才知道
+  ✅ 1-3 待办写动作中文名「调整预付额度」，不露接口名——为什么：运维要一眼知道是哪类事
+  ✅ 1-4 内容摘要带金额，手机号打码（138****5678）、原号不落——为什么：待办存库久，照项目 pii 打码口径
+  ✅ 1-5 带这次查到的痕迹（有痕迹没完成点、在哪个集合）——为什么：运维判断的依据，不能让他再去翻库
+  ✅ 1-6 带提交人、提交时间——为什么：核实要找得到人、对得上时刻
+  ✅ 1-7 重复点「转运维核实」：还是 1 件——为什么：同一原请求只一件待办（幂等键 = 链的根编号）
+  ✅ 1-8 核实中点「再交一次」：不办、回「在等运维核实」——为什么：Codex「不自动换号执行」，也别让人绕圈（这一次在等运维核实）
+  ✅ 1-9 拿「再交一次」生出的新编号（别名）再转核实：仍是同一件——为什么：别名顺链到同一个根
+  ✅ 1-10 同编号迟到重试：不办、回「在等运维核实」——为什么：核实期间原编号不许自己跑
+  ✅ 1-11 提交人查状态：「等运维核实」，只见岗位名不见运维姓名——为什么：三段式「等谁」+ D13（{"s":"verify","w":"运维"}）
+
+二 · 权限与隔离
+  ✅ 2-1 别人拿他的编号转核实：拒，不多开——为什么：只能对自己的请求转（无权限或不存在）
+  ✅ 2-2 拒的话和「编号不存在」同一句——为什么：不让人借此探出别人的编号存不存在
+  ✅ 2-3 领导（非运维、也不是提交人）处理：拒「无权限或不存在」——为什么：只有运维能核实（无权限或不存在）
+  ✅ 2-4 库管处理：拒
+  ✅ 2-5 非运维读核实清单：拒——为什么：清单里是别人的提交内容
+  ✅ 2-6 服务端没见过的编号转核实：拒，不开空待办
+
+三 · 判「已办成」：回填唯一权威完成点，提交人看到成功，原编号回放成功
+  ✅ 3-1 不写依据：拒——为什么：两种判定都要留「依据一句」
+  ✅ 3-2 运维判「已办成」+ 依据一句：成（undefined）
+  ✅ 3-3 提交人查原编号：已成功——为什么：写到唯一权威完成点，qReqResult 只读它
+  ✅ 3-4 原编号再来：回放成功，不再入账（仍 2 批）
+  ✅ 3-5 从原编号「再交一次」：回放成功，不再入账
+  ✅ 3-6 核实完待办消失
+  ✅ 3-7 提交人收到通知「已办成」——为什么：他可能早已离开那一页
+  ✅ 3-8 留审计：谁（运维）、何时、依据一句
+  ✅ 3-9 已处理的再判一次：拒，不改判、不多记——为什么：改判走容错三问的退路，不在这里翻
+
+四 · 判「没办」：原编号作废，迟到不重办，提交人可重交
+  ✅ 4-0 前提：一点痕迹没有、超 60 秒，仍结果未明（不在 REQ_VOID_OK）
+  ✅ 4-1 转核实；痕迹一栏写「没查到」——为什么：运维要知道这是无痕迹那一类
+  ✅ 4-2 运维判「没办」+ 依据：成（undefined）
+  ✅ 4-3 提交人查原编号：「没有受理，请重新提交」
+  ✅ 4-4 同编号迟到重试：不重办（仍 1 批）——为什么：作废写墓碑，原编号以后再来也不办
+  ✅ 4-5 提交人收到通知「没办成」
+  ✅ 4-6 核实完待办消失
+  ✅ 4-7 留审计（依据一句）
+  ✅ 4-8 提交人「再交一次」：这回真办（2 批）——为什么：有权人判了没办，才许换号
+  ✅ 4-9 原编号再迟到：仍不多入账
+
+四b · 审核 09-25 定 ⑦：有痕迹没完成的不给「没办」；查询出错的先重查，重查无痕迹才给
+[api] addFundBatch Error: crash after write (stub)
+    at crashHook (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:216:66)
+    at Query.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:176:20)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1852:84)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d312_unknown_verify.js:150:3 {
+  errCode: -504003
+}
+  ✅ 4b-1 有痕迹没完成：件上不给「没办」（canVoid 为假）——为什么：已经写进库一半，判没办再重交会重一份钱（审核 ⑦）
+  ✅ 4b-2 有痕迹没完成硬判「没办」：服务端拒，原编号不作废——为什么：按钮藏了还得服务端守，先走更正路（这一次已经写进去一部分，先更正再判）
+  ✅ 4b-3 判「没办」时重查痕迹出错：拒，不作废——为什么：查询出错不等于没痕迹（审核 ⑦「先重查」）（痕迹没查清，请重查）
+  ✅ 4b-4 重查正常、确无痕迹：「没办」可以判——为什么：重查结果是无痕迹才出「没办」，运维能结案
+
+五 · 不是结果未明的，不开待办
+  ✅ 5-1 其实已办成的：不开待办，直接回成功——为什么：服务端先重查一遍再决定
+  ✅ 5-2 还在处理（不到 60 秒）：不开待办
+[api] addFundBatch Error: crash after write (stub)
+    at crashHook (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:216:66)
+    at Query.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:176:20)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1852:84)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d312_unknown_verify.js:183:3 {
+  errCode: -504003
+}
+  ✅ 5-3 带来的内容和原请求摘要对不上：待办照开，但不收这份内容——为什么：客户端送的摘要不可信，只收核得上的
+
+六 · 客户、闻喜库也能转；客户看不到运维姓名
+  ✅ 6-1 客户对自己的结果未明能转核实（进客户白名单）（undefined）
+  ✅ 6-2 闻喜库对自己的结果未明能转核实（进闻喜库白名单）（undefined）
+  ✅ 6-3 客户拿闻喜库的编号：拒
+  ✅ 6-4 客户查状态：等运维核实，不见运维姓名（D13）
+  ✅ 6-5 两件各自一行计数（2 件）
+  ✅ 6-6 客户那件动作名是中文（需用计划类）
+
+七 · 前端共用层：结果未明第三条出路「转运维核实」（闻喜库页零改动）
+[api] addFundBatch cloud.callFunction:fail network
+  ✅ 7-1 结果未明三条出路：查看状态 / 再交一次 / 转运维核实（查看这张单现在的状态/再交一次/转运维核实）——为什么：5ac 加出口，原两条保留
+  ✅ 7-2 点「转运维核实」：带原编号和原内容（内存里那份）发出——为什么：服务端拿内容核摘要后生成待办摘要
+  ✅ 7-3 转上后弹「等运维核实」，不再弹三条出路——为什么：别让人绕圈
+  ✅ 7-4 之后点「查看这张单现在的状态」：显示「等运维核实」，不回三条出路
+[api] reqVerifyOpen cloud.callFunction:fail network
+  ✅ 7-5 转核实本身没回音：说「没转上」，再点一次即可（幂等）
+[api] uploadWenxiBill cloud.callFunction:fail network
+  ✅ 7-6 闻喜库页（传标题字串）同样有「转运维核实」——共用层给，页面不改
+  ✅ 7-7 闻喜库转核实带的是那一车的原编号
+  ✅ 7-8 闻喜库 wxtask 页一字不改（不出现转核实相关字）——为什么：冻结页，例外做到零改动
+
+【d312】58 过 / 0 红

@@ -1,0 +1,5 @@
+const assert=require('assert');const {mkPage}=require('./mpload');const tick=()=>new Promise(r=>setImmediate(r));
+(async()=>{const p=mkPage('pages/list/index.js',{call:async()=>null});p.setData({ym:'2026-10'});p.loadMore();await tick();assert(p.data.error,'残缺流水不准当空期');
+ const jobs=[];const a=mkPage('pages/list/index.js',{call:()=>new Promise((resolve,reject)=>jobs.push({resolve,reject}))});a.setData({ym:'2026-10'});a.reload();await tick();a.reload();await tick();jobs[1].resolve({list:[],hasMore:false,next:null});await tick();jobs[0].reject(new Error('synthetic-old-error'));await tick();assert.strictEqual(a.data.error,'','旧请求失败不能盖新成功');
+ const q=[];const b=mkPage('pages/list/index.js',{call:()=>new Promise(r=>q.push(r))});b.setData({ym:'2026-10'});b.loadMore();b.onHide();q[0]({list:[{_id:'synthetic-private',items:[]}],hasMore:false,next:null});await tick();assert.deepStrictEqual(b.data.list,[],'离页取数必须作废');
+ console.log('d1084 流水缺包不空、旧错不盖新数、离页不回填');})().catch(e=>{console.error(e);process.exitCode=1;});

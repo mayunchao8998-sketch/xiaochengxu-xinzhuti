@@ -32,14 +32,14 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' },
-    { _id: 'g2', _openid: 'o-g2', name: '李小艳', role: 'guest', status: 'active', company: '山西超跃贸易有限公司' },
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active' },
-    { _id: 's2', _openid: 'o-s2', name: '姚旭升', role: 'sales', status: 'active' },
+    { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西立昂钢铁有限公司' },
+    { _id: 'g2', _openid: 'o-g2', name: '李小艳', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西超跃贸易有限公司' },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 's2', _openid: 'o-s2', name: '姚旭升', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active' },
     { _id: 'a', uid: 'o-a', name: '马芸超', role: 'admin', status: 'active' },
     { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active' },
-    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active' }
+    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active', orgUnit: '贸易分公司' }
   ];
   // 库里 Φ16×9000 只有 50 吨
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-09-01', voided: false, settleStatus: 'none', party: '山西建龙实业',
@@ -61,7 +61,7 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   pg.setData({ mode: 'single', carCount: 1, salesManager: '李杰', projectName: '立昂三期', addrRegion: ['山西省', '运城市', '闻喜县'],
     cars: [{ prov: '', plateBody: '', driver: '', driverPhone: '', driverIdNo: '',
       rows: [{ ok: true, cat: '螺纹钢', dia: 16, lengthM: 9, spec: 'Φ16×9000', pieces: 12, weight: 30, quotePrice: 3350 }] }] });
-  pg.submit(); await wait(60);
+  pg.submit(); await wait(60); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(60); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   const pid = (S.plans[0] || {})._id;
   ok(!!pid && plan(pid).lockMode === true && plan(pid).status === 'customer_submitted', '提交成功：锁价、待业务经理确认' + (alerts.length ? '（弹窗 ' + alerts.join('；') + '）' : ''));
   ok(pg.data.submitting === false, '按钮恢复');
@@ -120,7 +120,7 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   ok(pg.data.editMode === 'lockfill' && pg.data.editPlanId === pid, '点「补司机车牌」进入补司机');
   const cars = pg.data.cars.map(c => Object.assign({}, c, { prov: '晋', plateBody: 'LC4355', driver: '王泽', driverPhone: '13850000002', driverIdNo: '142522199001011234' }));
   pg.setData({ cars });
-  pg.submit(); await wait(60);
+  pg.submit(); await wait(60); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(60); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok((plan(pid).trucks || [])[0] && plan(pid).trucks[0].truckNo === '晋LC4355' && plan(pid).trucks[0].driverIdNo, '司机四项已存' + (alerts.length ? '（' + alerts.join('；') + '）' : ''));
   ok(pg.data.submitting === false && !pg.data.editPlanId, '补完按钮恢复、退出编辑');
   n0 = stub.__sent().length;
@@ -167,7 +167,8 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   ok(r.ok && plan(pid2).status === 'canceled', '领导批准撤锁' + (r.ok ? '' : '：' + r.msg));
   ok(await left('o-g2', 'Φ16×9000') === 20, '货放回，现货恢复 20 吨：' + await left('o-g2', 'Φ16×9000'));
 
-  console.log('\n══ ⑩ 锁满 3 天自动退回（马超 09-17）══');
+  // 2026-09-26 用户令（审核 5cs 第 72 条）：「锁价锁货不需要非得 3 天，取消这个限制条件」——原 ⑩「锁满 3 天自动退回（马超 09-17）」翻成「不退回」
+  console.log('\n══ ⑩ 锁货锁价不再满 3 天自动退回（用户 09-26 令）══');
   seed();
   r = await call('o-g', { action: 'submitPlan', salesManager: '李杰', projectName: 'L', address: 'M', lockMode: true,
     trucks: [{ truckNo: '', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', pieces: 16, weight: 40, quotePrice: 3350 }] }] });
@@ -175,39 +176,59 @@ const left = async (o, spec) => { const r = await call(o, { action: 'qGuestStock
   await call('o-s', { action: 'confirmPlan', planId: pid3, projectName: 'L', address: 'M', salesManager: '李杰', lockMode: true, trucks: plan(pid3).trucks });
   await call('o-b', { action: 'reviewPlan', id: pid3, pass: true });
   ok(plan(pid3).status === 'locked' && await left('o-g2', 'Φ16×9000') === 10, '锁 40 吨，现货剩 10');
-  plan(pid3).lockedTime = new Date(Date.now() - 71 * 3600 * 1000);
-  as(''); r = await api.main({ Type: 'Timer', TriggerName: 'lockSweep' });
-  ok(r.ok && r.data.expired === 0 && plan(pid3).status === 'locked', '71 小时：还锁着');
-  plan(pid3).lockedTime = new Date(Date.now() - 73 * 3600 * 1000);
   r = await call('o-g2', { Type: 'Timer', TriggerName: 'lockSweep' });
-  ok(!(r.ok && r.data && r.data.expired !== undefined), '小程序端带 OPENID 冒充定时器 → 不走到期扫描');
-  plan(pid3).lockedTime = new Date(Date.now() - 71 * 3600 * 1000);
+  ok(!(r.ok && r.data && r.data.overdue !== undefined), '小程序端带 OPENID 冒充定时器 → 不走定时清扫');
   plan(pid3).lockedTime = new Date(Date.now() - 73 * 3600 * 1000);
   n0 = stub.__sent().length;
   as(''); r = await api.main({ Type: 'Timer', TriggerName: 'lockSweep' });
-  ok(r.ok && r.data.expired === 1 && plan(pid3).status === 'canceled' && plan(pid3).lockExpired === true, '73 小时：定时任务自动退回');
-  ok(await left('o-g2', 'Φ16×9000') === 50, '货放回，现货恢复 50 吨：' + await left('o-g2', 'Φ16×9000'));
-  const toS = sentTo(n0);
-  ok(toS.length === 1 && toS[0] === 'o-s', '只通知对应业务经理李杰：' + toS.join('、'));
-  const msg = stub.__sent().filter(x => x.api === 'subscribeMessage.send').slice(-1)[0].arg;
-  ok(Object.values(msg.data || {}).some(v => v && v.value === '已退回') && String(msg.page).split('?')[0] === 'pages/salesplan/index', '提醒内容「已退回」，点开到计划页（2026-09-23 待办 2.3：带 ?locate= 定位那一张）');
-  r = await call('o-g', { action: 'issuePickup', id: pid3 });
-  ok(!r.ok, '退回后不能再出提货单：' + r.msg);
-  r = await call('o-g', { action: 'myPlans' });
-  const mp = r.data.find(p => p._id === pid3);
-  ok(mp && mp.status === 'canceled' && mp.lockExpired === true, '客户「我的计划」里看得到已退回');
-  // 不靠定时器：有人用小程序时顺手退回
-  r = await call('o-g', { action: 'submitPlan', salesManager: '李杰', projectName: 'L2', address: 'M', lockMode: true,
-    trucks: [{ truckNo: '', rows: [{ cat: '螺纹钢', spec: 'Φ16×9000', pieces: 4, weight: 10, quotePrice: 3350 }] }] });
-  const pid4 = r.data.id;
-  await call('o-s', { action: 'confirmPlan', planId: pid4, projectName: 'L2', address: 'M', salesManager: '李杰', lockMode: true, trucks: plan(pid4).trucks });
-  await call('o-b', { action: 'reviewPlan', id: pid4, pass: true });
-  plan(pid4).lockedTime = new Date(Date.now() - 80 * 3600 * 1000);
+  ok(r.ok && plan(pid3).status === 'locked' && !plan(pid3).lockExpired, '★ 锁满 73 小时：定时任务照跑，锁价单还锁着（不退回）');
+  ok(await left('o-g2', 'Φ16×9000') === 10, '货照旧占着，现货仍 10 吨：' + await left('o-g2', 'Φ16×9000'));
+  ok(!sentTo(n0).length, '不发「锁货超 3 天，货已放回」的通知');
+  plan(pid3).lockedTime = new Date(Date.now() - 30 * 86400000);
   await new Promise(res => setTimeout(res, 10));
-  const realNow = Date.now; Date.now = () => realNow() + 61000;   // 越过 1 分钟节流
+  const realNow = Date.now; Date.now = () => realNow() + 61000;
   await call('o-p', { action: 'qTodo' });
   Date.now = realNow;
-  ok(plan(pid4).status === 'canceled', '没有定时器时，任何人用一下小程序也会顺手退回');
+  r = await call('o-g', { action: 'myPlans' });
+  const mp = r.data.find(p => p._id === pid3);
+  ok(plan(pid3).status === 'locked' && mp && mp.status === 'locked', '★ 锁满 30 天、有人用着小程序：也不顺手退回，客户「我的计划」里还是已锁');
+  {
+    const fs = require('fs'), pth = require('path');
+    const files = ['pages/plan/index.wxml', 'pages/planexport/index.wxml', 'pages/planexport/index.js', 'pages/pickup-tool/index.wxml', 'pages/detail/index.js', 'pages/detail/index.wxml', 'pages/myplan/index.js', 'pages/add-tool/pg-plan/index.wxml'];
+    const hit = files.filter(f => /已满 3 天|满 3 天未提货自动退回|满 3 天未出提货申请单自动退回|overdue: days >= 3/.test(fs.readFileSync(pth.join(__dirname, '../miniprogram', f), 'utf8').replace(/<!--[\s\S]*?-->|\/\/[^\n]*/g, '')));
+    const api0 = fs.readFileSync(pth.join(__dirname, '../cloudfunctions/api/index.js'), 'utf8');
+    ok(!hit.length && !/async function expireLocks|LOCK_TTL_MS =/.test(api0), '页面不再写「满 3 天」期限、服务端没有到期退回的代码（' + hit.join('、') + '）');
+  }
+
+  // 2026-09-27 72b（审核 5de ②③、5dg ④⑤）：E8 止血包底版不再到期退回；历史到期单 AI 照实答、客户详情也显示「锁价已到期」；锁单的下一步是客户补司机、去提货
+  console.log('\n══ 72b 取消 3 天期限的尾巴 ══');
+  {
+    const fs = require('fs'), pth = require('path');
+    const e8 = fs.readFileSync(pth.join(__dirname, 'e8/_base/api/index.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    ok(!/expireLocks\s*\(\s*(true|false)?\s*\)/.test(e8.replace(/async function expireLocks\s*\(force\)/, '')), '★ 72b② E8 止血包底版不再调 expireLocks（定时器、请求路径都不到期退回）');
+    process.env.NODE_PATH = [pth.join(__dirname, 'node_modules'), pth.join(__dirname, 'vendor/node_modules')].join(pth.delimiter); require('module').Module._initPaths();   // ai 里 require wx-server-sdk 走 lab 的桩
+    const asst = require('../cloudfunctions/ai/assistant.js');
+    const hist = [{ _openid: 'o-k', schemeCode: 'JH-OLD-1', status: 'canceled', lockMode: true, lockExpired: true, totalWeight: 5, planDate: '2026-09-10', createTime: new Date('2026-09-10') },
+      { _openid: 'o-k', schemeCode: 'JH-OLD-2', status: 'canceled', totalWeight: 3, planDate: '2026-09-11', createTime: new Date('2026-09-09') }];
+    const ai1 = await asst.answer({ role: 'keeper', _openid: 'o-k', status: 'active', orgUnit: '贸易分公司' }, 'myPlans', {}, '2026-09-27', { plans: async () => hist });
+    const row = code => ((ai1 && ai1.table) || []).find(x => x.编号 === code) || {};
+    ok(row('JH-OLD-1').进度 === '锁价已到期' && row('JH-OLD-2').进度 === '已作废', '★ 72b③ AI「我的计划」：历史到期退回的锁价单答「锁价已到期」，别的作废单照旧「已作废」（' + row('JH-OLD-1').进度 + ' / ' + row('JH-OLD-2').进度 + '）');
+    const ai2 = await asst.answer({ role: 'guest', _openid: 'o-g', status: 'active' }, 'myPlans', {}, '2026-09-27', { plans: async () => hist.map(x => Object.assign({}, x, { _openid: 'o-g', byRole: 'guest' })) });
+    ok(((ai2 && ai2.table) || []).some(x => x.编号 === 'JH-OLD-1' && x.进度 === '锁价已到期'), '72b③ 客户问 AI 同样答「锁价已到期」');
+    seed();
+    S.plans = [{ _id: 'pOld', _openid: 'o-g', byRole: 'guest', customerName: '山西立昂钢铁有限公司', schemeCode: 'JH-OLD-9', status: 'canceled', lockMode: true, lockExpired: true, totalWeight: 5, rows: [{ spec: 'Φ16×9000', weight: 5 }], planDate: '2026-09-10', createTime: new Date(), logs: [] }];
+    r = await call('o-g', { action: 'qPlanDoc', id: 'pOld' });
+    ok(r.ok && r.data.plan && r.data.plan.lockExpired === true, '★ 72b④ 客户 qPlanDoc 白名单带 lockExpired（' + (r.ok ? r.data.plan.lockExpired : r.msg) + '）');
+    CUR = 'o-g';
+    const dp = mkPage('pages/detail/index.js', { call: realCall });
+    global.wx.setStorageSync('user_role', 'guest'); global.wx.setStorageSync('view_role', 'guest');
+    dp.onLoad({ plan: 'pOld' }); if (dp.onShow) dp.onShow(); await wait(120);
+    const lbl = JSON.stringify(dp.data).match(/已取消　锁价已到期/);
+    ok(!!lbl, '★ 72b④ 客户详情页状态字「已取消　锁价已到期」，和「我的计划」列表一致');
+    const ST = require('../cloudfunctions/api/state12.js');
+    const lk = ST.of('plan', { status: 'locked' });
+    ok(lk.next === '补司机、去提货' && !/库管导出/.test(lk.next), '★ 72b⑤ 锁单的下一步：补司机、去提货（' + lk.next + '）');
+  }
 
   console.log('\n══ ⑪ 锁货出库日期以闻喜库上传那天为准（马超 09-17）══');
   seed();

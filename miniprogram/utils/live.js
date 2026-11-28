@@ -1,8 +1,6 @@
 // 实时库存（2026-09-05 用户定：库存变了不用下拉刷新也要自动变）。
 //
-// 做法：页面在前台时订阅 orders + plans 两个集合的实时推送（wx.cloud 数据库 watch），
-// 任何一张单新增、改动、作废，推送一到就清读缓存、让页面重新取一遍聚合数。
-// watch 起不来（无读权限、基础库太老、网络断）就退回轮询：每 30 秒清缓存重取一次。
+// 做法：页面在前台时每 30 秒清读缓存、让页面重新取一遍聚合数（2026-09-27 第 69 条起只走轮询，不直接读库）。
 // 页面离开前台（onHide/onUnload）必须 stop，否则后台页也在拉数据、白耗流量和云函数次数。
 //
 // 用法：
@@ -22,18 +20,8 @@ function touch() { lastTyped = Date.now(); }
 function typing() { return Date.now() - lastTyped < TYPING_MS; }
 const DEBOUNCE_MS = 1200;   // 一批单据连着落地时只重取一次
 
-// 2026-09-11 真机排查：开屏页出得来、进看板页微信直接被杀（宿主退出，不是小程序崩），
-// 开发者工具里完全正常 —— 典型的「真机独有」症状（selfcheck §3.8-28）。
-// 这里是头号嫌疑，两条理由：
-//   ① watch 没有任何 .where()，建立监听时微信会把**整个集合**作为 init 全量快照推到客户端，
-//      orders 和 plans 两个集合、14 个页面的 onShow 都在调，真机内存扛不住会被系统杀宿主。
-//   ② 更根本的：迁移记录里写死了「集合权限一律仅创建者可读写，前端一次都没直读过数据库，
-//      全部走云函数」。live.js 是 2026-09-05 加的，比那条记录晚两天，
-//      **它恰恰在前端直读数据库**，跟既定架构冲突，也注定读不到别人创建的文档。
-// 先整体关掉止血，退回 30 秒轮询 —— 功能不减，只是「单据一变自动刷新」慢 30 秒。
-// 排查清楚真机崩溃的确切原因之后，再决定是加 .where() 限定范围恢复，还是改走云函数推送。
-const LIVE_ENABLED = false;
-
+// 2026-09-27 第 69 条（审核 5by 定①）：删掉数据库 watch 分支——前端直接读库会绕过服务端隔离；orders / plans 集合权限统一「所有用户不可读写」。
+// 只留 30 秒轮询（09-11 起线上本来就只走轮询，LIVE_ENABLED 一直是 false）
 function start(reload) {
   const h = { watchers: [], timer: null, debounce: null, dead: false };
   const fire = function () {
@@ -44,40 +32,31 @@ function start(reload) {
       if (h.dead) return;
       if (typing()) return;   // 有人正在填，这一轮不刷，别把没保存的内容冲掉
       dropCache();
-      try { reload(); } catch (e) { console.error('实时刷新失败', e); }
+      try { reload({ silent: true }); } catch (e) { console.error('实时刷新失败', e); }
     }, DEBOUNCE_MS);
   };
   const poll = function () {
     if (h.dead || h.timer) return;
     h.timer = setInterval(fire, POLL_MS);
   };
-  // 盯两个集合：orders（单据：盖章/确认/结算/回款）和 plans（计划：客户提、领导批、库管导出）。
-  // 以前只盯 orders，待导出页/我的待办里「计划批了、客户提了」这类变化别的手机看不到，
-  // 退出再进还可能吃到 12 秒读缓存——就是「点完确认不及时刷新」（2026-09-09 第 21 条）。
-  // 任一集合盯不起来（没读权限、基础库老、断网）就退回 30 秒轮询兜底，另一个照盯。
-  if (!LIVE_ENABLED) { poll(); return h; }   // 真机闪退排查中，暂走轮询
-  ['orders', 'plans'].forEach(function (coll) {
-    try {
-      const db = wx.cloud.database();
-      const w = db.collection(coll).watch({
-        onChange: function (snap) {
-          // 第一包是全量初始化快照，不是变化，不触发重取
-          if (snap && snap.type === 'init') return;
-          fire();
-        },
-        onError: function (err) {
-          console.warn(coll + ' 实时订阅断开，改为轮询', (err && err.errMsg) || err);
-          poll();
-        }
-      });
-      h.watchers.push(w);
-    } catch (e) {
-      console.warn(coll + ' 实时订阅不可用，改为轮询', (e && e.errMsg) || e);
-      poll();
-    }
-  });
+  poll();
   return h;
 }
+
+// 2026-10-16 R14 白屏重载（用户：「很多页面经常无缘无故白屏并重新加载」）：
+// 根因＝轮询 / onShow 重取时先 setData({loading:true})，而页面用 wx:if="{{!loading && !error}}" 包住整页，整页被清空再重画。
+// 统一机制：轮询到点以 reload({silent:true}) 调用；页面 load(opts) 里用 live.quiet(this, opts) 判定——
+// 已经成功加载过（live.ok 记过）就静默：不置 loading:true、不清列表，失败保留旧数据。
+// onShow 距上次成功加载不到 15 秒（且其间没有写操作成功）就用 live.fresh 判定跳过。
+const FRESH_MS = 15000;
+function dirtyAt() { try { return Number(((getApp() || {}).globalData || {}).todoDirtyAt) || 0; } catch (e) { return 0; } }
+function ok(page) { if (page) { page._liveOkAt = Date.now(); try { page._liveBk = require('./curbook.js').epoch(); } catch (e) {} } }
+function fresh(page, ms) {
+  const t = page && page._liveOkAt;
+  let bk = true; try { bk = page._liveBk === undefined || page._liveBk === require('./curbook.js').epoch(); } catch (e) {}   // 问1300-06：换过账就不算「刚读过」
+  return !!t && bk && Date.now() - t < (ms || FRESH_MS) && dirtyAt() <= t;
+}
+function quiet(page, opts) { return !!(page && page._liveOkAt && opts && (opts === true || opts.silent)); }
 
 function stop(h) {
   if (!h) return;
@@ -90,4 +69,4 @@ function stop(h) {
   h.watchers = [];
 }
 
-module.exports = { start, stop, touch, typing };
+module.exports = { start, stop, touch, typing, ok, fresh, quiet, FRESH_MS };

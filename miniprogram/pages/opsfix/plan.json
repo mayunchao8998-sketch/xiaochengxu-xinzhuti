@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "修计划状态",
+  "usingComponents": {
+    "sheet": "/components/sheet/index"
+  }
+}

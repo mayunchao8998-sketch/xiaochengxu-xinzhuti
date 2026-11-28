@@ -1,0 +1,69 @@
+<!doctype html><meta charset=utf-8><title>089-6-05a 认不出的问法：给最接近的指标</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:#ECE9E3;color:#1F1E1D;padding:30px 40px}
+h1{font-size:18px;font-weight:600;margin-bottom:6px}.meta0{font-size:12px;color:#5F6368;margin-bottom:22px}
+.grid0{display:flex;gap:56px;align-items:flex-start}
+.cw .cp{font-size:13px;font-weight:600;color:#43464A;margin-bottom:10px}
+.dev{width:375px;height:812px;border-radius:44px;overflow:hidden;position:relative;box-shadow:0 8px 30px rgba(60,66,72,.14);
+  --ink:#1F1E1D;--numink:#2A251C;--ink2:#3D3A35;--gray:#766F65;--faint:#C4BDB2;--ondark:#FDFBF7;color:#1F1E1D;font-size:15px}
+.sbar{position:absolute;left:0;right:0;top:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:6px 28px 0;font-size:15px;font-weight:600;z-index:5}
+.bglow{position:absolute;left:0;top:0;right:0;bottom:0;z-index:0}
+.bgin{position:absolute;left:-8%;top:-8%;right:-8%;bottom:-8%;
+ background:radial-gradient(78% 46% at 14% 18%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%)}
+.page{position:absolute;left:0;right:0;top:44px;bottom:0;padding:8px 16px 0;z-index:1}
+.chathd{display:flex;align-items:center;justify-content:flex-end;padding:4px 0 8px}
+.newc{position:relative;padding:4px 12px;border-radius:499.5px;background:rgba(118,112,104,.12);font-size:13px;color:var(--ink2)}
+.me{display:flex;justify-content:flex-end;margin:12px 0}
+.bub{max-width:80%;padding:10px 14px;border-radius:20px 20px 6px 20px;color:var(--ink);font-size:15px;line-height:22px;
+  background:linear-gradient(180deg,rgba(150,157,163,.34),rgba(120,128,134,.26));border:0.5px solid rgba(255,255,255,.6);
+  backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.ai{display:flex;align-items:flex-start;margin:16px 0 4px}
+.acard{flex:1;min-width:0;padding:0}
+.atx{font-size:15px;line-height:1.6;color:var(--ink)}
+.atx .ap{font-size:15px;line-height:26px;color:var(--ink);margin-bottom:12px;word-break:break-all}
+.bd{font-weight:600;color:var(--numink)}
+.nlw{display:flex;flex-direction:column;gap:8px;margin:0 -2px}
+.nlw .cb{align-self:flex-start;max-width:86%;padding:9px 14px;border-radius:16px 16px 16px 4px;font-size:15px;font-weight:600;line-height:1.45;color:var(--ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.62));border:0.5px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #FDFBF7,0 6px 16px rgba(60,66,72,.1);word-break:break-all}
+.nlw .oc{padding:11px 14px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));border:0.5px solid rgba(255,255,255,.72);
+  backdrop-filter:blur(24px);box-shadow:inset 0 1px 0 #FDFBF7,0 8px 22px rgba(60,66,72,.1)}
+.grid{display:flex;flex-wrap:nowrap;margin:6px 0 0}
+.grid .gc{flex:1;width:auto;padding:10px 0 8px;text-align:center;border-right:0.5px solid rgba(60,66,72,.18);min-width:0}
+.grid .gc:last-child{border-right:none}
+.grid .gc>.gk{font-size:11px;line-height:16px;color:var(--gray)}
+.grid .gc>.gv{margin-top:2px;font-size:22px;line-height:28px;font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nlw .ftl{display:flex;margin-top:8px;padding-top:7px;border-top:0.5px solid rgba(60,66,72,.14);font-size:10.5px;line-height:1.5;color:var(--gray)}
+.nlw .ftl .ftt{flex:1;min-width:0}
+.nlw .ftl .ftb{flex:none;padding:2px 0 2px 8px;font-weight:600;color:#3E6FD8}
+/* 新增：出处行（口径＋截至时间），字号字色同 .ftl，数字等宽 */
+.nlw .srcln{margin-top:4px;font-size:10.5px;line-height:1.5;color:var(--gray);font-variant-numeric:tabular-nums}
+/* 新增：最接近的指标候选。沿用 .cand 的玻璃胶囊，染进青绿（取 qk-stock 的 62,148,132），热区 44px */
+.cands2{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cd2{min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 16px;border-radius:499.5px;font-size:14px;font-weight:600;color:#2C6A5D;
+  background:linear-gradient(180deg,rgba(62,148,132,.26),rgba(62,148,132,.12)),linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.6));
+  border:0.5px solid rgba(255,255,255,.74);box-shadow:inset 0 1px 0 #fff,0 3px 10px rgba(62,148,132,.16);backdrop-filter:blur(16px)}
+/* 底部：foot（ghost、历史、输入条）＋ dockq（四图标、内容由AI生成），位置照 .page.hasq .foot / .dockq */
+.foot{position:absolute;left:16px;right:16px;bottom:calc(88px + 34px);z-index:20;display:flex;align-items:flex-end}
+.ghost{width:36px;height:36px;flex:none;margin:0 0 8px 4px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.46));backdrop-filter:blur(16px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 0 0.5px rgba(60,50,40,.10),0 4px 11px -3px rgba(40,30,20,.16)}
+.ghost.hbtn{margin-left:8px}
+.ghost svg{width:18px;height:18px}
+.bar{flex:1;min-width:0;min-height:52px;display:flex;align-items:flex-end;padding:6px 6px 6px 18px;border-radius:26px;margin-left:8px;
+  background:linear-gradient(180deg, rgba(253,251,247,.82), rgba(250,248,243,.76));backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55), inset 2px 2.5px 1px -1px rgba(255,255,255,1), inset -1.5px -2.5px 1px -1px rgba(255,255,255,.85), inset 0 0 16px 2px rgba(255,255,255,.30), 0 0 0 0.5px rgba(60,50,40,.12), 0 8px 22px -4px rgba(40,30,20,.16)}
+.bar .inp{flex:1;font-size:15px;line-height:1.5;color:var(--faint);padding:8px 0}
+.sendb{width:40px;height:40px;border-radius:50%;background:#2A251C;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:.4}
+.arr{width:11px;height:11px;border-top:2px solid #FFFFFF;border-right:2px solid #FFFFFF;transform:translateY(2px) rotate(-45deg)}
+.dockq{position:absolute;left:0;right:0;bottom:calc(5px + 34px);z-index:20}
+.quick{display:flex;justify-content:space-around;padding:0 12px}
+.qp{display:flex;flex-direction:column;align-items:center;min-width:70px;padding:0 4px;font-size:11px;line-height:15px;color:var(--ink);text-align:center}
+.qp .qi{width:40px;height:40px;border-radius:14px;margin-bottom:3px;background-repeat:no-repeat;background-position:center;background-size:19px 19px,100% 100%,100% 100%;border:0.5px solid rgba(255,255,255,.74);box-shadow:inset 0 1px 0 #FDFBF7,0 4px 10px rgba(60,66,72,.08);background-color:rgba(255,255,255,.62)}
+.aigen{margin-top:3px;text-align:center;font-size:10px;line-height:14px;color:var(--faint)}
+.quick .qp.qk-stock .qi{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjM0U5NDg0JyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyA3LjVsOS00LjUgOSA0LjV2OWwtOSA0LjUtOS00LjV6Jy8+PHBhdGggZD0nTTMgNy41bDkgNC41IDktNC41Jy8+PHBhdGggZD0nTTEyIDEydjknLz48L3N2Zz4="),linear-gradient(180deg,rgba(62,148,132,.32),rgba(62,148,132,.16)),linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+.quick .qp.qk-arrivals .qi{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjM0U5NDg0JyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNMyA3LjVsOS00LjUgOSA0LjV2OWwtOSA0LjUtOS00LjV6Jy8+PHBhdGggZD0nTTMgNy41bDkgNC41IDktNC41Jy8+PHBhdGggZD0nTTEyIDEydjknLz48L3N2Zz4="),linear-gradient(180deg,rgba(62,148,132,.32),rgba(62,148,132,.16)),linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+.quick .qp.qk-myPlans .qi{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjNkI2M0M5JyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cGF0aCBkPSdNNyAzaDdsNCA0djE0SDd6Jy8+PHBhdGggZD0nTTE0IDN2NGg0Jy8+PC9zdmc+"),linear-gradient(180deg,rgba(107,99,201,.32),rgba(107,99,201,.16)),linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+.quick .qp.qk-month .qi{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPScjM0Y3RkJGJyBzdHJva2Utd2lkdGg9JzEuOCcgc3Ryb2tlLWxpbmVjYXA9J3JvdW5kJyBzdHJva2UtbGluZWpvaW49J3JvdW5kJz48cmVjdCB4PSc0JyB5PSczJyB3aWR0aD0nMTYnIGhlaWdodD0nMTgnIHJ4PScyLjUnLz48cGF0aCBkPSdNOCA4aDhNOCAxMmg4TTggMTZoNScvPjwvc3ZnPg=="),linear-gradient(180deg,rgba(63,127,191,.32),rgba(63,127,191,.16)),linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.38))}
+</style><h1>089-6-05a 认不出的问法：给最接近的指标</h1><div class=meta0>落点：问 AI 对话页（pages/aiask）。改前照现网页面画；改后只在回答下面多一排可点指标。</div><div class=grid0><div class=cw><div class=cp>改前　089-6-05a</div><div class="dev"><div class="bglow"><div class="bgin"></div></div><div class="sbar"><span>9:41</span><span>100%</span></div><div class="page"><div class="chathd"><span class="newc">新对话</span></div><div class="me"><div class="bub">这个月压在库里的钱赚回来没有</div></div><div class="ai"><div class="acard"><div class="atx"><div class="ap">这个还查不了</div></div></div></div></div><div class="foot"><div class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="#464C52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2z"/><circle cx="9.5" cy="11" r=".6" fill="#464C52"/><circle cx="14.5" cy="11" r=".6" fill="#464C52"/></svg></div><div class="ghost hbtn"><svg viewBox="0 0 24 24" fill="none" stroke="#464C52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><div class="bar"><div class="inp">发消息问我…</div><div class="sendb"><div class="arr"></div></div></div></div>
+<div class="dockq"><div class="quick"><div class="qp qk-stock"><div class="qi"></div>查库存</div><div class="qp qk-arrivals"><div class="qi"></div>到货</div><div class="qp qk-myPlans"><div class="qi"></div>我的计划</div><div class="qp qk-month"><div class="qi"></div>本月</div></div><div class="aigen">内容由AI生成</div></div></div></div><div class=cw><div class=cp>改后　089-6-05a</div><div class="dev"><div class="bglow"><div class="bgin"></div></div><div class="sbar"><span>9:41</span><span>100%</span></div><div class="page"><div class="chathd"><span class="newc">新对话</span></div><div class="me"><div class="bub">这个月压在库里的钱赚回来没有</div></div><div class="ai"><div class="acard"><div class="atx"><div class="ap">这个还查不了</div></div><div class="cands2"><div class="cd2">库存货值</div><div class="cd2">本月毛利</div><div class="cd2">压款</div></div></div></div></div><div class="foot"><div class="ghost"><svg viewBox="0 0 24 24" fill="none" stroke="#464C52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V11a7 7 0 0 1 14 0v10l-3-2-2 2-2-2-2 2-2-2z"/><circle cx="9.5" cy="11" r=".6" fill="#464C52"/><circle cx="14.5" cy="11" r=".6" fill="#464C52"/></svg></div><div class="ghost hbtn"><svg viewBox="0 0 24 24" fill="none" stroke="#464C52" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></div><div class="bar"><div class="inp">发消息问我…</div><div class="sendb"><div class="arr"></div></div></div></div>
+<div class="dockq"><div class="quick"><div class="qp qk-stock"><div class="qi"></div>查库存</div><div class="qp qk-arrivals"><div class="qi"></div>到货</div><div class="qp qk-myPlans"><div class="qi"></div>我的计划</div><div class="qp qk-month"><div class="qi"></div>本月</div></div><div class="aigen">内容由AI生成</div></div></div></div></div>

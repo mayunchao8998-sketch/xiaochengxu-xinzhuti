@@ -1,110 +1,163 @@
-<view class="page">
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
 
-  <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
+  <skel show="{{loading}}" /><!-- 走查 C23 -->
   <view class="tip err" wx:if="{{error}}">{{error}}</view>
 
   <block wx:if="{{!loading && !error}}">
+  <view class="dbar" wx:if="{{intentBar}}"><text class="dbar-t">{{intentBar.text}}</text><text class="dbar-b" bindtap="onIntentBar" aria-role="button">{{intentBar.btn}}</text></view><!-- 2026-09-27 64：换设备顶条 -->
 
 
+<view class="hxai" wx:if="{{hint}}"><text class="hxat">混元</text><text class="hxas">{{hint}}</text></view>
 <!-- ① 顶部合并卡：所有能进本页的岗位都有 -->
 <view class="card hero">
-  <view class="ht">可用额度</view>
+  <view class="ht glx"><text>可用额度<text class="hu m" wx:if="{{!usageLoading && !usageErr}}">万元</text></text><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="climit"><text class="zdl"></text></view></view>
   <view class="tip" wx:if="{{usageLoading}}">正在算已用额度…</view>
   <view class="tip err" wx:elif="{{usageErr}}">{{usageErr}}</view>
   <block wx:else>
-    <view class="hv {{over ? 'warn' : ''}}">{{availWan}}<text class="hu">万元</text></view>
+    <view class="hv {{over ? 'warn' : ''}}">{{availWan}}</view>
     <view class="hbar"><view class="hseg used {{over ? 'over' : ''}}" style="width:{{pct > 100 ? 100 : pct}}%"></view></view>
     <view class="hstats">
-      <view class="hs1"><view class="hk">已预付</view><view class="hn">{{totalWan}} 万元</view></view>
-      <view class="hs1"><view class="hk">已用</view><view class="hn">{{usedWan}} 万元</view></view>
-      <view class="hs1"><view class="hk">使用率</view><view class="hn">{{pct}}%</view></view>
+      <view class="hs1"><view class="hk">已预付</view><view class="hn">{{totalWan}}</view></view>
+      <view class="hs1"><view class="hk">已用</view><view class="hn">{{usedWan}}</view></view>
+      <view class="hs1"><view class="hk">使用率（%）</view><view class="hn">{{pct}}</view></view>
     </view>
-    <view class="hmeta">¥{{availText}} 可用<block wx:if="{{batchCount}}"> · 共 {{batchCount}} 批打款</block><block wx:if="{{byName}}"> · {{byName}} 改于 {{updText}}</block></view>
-    <view class="hwarn" wx:if="{{over}}">已超出预付额度，追加预付后方可提货</view>
+    <!-- 2026-10-04 A27 续（21 号规格 §3）：待核、超额退款琥珀行，为 0 不出 -->
+    <!-- 问1166：原「待核」行改写真实缺项「冲销未归类」，不隐藏 -->
+    <view class="hpend" wx:if="{{pendWan}}"><view class="hdot"></view>冲销未归类<text class="hpv">{{pendWan}}</text></view>
+    <view class="hpend" wx:if="{{rOverWan}}"><view class="hdot e"></view>超额退款<text class="hpv">{{rOverWan}}</text></view>
+    <view class="hwarn" wx:if="{{over || warn}}"><view class="hwdot"></view><text>{{over ? '已超出预付额度' : '接近红线，暂停新增采购'}}</text></view>
   </block>
 </view>
 
 <!-- ② 额度批次 -->
-<view class="card" wx:if="{{canSeeBatch && hasBatches}}">
-  <view class="sec">额度批次<text class="secx">先打的款先用</text></view>
+<!-- 2026-10-06 wfl（21 号定稿图）：分区标题在卡外，一块玻璃内各批 hairline 分隔；去「先打的款先用」「最近在上」副字、额度卡下 ¥ 可用串、「正在用」小标 -->
+<view class="sec0" wx:if="{{canSeeBatch && hasBatches}}">额度批次（万元）</view>
+<view class="card bk" wx:if="{{canSeeBatch && hasBatches}}">
   <block wx:for="{{batches}}" wx:key="id">
+    <view id="fb-{{item.id}}"></view>
     <view class="bitem done" wx:if="{{item.done}}">
       <view class="bdone">
-        <text class="bchk">✓</text><text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}} 打款</text>
-        <text class="r">{{item.amountWan}} 万元</text>
-        <text class="bdel" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch">删除</text>
+        <text class="bchk"><text class="zk"></text></text><text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}} 打款</text>
+        <text class="r">{{item.amountWan}}</text>
+        <view class="bdel gcap" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch"><view class="gcap-b red"><text class="zi tr gi"></text>删除</view></view>
       </view>
-      <view class="bdsub">{{item.doneDate}} 用完 · 周转 {{item.turnDays}} 天{{item.note ? ' · ' + item.note : ''}}</view>
+      <view class="bdsub" wx:if="{{item.doneDate}}"><view class="hstats"><view class="hs1"><view class="hk">用完日</view><view class="hn">{{item.doneDate}}</view></view><view class="hs1"><view class="turn-meta"><view class="hk">周转（天）</view><view class="hn">{{item.turnDays}}</view></view></view></view><text class="bdnote" wx:if="{{item.note}}">{{item.note}}</text></view>   <!-- 2026-10-02 疑3：分公司、科室领导的分批不带用完日、经手人、备注（服务端不回），这行不出 -->
     </view>
-    <view class="bitem {{item.cur ? 'cur' : ''}}" wx:else>
+    <view class="bitem" wx:else>
+      <!-- 2026-10-04 A27 续（21 号规格 §2，照 18 批次标准）：左批次＋打款日，右大号剩余；数格 共｜已用｜第三格（有调整才出） -->
       <view class="bhd">
         <text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}} 打款</text>
-        <text class="bnow" wx:if="{{item.cur}}">正在用</text>
-        <text class="bdel" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch">删除</text>
+        <view class="bdel gcap" wx:if="{{canEdit && !openingOnly}}" data-id="{{item.id}}" catchtap="delBatch"><view class="gcap-b red"><text class="zi tr gi"></text>删除</view></view>
       </view>
-      <view class="bbig"><text class="brem">{{item.remainWan}}</text><text class="bremu">万元 剩余</text><text class="bof">共 {{item.amountWan}} 万元</text></view>
-      <view class="bbar"><view class="bfill" style="width:{{item.pct}}%"></view></view>
-      <view class="bft"><text>已用 {{item.usedWan}} 万元 · {{item.pct}}%</text><text class="r">¥{{item.remainText}}</text></view>
+      <view class="hstats b3">
+        <view class="hs1"><view class="hk">共（万元）</view><view class="hn">{{item.totWan}}</view></view>
+        <view class="hs1"><view class="hk">已用（万元）</view><view class="hn">{{item.usedWan}}</view></view>
+        <view class="hs1"><view class="hk">剩余（万元）</view><view class="hn">{{item.remainWan}}</view></view>
+        <view class="hs1" wx:if="{{item.adjK}}"><view class="hk">{{item.adjK}}</view><view class="hn {{item.adjUp ? 'up' : 'dn'}}">{{item.adjWan}}</view></view>
+        <view class="hs1" wx:if="{{item.occDays !== ''}}"><view class="hk">占用（天）</view><view class="hn">{{item.occDays}}</view></view>
+      </view>
       <view class="bnote" wx:if="{{item.note}}">{{item.note}}</view>
     </view>
   </block>
-  <view class="bover" wx:if="{{fbOver}}">各批次余额不足，缺口 ¥{{fbOver}}，追加预付后方可提货</view>
+  <view class="bover" wx:if="{{fbOver}}"><view class="hstats b3"><view class="hs1"><view class="hk">批次缺口（元）</view><view class="hn">{{fbOver}}</view></view></view></view>
 </view>
 
 <!-- ③ 额度流水 -->
-<view class="card" wx:if="{{canSeeBatch && ledger.length}}">
-  <view class="sec">额度流水<text class="secx">最近在上</text></view>
-  <view class="lgrow" wx:for="{{ledgerShown}}" wx:key="index">
-    <view class="lgic {{item.type}}">{{item.type === 'add' ? '＋' : (item.type === 'offset' ? '−' : '↓')}}</view>
+<view class="sec0" wx:if="{{canSeeBatch && ledger.length}}">额度流水<text class="hu m">万元</text></view>
+<view class="card lg" wx:if="{{canSeeBatch && ledger.length}}">
+  <!-- 配对连线类 pk1／pk2 由 'pk' + item.pk 拼出（deadcss 认字面） -->
+  <view class="lgrow {{item.pk ? 'pk' + item.pk : ''}}" wx:for="{{ledgerShown}}" wx:key="index">
+    <view class="lgic {{item.type}}">{{item.kind === 'refund' ? '↩' : (item.kind === 'reclass' ? '⇅' : (item.type === 'add' ? '' : (item.type === 'offset' ? '−' : '↓')))}}<text wx:if="{{item.kind !== 'refund' && item.kind !== 'reclass' && item.type === 'add'}}" class="zp"></text></view><!-- 2026-10-06 wfl：图 退款 ↩、调批次 ⇅ -->
     <view class="lgm">
-      <view class="lgt">{{item.label}}</view>
-      <view class="lgd">{{item.date}}{{item.code ? ' · ' + item.code : ''}}{{item.note ? ' · ' + item.note : ''}}</view>
+      <view class="lgt">{{item.label}}<text class="bcap" wx:if="{{item.cap}}">{{item.cap}}</text></view><!-- 2026-10-04 A27 续（21 号规格 §2）：原批胶囊、凭证，调批次一对左侧细线相连 -->
+      <view class="lgd">{{item.date}}{{item.ref ? ' ' + item.ref : ''}}{{item.code ? '　' + item.code : ''}}{{item.note ? '　' + item.note : ''}}</view>
     </view>
     <view class="lgr">
       <view class="lga {{item.type}}">{{item.amountText}}</view>
-      <text class="lgb">余 ¥{{item.afterText}}</text>
     </view>
   </view>
-  <view class="lgmore" wx:if="{{ledgerMore}}" bindtap="toggleLedger">{{ledgerOpen ? '收起' : '展开全部 ' + ledger.length + ' 条'}}</view>
+  <view class="lgmore" wx:if="{{ledgerMore}}" bindtap="toggleLedger"><view class="gcap"><view class="gcap-b"><text class="zd gi {{ledgerOpen ? 'zv' : ''}}"></text>{{ledgerOpen ? '收起' : '展开全部 ' + ledger.length + ' 条'}}</view></view></view>
 </view>
 
 <!-- ④ 记一笔 -->
-<view class="card" wx:if="{{canEdit}}">
-  <view class="sec">记一笔</view>
+<!-- 2026-10-06 wfl（21 号定稿图）：「记一笔」小标题在卡外，段控与行在一块玻璃内，主按钮在卡下 -->
+<block wx:if="{{canEdit}}">
+<view class="sec0">记一笔</view>
+<view class="card fb">
   <view class="fbseg">
     <view class="fbsi {{fbDir === 'add' ? 'on' : ''}}" data-dir="add" bindtap="setFbDir">增加额度</view>
     <view class="fbsi {{fbDir === 'sub' ? 'on sub' : ''}}" data-dir="sub" bindtap="setFbDir">冲减额度</view>
   </view>
+  <!-- 2026-10-04 A27/F20（21 号规格 §1）：冲减分类型三选一，行随类型；增加分支不变 -->
+  <view class="fbseg" wx:if="{{fbDir === 'sub'}}">
+    <view class="fbsi {{fbKind === 'reverse' ? 'on' : ''}}" data-k="reverse" bindtap="setFbKind">更正</view>
+    <view class="fbsi {{fbKind === 'refund' ? 'on' : ''}}" data-k="refund" bindtap="setFbKind">退款</view>
+    <view class="fbsi {{fbKind === 'reclass' ? 'on' : ''}}" data-k="reclass" bindtap="setFbKind">调批次</view>
+  </view>
+  <view class="frs" wx:if="{{fbDir === 'add' || fbKind}}">
+  <view class="frow" wx:if="{{fbDir === 'sub' && fbKind === 'reverse'}}" data-f="of" bindtap="openPick">
+    <text class="fk">原批</text><view class="fv">{{fbOfText || '选批次'}} <text class="zf"></text></view>
+  </view>
+  <block wx:if="{{fbDir === 'sub' && fbKind === 'reclass'}}">
+    <view class="frow" data-f="from" bindtap="openPick"><text class="fk">从</text><view class="fv">{{fbFromText || '选批次'}} <text class="zf"></text></view></view>
+    <view class="fswap">⇅</view>
+    <view class="frow" data-f="to" bindtap="openPick"><text class="fk">到</text><view class="fv">{{fbToText || '选批次'}} <text class="zf"></text></view></view>
+  </block>
   <view class="frow">
-    <text class="fk">金额</text>
+    <text class="fk">金额（元）</text>
     <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
     <input cursor-spacing="100" class="fv amt {{fbDir === 'sub' ? 'sub' : ''}}" type="digit" value="{{fbAmount}}" bindinput="onFbAmount" placeholder="0.00" placeholder-class="ph" />
-    <text class="fu">元</text>
   </view>
   <view class="frow">
-    <text class="fk">{{fbDir === 'add' ? '打款日期' : '冲减日期'}}</text>
-    <picker class="fpk" mode="date" value="{{fbDate}}" bindchange="onFbDate"><view class="fv">{{fbDate || '选日期'}} ›</view></picker>
+    <text class="fk">{{fbDir === 'add' ? '打款日期' : '日期'}}</text>
+    <picker class="fpk" mode="date" value="{{fbDate}}" bindchange="onFbDate"><view class="fv">{{fbDate || '选日期'}} <text class="zf"></text></view></picker>
   </view>
-  <view class="frow">
+  <!-- 2026-09-27 第 64 条（规格 §4.1）：凭证号，选填；占位字只写字段名。调批次不出这一行；退款叫「退款凭证号」 -->
+  <view class="frow" wx:if="{{fbDir === 'add' || fbKind === 'reverse'}}">
+    <text class="fk">凭证号</text>
+    <input cursor-spacing="100" class="fv" value="{{fbRef}}" bindinput="onFbRef" placeholder="凭证号" placeholder-class="ph" />
+  </view>
+  <view class="frow" wx:elif="{{fbKind === 'refund'}}">
+    <text class="fk">退款凭证号</text>
+    <input cursor-spacing="100" class="fv" value="{{fbRef}}" bindinput="onFbRef" placeholder="退款凭证号" placeholder-class="ph" />
+  </view>
+  <view class="frow" wx:if="{{fbDir === 'add'}}">
     <text class="fk">备注</text>
     <input cursor-spacing="100" class="fv" value="{{fbNote}}" bindinput="onFbNote" placeholder="备注" placeholder-class="ph" />
   </view>
-  <view class="fnote">{{fbAmount ? fbPreview : ''}}{{fbAfterWan ? '，调整后总额度 ' + fbAfterWan + ' 万元' : ''}}</view>
-  <view class="save {{fbDir === 'sub' ? 'sub' : ''}} {{fbSaving ? 'off' : ''}}" bindtap="addBatch">{{fbSaving ? '保存中…' : (fbDir === 'add' ? '记上这笔增加' : '记上这笔冲减')}}</view>
+  <view class="frow" wx:else>
+    <text class="fk">原因</text>
+    <input cursor-spacing="100" class="fv" value="{{fbReason}}" bindinput="onFbReason" placeholder="原因" placeholder-class="ph" />
+  </view>
+  </view>
 </view>
+<view class="save {{fbDir === 'sub' ? 'sub' : ''}} {{fbSaving || (fbDir === 'sub' && !fbKind) ? 'off' : ''}}" bindtap="addBatch"><text class="zk gi"></text>{{fbSaving ? '保存中…' : (fbDir === 'add' ? '记上这笔增加' : (fbKind === 'reverse' ? '记上这笔更正' : (fbKind === 'refund' ? '记上这笔退款' : (fbKind === 'reclass' ? '记上这笔调整' : '记上这笔冲减'))))}}</view>
+</block>
+<!-- 2026-10-10 Pa 路（Codex 0003 二-3，P039）：记一笔确认半屏——原表单下那行「动作＋调整后总额度」串句撤掉；
+     日期、金额、调整前 / 调整后总额度摆数格（真实值；页面没读到或还在算就不出总额度那一排）；防误操作原话照搬 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{!!fbCf}}" title="{{fbCf.title}}" mask-close="{{false}}" bind:close="fbCfClose">
+  <view class="hstats cfg"><view class="hs1"><view class="hk">日期</view><view class="hn">{{fbCf.date}}</view></view><view class="hs1"><view class="hk">金额（元）</view><view class="hn">{{fbCf.amt}}</view></view></view>
+  <view class="hstats cfg" wx:if="{{fbCf.known}}"><view class="hs1"><view class="hk">调整前总额度（万元）</view><view class="hn">{{fbCf.before}}</view></view><view class="hs1"><view class="hk">调整后总额度（万元）</view><view class="hn">{{fbCf.after}}</view></view></view>
+  <view class="cft">{{fbCf.text}}</view>
+  <view slot="foot" class="cff"><view class="cfx" bindtap="fbCfClose">取消</view><view class="save cfo {{fbDir === 'sub' ? 'sub' : ''}}" bindtap="fbConfirmSave"><text class="zk gi"></text>保存</view></view>
+</sheet>
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{!!pickFor}}" title="{{pickFor === 'of' ? '选原批（剩余万元）' : '选批次（剩余万元）'}}" has-foot="{{false}}" bind:close="closePick">
+  <view class="pkr {{(pickFor === 'of' ? fbOf : (pickFor === 'from' ? fbFrom : fbTo)) === item.id ? 'on' : ''}}" wx:for="{{pickList}}" wx:key="id" data-id="{{item.id}}" bindtap="onPick">
+    <text class="bno">第 {{item.no}} 批</text><text class="bdt">{{item.date}}</text><text class="pkv">{{item.remainWan}}</text>
+  </view>
+</sheet>
 
     <!-- 修改：只有领导（和运维）看得见。三个业务岗只看上面的额度余量 -->
     <view class="card" wx:if="{{canEdit && !byBatch}}">
       <view class="sec">修改额度</view>
       <view class="frow">
-        <text class="fk">预付额度</text>
+        <text class="fk">预付额度（元）</text>
         <input cursor-spacing="100" class="fv" type="digit" value="{{wan}}" bindinput="onInput" placeholder="预付额度" placeholder-class="ph" />
-        <text class="fu">元</text>
       </view>
-      <view class="fnote">= ¥{{previewText}}</view>   <!-- 2026-09-20 去掉「仅负责人可修改」：保存按钮对非负责人本来就不渲染，说了等于没说 -->
-      <view class="save {{saving ? 'off' : ''}}" bindtap="save">{{saving ? '保存中…' : '保存新额度'}}</view>
+      <view class="frow"><text class="fk">折合（万元）</text><text class="fv">{{previewText}}</text></view>   <!-- 2026-09-20 去掉「仅负责人可修改」：保存按钮对非负责人本来就不渲染，说了等于没说 -->
+      <view class="save {{saving ? 'off' : ''}}" bindtap="save"><text class="zk gi"></text>{{saving ? '保存中…' : '保存新额度'}}</view>
     </view>
 
   </block>

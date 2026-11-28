@@ -1,0 +1,9 @@
+{
+  "name": "migrateLineIds0924",
+  "version": "1.0.0",
+  "description": "一次性：历史单回填稳定键 vehicleId / lineId（同步线 S3 5-1，只回填能唯一证明的行）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

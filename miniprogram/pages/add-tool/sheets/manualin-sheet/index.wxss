@@ -1,0 +1,31 @@
+/* 问327／问357 手动录入半屏：值取自定稿图 357-01/02/03（rpx＝设计稿 px），青瓷染色玻璃；.lite 为中性平色降级帧 */
+.lbl{ font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); padding-left:4rpx; margin-bottom:8rpx; }
+.us-w{ margin-bottom:16rpx; }
+.chips{ display:flex; flex-wrap:wrap; gap:16rpx; margin-bottom:16rpx; }
+.chip{ flex:1 1 auto; padding:0 24rpx; height:88rpx; border-radius:44rpx; display:flex; align-items:center; justify-content:center; font-size:var(--fs-3); line-height:44rpx; white-space:nowrap; }
+.chip.off{ color:var(--sand-11); background:rgba(80,88,95,.06); box-shadow:var(--sh-ring); }
+.chip.on{ color:var(--cel-ink); font-weight:600; background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.14) 52%,rgba(255,255,255,.42) 100%);
+  box-shadow:var(--kshp); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+.chip.off.lite{ background:#F1EFEB; box-shadow:var(--sh-ring); }
+.chip.on.lite{ background:#E1F0EF; box-shadow:var(--kshp); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.fm{ display:block; }
+.fr{ display:flex; align-items:center; min-height:96rpx; box-sizing:border-box; padding:8rpx 0; border-bottom:1rpx solid var(--sand-a4); font-size:var(--fs-3); line-height:44rpx; }
+.fk{ flex:none; width:192rpx; color:var(--sand-11); white-space:nowrap; }
+.fv{ flex:1; min-width:0; color:var(--sand-12); white-space:normal; word-break:break-all; text-align:right; display:flex; align-items:center; justify-content:flex-end; }   /* 问384-1：长库房名／供货方名换行，不向左溢出压标签 */
+.fin{ height:88rpx; white-space:nowrap; text-align:right; display:block; }
+.ph1{ color:var(--sand-10); }
+.ar{ flex:none; margin-left:16rpx; font-size:var(--fs-3); color:var(--sand-10); }
+.cells2{ display:flex; gap:32rpx; margin:16rpx 0 8rpx; }
+.c2{ flex:1; min-width:0; }
+.cl{ font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); padding-left:4rpx; }
+.cb{ margin-top:8rpx; height:88rpx; border-radius:44rpx; display:flex; align-items:center; padding:0 24rpx; background:rgba(80,88,95,.06); box-shadow:var(--sh-ring); }
+.cb.f{ background:rgba(255,255,255,.9); box-shadow:var(--sh-focus); }
+.cb.lite{ background:#F1EFEB; box-shadow:var(--sh-ring); }
+.cb.f.lite{ background:#FFFEFC; box-shadow:var(--sh-focus); }
+.cv{ width:100%; height:88rpx; font-size:var(--fs-4); line-height:50rpx; font-weight:600; color:var(--sand-12); font-variant-numeric:tabular-nums; }
+.foot{ display:flex; align-items:center; width:100%; }
+.sv{ flex:1; height:96rpx; border-radius:48rpx; display:flex; align-items:center; justify-content:center; font-size:var(--fs-3); line-height:44rpx; font-weight:600; white-space:nowrap; }
+.sv.on{ color:var(--cel-ink); background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+.sv.off{ color:var(--sand-10); background:rgba(118,112,104,.12); box-shadow:none; }
+.sv.off.lite{ background:#E4E2DE; }
+.sv.on.lite{ -webkit-backdrop-filter:none; backdrop-filter:none; }

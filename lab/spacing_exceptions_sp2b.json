@@ -1,0 +1,8 @@
+{
+ "report/index.wxss | .tr.th | h≈72 w=None": "不是独立热区/非按钮：见报告",
+ "report/index.wxss | .tseg-l | margin-top:-2rpx": "几何微调：描边环/图表连线的 1～2rpx 偏移，不是间距，改了会出缝",
+ "report/index.wxss | .tgap | margin-left:-1rpx": "几何微调：描边环/图表连线的 1～2rpx 偏移，不是间距，改了会出缝",
+ "profit/index.wxss | .verd | padding:2rpx": "几何微调：描边环/图表连线的 1～2rpx 偏移，不是间距，改了会出缝",
+ "search/index.wxss | .page | padding:16rpx 0 calc(64rpx + env(safe-area-inset-bottom))": "左右边距由各子块自带 32rpx（.sh/.seg/.glass），边缘线仍在 32rpx；改成页面统一 padding 要改结构",
+ "notices/index.wxml | segi + segi | gap<16": "问329 分段控件：段在同一灰轨道内并排互斥，段间无间隙是控件本体，不是相邻可点按钮"
+}

@@ -1,0 +1,23 @@
+<!-- 问805：规格批次半屏（用户已过预览，照 问805-规格批次半屏 四张图）。中性玻璃头，不加底色；含价版五列把单号放日期下面小字，不含价版四列单行。表头数字列右对齐，右括号悬挂（.hang）使数字右缘与表头对齐 -->
+<sheet show="{{show}}" title="{{title}}" neutral="{{true}}" tone="solid" lite="{{lite}}" has-foot="{{false}}" bind:close="onClose">
+  <view class="sb {{seeMoney ? 'sbp' : ''}}">
+    <view class="sbr sbh">
+      <text class="sbc sb-d">入库日</text>
+      <text class="sbc sb-n">剩余（吨<text class="hang">）</text></text>
+      <text class="sbc sb-n sb-a">库龄（天<text class="hang">）</text></text>
+      <text class="sbc sb-n sb-p" wx:if="{{seeMoney}}">采购价（元/吨<text class="hang">）</text></text>
+    </view>
+    <view class="sbr sbb" wx:for="{{rows}}" wx:key="key">
+      <text class="sbc sb-d sb-dt">{{item.date}}</text><!-- 问1093-11（问970）：这里不写单号，每批一行 -->
+      <text class="sbc sb-n sb-v">{{item.remain}}</text>
+      <text class="sbc sb-n sb-a sb-v {{item.old ? 'old' : ''}}">{{item.age}}</text>
+      <text class="sbc sb-n sb-p sb-v" wx:if="{{seeMoney}}">{{item.price}}</text>
+    </view>
+    <view class="sbr sbt">
+      <text class="sbc sb-d sb-tk">合计</text>
+      <text class="sbc sb-n sb-tv">{{total}}</text>
+      <text class="sbc sb-n sb-a"></text>
+      <text class="sbc sb-n sb-p" wx:if="{{seeMoney}}"></text>
+    </view>
+  </view>
+</sheet>

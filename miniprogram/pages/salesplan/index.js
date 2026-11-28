@@ -28,20 +28,24 @@ var CHAIN_KEYS = ['提交', '确认', '审批', '提货', '结算', '开票'];
 
 // 根据计划状态和标志位，算出 nodecard 需要的 steps + 当前步骤的按钮文字
 function buildChain(p) {
+  // 2026-10-24 F2-03：当前状态读服务端 st.code（state12 同一张映射，planapprove 列表的 STV.label 也读它），不再各自按 p.status 推；
+  // 没有 st（老服务端 / 取数失败）才退回 p.status。后面「已批准」之后的结算、开票两环仍看单据标志位（state12 的计划口径管不到出库单）
+  var CODE_STATUS = { to_submit: 'customer_submitted', pending_approval: 'pending', rejected: 'rejected', canceled: 'canceled', keeper_export: 'approved', approved: p.status === 'locked' ? 'locked' : 'approved' };
+  var status = (p.st && p.st.code && CODE_STATUS[p.st.code]) || p.status;
   // 判断走到哪一步
   // phase = 卡在第几环（下标）。客户一提交「提交」就走完了，待确认卡在下标 1「确认」。
   // 2026-09-11：原来是 0，客户提交的单显示卡在「提交」，跟详情页同一个少数一环的毛病。
   var phase = 1; // 1=待确认
-  if (p.status === 'pending') phase = 2;          // 领导审批中
-  else if (p.status === 'approved') {
+  if (status === 'pending') phase = 2;          // 领导审批中
+  else if (status === 'approved') {
     // 2026-09-11 审计：开票环按出库单真实的销项票状态（服务端回填 saleInvoiced）——计划没有 invoiced 这个状态，
     // 原来永远卡在「开票」；等结算环按库管确认（wbConfirmed），跟提货页开单同一个闸，
     // 原来用 wbDone（传齐就算）会在库管还没确认时就亮「开结算单」
     if (p.saleSettled) phase = p.saleInvoiced ? 6 : 5;   // 已结算：开了票就整条走完，没开卡在「开票」
     else if (p.wbConfirmed) phase = 4;             // 库管确认过，等结算
     else phase = 3;                                // 提货阶段（含传齐待库管确认）
-  } else if (p.status === 'locked') phase = 3;    // 锁货锁价：已批，等出提货单
-  else if (p.status === 'rejected') phase = 2;    // 领导驳回，停在审批
+  } else if (status === 'locked') phase = 3;    // 锁货锁价：已批，等出提货单
+  else if (status === 'rejected') phase = 2;    // 领导驳回，停在审批
   // 客户提交待确认 phase=1 / 已确认待审 phase=2
 
   // ══ 第四态「停住了」（2026-09-20，规格 docs/规格-节点链出事了那一态-20260920.md）══
@@ -52,9 +56,9 @@ function buildChain(p) {
   //      而这张单已经没了。比不画还糟。
   // 依据：蚂蚁 Steps 的 wait/process/finish/**error**；官方 2.3「告知解决方案，使其有路可退」。
   var errAt = -1, errTone = '';
-  if (p.status === 'rejected') {
+  if (status === 'rejected') {
     errAt = 2; errTone = '';                       // 红：领导驳回了，要他去改
-  } else if (p.status === 'canceled') {
+  } else if (status === 'canceled') {
     // 只画确定的事实，不画推出来的（同 myplan）：出过提货申请单是硬事实；
     // withdrawn 说明过了"确认"；直接撤只可能发生在客户提交那一环。
     phase = p.exported ? 3 : (p.withdrawn ? 2 : 1);   // 环名：0提交 1确认 2审批 3提货
@@ -73,11 +77,11 @@ function buildChain(p) {
   // 按钮文字：只在 now 步骤出现一个
   var action = '';
   // 停住的三种态都要有一条出路——光说「已驳回」不算有路（官方 2.3）
-  if (p.status === 'rejected') action = '改这张单';
-  else if (p.status === 'canceled') action = '';   // 撤回的单业务经理这边不给"重新提"，那是客户的动作
-  else if (p.status === 'customer_submitted') action = '确认报领导';
-  else if (p.status === 'approved' && !p.wbConfirmed) action = '';  // 提货段由库管操作，业务经理只看
-  else if (p.status === 'approved' && p.wbConfirmed && !p.saleSettled) action = '开结算单';
+  if (status === 'rejected') action = '修改单据';
+  else if (status === 'canceled') action = '';   // 撤回的单业务经理这边不给"重新提"，那是客户的动作
+  else if (status === 'customer_submitted') action = '确认报领导';
+  else if (status === 'approved' && !p.wbConfirmed) action = '';  // 提货段由库管操作，业务经理只看
+  else if (status === 'approved' && p.wbConfirmed && !p.saleSettled) action = '开结算单';
   // 「标记已开票」原来点了只弹「待上线」、什么也不写（2026-09-11 审计）：去掉假按钮，开票走「销项发票」页
   // 审批中、已驳回、锁货、已结算：无按钮
 
@@ -94,7 +98,7 @@ function buildChain(p) {
 function nextTextSales(p, action) {
   if (action) return '';                                   // 有按钮的档一律不给（不跟按钮重复）
   var st = p.st;
-  if (st && st.code === 'rejected') return st.label + (st.reason ? ' · ' + st.reason : '');
+  if (st && st.code === 'rejected') return st.label + (st.reason ? '　' + st.reason : '');
   if (st && !st.done && st.role) return STV.line(st);
   if (p.saleSettled && !p.saleInvoiced) return '已结算，等开销项发票';
   return '';
@@ -117,7 +121,7 @@ function shapePlan(p, openWas) {
   var rows = (p.rows || []).map(fmtRow);
   var w = rows.reduce(function (s, r) { return s + Number(r.wText); }, 0).toFixed(3);
   return {
-    _id: p._id,
+    _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
     // 走查 H24：开结算单跳到提货页要定位那张出库单，带上它的 orderId
     orderId: (Array.isArray(p.orderIds) && p.orderIds[0]) || p.orderId || '',
     code: p.code || p.schemeCode || '',
@@ -144,18 +148,22 @@ function shapePlan(p, openWas) {
     invoiced: !!p.saleInvoiced,
     locked: p.status === 'locked',
     exported: !!p.exported,
-    payModeText: p.payMode === 'credit' ? '先货后款' : '先款后货',
-    credit: p.payMode === 'credit'
+    payModeText: require('../../utils/arpay.js').planPayText(p),
+    credit: require('../../utils/arpay.js').planIsCredit(p)
   };
 }
 
 const R = require('../../utils/role.js');
 const PA = require('../../utils/planActs.js');   // 2026-09-23 待办 C1：计划动作全项目一份（详情钉底栏同一个函数）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
+const TC = require('../../utils/todaycard.js');   // 2026-10-05 甲-2 D09
 const STV = require('../../utils/stview.js');   // 2026-09-24 C6
 
 Page({
   data: {
+    aip: [],   // 问138 AI 主动提醒条（D）
+    siOpen: false, siWrite: false,
+    lite: require('../../utils/lite.js').lite(),
     gx: 0, gy: 0,
     loading: true,
     // 计划池（待认领）
@@ -164,7 +172,32 @@ Page({
     mine: [],
     mineLive: 0,
     busyId: '',
-    error: false
+    error: false,
+    todayCells: [], todayOk: false, todayRow: null, greet: ''   // 2026-10-05 甲-2 D09
+  },
+
+  // ── 2026-10-05 甲-2 D09（定稿 各岗首屏化.png）：首屏「今天要处理」——格子按本岗 qTodo mine 实际有的项（utils/todaycard.js），没取到不画 ──
+  loadToday() {
+    call('qTodo', R.todoArg()).then(d => {
+      this.setData({ todayCells: TC.cellsOf('salesplan', (d && d.mine) || []), todayOk: true });
+      this._todayRow();
+    }).catch(() => {});
+  },
+  // 只有一行：「客户计划待审核」那一格在时，取计划池第一张（定稿只画一行；车数不在数据里，不写）
+  _todayRow() {
+    const has = (this.data.todayCells || []).some(x => x.go === 'plan');
+    const p = (this.data.pool || [])[0];
+    const row = has && p ? { title: (p.code ? p.code + ' ' : '') + p.customerName, sub: '', tag: '待审核', id: p._id } : null;
+    this.setData({ todayRow: row });
+  },
+  // 点格：同「我的待办」那一行（utils/todonav.js，只放本页那几种去向）；目标就是本页的不跳
+  onTodayCell(e) {
+    const c = (this.data.todayCells || [])[Number(e.detail && e.detail.i)];
+    if (c) TC.jump('salesplan', c);
+  },
+  onTodayRow() {
+    const r = this.data.todayRow;
+    if (r && r.id) this.openFullDoc({ currentTarget: { dataset: { id: r.id } } });
   },
 
   // 2026-09-23 待办 3.3（规格-统一详情页模板 §六之二）：卡片最底「查看完整单据 ›」→ 详情页一页走到底（已出单落出库单，未出看计划版）。
@@ -175,13 +208,16 @@ Page({
     go('navigateTo', '/pages/detail/index?plan=' + id + '&from=salesplan', { what: '单据详情', hard: true });
   },
   onLoad: function (q) {
+    wx.setNavigationBarTitle({ title: '计划' });   // 2026-09-24 C2 批 B（施工单 3-1 / 3-3 / 3-5、导航地图定稿标题）：标题由逻辑页自己设（外壳页 json 标题为空，挂在别的槽里也对）
     // 走查 ⑫-1：非页签页也自己判一次岗位（分享卡片、小程序码、手打 URL 都能绕过入口）
     if (!R.guardPage(['sales'])) return;
+    try { this.setData({ greet: require('../../utils/greet.js').greetOf(R.getRole(), require('../../utils/user.js').getName()) }); } catch (e) {}   // 问112-L03
     require('../../utils/todolocate.js').locateFromQuery('salesplan', q);   // 2026-09-23 待办 2.3：服务通知 ?locate=单号
     this.load(); },
   onShow: function () {
+    require('../../utils/route.js').restoreCtx(this, '/pages/salesplan/index');   // 2026-10-04 乙组 E10：父页被重建时恢复筛选 / 滚动 / 定位（一次性钥匙）
     this._loc = require('../../utils/todolocate.js').takeLocate('salesplan') || this._loc;
-    if (this._loaded) this.load();
+    if (this._loaded && (!live.fresh(this) || this._loc)) this.load(null, 'show');   // 2026-10-16 R14：已有数据静默刷新，15 秒内刚成功读过不重拉（10-17 审核：带回程定位钥匙时照拉，d462）
     live.stop(this._live);
     this._live = live.start(function () { this.load(null, true); }.bind(this));
     // 非 tabBar 页面，手动刷 tab 高亮
@@ -194,8 +230,22 @@ Page({
 
   retry: function () { this.load(); },
 
+  // 问138 D：业务经理名下已出库超 7 天未开销售发票；用本页已取的已批计划（服务端带出库日 outDate），不另发请求
+  aipSales: function (cards) {
+    var AIP = require('../../utils/aiproactive.js'), now = Date.now();
+    AIP.present(this, 'aip', ['sales'], function () { return [AIP.buildD(cards, now)]; });
+  },
+  onAip: function (e) {
+    var d = e.detail || {};
+    if (d.id === 'aip-D') { this.setData({ siOpen: true, siWrite: require('../../utils/role.js').isSales() }); this._tabHide(true); }   // 就地开销项发票弹层，不另跳老页
+  },
+  closeSi: function () { this.setData({ siOpen: false }); this._tabHide(false); },
+  _tabHide: function (on) { var tb = (this.selectComponent && this.selectComponent('#tabbar')) || (typeof this.getTabBar === 'function' && this.getTabBar()); if (tb && tb.setData) tb.setData({ hide: !!on }); },
+  onSiDone: function () { this.load(null, true); },   // 开完票重取；弹层关闭走 closeSi
   load: function (done, silent) {
-    if (!silent) this.setData({ loading: true });
+    var q = live.quiet(this, silent);   // 2026-10-16 R14：已有数据时静默——不置 loading:true，失败保留旧数据
+    if (!q) this.setData({ loading: true });
+    if (silent !== true) this.loadToday();   // 2026-10-05 甲-2 D09：轮询不重取待办
     var self = this;
     var failed = false;   // 走查 V8：任一请求失败就标出错，别显示成「暂无计划」
     function miss() { failed = true; return []; }
@@ -209,7 +259,8 @@ Page({
       // 锁货锁价批准后是 locked：原来不拉，锁货计划从「我的计划」里消失（2026-09-11 审计）
       call('qPlans', { status: 'locked' }).catch(miss)
     ]).then(function (res) {
-      self._loaded = true;
+      if (q && failed) { self.setData({ loading: false }); done && done(); return; }   // 静默刷新有请求失败：不拿半截数覆盖旧列表
+      self._loaded = true; live.ok(self);
       // 重建两段列表前，先记住上次各自展开了哪几张（依据：微信官方《设计指南》2.1「……如何回去」；
       // "大厂列表返回停在原位"是行业通行惯例，未能对实物核验，不作依据）
       var poolOpen = {}, mineOpen = {};
@@ -222,7 +273,7 @@ Page({
       var pool = poolRaw.map(function (p) {
         var rows = (p.rows || []).map(fmtRow);
         return {
-          _id: p._id,
+          _id: p._id, rev: p.rev,   // 2026-09-24 第 1-2 批 F12：带上版本号，抢先类提交时回传 seenRev
           raw: p,   // 认领时要把原始计划原样交回（confirmPlan 要品类/吨数/单价/车辆），显示用的 rows 不够
           code: p.schemeCode || '', schemeCode: p.schemeCode || '',   // 2026-09-23 待办 2.3：通知定位用
           customerName: CUSTN.custOf(p),
@@ -230,8 +281,8 @@ Page({
           w: rows.reduce(function (s, r) { return s + Number(r.wText); }, 0).toFixed(3),
           rows: rows,
           open: !!poolOpen[p._id],
-          payModeText: p.payMode === 'credit' ? '先货后款' : '先款后货',
-          credit: p.payMode === 'credit',
+          payModeText: require('../../utils/arpay.js').planPayText(p),
+          credit: require('../../utils/arpay.js').planIsCredit(p),
           needQuote: PA.quoteMissing(p),   // 2026-09-23 待办 C1：报价没填齐，按钮变「填报价再报」
           canClaim: (p.acts || []).indexOf('confirmPlan') >= 0, canRejectPool: (p.acts || []).indexOf('rejectCustomerPlan') >= 0   // 2026-09-23 待办 3.4：按钮取自服务端给的 acts（权限状态表），页面不自己判谁能点
         };
@@ -246,17 +297,23 @@ Page({
       var mineLive = mine.filter(function (p) { return p.status !== 'rejected' && !p.invoiced; }).length;
 
       self.setData({ loading: false, error: failed, pool: pool, mine: mine, mineLive: mineLive });
+      self._todayRow();   // 2026-10-05 甲-2 D09
+      if (!failed) self.aipSales(res[2] || []);   // 问138 D：取数有失败就不出条（宁缺勿假）
       // 2026-09-23 待办 2.3：定位到通知里那一张——滚过去、柔光高亮（同待办卡定位那一套）
       var loc = self._loc;
       if (loc) {
         self._loc = null;
         var c0 = loc.codes[0];
-        var hit = pool.concat(mine).some(function (x) { return x.code === c0 || x.schemeCode === c0; });
-        if (hit) { self.setData({ focusCode: c0 }); wx.nextTick(function () { wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }); }); }
+        var hit = pool.concat(mine).filter(function (x) { return x.code === c0 || x.schemeCode === c0; })[0];
+        if (hit) {
+          self.setData({ focusCode: c0 }); wx.nextTick(function () { wx.pageScrollTo({ selector: '.todofocus-wrap', duration: 300 }); });
+          require('../../utils/todolocate.js').openAfterFocus('salesplan', loc, c0, '/pages/detail/index?plan=' + hit._id + '&from=salesplan');   // C3
+        }
         else wx.showToast({ title: '这一笔已处理或不在列表里', icon: 'none' });
       }
       done && done();
     }).catch(function (err) {
+      if (q) { self.setData({ loading: false }); done && done(); return; }
       self.setData({ loading: false, error: true });
       if (!silent) alert('读取失败', err);
       done && done();
@@ -280,13 +337,13 @@ Page({
     var id = e.currentTarget.dataset.id;
     var p = this.data.pool.filter(function (x) { return x._id === id; })[0];
     if (!p) return;
-    if (p.needQuote) { go('navigateTo', '/pages/plan/index?edit=' + id + '&mode=confirm', { what: '提计划页', hard: true }); return; }
+    if (p.needQuote) { go('navigateTo', '/pages/plan/index?edit=' + id + '&mode=confirm&from=salesplan', { what: '提计划页', hard: true }); return; }   // 2026-09-24 C2 口径审核 5：带 from=
     var self = this;
     var h = PA.hostOf(this, function () {
       self.setData({ pool: self.data.pool.filter(function (x) { return x._id !== id; }) });   // 先当场拿掉，不等回读
-      self.load(null, true);
+      self.load(null, true); self.loadToday();   // 2026-10-05 甲-2 D09：办完连「今天要处理」一起刷
     });
-    h.ok = function (t) { var tx = (t ? t + ' · ' : '') + '已转到已处理'; var c = self.selectComponent && self.selectComponent('#ok'); if (c) c.play(tx); else wx.showToast({ title: tx, icon: 'none' }); };
+    h.ok = function (t) { var tx = (t ? t + '　' : '') + '已转到已处理'; var c = self.selectComponent && self.selectComponent('#ok'); if (c) c.play(tx); else wx.showToast({ title: tx, icon: 'none' }); };
     PA.confirm(p.raw || {}, h);
   },
 
@@ -312,7 +369,7 @@ Page({
       // 跳到待导出页（planexport）开销售结算单。走查 H24：原来跳到页顶、要自己翻找那张卡。
       // switchTab 带不了参数，用本地钥匙 planexportFocus 让目标页 onShow 滚过去定位（同 list 页那套）。
       try { if (p.orderId) wx.setStorageSync('planexportFocus', String(p.orderId)); } catch (e) {}
-      go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
+      go('navigateTo', '/pages/pickup-tool/index?from=salesplan', { what: '提货开单页', hard: true });   // 2026-09-24 C2 R12（地图 G10 / G11）：提货不是业务经理的页签——进非页签工具页 pickup-tool，返回落回来
     }
     // 2026-09-20 删：「标记已开票」那一支和 markInvoiced 整个方法都已不可达——
     // buildChain（:54-59）从 2026-09-11 审计起就不再产 action='标记已开票'（那是个点了只弹「待上线」的假按钮）。
@@ -328,9 +385,10 @@ Page({
   // 照 openDocRange 那个现成套路：先写一次性存储标记，add 的 onShow 读到就把直发表单展开。不新造模式。
   goDirect: function () {
     try { wx.setStorageSync('openDirect', 1); } catch (e) {}
-    go('switchTab', '/pages/add/index', { what: '入库页', hard: true });
+    // 2026-09-24 C2（存疑定，R9 / R12）：入库不是业务经理的页签——进非页签工具页 add-tool（同一份入库逻辑，openDirect 钥匙照样取），不 switchTab
+    go('navigateTo', '/pages/add-tool/index?from=salesplan', { what: '入库页', hard: true });
   },
   goPlan: function () {
-    go('navigateTo', '/pages/plan/index', { what: '提计划页', hard: true });
+    go('navigateTo', '/pages/plan/index?from=salesplan', { what: '提计划页', hard: true });   // 2026-09-24 C2 口径审核 5
   }
 });

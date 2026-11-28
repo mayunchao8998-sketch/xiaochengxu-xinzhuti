@@ -10,7 +10,7 @@ const R = p => { try { return fs.readFileSync(path.join(__dirname, '..', 'minipr
 
 console.log('【d117】结算对账弹层组件');
 
-const base = 'components/settle-sheet/';
+const base = 'pages/add-tool/sheets/settle-sheet/';
 const js = R(base + 'index.js'), wxml = R(base + 'index.wxml'), wxss = R(base + 'index.wxss'), json = R(base + 'index.json');
 const pjs = R('pages/settle/index.js');
 
@@ -23,14 +23,15 @@ const jsNc = js.replace(/\/\/[^\n]*/g, '');   // 注释里可以写"宿主传 is
 ok(!/isPurchase\(\)|getRole\(\)/.test(jsNc), '组件不自查角色（服务端 apply 仍逐行复核，不靠前端）');
 ok(/inline\s*:\s*\{\s*type:\s*Boolean/.test(js) && /wx:if="\{\{inline\}\}"/.test(wxml), 'inline 属性在：true 平铺、否则套壳（一份实现两种呈现）');
 
-console.log('\n② 八个方法都搬过来了');
-['choose', 'upload', 'reparse', 'render', 'toggleOk', 'exportSettle', 'createOne', 'apply'].forEach(m => {
+console.log('\n② 七个方法都搬过来了');   // 2026-09-28 0929 定版候选 5（P1，用户 09-28 定）：createOne（补录登记）页面和弹层一起撤掉
+['choose', 'upload', 'reparse', 'render', 'toggleOk', 'exportSettle', 'apply'].forEach(m => {
   ok(new RegExp('\\n    ' + m + '\\s*\\(').test(js), '有 ' + m);
 });
 ok(/observers[\s\S]{0,120}show\(v\)[\s\S]{0,80}this\.reset\(\)/.test(js), '每次打开回初始态，不带上次残留');
 
 console.log('\n③ 服务端四个调用一个字不改');
-["action: 'sniff'", "action: 'parse'", "action: 'apply'"].forEach(a => {
+// 2026-09-27 第 74 条：回填 apply 改走共用层编号 settleFlow('apply', …)（规格-74 §4），sniff / parse 两个只读调用原样
+["action: 'sniff'", "action: 'parse'", "settleFlow('apply'"].forEach(a => {
   ok(js.indexOf(a) >= 0 && pjs.indexOf(a) >= 0, '云函数调用原样保留：' + a);
 });
 ok(/exportXls\(\{ type: 'settle', data: this\._raw \}\)/.test(js), '导出对账表原样');
@@ -46,9 +47,8 @@ const grab = (src, name) => {
   const a = grab(js, m), b = grab(pjs, m);
   ok(a && b && a === b, m + ' 与 pages/settle 那份逐字一致');
 });
-// createOne：只多一句"先收弹层再跳"
-const c1 = grab(js, 'createOne'), c2 = grab(pjs, 'createOne');
-ok(c1 && c2 && c1.replace(/this\.triggerEvent\('close'\);[^\n]*\n/, '') === c2, "createOne 只多一句 triggerEvent('close')（先收弹层再跳）");
+// createOne：2026-09-28 0929 定版候选 5（P1，用户 09-28 定）弹层和结算页一起撤掉「补录登记」
+ok(!/createOne|补录登记/.test(js + wxml) && !/createOne/.test(pjs), '弹层和结算页都没有 createOne / 补录登记');
 // apply：宿主那两块刷新改成发事件
 const a1 = grab(js, 'apply') || norm((js.match(/\n    apply\(\)[\s\S]*$/) || [''])[0]);
 ok(/this\.triggerEvent\('done'\)/.test(a1) && !/loadSettled|loadPre/.test(a1),
@@ -88,7 +88,7 @@ ok(!/navigateTo\([^)]*pages\/settle/.test(impJs), 'import 认出结算单后不�
 ok(/seOpen: true/.test(impJs) && /<settle-sheet/.test(impW), 'import 改成就地开结算弹层');
 ok(/file-id="\{\{seFile\}\}"/.test(impW) && /fileId\s*:\s*\{/.test(js), '把已传上云的 fileID 交进去，打开直接比对，不用再选一遍文件');
 ok(!/_wentSettle/.test(impJs), '"从结算页返回复位"那段陈旧逻辑随之清掉（没有这条路了）');
-const ivJs = R('components/invoice-sheet/index.js');
+const ivJs = R('pages/add-tool/sheets/invoice-sheet/index.js');
 ok(!/reLaunch\([^)]*pages\/settle/.test(ivJs), 'invoice-sheet 不再 reLaunch 去结算整页（清栈、回不来）');
 ok(/triggerEvent\('gosettle'\)/.test(ivJs), '改成发 gosettle 事件交给宿主');
 ['add', 'mine', 'settle'].forEach(pg => {   // stock 2026-09-20 起不挂弹层（看板是秀场，见下）
@@ -102,8 +102,8 @@ const stW = R('pages/stock/index.wxml'), stN = R('pages/stock/index.json'), stJ 
 ok(!/<invoice-sheet|<settle-sheet|<saleinvoice-sheet/.test(stW), '看板不挂任何办事弹层（秀场不办事）');
 ok(!/-sheet"/.test(stN), '看板 json 也不注册这些组件');
 ok(!/goInvoice\s*\(\)|onIvGoSettle\s*\(\)/.test(stJ), '连带的方法清干净，不留孤儿');
-ok(!/bindtap="goInvoice"/.test(stW) && /pill2 nt/.test(stW), '「未核发票」改成不可点（没有明细可看时，宁可不能点也不要点了把人甩走）');
-ok(/\.pill2\.nt:active\{\s*transform:none/.test(R('pages/stock/index.wxss')), '不可点就不给按压态——看着能点、点不动比不能点更糟');
+ok(!/bindtap="goInvoice"/.test(stW) && !/pill2 nt/.test(stW) && !/未核发票/.test(stW), '「未核发票」胶囊已删（问821），看板上不再有它');
+ok(!/\.pill2\.nt/.test(R('pages/stock/index.wxss')), '不可点的胶囊连同按压态样式一起删（问821）');
 // 2026-09-20：全项目跳转改走 utils/go.js 的 go()（失败不许静默），原来钉 `wx.navigateTo` 的写法过期了。
 // **这条要钉的一直是「跳整页、不开弹层」这件事**，不是用哪个 API 跳 —— 判据跟着改，意思不变。
 ok(/goSettle\(\) \{ go\('navigateTo', '\/pages\/settle\/index'/.test(mnJs)

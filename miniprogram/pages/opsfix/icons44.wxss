@@ -1,0 +1,5 @@
+/* 问1044：本包页用到的线性图标（线性、24 格、线宽 1.5、圆头；1em 跟字号、currentColor 跟字色；zu／zl 在全局 icons.wxss） */
+.zm,.zw{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor}
+.zm{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4v4a4 4 0 004 4h4a4 4 0 014 4v4M18 4v4'/%3E%3C/svg%3E") center/100% no-repeat}
+.zw{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-4-4M19 16H5l4 4'/%3E%3C/svg%3E") center/100% no-repeat}
+.gcap-b .zm,.gcap-b .zw{font-size:var(--fs-3);vertical-align:middle}

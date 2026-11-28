@@ -1,19 +1,23 @@
 /* 底交给全局 .bglow，本页不再自己画背景（各页各画会跟全局撞车） */
 .page{ min-height:100vh; box-sizing:border-box; padding:24rpx 32rpx calc(80rpx + env(safe-area-inset-bottom));
   background:transparent; }
-/* 暖纸台账板：跟看板那张「规格结存」同一张纸。
-   一圈极淡的暗边做纸的厚度，顶一道白高光做纸面反光，投影两层——
-   描边框（border:1rpx #EFEBE3）是网页做法，纸没有描边，纸有厚度。 */
-.doc{ border-radius:28rpx; padding:48rpx 40rpx;
-  background:linear-gradient(180deg,#FFFDF9 0%,#F8F3EA 100%);
-  box-shadow:
-    inset 0 1rpx 0 rgba(255,255,255,.95),
-    inset 0 -2rpx 0 rgba(255,255,255,.6),
-    inset 0 0 0 1rpx rgba(90,78,62,.08),
-    0 10rpx 26rpx rgba(70,60,50,.12), 0 2rpx 6rpx rgba(70,60,50,.06); }
-.title{ font-size:34rpx; font-weight:600; color:#2A251C; text-align:center; padding:8rpx 0 32rpx; letter-spacing:0; }
-.h{ font-size:30rpx; font-weight:600; color:#2A251C; margin:32rpx 0 16rpx; }
-.t{ display:block; font-size:30rpx; color:#3D3A35; line-height:1.85; letter-spacing:0; white-space:pre-wrap; }
+/* 近不透明中性玻璃承载面（V2 去暖色） */
+.doc{ border-radius:44rpx; padding:48rpx 40rpx;
+  background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.74));
+  backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5);
+  box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet); }
+.lite .doc{ background:#F6F6F4; box-shadow:none; border:1rpx solid var(--sand-6); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.title{ font-size:var(--fs-4); font-weight:600; color:var(--ink); text-align:center; padding:8rpx 0 32rpx; letter-spacing:0; }
+.h{ font-size:var(--fs-2); font-weight:600; color:var(--ink); margin:32rpx 0 16rpx; }
+.t{ display:block; font-size:var(--fs-1); color:var(--ink2); line-height:1.68; letter-spacing:0; white-space:pre-wrap; }
 /* 编号条目：悬挂缩进，序号单独在左 */
-.li{ display:block; margin-top:12rpx; padding-left:1.4em; text-indent:-1.4em; font-size:30rpx; color:#3D3A35; line-height:1.85; }
-.sign{ font-size:26rpx; color:var(--gray); text-align:right; margin-top:48rpx; }
+/* 2026-10-02 审核转用户「错误，字贴边了」：text 组件里那层 span 是行内块、会继承 text-indent，缩进被减了两次（开发者工具实测：外层 view 首行 -1.4em 把行内块起点拉回 36px，行内块里首行再 -1.4em 到 15px，贴卡边；续行停在 36px 不悬挂）。
+   缩进只放在里层 text 上（外层只留左边距），数值不变：序号回到正文左边、续行缩在序号右边 */
+.li{ display:block; margin-top:16rpx; padding-left:40rpx; font-size:var(--fs-1); color:var(--ink2); line-height:1.68; }
+.li text{ text-indent:-40rpx; }
+.sign{ font-size:var(--fs-2); color:var(--gray); text-align:right; margin-top:48rpx; }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+
+/* P082：V2 色彩 token（同 app.wxss G4 组，全局根不动） */
+.page{--ink:#25272A;--ink2:#43464A;--ink3:#5F6368;--ink4:#80848A;--gray:#5F6368;--gray2:#80848A;--in:#3E5A4A;--out:#8F4F43;--red:#8F4F43;--warnfg:#7A6540;--direct:#5A6679;--line:rgba(60,66,72,.12);--numink:#25272A;--faint:#80848A;}

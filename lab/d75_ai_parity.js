@@ -42,7 +42,9 @@ const fix = v => Array.isArray(v) ? v.map(fix) : (v && typeof v === 'object') ? 
   const mine = data.guestStockFrom(live, S.plans || []);
   const norm = a => JSON.stringify(a.slice().sort((x, y) => x.spec.localeCompare(y.spec)));
   ok(r.ok && norm(r.data.specs) === norm(mine.specs), '客户现货（' + mine.specs.length + ' 个规格）与 qGuestStock 逐项一致');
-  ok(r.ok && norm(r.data.locked) === norm(mine.locked), '已锁待提与 qGuestStock 一致');
+  // 2026-10-17 审核：qGuestStock 不再逐规格回已锁（aab144ed B 组 S：客户只看合计，同 d495），改核合计吨数
+  const lkSum = Number((mine.locked || []).reduce((a, x) => a + (Number(x.weight) || 0), 0).toFixed(3));
+  ok(r.ok && !('locked' in r.data) && r.data.lockedTotal === lkSum, '已锁待提合计与 qGuestStock 一致（' + lkSum + ' 吨）');
 
   // ② 客户挂牌价
   r = await api.main({ action: 'qGuestQuotes' });
@@ -110,22 +112,29 @@ const fix = v => Array.isArray(v) ? v.map(fix) : (v && typeof v === 'object') ? 
   const pst = pg.buildStock(live, prices);
   const ast = core.stockBySpec(live, prices, today);
   let diff = 0;
-  pst.forEach(x => { const y = ast[x.spec]; if (!y || Math.abs(y.bal - x.bal) > 0.002 || Math.abs(y.avg - x.avg) > 0.01) diff++; });
-  ok(diff === 0 && pst.length === Object.keys(ast).length, '在库吨数与加权均价（' + pst.length + ' 个规格）与出库定价页一致');
+  pst.forEach(x => { const y = ast[x.spec]; if (!y || Math.abs(y.bal - x.bal) > 0.002) diff++; });
+  ok(diff === 0 && pst.length === Object.keys(ast).length, '在库吨数（' + pst.length + ' 个规格）与出库定价页 FIFO 余额一致；成本逐层分配由 d987 核验');
 
-  // ⑥ 进销存与毛利 = 经营报告页（周报、月报）
-  const prevStore = {};
-  const W0 = globalThis.wx;
-  W0.getStorageSync = k => (k === 'user_role' ? 'boss' : '');
+  // ⑥ 进销存与毛利 = 经营报告（周报、月报）
+  // 10-04 18 号周报新页不再自算：数全取 qWeeklyReport（服务端 FIFO）。对照改为「服务端 qWeeklyReport 本期四数 ＝ AI bizWindow 同区间」，页面只验照回包显示
+  if (!S.users.some(u => u._openid === 'o-d75-boss')) S.users.push({ _id: 'd75boss', _openid: 'o-d75-boss', name: 'FAKE_领导', role: 'boss', orgUnit: '公司领导', status: 'active', phoneVerified: true });
+  globalThis.wx.getStorageSync = k => (k === 'user_role' ? 'boss' : '');
   for (const kind of ['week', 'month']) {
-    const rp = mkPage('pages/report/index.js', { call: async (a) => (a === 'getConfig' ? { fundLimit: 4800000 } : []), loadPriced: async () => ({ orders: live, prices }) });
+    as('o-d75-boss'); const rr = await api.main({ action: 'qWeeklyReport', period: { kind } });
+    const R = rr && rr.ok ? rr.data : null;
+    if (!R || !R.ready || !R.summary) { ok(false, '经营报告 qWeeklyReport 没算出来（' + kind + '）：' + JSON.stringify(R && (R.code || R.missing) || rr && rr.msg)); continue; }
+    const [st, en] = R.period.current;
+    const bw = core.bizWindow(live, prices, st, en);
+    const w2 = n => (Number(n || 0) / 10000).toFixed(3);
+    const gross = w2(R.summary.grossFen / 100), sale = w2(R.summary.saleFen / 100);
+    const pend = Number(R.summary.pendingMilli) || 0;
+    ok(sale === w2(bw.outSale + bw.dSale), (kind === 'week' ? '周报' : '月报') + '（' + st + '~' + en + '）销售额 ' + sale + ' 万元，与 AI 口径一致（AI：' + w2(bw.outSale + bw.dSale) + '；待核 ' + pend + ' 千克整行移出四数时不比）');
+    ok(gross === w2(bw.gross), (kind === 'week' ? '周报' : '月报') + '毛利 ' + gross + ' 万元，与 AI 口径一致（AI：' + w2(bw.gross) + '）');
+    const rp = mkPage('pages/report/index.js', { call: async (a) => (a === 'qWeeklyReport' ? R : []) });
     rp.onLoad({ kind });
     await new Promise(res => setTimeout(res, 300));
-    const d = rp.data;
-    if (!d.sum) { ok(false, '经营报告页没算出来（' + kind + '）：' + (d.error || '')); continue; }
-    const bw = core.bizWindow(live, prices, d.start, d.end);
-    const w2 = n => (Number(n || 0) / 10000).toFixed(3);
-    ok(d.sum.gross === w2(bw.gross) && d.sum.sale === w2(bw.sale), (kind === 'week' ? '周报' : '月报') + '（' + d.start + '~' + d.end + '）毛利 ' + d.sum.gross + '、销售额 ' + d.sum.sale + ' 万元，与 AI 口径一致（AI：' + w2(bw.gross) + ' / ' + w2(bw.sale) + '）');
+    const g = rp.data.v && rp.data.v.cards && rp.data.v.cards.find(c => c.key === 'gross');
+    ok(g && g.val === (R.summary.grossFen < 0 ? '−' : '') + String(Math.floor(Math.abs(R.summary.grossFen) / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + String(Math.abs(R.summary.grossFen) % 100).padStart(2, '0'), '经营报告页（' + kind + '）毛利照回包显示：' + (g && g.val));
   }
 
   console.log(bad === 0 ? '\n✅ d75 全部通过' : ('\n❌ d75 有 ' + bad + ' 处不对'));

@@ -1,0 +1,16 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="mg">
+    <view class="mt">问 AI 页</view>
+    <view class="sr" bindtap="openWh" aria-role="button"><view class="sa">默认仓库</view><text class="pv">{{whName}}</text><text class="pa"><text class="zf"></text></text></view>
+  </view>
+  <view class="mg">
+    <view class="mt">导出页</view>
+    <view class="sr" bindtap="openFmt" aria-role="button"><view class="sa">默认格式</view><text class="pv">{{fmtName}}</text><text class="pa"><text class="zf"></text></text></view>
+  </view>
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{pick === 'ask'}}" title="默认仓库" has-foot="{{false}}" bind:close="closePick">
+    <view class="po" wx:for="{{whOpts}}" wx:key="v" data-v="{{item.v}}" bindtap="choose" aria-role="button"><text class="pt">{{item.t}}</text><text class="pk" wx:if="{{item.v === wh}}"><text class="zk"></text></text></view>
+  </sheet>
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{pick === 'exp'}}" title="默认格式" has-foot="{{false}}" bind:close="closePick">
+    <view class="po" wx:for="{{fmtOpts}}" wx:key="v" data-v="{{item.v}}" bindtap="choose" aria-role="button"><text class="pt">{{item.t}}</text><text class="pk" wx:if="{{item.v === fmt}}"><text class="zk"></text></text></view>
+  </sheet>
+</view>

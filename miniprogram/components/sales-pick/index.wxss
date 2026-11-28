@@ -1,0 +1,13 @@
+/* 问1124：本组件样式隔离，app.wxss 进不来——图标表与问806 关闭钮整套数在组件内再给一份（同一份数值） */
+@import "../../styles/icons.wxss";
+.sp-row{display:flex;align-items:center;justify-content:space-between;height:104rpx;padding:0 32rpx;margin:16rpx 0;border-radius:24rpx;background:rgba(255,255,255,.62);box-shadow:var(--sh-glass),var(--sh-float);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.sp-k{font-size:var(--fs-2);color:var(--ink2)}.sp-v{display:flex;align-items:center;gap:16rpx}.sp-go{color:var(--gray);font-size:var(--fs-3)}
+.sp-av{width:48rpx;height:48rpx;line-height:48rpx;text-align:center;border-radius:50%;font-size:var(--fs-1);color:var(--ondark);background:rgba(72,84,96,.78);box-shadow:var(--sh-glass)}.sp-av.dim{background:rgba(72,84,96,.18);color:var(--ink2)}
+.sp-n{font-size:var(--fs-2);font-weight:600;color:var(--numink)}
+.sp-no{display:flex;align-items:center;gap:8rpx;padding:8rpx 24rpx;border-radius:999rpx;font-size:var(--fs-1);color:var(--warnfg);background:rgba(251,241,227,.8);box-shadow:var(--sh-glass)}.sp-dot{width:14rpx;height:14rpx;border-radius:50%;box-sizing:border-box;border:2rpx solid var(--warnfg)}
+.sp-mru{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16rpx;margin:0 0 16rpx}
+.sp-c{font-size:var(--fs-1);color:var(--ink2);padding:8rpx 24rpx;border-radius:999rpx;background:rgba(255,255,255,.55);box-shadow:var(--sh-ring)}.sp-c.on{background:rgba(255,255,255,.95);color:var(--numink);font-weight:600}
+.sp-li{display:flex;align-items:center;gap:24rpx;height:112rpx;padding:0 24rpx;margin-bottom:16rpx;border-radius:32rpx;background:rgba(255,255,255,.42);box-shadow:var(--sh-glass),var(--sh-ring)}.sp-li.on{background:rgba(255,255,255,.96);box-shadow:var(--sh-glass),var(--sh-float)}.sp-li .sp-n{font-weight:600}
+.sp-un{margin-left:auto;font-size:var(--fs-1);color:var(--gray)}.sp-un.ck{color:var(--in);font-weight:600}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：.lite（安卓 / 低端机）不模糊、不叠多层阴影 */
+.sp-row.lite{ background:#F6F6F4;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring); }

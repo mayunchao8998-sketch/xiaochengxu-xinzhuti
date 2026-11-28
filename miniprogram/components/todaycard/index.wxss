@@ -1,0 +1,70 @@
+/* 2026-10-05 甲-2 D09：照定稿 .todo / .cells / .ce / .row2 / .pill（px×2 → rpx），液态玻璃一层、不套卡 */
+.tc{ position:relative;margin-bottom:32rpx;padding:24rpx 32rpx 24rpx;border-radius:32rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.40) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);
+  box-shadow:var(--sh-glass),var(--sh-float); }
+.tct{ font-size:var(--fs-2);color:var(--sand-11); }
+.tce{ padding:32rpx 4rpx 24rpx;font-size:var(--fs-2);color:var(--sand-11); }
+.tce.solo{ padding:8rpx 4rpx; }   /* 问835：无分段时整句顶替标题，只占一行 */
+.tcg{ display:flex;flex-wrap:wrap;margin:16rpx 0 8rpx; }
+.tcc{ flex:1 1 0;min-width:0;text-align:center;padding:16rpx 0;border-right:1rpx solid var(--sand-a4); }
+.tcc:last-child{ border-right:0; }
+.tcc:active{ opacity:.6; }
+.tcl{ font-size:var(--fs-1);color:var(--sand-11);white-space:nowrap;padding:0 8rpx; }   /* 问113-H：列宽按内容分配、标签整行显示，不再省略号截断 */
+.tcn{ margin-top:8rpx;font-size:var(--fs-4);font-weight:600;color:var(--warnfg);font-variant-numeric:tabular-nums; }
+.tcam{ margin-top:16rpx;padding:16rpx 0;text-align:center;border-top:1rpx solid var(--sand-a4); }
+.tcam:active{ opacity:.6; }   /* 问113-H：待批金额单独一行，标签整行显示，不撑第一列 */
+
+.tcr{ display:flex;align-items:center;min-height:100rpx;padding:0 8rpx; }
+.tcr:active{ opacity:.6; }
+.tcra{ flex:1;min-width:0; }
+.tcrb{ font-size:var(--fs-2);font-weight:600;color:var(--sand-12); }
+.tcrs{ margin-top:4rpx;font-size:var(--fs-1);color:var(--sand-11); }
+.tcp{ flex-shrink:0;margin-left:16rpx;padding:0;font-size:var(--fs-1);color:var(--warnfg);background:none; }   /* 问351-24：先看＝纯字 */
+.tcs{ display:flex;margin:0 0 8rpx;padding:8rpx;box-sizing:border-box;border-radius:999rpx;background:linear-gradient(180deg,rgba(120,120,128,.16),rgba(120,120,128,.10));-webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);box-shadow:var(--sh-glass); }   /* 问329 分段轨道，与 app.wxss .segt 同款（组件不吃全局类） */
+.tcsi{ flex:1 1 0;min-width:0;min-height:88rpx;display:flex;align-items:center;justify-content:center;border-radius:44rpx;font-size:var(--fs-2);font-weight:400;color:var(--sand-11); }
+.tcsi.on{ color:var(--sand-12);font-weight:600;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(250,250,252,.86));box-shadow:var(--sh-glass),var(--sh-float); }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：.lite（安卓 / 低端机）不模糊、不叠多层阴影 */
+.tc.lite{ background:#F6F6F4;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring); }
+
+/* 问112-L01／L05（10-25 预览通过，问112-P1／P5）：问候句 + 数格左对齐（标签在上、数字在下、列首对齐，无竖线）；无分段＝整块不套玻璃，有分段（库管出入库）保留一块中性玻璃面板 */
+.tc.hasg .tcg1{ font-size:var(--fs-4);font-weight:600;line-height:56rpx;color:var(--sand-12);margin:0 0 48rpx; }
+.tc.hasg .tct{ color:var(--sand-11);margin-bottom:8rpx; }
+.tc.hasg .tcg{ margin:0; }
+.tc.hasg .tcc{ text-align:left;padding:16rpx 0;border-right:0; }
+.tc.hasg .tcl{ padding:0;color:var(--sand-11); }
+.tc.hasg .tcn{ margin-top:8rpx;font-size:var(--fs-num);line-height:72rpx;font-weight:600;color:var(--sand-12); }
+.tc.hasg .tcn.bad{ color:var(--red); }
+.tc.hasg .tcr{ padding:0;margin-top:16rpx; }
+.tc.hasg .tcp{ color:var(--sand-11);background:none;box-shadow:none; }
+.tc.nob{ padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;margin-bottom:48rpx; }
+.tc.nob.tt{ margin-bottom:32rpx; }
+.tc.hasg.qt .tcg1{ margin-bottom:0; }   /* 问841：无数格时招呼语直接落在智能体一格上方 32rpx，不再带数格前的 48rpx */
+.tc.nob.lite{ background:none;box-shadow:none; }
+.tc.hasg .tcam{ text-align:left;margin-top:0;border-top:0; }
+.tc.lite .tcs{ background:#E6E5E3;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none; }
+.tc.lite .tcsi.on{ background:#FFFFFF;box-shadow:var(--sh-ring); }   /* PURE-OK 低端机降级选中块白底（同全站 lite） */
+.tc.hasg .tcs{ margin:0 0 24rpx; }
+
+/* 问1004-69（预览已过「问1027再出」）：整块一张液态玻璃面，数格 3 列换行、标签在上数字在下；账本小圆点 集采 #5B8DB8／本部 #C58B52；亏损待放行数字前一圈红环 */
+.tc.cardm.hasg.nob{ padding:32rpx;border-radius:48rpx;margin-bottom:32rpx;
+  background:linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.40) 100%);
+  backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:var(--sh-glass),var(--sh-float); }
+.tc.cardm.lite.nob{ background:#F6F6F4;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring); }
+.tc.cardm .tcg3{ display:flex;flex-wrap:wrap;margin:0; }
+.tc.cardm .tcc3{ flex:0 0 33.3333%;width:33.3333%;box-sizing:border-box;padding:16rpx 0;text-align:left;border-right:0; }
+.tc.cardm .tcc3 .tcl{ white-space:normal;padding:0;font-size:var(--fs-2);color:var(--sand-11); }
+.tc.cardm .tcc3 .tcu{ margin-top:0; }
+.tc{ --dot-jc:#5B8DB8;--dot-bb:#C58B52; }
+.tcdot{ background:currentColor;display:inline-block;width:16rpx;height:16rpx;margin-right:12rpx;border-radius:50%;vertical-align:middle; }
+.tcdot.jc{ color:var(--dot-jc); }
+.tcdot.bb{ color:var(--dot-bb); }
+.tc.cardm .tcn{ display:flex;align-items:center;margin-top:8rpx;transform-origin:left center; }
+.tcring{ flex-shrink:0;width:28rpx;height:28rpx;margin-right:12rpx;box-sizing:border-box;border-radius:50%;border:4rpx solid var(--red-a4);border-top-color:var(--red);animation:tcspin 1s linear infinite .7s; }
+.tcrise{ opacity:0;animation:tcrise .4s cubic-bezier(.2,.8,.2,1) forwards; }
+.tc.cardm .tcc3{ transition:var(--rl); }
+.tc.cardm .tcc3:active{ transform:scale(.97);transition:var(--pr); }
+@keyframes tcrise{ from{ opacity:0;transform:translateY(16rpx); } to{ opacity:1;transform:translateY(0); } }
+@keyframes tcspin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ .tcrise{ animation:none;opacity:1; } .tcring{ animation:none; } }
+

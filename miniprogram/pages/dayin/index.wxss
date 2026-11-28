@@ -1,58 +1,109 @@
-.page{ padding:24rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
-  box-sizing:border-box; min-height:100vh;
-  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
-}
-.tip{ text-align:center; color:var(--gray2); font-size:26rpx; padding:120rpx 0; }
-.err{ background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); color:var(--red); font-size:24rpx; padding:24rpx 24rpx; border-radius:14rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
-
+.page{padding:24rpx 32rpx calc(64rpx + env(safe-area-inset-bottom));/* 走查 W28 */
+  box-sizing:border-box;min-height:100vh;background:transparent;/* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */}
+.tip{text-align:center;color:var(--gray2);font-size:var(--fs-2);padding:120rpx 0;}
 /* 卡片统一：头卡换成 climit .card 配方（圆角 40、内边距 40、卡间距 32） */
-.hero{ border-radius:40rpx; padding:40rpx; margin-bottom:32rpx; text-align:center;
-  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none;
-  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
-.retry{ margin-left:16rpx; font-weight:600; color:var(--ink); }
-.hd{ font-size:26rpx; color:var(--gray); letter-spacing:1rpx; }
-.hv{ font-size:76rpx; font-weight:600; color:var(--ink); line-height:1.2; margin-top:8rpx; letter-spacing:-1rpx; }
-.hs{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
-.estflag{ font-size:22rpx; color:var(--warnfg);   /* 走查 C11 */
-  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); padding:2rpx 16rpx; border-radius:6rpx; margin-left:16rpx; box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
-
-.card {
-  position:relative; border-radius:40rpx; padding:0 40rpx; margin-bottom:32rpx;   /* 卡片统一：40 / 列表行卡 0 40 / 32 */
-  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
-  /* 走查 X1：循环里的卡片不用毛玻璃 */
-  background:linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.78));
-  border:none;
-  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
-}
-.ohead{ display:flex; align-items:center; padding:24rpx 0 16rpx; border-bottom:1rpx solid var(--line); }
+.hero{padding:40rpx;margin-bottom:32rpx;text-align:left;}
+.retry{color:var(--ink);}
+.hd{font-size:var(--fs-2);color:var(--cel-11);letter-spacing:1rpx;}
+.hv{ white-space:nowrap; font-size:var(--fs-num); /* 问003-P33-2 定稿 76；窄屏才缩到 60（见文末媒体查询） */ font-weight:600; color:var(--cel-ink); line-height:1.2; margin-top:8rpx; letter-spacing:-1rpx; font-variant-numeric:tabular-nums; }
+.hs{font-size:var(--fs-1);color:var(--gray2);margin-top:8rpx;}
+.estflag{font-size:var(--fs-1);/* 走查 C11 */
+  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);padding:8rpx 16rpx;border-radius:8rpx;box-shadow:var(--sh-glass);}
+.card{position:relative;padding:0 40rpx;margin-bottom:32rpx;}
+.ohead{display:flex;flex-wrap:wrap;row-gap:8rpx;align-items:center;padding:24rpx 0 16rpx;border-bottom:1rpx solid var(--line);}
 /* 走查 C13：状态标签不用实心色块，照 list .flag 的中性样式，语义只靠文字色 */
-.otag{ font-size:22rpx; font-weight:500; color:var(--in); padding:4rpx 16rpx; /* GRID-OK 胶囊内距 */ border-radius:16rpx; margin-right:16rpx; flex-shrink:0;
-  background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%); box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
-.otag.direct{ color:var(--direct); }
-/* 车牌走全局 .plate；原来靠 flex:1 顶开右侧，改成牌自己吃掉右边空白 */
-.otruck{ margin-right:auto; }
-.ocode{ font-size:22rpx; color:var(--gray); margin-right:16rpx; }
-.oarrow{ font-size:34rpx; color:var(--faint); }
-
-.ih,.ir,.isum{ display:flex; align-items:center; padding:16rpx 0; }
-.ih{ padding:16rpx 0 8rpx; }
-.ih .a,.ir .a,.isum .a{ flex:1; min-width:0; }
-.ih .b,.ir .b,.isum .b{ width:130rpx; text-align:right; }   /* 走查 W26：列太挤 */
-.ih .c,.ir .c,.isum .c{ width:130rpx; text-align:right; }
-.ih .d,.ir .d,.isum .d{ width:180rpx; text-align:right; }
-.ih .a,.ih .b,.ih .c,.ih .d{ font-size:22rpx; color:var(--gray); }
-.ir .a{ font-size:26rpx; color:var(--ink); font-weight:500; }
-.ir .b,.ir .c,.ir .d{ font-size:26rpx; color:var(--ink2); }
-.ir .est{ font-size:22rpx; color:var(--warnfg); margin-left:8rpx; /* WARN-OK「估」一个字的行内标 */ }
-.ir{ border-bottom:1rpx solid #F2EFE9; }
-.isum{ border-top:2rpx solid var(--line); margin-top:8rpx; padding-bottom:24rpx; font-weight:600; }
-.isum .a{ font-size:26rpx; color:var(--gray); }
-.isum .b,.isum .d{ font-size:26rpx; color:var(--ink); }
-
-
+.otag{font-size:var(--fs-1);font-weight:600;color:var(--in);padding:8rpx 16rpx;/* GRID-OK 胶囊内距 */ border-radius:16rpx;margin-right:16rpx;flex-shrink:0;background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);box-shadow:var(--sh-glass);}
+.otag.direct{color:var(--direct);}
+/* 10-06 照 26-dayin 定稿：车牌是普通粗体黑字，不用全局 .plate 车牌块 */
+.otruck{margin-right:auto;white-space:nowrap;font-size:var(--fs-3);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.ocode{font-size:var(--fs-1);color:var(--gray);margin-right:16rpx;}
+.oarrow{font-size:var(--fs-3);color:var(--faint);}
+.ih,.ir,.isum{display:flex;align-items:center;padding:16rpx 40rpx;margin:0 -40rpx;}
+.ih{padding:16rpx 40rpx 8rpx;}
+.ih .a,.ir .a,.isum .a{flex:1 1 120rpx;min-width:0;}
+.ih .a,.isum .a{white-space:nowrap;}
+.ih .b,.ir .b,.isum .b{width:136rpx;text-align:right;}
+/* 走查 W26：列太挤 */
+.ih .c,.ir .c,.isum .c{width:136rpx;text-align:right;}
+.ih .d,.ir .d,.isum .d{width:200rpx;text-align:right;}
+/* 千万级小计 ¥12,345,678.90 一行放下 */
+.ir .b,.ir .c,.ir .d,.isum .b,.isum .d{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.ih .a,.ih .b,.ih .c,.ih .d{font-size:var(--fs-1);color:var(--gray);}
+.ir .a{font-size:var(--fs-2);color:var(--ink);font-weight:600;}
+.ir .b,.ir .c,.ir .d{font-size:var(--fs-2);color:var(--ink2);}
+.ir .est{font-size:var(--fs-1);color:var(--warnfg);margin-left:8rpx;/* WARN-OK「估」一个字的行内标 */}
+.ir{border-top:1rpx solid var(--line);}
+.isum{border-top:1rpx solid var(--line);margin-bottom:8rpx;font-weight:600;background:rgba(255,255,255,.18);}
+.isum .a{font-size:var(--fs-2);color:var(--gray);}
+.isum .b,.isum .d{font-size:var(--fs-2);color:var(--ink);}
 /* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
    按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
-.ohead:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
-
+.ohead:active{transform:scale(.985);transition:var(--pr);}
 /* 2026-09-23 渲染复核 6.3：无权状态一行（24rpx --gray，居中） */
-.noperm{ text-align:center; font-size:24rpx; color:var(--gray); padding:120rpx 0; }
+/* ═══ V2 页内样式（24～26 号页，照《新版视觉-tokens与组件规格》）：玻璃内容块、着色玻璃块、胶囊、数格、状态行；.lite 降级实色 ═══ */
+.g3{border-radius:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-float);}
+.tint{ border-radius:32rpx; color:var(--cel-ink); background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); backdrop-filter:blur(24px) saturate(1.7); -webkit-backdrop-filter:blur(24px) saturate(1.7); box-shadow:var(--sh-glass),var(--sh-float); }
+.cap{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;height:96rpx;border-radius:999rpx;font-size:var(--fs-3);font-weight:600;text-align:center;box-sizing:border-box;}
+.cap.main{color:var(--cel-ink);text-shadow:var(--ts-dark);background:linear-gradient(180deg, rgba(98,128,112,.88) 0%, rgba(48,74,60,.80) 100%);box-shadow:var(--sh-glass),var(--sh-float);}
+.cap.main::before{content:'';position:absolute;left:0;right:0;top:0;height:54%;background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0));pointer-events:none;}
+.cap.sub{color:var(--in);background:linear-gradient(180deg, rgba(255,255,255,.66) 0%, rgba(255,255,255,.28) 100%);box-shadow:var(--sh-glass),var(--sh-float);}
+.cap:active{transform:scale(.97);transition:var(--pr);}
+.nq{display:flex;}
+.nc{flex:1;min-width:0;padding:0 24rpx;border-left:1rpx solid var(--sand-a4);}
+.nc:first-child{padding-left:0;border-left:none;}
+.nl{font-size:var(--fs-1);font-weight:600;color:var(--sand-11);}
+.nv{font-size:var(--fs-3);font-weight:600;color:var(--sand-12);line-height:1.2;font-variant-numeric:tabular-nums;}
+.nv.s{font-size:var(--fs-3);}
+.nu{font-size:var(--fs-1);font-weight:600;color:var(--sand-11);margin-left:8rpx;}
+.err{display:flex;align-items:center;padding:24rpx 32rpx;border-radius:24rpx;font-size:var(--fs-2);line-height:1.5;color:var(--red);background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(250,236,232,.64));box-shadow:var(--sh-glass),var(--sh-float);}
+.edot{width:16rpx;height:16rpx;border-radius:8rpx;background:#B0584A;margin-right:16rpx;flex-shrink:0;}
+.etx{flex:1;min-width:0;}
+.bead{width:20rpx;height:20rpx;border-radius:8rpx;flex-shrink:0;background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #6F8C7B 55%, #4B6657 100%);box-shadow:var(--sh-float);color:var(--cel-ink);}
+.bead.no{background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #A6AAAE 55%, #7F848A 100%);}
+.lite .g3{background:#F6F6F4;border:1rpx solid var(--sand-6);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;}
+.lite .tint{ background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.lite .cap.main{background:#46594E;box-shadow:var(--sh-glass);text-shadow:none;color:var(--cel-ink);}
+.lite .cap.main::before{display:none;}
+.lite .cap.sub{background:#F6F6F4;border:1rpx solid var(--sand-6);box-shadow:none;}
+/* V2 页内（26 号） */
+.hq{margin-top:24rpx;}
+.hq .nl,.hq .nu{color:var(--cel-11);}
+.hq .nv{color:var(--cel-11);}
+.hflags{margin-top:16rpx;}
+.estflag{color:var(--cel-11);background:rgba(255,255,255,.55);margin-left:0;margin-right:16rpx;}
+.err{margin-bottom:24rpx;}
+.retry{margin-left:16rpx;font-weight:600;}
+.stale{opacity:.55;}
+/* 2026-10-05 wfc 五：刷新失败留旧列表（规格 26-dayin 帧 4） */
+.lite .hero{ background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);color:var(--cel-ink);}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 2026-10-10 P058/P063/P064（定稿）：读取失败时红条下留灰骨架块 */
+.skb{height:112rpx;border-radius:32rpx;margin-bottom:24rpx;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(236,238,236,.46));box-shadow:var(--sh-glass),var(--sh-float);}
+.lite .skb{background:#EEF0EE;box-shadow:none;}
+/* 2026-10-10 P063/P065（定稿）：无权状态是白玻璃胶囊，居中 */
+.noperm{width:max-content;max-width:80%;margin:160rpx auto 0;padding:24rpx 48rpx;border-radius:999rpx;text-align:center;font-size:var(--fs-2);color:var(--ink3);background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(246,247,246,.60));box-shadow:var(--sh-glass),var(--sh-float);}
+.lite .noperm{background:#F6F7F6;box-shadow:none;}
+.lite .err{background:#FBEDEA;box-shadow:none;}
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.oarrow{position:relative;top:-1rpx;}
+/* P33-3 窄屏（≤340px＝320pt 机型）：规格独占一行，吨数、单价、总价列在下一行右对齐；小计行去掉空的单价列。750 宽不受影响 */
+@media (max-width:340px){
+  .ih,.ir{ flex-wrap:wrap; justify-content:flex-end; }
+  .ih .a,.ir .a{ flex:1 1 100%; }
+  .isum .c{ width:0; }
+  .page .hv{ font-size:var(--fs-num); }
+  .ih .b,.ir .b,.ih .c,.ir .c{ width:auto; min-width:136rpx; }
+  .isum{ column-gap:24rpx; }
+  .isum .b,.isum .d{ flex:0 0 auto; width:auto; }
+}
+/* 问071：弹回曲线统一 */
+.ohead,.cap{transition:var(--rl);}
+.isum{column-gap:16rpx;}
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.otag.otag{background:none;box-shadow:none;border:none;text-shadow:none;}
+/* 问1044（照问1024e dayin 右栏）：单据头与「含估价」标签去底纯字；汇总卡青瓷底数格字深灰 #4A4F4E */
+.ohead .otag{background:none;padding:8rpx 0;}
+.hflags .estflag{background:none;box-shadow:none;border:none;padding:0;color:var(--cel-ink);}
+.hero .hd,.hero .hv{color:var(--cel-ink);}
+.hero .hq .nl,.hero .hq .nv{color:var(--cel-ink);}

@@ -6,7 +6,8 @@
 // 另外把每个岗位能导什么排成一张表，逐格打一遍。
 const XLSX = require('xlsx-js-style');
 const { load, stub, S, as } = require('./load');
-const exFn = load('cloudfunctions/export/index.js');
+// 2026-09-27 T4：这里测 65 落地后复用的正式导出排版，去掉写死拒那一行再加载；真文件一律拒见 d421
+const exFn = load('cloudfunctions/export/index.js', { drop: [require('./load').FORMAL_OFF] });
 const P = require('./mpreq').u('utils/price.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -34,8 +35,8 @@ function seed() {
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active' },
     { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
     { _id: 'u-p', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active' },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
-    { _id: 'u-s2', _openid: 'o-s2', name: '王二', role: 'sales', status: 'active' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },   // 问1226：out1～out3 没有货主＝自营账，名下业务经理改挂自营那家（本部的人导自营账单据现按 api canSeeOrder／ownedByCsu 同口径拒）；u-s2 照旧本部，断言不动
+    { _id: 'u-s2', _openid: 'o-s2', name: '王二', role: 'sales', status: 'active', orgUnit: '物资贸易总部' },
     { _id: 'u-g', _openid: 'o-g', name: '立昂', role: 'guest', status: 'active', company: '山西立昂' },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
     { _id: 'u-x', _openid: 'o-x', name: '已退出', role: 'boss', status: 'active', loggedOut: true }
@@ -49,15 +50,15 @@ function seed() {
   S.orders = [
     { _id: 'in1', code: 'RK-01', mode: 'in', date: '2026-09-07', party: '山西建龙', truck: '晋M001', voided: false, photos: ['p'],
       createTime: new Date(T + '0T01:00:00Z'), noticeNo: 'DH-202609-001',
-      items: [{ spec: 'Φ14×9000', weight: 30, pieces: 12, settled: true, costPrice: 3000, costAmount: 90500 }] },
+      items: [{ spec: 'Φ14×9000', weight: 30, pieces: 12, settled: true, costPrice: 3016.67, costAmount: 90500 }] },
     { _id: 'in2', code: 'RK-02', mode: 'in', date: '2026-09-12', party: '山西建龙', truck: '晋M002', voided: false, photos: [],
       createTime: new Date(T + '0T02:00:00Z'), noticeNo: 'DH-202609-001',
       items: [{ spec: 'Φ14×9000', weight: 20, pieces: 8 }] },
-    { _id: 'out1', code: 'SJTH-202609-001', mode: 'out', date: '2026-09-13', party: '山西立昂', projectName: '立昂二期',
+    { _id: 'out1', code: 'SJTH-202609-001', mode: 'out', wxStatus: 'done', date: '2026-09-13', party: '山西立昂', projectName: '立昂二期',
       truck: '晋LC4355', driver: '王泽', voided: false, channel: 'external', salesOpenid: 'o-s', salesManager: '杨晓锋',
       createTime: new Date(T + '0T03:00:00Z'), saleSettleStatus: 'settled', saleSettleNo: 'XS-001',
       items: [{ spec: 'Φ14×9000', weight: 10, pieces: 4, salePrice: 3250, saleAmount: 32500 }] },
-    { _id: 'out2', code: 'SJTH-202609-002', mode: 'out', date: '2026-09-13', party: '山西立昂', truck: '晋LC4356', voided: false,
+    { _id: 'out2', code: 'SJTH-202609-002', mode: 'out', wxStatus: 'done', date: '2026-09-13', party: '山西立昂', truck: '晋LC4356', voided: false,
       createTime: new Date(T + '0T04:00:00Z'), saleSettleStatus: 'none', salesOpenid: 'o-s',
       items: [{ spec: 'Φ14×9000', weight: 2, pieces: 1, salePrice: 3250, saleAmount: 6500 }] },
     { _id: 'dir1', code: 'ZF-01', mode: 'direct', date: '2026-09-10', party: '中铁十二局', truck: '晋M003', voided: false,
@@ -65,7 +66,7 @@ function seed() {
       items: [{ spec: 'Φ14×9000', weight: 5, pieces: 2, salePrice: 3300, saleAmount: 16500 }] },
     { _id: 'void1', code: 'SJTH-X', mode: 'out', date: '2026-09-13', voided: true, createTime: new Date(T + '0T06:00:00Z'),
       items: [{ spec: 'Φ14×9000', weight: 99, salePrice: 1, saleAmount: 99 }] },
-    { _id: 'nop', code: 'SJTH-202609-009', mode: 'out', date: '2026-09-20', party: '无价客户', truck: '晋X9', voided: false,
+    { _id: 'nop', code: 'SJTH-202609-009', mode: 'out', wxStatus: 'done', date: '2026-09-20', party: '无价客户', truck: '晋X9', voided: false,
       createTime: new Date('2026-09-20T01:00:00Z'), items: [{ spec: 'Φ14×9000', weight: 1, pieces: 1 }] }
   ];
   S.exportLogs = []; S.oplogs = [];
@@ -94,10 +95,13 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
   ok(row('SJTH-202609-001')[cc] === '', '出库行不摊采购金额');
   eq('直发行：采购按指导价 5 × 3097', row('ZF-01')[cc], 15485);
   eq('直发行：销售金额照算（出库+直发都算销售额）', row('ZF-01')[cs], 16500);
-  const tot = totalRow(a);
-  eq('合计吨 = 逐行相加', tot[cw], body.reduce((s, x) => s + Number(x[cw] || 0), 0));
-  eq('合计采购金额 = 90500+61940+15485', tot[cc], 167925);
-  eq('合计销售金额 = 32500+6500+16500', tot[cs], 55500);
+  // 问869-13：流水合计按入库／出库／直发分行，三行相加才是全表合计
+  const tots = a.filter(r => /^合计（(入库|出库|直发)）$/.test(String(r[0])));
+  const tsum = c => Number(tots.reduce((t, r) => t + Number(r[c] || 0), 0).toFixed(3));
+  ok(tots.length === 3, '合计分入库／出库／直发三行（得 ' + tots.length + '）');
+  eq('合计吨 = 逐行相加', tsum(cw), Number(body.reduce((s, x) => s + Number(x[cw] || 0), 0).toFixed(3)));
+  eq('合计采购金额 = 90500+61940+15485', tsum(cc), 167925);
+  eq('合计销售金额 = 32500+6500+16500', tsum(cs), 55500);
   ok(/制表人：马超/.test(t.text), '制表人取服务端认的真名');
 
   r = await exp('o-p', Object.assign({ type: 'flow' }, R));
@@ -106,19 +110,35 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
   ok(r.ok && pb.length === 2 && t.text.indexOf('山西立昂') < 0 && t.text.indexOf('中铁') < 0,
      '物采导流水：只有 2 张入库，没有客户名与售价（同 api 只看进货）');
   r = await exp('o-s2', Object.assign({ type: 'flow' }, R));
-  const s2flow = read(r).text;
-  ok(r.ok && s2flow.indexOf('山西立昂') < 0 && s2flow.indexOf('RK-01') < 0, '业务经理导流水：只导自己名下业务，不含别人单和入库');
+  ok(r.ok === false && r.msg === '这段时间没有数据', '业务经理导流水：没有自己名下业务，不上传空表（问869-12），更不含别人单和入库');
 
   console.log('\n══ ② 库存台账 ══');
+  // 2026-10-10 M 路 K-5：库管导台账不带在库均价、本期采购金额（两格留空）；带钱的核对改用公司领导导的那份
   r = await exp('o-k', Object.assign({ type: 'ledger' }, R));
   ok(r.ok, '库管导台账' + (r.ok ? '' : '：' + r.msg));
+  const klr = read(r).aoa.find(x => x[1] === 'Φ14×9000') || [];
+  // 2026-10-10 F4：「本期入库」后插「进货日期」列（库管、公司领导都有），其后各列 +1
+  ok(klr[6] === 38 && klr[7] === '' && klr[8] === '', '库管台账：期末结存 38 照印，在库均价、本期采购金额留空（得 ' + klr[7] + ' / ' + klr[8] + '）');
+  r = await exp('o-b', Object.assign({ type: 'ledger' }, R));
+  ok(r.ok, '公司领导导台账' + (r.ok ? '' : '：' + r.msg));
   a = read(r).aoa;
   const lr = a.find(x => x[1] === 'Φ14×9000') || [];
-  eq('本期入库 30+20', lr[3], 50); eq('本期出库 10+2（直发、作废、区间外不算）', lr[4], 12); eq('期末结存 38', lr[5], 38);
+  eq('本期入库 30+20', lr[3], 50); eq('本期出库 10+2（直发、作废、区间外不算）', lr[5], 12); eq('期末结存 38', lr[6], 38);
   const rem = P.stockRemain(S.orders.filter(o => o.date <= R.end), P.expandPrices(S.prices));
   const k = Object.keys(rem)[0];
-  eq('在库均价与小程序 stockRemain 同一个数', lr[6], Math.round(rem[k].cost / rem[k].pricedW));
-  eq('本期采购金额 = 90500 + 61940（与流水表入库两行一致）', lr[7], 152440);
+  // 2026-09-24 定价技术修正 20（Y27）：台账均价到分（原到元）
+  // 问448：台账没有均价了，期末结存按先进先出拆到每个没出完的批次；批次吨数之和＝期末结存、成本之和＝stockRemain 的在库成本
+  const ai = a.indexOf(lr), lots = [];
+  for (let q = ai + 1; q < a.length && /^　第\d+批/.test(String(a[q][1])); q++) lots.push(a[q]);
+  ok(lots.length >= 1, '期末结存拆成批次行（得 ' + lots.length + ' 批）');
+  // 问869-14：批次行不再写期末结存（纵向求和会翻倍），剩余吨在「有价在库（吨）」「无价在库（吨）」两列
+  const hh = a.find(r => r.indexOf('规格') >= 0), cu = hh.indexOf('无价在库（吨）'), cy = hh.indexOf('有价在库（吨）');
+  eq('批次剩余吨之和＝期末结存 38', Number(lots.reduce((t, x) => t + Number(x[cu] || 0) + Number(x[cy] || 0), 0).toFixed(3)), 38);
+  ok(lots.every(x => x[6] === ''), '批次行期末结存格留空，不与规格行重复');
+  eq('批次成本之和＝stockRemain 在库成本（到分）', Number(lots.reduce((t, x) => t + Number(x[12] || 0), 0).toFixed(2)), P.r2(rem[k].cost));
+  ok(lots.every(x => Number(x[7]) > 0 && String(x[4]).length >= 8), '每批有进价和入库日期');
+  ok(a.every(x => x.join('|').indexOf('均价') < 0), '台账里任何一格都没有「均价」');
+  eq('本期采购金额 = 90500 + 61940（与流水表入库两行一致）', lr[8], 152440);
 
   console.log('\n══ ③ 入库单 / 到货通知单 ══');
   r = await exp('o-p', Object.assign({ type: 'inbill' }, R));
@@ -169,9 +189,10 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
   ok(r.ok && /中铁十二局/.test(t.text) && /16500/.test(t.text), '建投格式出库单：直发单也能导，金额 16500');
   r = await exp('o-s', { type: 'finrecon', orderId: 'out1' });
   t = read(r);
-  ok(r.ok && /-财务\.xlsx$/.test(r.fileName), '给财务的出库单：文件名缀「-财务」 ' + r.fileName);
-  ok(/3000/.test(t.text) && t.text.indexOf('3250') < 0, '  单价是入库批次价 3000，不是售价 3250');
-  ok(/30000/.test(t.text), '  金额 = 10 吨 × 3000');
+  ok(r.ok && /-财务-FIFO\.xlsx$/.test(r.fileName), '给财务的出库单：文件名缀「-财务-FIFO」（带口径） ' + r.fileName);
+  // 2026-09-29 取批改走 batchLots（d479）：批次成本＝结算金额÷吨（RK-01 90500÷30＝3016.67，和结算对账表、批次涨跌同一口径），不再单取 costPrice 列
+  ok(/3016\.67/.test(t.text) && t.text.indexOf('3250') < 0, '  单价是入库批次价 3016.67（90500÷30），不是售价 3250');
+  ok(/30166\.7/.test(t.text), '  金额 = 10 吨 × 3016.67');
 
   console.log('\n══ ⑥ 结算对账表 / 经营报告 / 物流轨迹 ══');
   r = await exp('o-p', { type: 'settle', data: {
@@ -216,7 +237,7 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
     //            flow ledger inbill arrival pickup outbill salebill jt   fin  pdf
     boss:     [Y, Y, Y, Y, Y, Y, Y, Y, Y, Y],
     admin:    [Y, Y, Y, Y, Y, Y, Y, Y, Y, Y],
-    keeper:   [Y, Y, Y, Y, Y, Y, Y, Y, Y, Y],
+    keeper:   [Y, Y, Y, Y, Y, Y, N, N, N, N],   // 2026-10-10 M2路：销售单据四类整份是金额，库管服务端拒
     purchase: [Y, Y, Y, Y, N, N, N, N, N, N],
     sales:    [Y, Y, N, N, N, N, Y, Y, Y, Y],
     guest:    [N, N, N, N, N, N, N, N, N, N],
@@ -229,7 +250,8 @@ const R = { start: '2026-09-01', end: '2026-09-15' };
     for (let i = 0; i < types.length; i++) {
       seed();
       const res = await exp(ROLES[role], EV[types[i]]);
-      if (!!res.ok !== MATRIX[role][i]) wrong.push(types[i] + (res.ok ? ' 放行了' : ' 被拦：' + res.msg));
+      const pass = !!res.ok || res.msg === '这段时间没有数据';   // 问869-12：权限过了但没有数据行也算放行（不再上传空表），其余拒因仍算被拦
+      if (pass !== MATRIX[role][i]) wrong.push(types[i] + (pass ? ' 放行了' : ' 被拦：' + res.msg));
     }
     ok(wrong.length === 0, ({ out: '已退出登录的账号' }[role] || role) + '：' + (wrong.length ? wrong.join('；') : '全部符合'));
   }

@@ -1,0 +1,24 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <block wx:if="{{g1}}">
+    <view class="gh">AI</view>
+    <view class="gp">
+      <view class="gr" wx:if="{{r.set}}" bindtap="goAiSet"><view class="mic gaiset"></view><view class="gt">建议设置</view><view class="ga"><text class="zf"></text></view></view>
+      <view class="gr" wx:if="{{r.mem}}" bindtap="goAiMem"><view class="mic gappr"></view><view class="gt">AI 记住的</view><view class="ga"><text class="zf"></text></view></view>
+      <view class="gr" wx:if="{{r.grant}}" bindtap="goAiGrant"><view class="mic gauth"></view><view class="gt">AI 授权</view><view class="ga"><text class="zf"></text></view></view>
+      <view class="gr" wx:if="{{r.pref}}" bindtap="goPref"><view class="mic gaiset"></view><view class="gt">偏好</view><view class="ga"><text class="zf"></text></view></view>
+    </view>
+  </block>
+  <block wx:if="{{g2}}">
+    <view class="gh">提醒</view>
+    <view class="gp">
+      <view class="gr" wx:if="{{r.remind || r.cfg}}" bindtap="goAiRemind"><view class="mic gaiset"></view><view class="gt">提醒</view><view class="ga"><text class="zf"></text></view></view>
+    </view>
+  </block>
+  <block wx:if="{{g3}}">
+    <view class="gh">运维</view>
+    <view class="gp">
+      <view class="gr" wx:if="{{r.qc}}" bindtap="goAiQc"><view class="mic gaiset"></view><view class="gt">AI 质检</view><view class="ga"><text class="zf"></text></view></view>
+      <view class="gr" wx:if="{{r.perm}}" bindtap="goAiPerm"><view class="mic gaiset"></view><view class="gt">AI 权限</view><view class="ga"><text class="zf"></text></view></view>
+    </view>
+  </block>
+</view>

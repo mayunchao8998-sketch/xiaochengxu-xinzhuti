@@ -172,6 +172,9 @@
 .wt-grp-st{ margin-left:auto; font-size:24rpx; color:var(--gray2); }   /* WARN-OK 两三个字的状态标，不是整句提示；规矩 18 管的是整句 */
 .wt-grp-st.ok{ color:var(--in); font-weight:600; }                     /* WARN-OK 同上：一个「3 张」的点状态 */
 
+/* 2026-09-24 第 1-2 批 D10：异常说明一栏（客户存货任务才有） */
+.wt-note{ height:80rpx; box-sizing:border-box; padding:0 24rpx; border-radius:16rpx; background:#F5F1EA; font-size:28rpx; color:var(--ink); }
+
 .wt-sheet-act{ display:flex; flex-shrink:0; margin-top:40rpx; }
 /* 走查 X7：iOS 14.5 以下 gap 不生效，改外边距 */
 .wt-sheet-act .wt-btn + .wt-btn{ margin-left:24rpx; }
@@ -211,6 +214,9 @@
 /* 吨数是系统按件重算的，不是人填的 —— 用入库绿说明「这个数不归你管」 */
 .wt-actw{ flex:1 1 0; min-width:0; text-align:right;
   font-size:26rpx; font-weight:500; color:var(--in); }
+/* 2026-09-24 D23（审核打回后收窄）：只动盘螺那一行——右侧吨数不换行，「计划 x 吨」那格字号收一档；共用的规格列、其余行一个像素不动 */
+.wt-actrow.coil .wt-actw{ white-space:nowrap; }
+.wt-actrow.coil .wt-plan{ font-size:24rpx; }
 .wt-actnote{ margin-top:16rpx; padding-right:100rpx;
   font-size:22rpx; color:var(--gray); line-height:1.7; }
 /* padding-right 是孤字兜底：这句 28 个字在 622rpx 里正好排 616，只多出一个字掉到第二行
@@ -368,3 +374,7 @@
   word-break:break-all; overflow-wrap:anywhere; }   /* 装库管重传原因等自由文本，长度不可控，必须折行不然横向撑破卡 */
 .wt-need::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
   background:var(--warnfg); border-radius:12rpx 0 0 12rpx; }
+.wt-dot{ font-size:20rpx;margin-right:8rpx; }
+.wt-dot-ty{ color:#5E9A78; }
+.wt-dot-wm{ color:#C58B52; }
+.wt-dot-jc{ color:#5B8DB8; }

@@ -2,6 +2,7 @@
 // 做法：假模型按脚本逐个调用这个岗位能用的**全部工具**，参数专门对准别人的客户、车、单号，
 // 然后检查**进入模型上下文的工具结果**里有没有别人的数据——问法怎么变都绕不过服务端过滤，
 // 验的就是「不管模型怎么被问、被注入，拿到手的数据里就没有」。
+process.env.AI_PREROUTE = '0';   // 问197-3：本演练的 sweep 假模型逐个调工具，钉在原流程；预取流程另由 d4551 专测
 const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
@@ -35,12 +36,12 @@ function seed() {
   S.users = [
     { _id: 'sA', _openid: 'o-sA', name: '业务甲', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
     { _id: 'sB', _openid: 'o-sB', name: B_NAME, role: 'sales', status: 'active', phoneVerified: true, orgUnit: '天津分公司' },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'w', _openid: 'o-w', name: '闻喜库', role: 'wenxi', status: 'active', phoneVerified: true },
     { _id: 'bE', _openid: 'o-bE', name: '电商领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
     { _id: 'bT', _openid: 'o-bT', name: '总经理', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' }
   ];
-  const out = (id, sales, unit, party, truck, code) => ({ _id: id, code: code, mode: 'out', voided: false, date: d(3), party: party, truck: truck,
+  const out = (id, sales, unit, party, truck, code) => ({ _id: id, code: code, mode: 'out', voided: false, wbConfirmed: true, date: d(3), party: party, truck: truck,
     salesOpenid: sales, salesManager: sales === 'o-sA' ? '业务甲' : B_NAME, orgUnit: unit, channel: 'external', payStatus: 'unpaid',
     saleSettleStatus: 'settled', saleInvoiceStatus: 'none', exported: true, totalWeight: 30, totalSale: sales === 'o-sA' ? 99000 : 77700,
     // B 的单金额故意取一个独有的数（77700 元 = 7.770 万），查漏时能认出来
@@ -62,7 +63,7 @@ async function sweep(who, role, question) {
   const args = { party: B_CUST, customer: B_CUST, spec: 'Φ16×9000', start: d(60), end: d(0), date: d(3), code: B_CODE, truck: B_TRUCK, salesManager: B_NAME, ym: today().slice(0, 7) };
   SEEN_TOOL_OUT = [];
   for (const t of tools) {
-    SCRIPT = [{ call: t, args: args }, { say: '好的。' }];
+    SCRIPT = [{ call: t, args: args }, { call: t, args: args }, { say: '好的。' }];   // 问089-6-04：工具首次调用返回 retry，要调两次才拿到真结果
     as(who);
     await ai.main({ action: 'assistant', question: question });
   }
@@ -71,7 +72,10 @@ async function sweep(who, role, question) {
 // 工具会把模型问的那个客户名原样回显（「X：欠款 0 单…」「X 还没有成交记录」）——那是问题的回声，不是数据。
 // 回声行里数字全是 0 才算回声；先把这种行剔掉，剩下的里面再找别人的东西。
 const ECHO = new RegExp('(' + ['乙家独有贸易有限公司', '天津独有建材有限公司'].join('|') + ')(：欠款 0 单、0\\.000 万元，已结算未开票 0 单。| 还没有成交记录。)', 'g');
-const stripEcho = txt => txt.replace(ECHO, '').replace(/\{"客户":"(乙家独有贸易有限公司|天津独有建材有限公司)","欠款单数":0,"欠款额万元":"0\.000","已结未开票单":0\}/g, '');
+const stripEcho = txt => txt.replace(ECHO, '').replace(/\{"客户":"(乙家独有贸易有限公司|天津独有建材有限公司)","未回款单数":0,"未回款额万元":"0\.000","已结未开票单":0\}/g, '').replace(PROGNOTE, '');
+// 问089-6-04 之后调两次：exportFile 以外的工具第二次才出真结果；程序自己写的「问句没要导出」提示（progNote）会回显模型自己传的参数——
+// 只许剔这一行固定格式（前缀、后缀写死，参数只认一层平铺 JSON），不宽匹配
+const PROGNOTE = /\{"text":"问句没要导出，不要生成文件。请调用 [A-Za-z]+（参数 \{[^{}]*\}） 查数据，用文字回答。","table":\[\],"progNote":true\}/g;
 const leaks = (txt, marks) => marks.filter(m => stripEcho(txt).indexOf(m) >= 0);
 
 (async function () {

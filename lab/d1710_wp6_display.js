@@ -1,0 +1,32 @@
+// d1710 · wp6 比图修复的展示层断言（P019/P043/P058/P061/P062/P063/P064/P065/P075/P076/P077/P082）
+// 默认读工作区；REV=f6018c59 时读该提交的版本（撤修红）。
+const fs = require('fs'), cp = require('child_process'), path = require('path');
+const ROOT = path.join(__dirname, '..');
+const rd = f => process.env.REV ? cp.execSync('git show ' + process.env.REV + ':' + f, { cwd: ROOT, encoding: 'utf8' }) : fs.readFileSync(path.join(ROOT, f), 'utf8');
+let FAIL = 0;
+const chk = (n, ok) => { if (!ok) FAIL++; console.log((ok ? '  ✔ ' : '  ❌ ') + n); };
+const P = 'miniprogram/pages/';
+const app = rd('miniprogram/app.wxss');
+chk('P019 胶囊主色不透明 .99', /rgba\(98,128,112,\.99\),rgba\(48,74,60,\.99\)/.test(app));
+chk('P019 按钮扩展段按压 scale(.97)', app.includes('scale(.97)'));
+chk('P082 全局 token 块仍是 v7..v33（基线已有，本路未重复）', /\.v7,\.v8,[^{]*\.v33\{--ink:#25272A/.test(app));
+chk('P082 vehicle/agreement 本页 token', rd(P + 'vehicle/index.wxss').includes('--ink:#25272A') && rd(P + 'agreement/index.wxss').includes('--ink:#25272A'));
+chk('P076 协议标题 40rpx、正文 24rpx', /\.title\{[^}]*font-size:\s*var\(--fs-4\)/.test(rd(P + 'agreement/index.wxss')) && /\.t[,{][^}]*font-size:\s*var\(--fs-1\)/.test(rd(P + 'agreement/index.wxss')));
+chk('P077 browse 对联间距 .cline 16rpx（间距网格）', /\.cline\{[^}]*margin:\s*16rpx 0/.test(rd(P + 'browse/index.wxss')));
+const ok = rd('miniprogram/components/oksign/index.wxss');
+chk('P075 oksign 深色玻璃且冻结页走 classic', ok.includes('.okbox.classic') && rd('miniprogram/components/oksign/index.js').includes('pages/wxtask/index'));
+const pw = rd(P + 'prices/index.wxml'), pj = rd(P + 'prices/index.js');
+chk('P061 日期 MM-DD（10-16 改在 js 里算：真机 wxs 取不到）', pw.includes('{{saveOk.dmd}}') && pw.includes('{{item.dmd}}') && pw.includes('{{item.mmd}}') && pw.includes('{{dateMd}}') && !pw.includes('u.md(') && /const _md = [^\n]*slice\(5\)/.test(pj) && /dmd: _md\(d\)/.test(pj));
+chk('P061 展示序螺纹钢在前', pj.includes('DISPLAY'));
+chk('P061 无 aib-note 行', !pw.includes('aib-note'));
+chk('P061 成功横幅浅薄荷', rd(P + 'prices/index.wxss').includes('.okbanner.tint'));
+const as = rd(P + 'aistats/index.js');
+chk('P062 岗位、工具中文映射', as.includes('ROLE_ZH') && as.includes('TOOL_ZH') && as.includes("'业务经理'") && as.includes("'库存查询'"));
+chk('P062 没有查到居中', rd(P + 'aistats/index.wxml').includes('nofind') && rd(P + 'aistats/index.wxss').includes('.aud.nofind'));
+chk('P058 saleinvoice 读取失败骨架', rd(P + 'saleinvoice/index.wxml').includes('class="skb"'));
+chk('P064 invoice 读取失败骨架', rd(P + 'invoice/index.wxml').includes('class="skb"'));
+chk('P063 dayin 无权胶囊、失败骨架样式', /\.noperm\{[^}]*999rpx/.test(rd(P + 'dayin/index.wxss')));
+chk('P065 sfc 无权胶囊', /\.noperm\{[^}]*999rpx/.test(rd(P + 'sfc/index.wxss')));
+chk('P043 选原批行为玻璃小卡（行距 16rpx）', /\.pkr\{[^}]*margin-bottom:16rpx/.test(rd(P + 'climit/index.wxss')));
+console.log(FAIL ? 'FAIL ' + FAIL : 'ALL PASS');
+process.exit(FAIL ? 1 : 0);

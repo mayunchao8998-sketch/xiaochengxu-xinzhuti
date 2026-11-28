@@ -33,17 +33,24 @@ ok(/function isStale/.test(aijs) && /isStale/.test(aijs.split('module.exports')[
 ok(/genText: genLabel\(d\.at\), stale: isStale\(d\.at\)/.test(aijs), 'daily() 在源头就把 stale 一起算好下发（三页共用）');
 
 // —— 第一半：ai-card 组件 ——
-const cardJs = rd('components/ai-card/index.js');
-const cardWxml = rd('components/ai-card/index.wxml');
+const cardJs = rd('pages/prices/components/ai-card/index.js');
+const cardWxml = rd('pages/prices/components/ai-card/index.wxml');
 ok(/stale:\s*\{\s*type:\s*Boolean/.test(cardJs), 'ai-card properties 声明了 stale（Boolean）——否则组件内永远 undefined');
 ok(/\{\{stale \? '（非今日）' : ''\}\}/.test(cardWxml), 'ai-card wxml 用 stale 决定是否渲染「（非今日）」');
 
 // —— 第二半：三个引用页都要传 stale（JS 里塞进卡对象 + wxml 里 stale=） ——
-[['prices', 'aiBand'], ['report', 'ai'], ['profit', 'aiAdv']].forEach(([pg, obj]) => {
+// 2026-10-05 终版合并期望值改：wh b22ce63d 18 号周报照定稿把 AI 研判收成一行（不再用 <ai-card>），
+//   改为钉：report.js 卡对象带 stale: d.stale，wxml 那一行按 ai.stale 出「（非今日）」
+ok(/stale: d\.stale/.test(rd('pages/report/index.js')), 'report.js：研判对象里带上 stale: d.stale');
+// 2026-10-17 审核：研判行改由 report/aicards.js 组卡（标题后接「（非今日）」），wxml 不再自己拼
+ok(/ai\.stale \? '（非今日）' : ''/.test(rd('pages/report/aicards.js')) && /ai\.can && ai\.stale \? '（非今日）' : ''/.test(rd('pages/report/aicards.js')), 'report/aicards.js：AI 研判两种卡都按 ai.stale 出「（非今日）」');
+[['prices', 'aiBand'], ['profit', 'aiAdv']].forEach(([pg, obj]) => {
   const js = rd('pages/' + pg + '/index.js');
   const wxml = rd('pages/' + pg + '/index.wxml');
   ok(/stale: d\.stale/.test(js), pg + '.js：卡对象里带上 stale: d.stale');
-  ok(new RegExp('stale="\\{\\{' + obj + '\\.stale\\}\\}"').test(wxml), pg + '.wxml：<ai-card> 传了 stale="{{' + obj + '.stale}}"');
+  ok(pg === 'report'
+    ? wxml.includes("{{ai.stale ? '（非今日）' : ''}}")
+    : (pg === 'profit' ? wxml.includes("{{aiAdv.stale}}") : new RegExp('stale="\\{\\{' + obj + '\\.stale\\}\\}"').test(wxml)), pg + '.wxml：隔夜标识接入实际显示载体（18号报告改内联AI行，其余保持ai-card）');
 });
 
 console.log(bad ? ('\n❌ d99 有 ' + bad + ' 条不过') : '\n✅ d99 全部通过');

@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('assert'),{F,row,build}=require('./d606_fifo_booking_returns');
+const os=[row('FAKE_I','in','2026-09-01',0.003,0.01),row('FAKE_O1','out','2026-09-20',0.001,0.01),row('FAKE_O2','out','2026-09-21',0.001,0.01),row('FAKE_O3','out','2026-09-22',0.001,0.01),row('FAKE_R','out','2026-09-28',-0.001,-0.01,{correctsCode:'FAKE_O2'}),row('FAKE_AGAIN','out','2026-09-29',0.001,0.01)];
+const r=build(os);assert.strictEqual(r.ready,true);assert.deepStrictEqual(r.outs.map(x=>x.okCogsFen),[0,1,0,-1,1],'退还原分配槽，不能把原1分冲为0');
+assert.deepStrictEqual(F.fifoLeft(r),{});assert.strictEqual(F.fifoSum(r).cogsFen,1);
+const halves=build([row('FAKE_I','in','2026-09-01',0.002,0.01),row('FAKE_O','out','2026-09-20',0.002,0.03),row('FAKE_R1','out','2026-09-28',-0.001,undefined,{correctsCode:'FAKE_O'}),row('FAKE_R2','out','2026-09-29',-0.001,undefined,{correctsCode:'FAKE_O'})]);
+assert.deepStrictEqual(halves.outs.map(x=>x.okSaleFen),[3,-1,-2],'重复部分冲销累计分配销售额守恒');assert.strictEqual(F.fifoSum(halves).quantityMilli,0);assert.strictEqual(F.fifoSum(halves).cogsFen,0);
+const scoped=build([row('FAKE_I','in','2026-09-01',10,30000),row('FAKE_A','out','2026-09-20',2,8000,{orgUnit:'UNIT_A'}),row('FAKE_B','out','2026-09-21',2,8000,{orgUnit:'UNIT_B'}),row('FAKE_R','out','2026-09-28',-1,-4000,{correctsCode:'FAKE_A',orgUnit:'UNIT_B'})]);
+assert(scoped.issues.some(x=>x.code==='CORR_SCOPE'),'跨单位冲销不能串归属');
+const extra=build([row('FAKE_I','in','2026-09-01',5,15000),row('FAKE_O','out','2026-09-20',2,8000),row('FAKE_ADD','out','2026-09-25',1,4000,{correctsCode:'FAKE_O'}),row('FAKE_R','out','2026-09-28',-3,-12000,{correctsCode:'FAKE_O'})]);
+assert.strictEqual(extra.ready,true,'追加出库仍能通过原单全量冲回');assert.strictEqual(F.fifoSum(extra).cogsFen,0);assert.strictEqual(F.fifoLeft(extra)['Φ16×9000'].milli,5000);
+const held=build([row('FAKE_I','in','2026-09-20',2,6000),row('FAKE_O','out','2026-09-20',2,8000),row('FAKE_R','out','2026-09-28',-2,-8000,{correctsCode:'FAKE_O'})]);
+assert.deepStrictEqual(held.outs.map(x=>x.okMilli),[0,0]);assert.deepStrictEqual(held.outs.map(x=>x.pendMilli),[2000,2000]);assert.strictEqual(F.fifoLeft(held)['Φ16×9000'].milli,2000);
+console.log('d609：通过 14、失败 0');

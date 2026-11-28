@@ -1,0 +1,532 @@
+{
+ "version": "q197r4-subset-v2",
+ "created": "2026-11-22",
+ "count": 35,
+ "items": [
+  {
+   "id": "sel-016bbea263",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-a76ed0fe62",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流近况怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-1f5c4bae1d",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流今年一共买了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-4a00773548",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-12229a30af",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "老板问一下，恒通物流今天整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-3f94e51b75",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "恒通物流这个月整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-8a0c6bd96e",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "老板问一下，恒通物流今天拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-2caa482e97",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-9e43cce32e",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流的档案",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-f524140351",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "领导想看，恒通物流成交回款情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-506ec08b1e",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "运维这边查下，恒通物流整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-254bfb8e67",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "恒通物流近况怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-faca1cc0de",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "运维这边查下，恒通物流今年一共买了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-a7d5bffc4f",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-527c61c5ac",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "恒通物流今天整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-cd67472ad1",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "运维这边查下，恒通物流这个月整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-d1df68e44e",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "恒通物流今天拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-1f94a52bee",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "运维这边查下，恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-a0b8486991",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "运维这边查下，恒通物流的档案",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-c3c4130a93",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "恒通物流成交回款情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-fd9ad07f57",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-7e83684fd6",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流近况怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-fc7a13a6a2",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流今年一共买了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-c1f113941c",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-fe363d2633",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "恒通物流这个月整体情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-dbafd73c5a",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "客户在问，恒通物流今天拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-75b8c14dea",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "恒通物流这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-c2f921580a",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流的档案",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-de9441d5e3",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我是业务，恒通物流成交回款情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustomer"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-0a2e60e444",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "明天呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMyPlans"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-96152b558d",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "《价差口径》怎么算",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-d79db14293",
+   "grp": "问197r4回考-选工具",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月经营",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSales"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-55930ee5bf",
+   "grp": "问197r4回考-选工具",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月经营",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSales"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-b8996dfbdd",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月经营",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSales"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  },
+  {
+   "id": "sel-aa60f9b38d",
+   "grp": "问197r4回考-选工具",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "库存情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBizSummary"
+    ],
+    "args": {},
+    "noArgs": []
+   }
+  }
+ ]
+}

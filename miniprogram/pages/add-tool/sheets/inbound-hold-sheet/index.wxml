@@ -1,0 +1,22 @@
+<!-- 旧版登记待核（2026-09-26 第 78 条）：壳用 sheet，排法照 verify-sheet；mask-close 为 false -->
+<sheet neutral="{{true}}" lite="{{lite}}" class="v2 {{lite ? 'lite' : ''}}" show="{{show}}" title="旧版登记待核" sub="{{sub}}" mask-close="{{false}}" confirm-close="{{dropping && reason.length > 0}}"
+       confirm-text="关掉的话写的原因要重写。" bind:close="onSheetClose">
+  <view class="ihrow" wx:for="{{rows}}" wx:key="index">
+    <text class="ihk">{{item.disp}}</text>
+    <view class="ihv nmg nmr"><view class="nmc" wx:if="{{!item.coil}}"><text class="nmk">件数</text><text class="nmv">{{item.pieces}}<text class="nmu">件</text></text></view><view class="nmc"><text class="nmk">吨数</text><text class="nmv">{{item.wText}}<text class="nmu">吨</text></text></view></view>
+  </view>
+  <view class="ihmeta" wx:if="{{from || ticketNo}}">{{from}}{{from && ticketNo ? '　' : ''}}{{ticketNo}}<text class="ihleft" wx:if="{{left}}">　还有 {{left}} 张</text></view>
+  <view class="ihmeta" wx:elif="{{left}}"><text class="ihleft">还有 {{left}} 张</text></view>
+  <view class="ihpics" wx:if="{{photos.length}}">
+    <view class="ihw" wx:for="{{photos}}" wx:key="*this"><image class="ihimg" src="{{item}}" mode="aspectFill" data-u="{{item}}" bindtap="viewPhoto" /></view>
+  </view>
+  <view class="ihwhy" wx:if="{{dropping}}">
+    <text class="ihwl">原因</text>
+    <input class="ihin" cursor-spacing="120" value="{{reason}}" maxlength="120" bindinput="onReason" focus="{{dropping}}" />
+  </view>
+  <view class="iherr" wx:if="{{err}}">{{err}}</view>
+  <view slot="foot" class="foot">
+    <view class="ihno {{busy || (dropping && reason.length < 2) ? 'off' : ''}}" bindtap="tapDrop">不入</view>
+    <view class="ihok {{busy || dropping ? 'off' : ''}}" bindtap="tapPass">{{busy ? '提交中…' : '入库'}}</view>
+  </view>
+</sheet>

@@ -1,0 +1,127 @@
+{
+ "ok": true,
+ "data": {
+  "role": "boss",
+  "roleName": "领导",
+  "mine": [],
+  "others": [
+   {
+    "who": "keeper",
+    "whoName": "库管",
+    "label": "入库单到了，到货通知单还没导出",
+    "hint": "导出发给闻喜承岳库，库房才知道有货要到",
+    "go": "arrival",
+    "chain": "buy",
+    "n": 3,
+    "weight": 0,
+    "maxDays": 40,
+    "maxHours": 977,
+    "dateFrom": "2026-10-12",
+    "dateTo": "2026-10-28",
+    "items": [
+     {
+      "_id": "JC",
+      "code": "",
+      "date": "2026-10-12",
+      "party": "",
+      "spec": "Φ16×9000",
+      "w": 0,
+      "truck": ""
+     },
+     {
+      "_id": "JD",
+      "code": "JRK1020",
+      "date": "2026-10-20",
+      "party": "建龙钢铁",
+      "spec": "Φ16×9000",
+      "w": 0,
+      "truck": "晋A82120"
+     },
+     {
+      "_id": "JA",
+      "code": "",
+      "date": "2026-10-28",
+      "party": "",
+      "spec": "Φ16×9000",
+      "w": 0,
+      "truck": ""
+     }
+    ]
+   },
+   {
+    "who": "sales",
+    "whoName": "业务经理",
+    "label": "已结算，销项发票还没开",
+    "hint": "",
+    "go": "saleinvoice",
+    "chain": "sale",
+    "n": 1,
+    "weight": 10,
+    "maxDays": 42,
+    "maxHours": 1025,
+    "dateFrom": "2026-10-10",
+    "dateTo": "2026-10-10",
+    "items": [
+     {
+      "_id": "JE",
+      "code": "JCK1010",
+      "date": "2026-10-10",
+      "party": "太原客户甲"
+     }
+    ]
+   },
+   {
+    "who": "purchase",
+    "whoName": "物采",
+    "label": "采购单还没跟建龙对结算",
+    "hint": "没对结算的按当日指导价暂估，库存占用是估数",
+    "go": "settle",
+    "chain": "buy",
+    "n": 2,
+    "weight": 0,
+    "maxDays": 40,
+    "maxHours": 977,
+    "dateFrom": "2026-10-12",
+    "dateTo": "2026-10-28",
+    "items": [
+     {
+      "_id": "JC",
+      "code": "",
+      "date": "2026-10-12",
+      "party": ""
+     },
+     {
+      "_id": "JA",
+      "code": "",
+      "date": "2026-10-28",
+      "party": ""
+     }
+    ]
+   },
+   {
+    "who": "purchase",
+    "whoName": "物采",
+    "label": "已结算，进项发票还没核销",
+    "hint": "",
+    "go": "invoice",
+    "chain": "buy",
+    "n": 1,
+    "weight": 0,
+    "maxDays": 32,
+    "maxHours": 785,
+    "dateFrom": "2026-10-20",
+    "dateTo": "2026-10-20",
+    "items": [
+     {
+      "_id": "JD",
+      "code": "JRK1020",
+      "date": "2026-10-20",
+      "party": "建龙钢铁"
+     }
+    ]
+   }
+  ],
+  "total": 0,
+  "maxDays": 0
+ }
+}

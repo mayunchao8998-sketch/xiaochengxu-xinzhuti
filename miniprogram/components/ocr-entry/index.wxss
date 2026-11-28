@@ -1,0 +1,18 @@
+/* 问044 入口胶囊：四层齐全——上半高光层、::after 两侧亮边加底暗边并 mask、多层阴影、渐变底（照 app.wxss V2-17 配方）。青瓷不透明度不超过 .45。 */
+.oe{display:flex;gap:24rpx;margin:16rpx 32rpx 32rpx;}
+/* 10-29 用户令「卡片排版错误」：底边原 8rpx，按钮浮起阴影压住下方卡片，让到 32rpx */
+.oe.in{margin:16rpx 0;}
+/* 同上：卡内用法后接导出行、抬头卡原来零间距 */
+.oe.off{opacity:.55;}
+.oe-bt{padding:0 24rpx;box-sizing:border-box;position:relative;isolation:isolate;overflow:hidden;flex:1;min-width:0;height:88rpx;border-radius:999rpx;display:flex;align-items:center;justify-content:center;font-size:var(--fs-2);font-weight:600;white-space:nowrap;--oph:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%);background:var(--oph) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--obg);text-shadow:none;}
+.oe-bt::after{content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.oe-bt.m{--oae:rgba(255,255,255,.35);--obg:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.oe-bt.s{color:var(--in);--oae:rgba(60,76,68,.18);--oph:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,0) 50%);--obg:linear-gradient(180deg,rgba(252,252,250,.99),rgba(244,244,241,.99));box-shadow:var(--sh-glass),var(--sh-float);}
+.oe-bt{transition:var(--rl);}
+/* 问071 松手弹回 440ms */
+.oe-bt:active{transform:scale(.97);transition:var(--pr);}
+.lite .oe-bt{--oph:none;--obg:#E4EEEC;box-shadow:var(--sh-ring);text-shadow:none;}
+.lite .oe-bt.s{--obg:#F6F6F4;box-shadow:var(--sh-ring);}
+.lite .oe-bt::after{display:none;}
+/* 问1044：主钮改中性液态玻璃，字深灰 */
+.oe-bt.m{color:var(--cel-ink);--oph:none;--obg:var(--g1);}

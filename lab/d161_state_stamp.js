@@ -2,6 +2,7 @@
 // 一条计划从客户提交走到开完销售结算，每一步看：stCode 当前状态、stPrev 上一状态、stAt 进入时间、stBy 谁、stReason 原因、stHist 变更史；
 // 读的时候 stateView 给：状态名、处理岗位、处理人、下一节点、已多久、是不是轮到我。失败的动作不补记。
 const { load, S, as, stub } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -17,7 +18,7 @@ const O = () => S.orders.find(o => o.mode === 'out');
     { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
-    { _id: 'u-g', _openid: 'o-g', name: '张客户', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' }
+    { _id: 'u-g', _openid: 'o-g', name: '张客户', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-08-13', voided: false, settleStatus: 'none',
     items: [{ spec: 'Φ14×9000', pieces: 28, weight: 72.884 }], totalWeight: 72.884, logs: [] }];
@@ -51,7 +52,7 @@ const O = () => S.orders.find(o => o.mode === 'out');
   r = await call('o-k', { action: 'keeperConfirmBill', id: O()._id });
   ok(r.ok && O().stCode === 'settle_pending', '库管确认 → 待销售结算');
   v = (await call('o-s', { action: 'qOrderDoc', id: O()._id })).data.order.st;
-  ok(v && v.user === '物资贸易总部 · 杨晓锋' && v.mine === true && v.label === '待销售结算', '业务经理看：待销售结算 · 等 物资贸易总部 · 杨晓锋 · 轮到他');   // 2026-09-23 待办 1.10（D13）：人员一律「单位 · 姓名」（演练台 lab/load.js:73 给没填单位的内部账号默认补「物资贸易总部」（只是演练台，线上 api 不补））
+  ok(v && v.user === '贸易分公司 · 杨晓锋' && v.mine === true && v.label === '待销售结算', '业务经理看：待销售结算 · 等 贸易分公司 · 杨晓锋 · 轮到他');   // 2026-09-23 待办 1.10（D13）：人员一律「单位 · 姓名」（演练台 lab/load.js:73 给没填单位的内部账号默认补「贸易分公司」（只是演练台，线上 api 不补））
 
   const nHist = O().stHist.length;
   r = await call('o-s', { action: 'issueSaleBill', id: O()._id, rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] });

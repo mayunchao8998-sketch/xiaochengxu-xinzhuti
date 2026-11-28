@@ -1,0 +1,6 @@
+/* 问1044：本包页用到的线性图标（线性、24 格、线宽 1.5、圆头；1em 跟字号、currentColor 跟字色；zu／zl 在全局 icons.wxss） */
+.zn,.zr,.zt{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor}
+.zn{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4L16 5l3 3L8 19zM14 7l3 3'/%3E%3C/svg%3E") center/100% no-repeat}
+.zr{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12a7 7 0 11-2.1-5M19 4v4h-4'/%3E%3C/svg%3E") center/100% no-repeat}
+.zt{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5'/%3E%3C/svg%3E") center/100% no-repeat}
+.gcap-b .zl,.gcap-b .zn,.gcap-b .zr,.gcap-b .zt,.gcap-b .zu{font-size:var(--fs-3);vertical-align:middle}

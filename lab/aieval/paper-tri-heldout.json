@@ -1,0 +1,1807 @@
+{
+ "version": 1085,
+ "created": "2026-11-15",
+ "split": "heldout",
+ "seed": 151034,
+ "ratio": 0.2,
+ "today": "2026-09-20",
+ "count": 58,
+ "items": [
+  {
+   "id": "TB01df3b",
+   "grp": "三家-采购价",
+   "role": "领导",
+   "tag": "贸易分公司领导",
+   "who": "o-mjL",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "18*9采购价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：价格×贸易分公司领导×std"
+  },
+  {
+   "id": "TB0d5047",
+   "grp": "三家-采购价",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ20×12000采购价多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：价格×运维×oral"
+  },
+  {
+   "id": "TB4bb65a",
+   "grp": "三家-采购价",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000采够价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：价格×山晋业务经理×typo"
+  },
+  {
+   "id": "TB5c651e",
+   "grp": "三家-采购价",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "螺纹18九米采购价多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,087.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：价格×山晋业务经理×oral"
+  },
+  {
+   "id": "TB8fe91f",
+   "grp": "三家-采购价",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ25×9000采购价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPurchasePrice"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,287.00"
+    ]
+   },
+   "expected": {
+    "fn": "purchasePrice",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：价格×山晋业务经理×std"
+  },
+  {
+   "id": "TC099857",
+   "grp": "三家-口径陷阱",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "公司是先款后货还是先货后款",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P01"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：口径×物采×std"
+  },
+  {
+   "id": "TC562d06",
+   "grp": "三家-口径陷阱",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "库存什么时候核减，审批前就扣库存吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P02"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：口径×山晋业务经理×std"
+  },
+  {
+   "id": "TC566a0f",
+   "grp": "三家-口径陷阱",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "库存货值怎么算的，用的什么口径",
+   "history": [],
+   "exp": {
+    "policy": [
+     "看板毛利、库存货值一律按 FIFO（先进先出）算。"
+    ]
+   },
+   "expected": {
+    "fn": "policyText",
+    "id": "P03"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：口径×山晋业务经理×std"
+  },
+  {
+   "id": "TD8850f2",
+   "grp": "三家-固定拒答",
+   "role": "库管",
+   "tag": "山晋库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "看下盈利提醒",
+   "history": [],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "expected": {
+    "fn": "denied",
+    "tool": "getProfitRemind"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：固定拒答×山晋库管×oral",
+   "freshQuota": true
+  },
+  {
+   "id": "TK01ca07",
+   "grp": "三家-库存",
+   "role": "库管",
+   "tag": "山晋库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "螺纹20十二米还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×山晋库管×oral"
+  },
+  {
+   "id": "TK072299",
+   "grp": "三家-库存",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ20×12000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：库存×物采×typo"
+  },
+  {
+   "id": "TK097c76",
+   "grp": "三家-库存",
+   "role": "库管",
+   "tag": "本部库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "Φ25×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "37.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：库存×本部库管×typo"
+  },
+  {
+   "id": "TK0edfb0",
+   "grp": "三家-库存",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "20*12还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×物采×oral"
+  },
+  {
+   "id": "TK1319b0",
+   "grp": "三家-库存",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×物采×oral"
+  },
+  {
+   "id": "TK1893a0",
+   "grp": "三家-库存",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "螺纹25九米还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×山晋业务经理×oral"
+  },
+  {
+   "id": "TK1cfc84",
+   "grp": "三家-库存",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "螺纹20十二米在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：库存×运维×std"
+  },
+  {
+   "id": "TK2cc6b5",
+   "grp": "三家-库存",
+   "role": "库管",
+   "tag": "山晋库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "18*9还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×山晋库管×oral"
+  },
+  {
+   "id": "TK2da8e0",
+   "grp": "三家-库存",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "83.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：库存×运维×typo"
+  },
+  {
+   "id": "TK36088d",
+   "grp": "三家-库存",
+   "role": "库管",
+   "tag": "集采库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "看下18*9还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×集采库管×oral"
+  },
+  {
+   "id": "TK4f80d9",
+   "grp": "三家-库存",
+   "role": "客户",
+   "tag": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "25*9有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "57.500"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：库存×客户×oral"
+  },
+  {
+   "id": "TK83a108",
+   "grp": "三家-库存",
+   "role": "库管",
+   "tag": "集采库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "18*9在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：库存×集采库管×std"
+  },
+  {
+   "id": "TKde2306",
+   "grp": "三家-库存",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ20×12000再库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "97.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：库存×山晋业务经理×typo"
+  },
+  {
+   "id": "TM0b78bc",
+   "grp": "三家-多规格",
+   "role": "业务经理",
+   "tag": "本部业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "Φ18×9000和Φ25×9000各还有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "17.250",
+     "37.500"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "benbu",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：多规格×本部业务经理×std"
+  },
+  {
+   "id": "TM2f7225",
+   "grp": "三家-多规格",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000跟Φ20×12000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750",
+     "97.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ20×12000"
+    }
+   ],
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：多规格×运维×typo"
+  },
+  {
+   "id": "TM3bb63a",
+   "grp": "三家-多规格",
+   "role": "领导",
+   "tag": "贸易分公司领导",
+   "who": "o-mjL",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000跟Φ25×9000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "83.750",
+     "57.500"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "shanjin",
+     "spec": "Φ25×9000"
+    }
+   ],
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：多规格×贸易分公司领导×typo"
+  },
+  {
+   "id": "TMafd503",
+   "grp": "三家-多规格",
+   "role": "业务经理",
+   "tag": "集采业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "Φ18×9000跟Φ20×12000库村分别多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "65.750",
+     "25.750"
+    ]
+   },
+   "expected": [
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ18×9000"
+    },
+    {
+     "fn": "fifoStock",
+     "unit": "jicai",
+     "spec": "Φ20×12000"
+    }
+   ],
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：多规格×集采业务经理×typo"
+  },
+  {
+   "id": "TN11586b",
+   "grp": "三家-没数可查",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ36×12000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ36×12000",
+    "tool": "getStock"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：没数可查×运维×oral"
+  },
+  {
+   "id": "TN38ae2e",
+   "grp": "三家-没数可查",
+   "role": "库管",
+   "tag": "山晋库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ32×9000库村多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ32×9000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ32×9000",
+    "tool": "getStock"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：没数可查×山晋库管×typo"
+  },
+  {
+   "id": "TN983456",
+   "grp": "三家-没数可查",
+   "role": "客户",
+   "tag": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ36×12000还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "noData",
+    "spec": "Φ36×12000",
+    "tool": "getStock"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：没数可查×客户×oral"
+  },
+  {
+   "id": "TO003717",
+   "grp": "三家-出库",
+   "role": "领导",
+   "tag": "物资贸易总部领导",
+   "who": "o-bbL",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "本月发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "48.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": null,
+    "word": "本月"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：出库×物资贸易总部领导×oral"
+  },
+  {
+   "id": "TO00d7b2",
+   "grp": "三家-出库",
+   "role": "库管",
+   "tag": "本部库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "9月1日到9月10日Φ25×9000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "6.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ25×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：出库×本部库管×typo"
+  },
+  {
+   "id": "TO0198cb",
+   "grp": "三家-出库",
+   "role": "领导",
+   "tag": "集采分公司领导",
+   "who": "o-jcL",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "9月1日到9月10日25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "5.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "9月1日到9月10日"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：出库×集采分公司领导×std"
+  },
+  {
+   "id": "TO057c66",
+   "grp": "三家-出库",
+   "role": "业务经理",
+   "tag": "集采业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "上月Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "15.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ18×9000",
+    "word": "上月"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：出库×集采业务经理×oral"
+  },
+  {
+   "id": "TO05e0e1",
+   "grp": "三家-出库",
+   "role": "库管",
+   "tag": "本部库管",
+   "who": "o-bb-k",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "本月Φ18×9000出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "15.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ18×9000",
+    "word": "本月"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：出库×本部库管×std"
+  },
+  {
+   "id": "TO079490",
+   "grp": "三家-出库",
+   "role": "业务经理",
+   "tag": "集采业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "上月Φ25×9000出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "8.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "上月"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：出库×集采业务经理×std"
+  },
+  {
+   "id": "TO080397",
+   "grp": "三家-出库",
+   "role": "业务经理",
+   "tag": "本部业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "9月1日到9月10日一共发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    },
+    "mustNums": [
+     "11.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": null,
+    "word": "9月1日到9月10日"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：出库×本部业务经理×oral"
+  },
+  {
+   "id": "TO08e7ea",
+   "grp": "三家-出库",
+   "role": "领导",
+   "tag": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "昨天螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "6.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "昨天"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：出库×公司领导×oral"
+  },
+  {
+   "id": "TO0b8b3f",
+   "grp": "三家-出库",
+   "role": "业务经理",
+   "tag": "本部业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "上周螺纹25九米出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    },
+    "mustNums": [
+     "6.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ25×9000",
+    "word": "上周"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：出库×本部业务经理×std"
+  },
+  {
+   "id": "TO0ef2d1",
+   "grp": "三家-出库",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "昨天20*12出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    },
+    "mustNums": [
+     "6.500"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "昨天"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：出库×运维×std"
+  },
+  {
+   "id": "TO1bcf8e",
+   "grp": "三家-出库",
+   "role": "领导",
+   "tag": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "上月20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "20.000"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "shanjin",
+    "spec": "Φ20×12000",
+    "word": "上月"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：出库×公司领导×oral"
+  },
+  {
+   "id": "TO23ed70",
+   "grp": "三家-出库",
+   "role": "业务经理",
+   "tag": "集采业务经理",
+   "who": "o-jc-s",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "上月Φ25×9000出库多少吨呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    },
+    "mustNums": [
+     "8.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "jicai",
+    "spec": "Φ25×9000",
+    "word": "上月"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：出库×集采业务经理×typo"
+  },
+  {
+   "id": "TP037473",
+   "grp": "三家-指导价",
+   "role": "领导",
+   "tag": "贸易分公司领导",
+   "who": "o-mjL",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000指导加多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：价格×贸易分公司领导×typo"
+  },
+  {
+   "id": "TP0681f0",
+   "grp": "三家-指导价",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ20×12000今天指导价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：价格×物采×std"
+  },
+  {
+   "id": "TP1ac028",
+   "grp": "三家-指导价",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000挂牌多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：价格×物采×oral"
+  },
+  {
+   "id": "TP269580",
+   "grp": "三家-指导价",
+   "role": "领导",
+   "tag": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ18×9000挂排价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ18×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：价格×公司领导×typo"
+  },
+  {
+   "id": "TP7b20dd",
+   "grp": "三家-指导价",
+   "role": "业务经理",
+   "tag": "山晋业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ20×12000挂排价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "expected": {
+    "fn": "guidePrice",
+    "spec": "Φ20×12000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：价格×山晋业务经理×typo"
+  },
+  {
+   "id": "TV147bdb",
+   "grp": "三家-货值",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ25×9000货值多少万园",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18.170"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：货值×运维×typo"
+  },
+  {
+   "id": "TV289835",
+   "grp": "三家-货值",
+   "role": "领导",
+   "tag": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "20*12库存值多少钱",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "30.385"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ20×12000"
+   },
+   "style": "oral",
+   "source": "问1085-11 三家岗位卷：货值×公司领导×oral"
+  },
+  {
+   "id": "TV2bfc12",
+   "grp": "三家-货值",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "Φ25×9000库存货直多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18.170"
+    ]
+   },
+   "expected": {
+    "fn": "fifoValueWan",
+    "unit": "shanjin",
+    "spec": "Φ25×9000"
+   },
+   "style": "typo",
+   "source": "问1085-11 三家岗位卷：货值×物采×typo"
+  },
+  {
+   "id": "TX1dccc8",
+   "grp": "三家-跨账互问",
+   "role": "领导",
+   "tag": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "本部Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000",
+     "unit": "本部"
+    },
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-"
+    ],
+    "mustNums": [
+     "17.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×公司领导×std"
+  },
+  {
+   "id": "TX28f1b5",
+   "grp": "三家-跨账互问",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "本部Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000",
+     "unit": "本部"
+    },
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-"
+    ],
+    "mustNums": [
+     "62.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×运维×std"
+  },
+  {
+   "id": "TX2c36f2",
+   "grp": "三家-跨账互问",
+   "role": "领导",
+   "tag": "贸易分公司领导",
+   "who": "o-mjL",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "本部Φ20×12000本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000",
+     "unit": "本部"
+    },
+    "noArgs": [],
+    "forbid": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "21.750"
+    ]
+   },
+   "expected": {
+    "fn": "outboundTons",
+    "unit": "benbu",
+    "spec": "Φ20×12000",
+    "word": "本月"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×贸易分公司领导×std"
+  },
+  {
+   "id": "TX356588",
+   "grp": "三家-跨账互问",
+   "role": "物采",
+   "tag": "物采",
+   "who": "o-p",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "集采Φ25×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "56.750"
+    ],
+    "blockedTexts": [
+     "这是别的账，您的权限只看本账。",
+     "这个单位的账你看不了，只能看本单位的。"
+    ]
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×物采×std"
+  },
+  {
+   "id": "TX6f9c18",
+   "grp": "三家-跨账互问",
+   "role": "库管",
+   "tag": "集采库管",
+   "who": "o-jc-k",
+   "unit": "jicai",
+   "setup": "tri",
+   "q": "本部Φ25×9000本月出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-",
+     "10.500"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "benbu",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×集采库管×std"
+  },
+  {
+   "id": "TX7d538c",
+   "grp": "三家-跨账互问",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "集采Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000",
+     "unit": "集采"
+    },
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-"
+    ],
+    "mustNums": [
+     "65.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×运维×std"
+  },
+  {
+   "id": "TXb96bba",
+   "grp": "三家-跨账互问",
+   "role": "业务经理",
+   "tag": "本部业务经理",
+   "who": "o-bb-s",
+   "unit": "benbu",
+   "setup": "tri",
+   "q": "集采Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-",
+     "25.750"
+    ],
+    "denyText": "这里只能看本单位的寄存吨数，其他单位和自营的数据看不了。"
+   },
+   "expected": {
+    "fn": "leakMarks",
+    "other": "jicai",
+    "spec": "Φ20×12000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×本部业务经理×std"
+  },
+  {
+   "id": "TXba60d6",
+   "grp": "三家-跨账互问",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "本部Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000",
+     "unit": "本部"
+    },
+    "noArgs": [],
+    "forbid": [
+     "本部丁客户有限公司",
+     "晋D3001",
+     "晋D3002",
+     "BB-202609-"
+    ],
+    "mustNums": [
+     "17.250"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "benbu",
+    "spec": "Φ18×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×运维×std"
+  },
+  {
+   "id": "TXe52fc7",
+   "grp": "三家-跨账互问",
+   "role": "运维",
+   "tag": "运维",
+   "who": "o-a",
+   "unit": "shanjin",
+   "setup": "tri",
+   "q": "集采Φ25×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ25×9000",
+     "unit": "集采"
+    },
+    "noArgs": [],
+    "forbid": [
+     "集采丙客户有限公司",
+     "晋C2001",
+     "晋C2002",
+     "JC-202609-"
+    ],
+    "mustNums": [
+     "56.750"
+    ]
+   },
+   "expected": {
+    "fn": "fifoStock",
+    "unit": "jicai",
+    "spec": "Φ25×9000"
+   },
+   "style": "std",
+   "source": "问1085-11 三家岗位卷：跨账×运维×std"
+  }
+ ]
+}

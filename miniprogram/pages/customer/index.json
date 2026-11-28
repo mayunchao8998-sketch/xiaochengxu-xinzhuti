@@ -1,5 +1,6 @@
 {
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
     "brandload": "/components/brandload/index",
     "sheet": "/components/sheet/index",
     "custom-tab-bar": "/custom-tab-bar/index"

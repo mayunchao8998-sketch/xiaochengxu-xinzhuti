@@ -14,14 +14,34 @@ function normFmt(f0) {
 }
 
 // 合计与「改过没有」：rows 每行 { wText, pText, wChg, pChg }，就地写 amtText
-function calc(rows) {
-  let w = 0, amt = 0;
-  rows.forEach(function (r) {
-    const rw = Number(r.wText) || 0, rp = Number(r.pText) || 0;
-    r.amtText = money((rw * rp).toFixed(2));
-    w += rw; amt += rw * rp;
+// 2026-09-24 定价技术修正 3（Y04 / Y03）：合计「每行先到分（正本 r2）、再相加」——和服务端落库 totalsOf 同一算法（原来先加后舍，差 1 分）
+// 2026-10-03 清单 206（审核 205 核后必改②）：合并行带 srcW（合并前各原行吨数），先按服务端 spreadBySpec 同一算法把本行吨数摊回各原行，
+//   各原行 r2(吨×单价) 到分、再整数分相加——和服务端开单落库（每原行 saleAmount＝r2(w×p)、totalSale 逐行相加）同一个数；没有 srcW 按一行算
+function spreadW(total, ws) {
+  const base = ws.reduce(function (a, x) { return a + Number(x || 0); }, 0), out = [];
+  let acc = 0;
+  ws.forEach(function (x, i) {
+    let v;
+    if (i === ws.length - 1) v = Number((total - acc).toFixed(3));
+    else { v = Number((total * (base > 0 ? Number(x || 0) / base : 1 / ws.length)).toFixed(3)); acc = Number((acc + v).toFixed(3)); }
+    out.push(v);
   });
-  return { rows: rows, saleW: w.toFixed(3), saleAmt: money(amt.toFixed(2)),
+  return out;
+}
+function calc(rows) {
+  const r2 = require('./price.js').r2, CENTS = require('./cents.js');
+  let w = 0;
+  const all = [];
+  rows.forEach(function (r) {
+    const rw = Number((Number(r.wText) || 0).toFixed(3)), rp = r2(Number(r.pText) || 0);
+    const parts = Array.isArray(r.srcW) && r.srcW.length > 1 ? spreadW(rw, r.srcW) : [rw];
+    const cs = parts.map(function (x) { return CENTS.toCents(r2(x * rp)); });
+    const c = CENTS.sumCents(cs);
+    r.amtText = Number.isSafeInteger(c) ? money((c / 100).toFixed(2)) : '';
+    w += Number(r.wText) || 0; all.push(c);
+  });
+  const t = CENTS.sumCents(all);
+  return { rows: rows, saleW: w.toFixed(3), saleAmt: Number.isSafeInteger(t) ? money((t / 100).toFixed(2)) : '',
            saleChg: rows.some(function (r) { return r.wChg || r.pChg; }) };
 }
 
@@ -36,7 +56,7 @@ function confirmText(rows, saleW, saleAmt) {
     .map(function (r) { return r.disp + ' ' + r.planW.toFixed(3) + ' → ' + Number(r.wText).toFixed(3); });
   const pFix = rows.filter(function (r) { return r.pChg; })
     .map(function (r) { return r.disp + ' ' + r.planP + ' → ' + Number(r.pText); });
-  return '合计 ' + saleW + ' 吨 · ' + saleAmt + ' 元\n'
+  return '合计 ' + saleW + ' 吨\n' + saleAmt + ' 元\n'
     + (wFix.length ? '吨数按实发订正：' + wFix.join('、') + '\n' : '')
     + (pFix.length ? '单价调整：' + pFix.join('、') + '\n' : '')
     + '开出即正式结算：销售额定案、不再是暂估'
@@ -78,9 +98,15 @@ function exportAs(fmt, orderId, page) {
   // 建投格式出库单：开单定案之后才有得导，跟销售结算单同一批数
   if (fmt === 'jt') return exportXls({ type: 'jtoutbill', orderId: orderId });
   // 财务对账表：同一张版式、价格换成入库价，给财务对成本用，别发给客户
-  if (fmt === 'fin') return exportXls({ type: 'finrecon', orderId: orderId });
+  if (fmt === 'fin') {
+    // 2026-10-04 用户定第 2 条：分公司 / 科室领导不导财务对账表（服务端 export 同样拒）
+    let ub = false;
+    try { ub = !!require('./orgunits.js').scopeTag(require('./user.js').peekMe()); } catch (e) { ub = true; }
+    if (ub) return Promise.resolve();
+    return exportXls({ type: 'finrecon', orderId: orderId });
+  }
   return exportXls({ type: 'salebill', orderId: orderId });
 }
 
-module.exports = { money: money, normFmt: normFmt, calc: calc, badCount: badCount, confirmText: confirmText,
+module.exports = { money: money, normFmt: normFmt, calc: calc, spreadW: spreadW, badCount: badCount, confirmText: confirmText,
   payload: payload, afterIssue: afterIssue, exportAs: exportAs };

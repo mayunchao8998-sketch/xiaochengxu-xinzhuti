@@ -27,9 +27,9 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
-    { _id: 's', _openid: 'o-s', name: '业务甲', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
-    { _id: 's2', _openid: 'o-s2', name: '业务乙', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
+    { _id: 's', _openid: 'o-s', name: '业务甲', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
+    { _id: 's2', _openid: 'o-s2', name: '业务乙', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'g', _openid: 'o-g', name: '客户', role: 'guest', status: 'active', phoneVerified: true, company: '演练客户', companyKey: '演练客户' },
     { _id: 'g2', _openid: 'o-g2', name: '别家', role: 'guest', status: 'active', phoneVerified: true, company: '别家公司', companyKey: '别家公司' }
   ];
@@ -62,6 +62,14 @@ function detailAs(who, q, modalContent) {
   global.wx.navigateTo = o => nav.push(o.url);
   global.wx.reLaunch = o => nav.push('reLaunch ' + o.url);
   pg.okSign = t => { pg._ok = t; };
+  // 新版确认在详情半屏，不再调用 wx.showModal。真开层后点击确认，仍走页面原回调。
+  const openConfirm = pg.openActConfirm.bind(pg);
+  pg.openActConfirm = (opt, done) => {
+    shown.push(opt);
+    openConfirm(opt, done);
+    if (opt.editable) pg.onActConfirmInput({ detail: { value: modalContent === undefined ? '' : modalContent } });
+    pg.submitActConfirm();
+  };
   pg._role = me.role;
   pg.onLoad(q);
   pg._guest = me.role === 'guest';
@@ -90,14 +98,38 @@ function detailAs(who, q, modalContent) {
   }
   const gk = Object.keys(await doc('o-g', 'p1'));
   const G0 = '_id,schemeCode,status,customerName,projectName,address,planDate,totalWeight,lockMode,reviewNote,salesManager,truckNo,driver,rows,withdrawPending,lockedTime,st,trucks'.split(',');
-  ok(gk.filter(k => G0.indexOf(k) < 0).sort().join(',') === 'acts,wdReq', '客户白名单只多了 acts / wdReq 两个键（多出：' + gk.filter(k => G0.indexOf(k) < 0).join(',') + '）');
+  // 2026-09-27 72b ④（审核 5dg）：客户白名单加 lockExpired（历史到期单详情显示「锁价已到期」），只是个布尔
+  // 2026-09-27 U5（第十一轮落实单；Codex E8）：再加 mo / diffs（本计划出库单上的转人工件）；读失败另带 diffErr——精确集合，不是「至少包含」
+  const GX = 'acts,diffs,lockExpired,mo,nodeT,priceState,rev,tailProg,wdReq';   // 问773：加 nodeT（七节点时间，只有时间）；问776：加 tailProg（后三步走到哪，0～3 的状态数）；   // 2026-11-07 问734：priceState（待定价／待确认价，只是个状态词）客户要看得见才知道该补价
+  ok(gk.filter(k => G0.indexOf(k) < 0).sort().join(',') === GX && gk.length === G0.length + 9, '客户白名单只多了 acts / rev / wdReq / lockExpired / mo / diffs / priceState / nodeT / tailProg 九个键（F12 加 rev；72b 加 lockExpired；U5 加 mo、diffs；问734 加 priceState）（多出：' + gk.filter(k => G0.indexOf(k) < 0).join(',') + '）');
+  {
+    const TR = '晋A12345';
+    plan('p9', 'locked', { orderIds: ['ox9'] });
+    S.orders.push({ _id: 'ox9', code: 'SJTH-内部-9', mode: 'out', planId: 'p9', truck: TR, date: '2026-09-23', voided: false, items: [{ spec: SPEC, weight: 20, pieces: 10 }], totalWeight: 20, salesOpenid: 'o-s', _openid: 'o-k' });
+    S.diff_cases = [{ _id: 'cy_d192x', code: 'CY-D192X', bizType: 'order', bizId: 'ox9', bizCode: 'SJTH-内部-9', kind: '转人工', spec: '其他', status: 'open', handlerRole: 'keeper', handlerOpenid: 'o-k',
+      companyKey: '演练客户', customerOpenid: 'o-g', sources: {}, events: [{ t: '开件', role: 'keeper', at: new Date() }], resultNote: '内部依据', createTime: new Date() }];
+    const g9 = await doc('o-g', 'p9');
+    const k9 = Object.keys(g9);
+    ok(k9.filter(k => G0.indexOf(k) < 0).sort().join(',') === GX && k9.length === G0.length + 9, 'U5 有件时：客户键集合照旧是这九个多出来的（' + k9.filter(k => G0.indexOf(k) < 0).join(',') + '）');
+    ok(Array.isArray(g9.mo) && g9.mo.length === 1 && g9.mo.every(m => Object.keys(m).sort().join(',') === 'i,t') && g9.mo[0].t === TR && !/ox9|SJTH/.test(JSON.stringify(g9.mo)), 'U5 mo 每项只有 i、t 两个键，不带出库单 id（' + JSON.stringify(g9.mo) + '）');
+    as('o-g'); const dv = await api.main({ action: 'qDiffCase', id: 'cy_d192x' });   // 客户按编号看 = diffGuestView 输出 + bizCode（车号）
+    const want = Object.keys(Object.assign({}, dv.data || {}, { bizCode: '' })).sort().join(',');
+    ok(dv.ok && Array.isArray(g9.diffs) && g9.diffs.length === 1 && g9.diffs.every(d => Object.keys(d).sort().join(',') === want) && g9.diffs[0].bizCode === TR && !/ox9|SJTH|内部依据|o-k|openid/.test(JSON.stringify(g9.diffs)),
+      'U5 diffs 每项键集合 = diffGuestView 输出 + bizCode，bizCode 是车号不是内部单号（' + (g9.diffs && g9.diffs[0] ? Object.keys(g9.diffs[0]).join(',') + ' / ' + g9.diffs[0].bizCode : JSON.stringify(g9.diffs)) + '）');
+    S.__throwOn = { diff_cases: 'database request timeout (模拟)' };
+    const ge = await doc('o-g', 'p9');
+    S.__throwOn = null;
+    const ke = Object.keys(ge);
+    ok(ke.filter(k => G0.indexOf(k) < 0).sort().join(',') === 'acts,diffErr,diffs,lockExpired,mo,nodeT,priceState,rev,tailProg,wdReq' && ke.length === G0.length + 10 && ge.diffErr === true && ge.diffs.length === 0, 'U5 差异读失败：只多一个 diffErr（' + ke.filter(k => G0.indexOf(k) < 0).join(',') + '）');
+    S.plans = S.plans.filter(p => p._id !== 'p9'); S.orders = S.orders.filter(o => o._id !== 'ox9'); S.diff_cases = [];
+  }
 
   console.log('\n② 库存不够：short 和 B4 退回同一个函数');
   S.plans.push({ _id: 'lk', schemeCode: 'LK', status: 'locked', rows: [{ spec: SPEC, weight: 25 }], totalWeight: 25, _openid: 'o-g' });   // 已锁 25，可用 15 < 20
   d = await doc('o-b', 'p1');
   ok(/^Φ20×12000 差 5\.000 吨（可用 15\.000 吨）$/.test(d.short || ''), '领导：short = ' + d.short);
 
-  console.log('\n③ 详情钉底栏：领导 · 库存不够 → 「退回改吨数」2 下，留在本页');
+  console.log('\n③ 详情钉底栏：领导　库存不够 → 「退回改吨数」2 下，留在本页');
   let t = detailAs('o-b', { plan: 'p1' }, '先提 15 吨');
   t.pg.load(); await flush();
   ok(t.pg.data.planPri && t.pg.data.planPri.label === '退回改吨数' && t.pg.data.planSub && t.pg.data.planSub.label === '驳回', '主按钮「退回改吨数」、次按钮「驳回」');
@@ -108,16 +140,16 @@ function detailAs(who, q, modalContent) {
   ok(t.shown.length === 1 && t.nav.length === 0, '只弹了 1 个框（2 下），没跳走：弹框 ' + t.shown.length + '、跳转 ' + JSON.stringify(t.nav));
   ok(t.pg.data.planPri === null && t.pg.data.planSub === null && t.pg._ok === '已退回', '就地刷新：领导的按钮没了，对勾「' + t.pg._ok + '」');
 
-  console.log('\n④ 客户 · 已退回 → 「改了重提」进提计划页（带 from=detail，改完回详情）');
+  console.log('\n④ 客户　已退回 → 「改了重提」进提计划页（带 from=detail，改完回详情）');
   t = detailAs('o-g', { plan: 'p1' });
   t.pg.load(); await flush();
   ok(t.pg.data.planPri && t.pg.data.planPri.label === '改了重提' && !t.pg.data.planSub, '客户：主按钮「改了重提」');
   t.pg.doPlanPrimary();
   ok(t.nav[0] === '/pages/plan/index?edit=p1&mode=resubmit&from=detail', '跳 ' + t.nav[0]);
   t = detailAs('o-g2', { plan: 'p1' }); t.pg.load(); await flush();
-  ok(!!t.pg.data.error, '别家公司客户：看都看不了（' + t.pg.data.error + '）');
+  ok(t.pg.data.denied === true && !t.pg.data.plan && !t.pg.data.planPri && !t.pg.data.planSub, '别家公司客户：落无权块，plan / planPri / planSub 都没取到');   // 2026-09-27 审核 5ha
 
-  console.log('\n⑤ 领导 · 库存够 → 批准：留在详情，接着看那张提货单');
+  console.log('\n⑤ 领导　库存够 → 批准：留在详情，接着看那张提货单');
   S.plans = S.plans.filter(p => p._id !== 'lk');
   plan('p2', 'pending', { payMode: 'prepay', trucks: undefined });
   t = detailAs('o-b', { plan: 'p2' });
@@ -126,11 +158,11 @@ function detailAs(who, q, modalContent) {
   t.pg.doPlanPrimary(); await flush(); await flush();
   const p2 = S.plans.find(p => p._id === 'p2');
   ok(p2.status === 'approved' && p2.orderId, '批准落库，建了提货单 ' + p2.code);
-  ok(t.shown[0] && /^批准 FA-p2 · 20\.000 吨？$/.test(t.shown[0].title) && !t.shown[0].content, '确认弹窗标题「' + (t.shown[0] && t.shown[0].title) + '」，不写解释句');
+  ok(t.shown[0] && /^批准 FA-p2　20\.000 吨？$/.test(t.shown[0].title) && (t.shown[0].content || '').split('\n').filter(Boolean).every(l => /^(本单 FIFO 毛利|批准后余预付) \S+ 元$/.test(l)), '确认弹窗标题「' + (t.shown[0] && t.shown[0].title) + '」，不写解释句');   // 2026-10-25 问108-10：内容只许是毛利／余预付两行数据，不许有解释句
   ok(t.nav.length === 0 && String(t.pg.data.id) === String(p2.orderId), '没跳走，同一页接着看这张计划出的提货单（一笔业务一页走到底）');
-  ok(/^已批准 · /.test(t.pg._ok || ''), '对勾：' + t.pg._ok);
+  ok(/^已批准　/.test(t.pg._ok || ''), '对勾：' + t.pg._ok);
 
-  console.log('\n⑥ 业务经理 · 待确认');
+  console.log('\n⑥ 业务经理　待确认');
   plan('p3', 'customer_submitted', { salesOpenid: '' });
   t = detailAs('o-s', { plan: 'p3' }); t.pg.load(); await flush();
   ok(t.pg.data.planPri.label === '确认报领导' && t.pg.data.planSub.label === '退回客户', '确认报领导 ｜ 退回客户');
@@ -148,7 +180,7 @@ function detailAs(who, q, modalContent) {
   t.pg.load(); await flush();
   ok(!t.pg.data.planPri && !t.pg.data.planSub, '库管看待审批的计划：不出按钮（不是当前处理人）');
 
-  console.log('\n⑦ 客户 · 待审批 → 申请撤回；已申请 → 撤回申请；领导 → 同意撤回 ｜ 不同意');
+  console.log('\n⑦ 客户　待审批 → 申请撤回；已申请 → 撤回申请；领导 → 同意撤回 ｜ 不同意');
   plan('p4', 'pending');
   t = detailAs('o-g', { plan: 'p4' }, '不要了'); t.pg.load(); await flush();
   ok(!t.pg.data.planPri && t.pg.data.planSub.label === '申请撤回', '客户：次按钮「申请撤回」');
@@ -163,7 +195,7 @@ function detailAs(who, q, modalContent) {
   t.pg.tapPlanSub(); await flush();
   ok(S.requests.find(q => q._id === wq._id).status === 'canceled' && t.pg.data.planSub.label === '申请撤回', '客户点「撤回申请」：申请撤掉，按钮回到「申请撤回」');
 
-  console.log('\n⑧ 客户 · 锁货 → 去提货 ｜ 申请撤回');
+  console.log('\n⑧ 客户　锁货 → 去提货 ｜ 申请撤回');
   plan('p5', 'locked', { lockMode: true });
   t = detailAs('o-g', { plan: 'p5' }); t.pg.load(); await flush();
   ok(t.pg.data.planPri.label === '去提货' && t.pg.data.planSub.label === '申请撤回', '去提货 ｜ 申请撤回');
@@ -181,7 +213,9 @@ function detailAs(who, q, modalContent) {
 
   console.log('\n⑩ 审批列表：卡只留摘要 + 批准；办完卡当场移出「待审」，说「已转到已处理」（2026-09-23 审核定，改规格-C1 第 70 行）');
   plan('p6', 'pending', { payMode: 'prepay', trucks: undefined });
-  const lp = mkPage('pages/planapprove/index.js', {
+  // 问1009／1010：待批页已壳化，logic.js 改成工厂（module.exports = function () { return {…}; }），演练把它改回 Page({…}) 照旧载入
+  const lp = mkPage('pages/planapprove/logic.js', {
+    srcReplace: [{ from: 'module.exports = function () { return {', to: 'Page((function () { return {' }, { from: '  onCardAction() {}\n}; };', to: '  onCardAction() {}\n}; })());' }],
     call: async (action, data) => { as('o-b'); const r = await api.main(Object.assign({ action: action }, data || {})); if (!r.ok) throw new Error(r.msg); return r.data; },
     modal: o => { if (o.success) o.success({ confirm: true, content: '' }); },
     alert: (t2, e) => console.log('    （列表页弹：' + t2 + ' ' + String(e && e.message || e) + '）')
@@ -199,16 +233,16 @@ function detailAs(who, q, modalContent) {
   ok(i6 >= 0 && lp.data.list[i6].pl.has && lp.data.list[i6].canReview, '卡上有毛利一行、能批');
   lp.approve({ currentTarget: { dataset: { p: i6 } } }); await flush(); await flush();
   const c6 = lp.data.list.find(x => x._id === 'p6');
-  ok(S.plans.find(p => p._id === 'p6').status === 'approved', '批准落库（' + S.plans.find(p => p._id === 'p6').status + ' · ' + lp._ok + '）');
+  ok(S.plans.find(p => p._id === 'p6').status === 'approved', '批准落库（' + S.plans.find(p => p._id === 'p6').status + '　' + lp._ok + '）');
   ok(!c6 && lp.data.done.some(h => h._id === 'p6'), '★ 不下拉：卡当场移出「待审」、已在「已处理」里');
-  ok(/^已批准.* · 已转到已处理$/.test(lp._ok || ''), '对勾下面一句「' + lp._ok + '」');
-  const PJ = fs.readFileSync(path.join(MP, 'pages/planapprove/index.js'), 'utf8');
+  ok(/^已批准.*　已转到已处理$/.test(lp._ok || ''), '对勾下面一句「' + lp._ok + '」');
+  const PJ = fs.readFileSync(path.join(MP, 'pages/planapprove/logic.js'), 'utf8');
   ok(!/_donePlan|_doneWd/.test(PJ), '原地留卡的旧逻辑拆干净了');
-  const SJ = fs.readFileSync(path.join(MP, 'pages/salesplan/index.js'), 'utf8'), AJ = fs.readFileSync(path.join(MP, 'pages/approve/index.js'), 'utf8'), CJ = fs.readFileSync(path.join(MP, 'pages/custstock/index.js'), 'utf8');
-  ok(!/_donePool/.test(SJ) && /已转到已处理/.test(SJ) && /已转到已处理/.test(AJ) && /_moved\(pass \? '已批准' : '已驳回', id\)/.test(CJ) && /_moved\(j\.direction === 'out' \? '已出账' : '已入账', id\)/.test(CJ) && /doneFrom/.test(CJ), '业务经理计划池 / 审批页 / 客户存货（库管 · 领导）同一口径');
-  const wx1 = fs.readFileSync(path.join(MP, 'pages/planapprove/index.wxml'), 'utf8');
+  const SJ = fs.readFileSync(path.join(MP, 'pages/salesplan/index.js'), 'utf8'), AJ = fs.readFileSync(path.join(MP, 'pages/approve/index.js'), 'utf8');
+  ok(!/_donePool/.test(SJ) && /已转到已处理/.test(SJ) && /已转到已处理/.test(AJ), '业务经理计划池 / 审批页同一口径（客户存货页已撤）');
+  const wx1 = fs.readFileSync(path.join(MP, 'components/pg-approve/index.wxml'), 'utf8');
   ok(!/class="slip"/.test(wx1) && !/creditnote/.test(wx1) && !/nodecard/.test(wx1) && !/bindtap="reject"/.test(wx1), '列表卡上没有小票 / 进度条 / 按未回款句 / 驳回');
-  const same = ['planapprove', 'salesplan', 'myplan', 'detail'].every(pn => /utils\/planActs\.js/.test(fs.readFileSync(path.join(MP, 'pages', pn, 'index.js'), 'utf8')));
+  const same = ['planapprove', 'salesplan', 'myplan', 'detail'].every(pn => /utils\/planActs\.js/.test(fs.readFileSync(path.join(MP, 'pages', pn, pn === 'planapprove' ? 'logic.js' : 'index.js'), 'utf8')));   // 问1009／1010：待批页壳化，planActs 引用挪进 logic.js
   ok(same, '审批 / 业务经理 / 我的计划 / 详情 四页都用同一个 utils/planActs.js');
 
   console.log('\n⑪ 改单申请就地批');
@@ -237,7 +271,7 @@ function detailAs(who, q, modalContent) {
   t.pg.doPlanPrimary(); await flush(); await flush();
   ok(t.shown[0] && /批准后按未回款建单，66,000 元进应收/.test(t.shown[0].content || ''), '批准确认弹窗写明进应收金额：「' + (t.shown[0] && t.shown[0].content) + '」');
   // C1 小尾巴（审核）：没有金额（缺报价）时后果条和弹窗那句都不出
-  ok(/wx:if="\{\{plan\.review\.credit && plan\.review\.amt && plan\.review\.amt !== '—'\}\}"/.test(fs.readFileSync(path.join(MP, 'pages/detail/index.wxml'), 'utf8')), '缺报价（金额「—」）时详情后果条不出');
+  ok(/wx:if="\{\{plan\.review\.credit && plan\.review\.amt && plan\.review\.amt !== '—'\}\}"/.test(fs.readFileSync(path.join(MP, 'pages/detail/index.wxml'), 'utf8')) && !/noMoney/.test(fs.readFileSync(path.join(MP, 'pages/detail/index.wxml'), 'utf8')), '缺报价（金额「—」）时详情后果条不出');
   {
     const PAc = fs.readFileSync(path.join(MP, 'utils/planActs.js'), 'utf8');
     ok(/if \(p\.credit && p\.amt\) warn\.push/.test(PAc) && !/'本单'\) \+ ' 元进应收'/.test(PAc), '缺报价时弹窗不拼「本单 元进应收」');

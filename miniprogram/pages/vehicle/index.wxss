@@ -1,23 +1,81 @@
 /* 车辆记录（2026-09-23 待办 5.3）：蓝牌沿用 .plate；状态点进绿 / 出赤陶 / 直发蓝，色只在点上（规矩 3）；差值琥珀不用红 */
-.page{ min-height:100vh; padding:24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom)); background:var(--bg); box-sizing:border-box; }
-.vhead{ padding:16rpx 0 24rpx; }
-/* 车牌用 app.wxss 的全局 .plate（蓝牌，规格要求不改），本页不另写 */
-.vsub{ margin-top:12rpx; font-size:26rpx; color:var(--gray); }
-.seg{ display:flex; padding:6rpx; border-radius:18rpx; background:rgba(118,112,104,.10); margin-bottom:24rpx; }
-.s{ flex:1; text-align:center; padding:16rpx 0; border-radius:14rpx; font-size:28rpx; color:var(--gray); }
-.s.on{ background:var(--card); color:var(--ink); font-weight:600; }
-.trip{ margin-bottom:24rpx; padding:24rpx 28rpx; border-radius:28rpx; background:var(--card); }
-.trip:active{ opacity:.85; }
-.td{ font-size:24rpx; color:var(--gray); margin-bottom:8rpx; }
-.t1{ display:flex; align-items:center; font-size:28rpx; color:var(--ink); }
-.tdot{ width:14rpx; height:14rpx; border-radius:50%; margin-right:12rpx; flex-shrink:0; }
-.tdot.in{ background:var(--in); } .tdot.out{ background:var(--out); } .tdot.direct{ background:var(--direct); }
-.tk{ font-size:22rpx; color:var(--gray); white-space:nowrap; flex-shrink:0; }   /* 2026-09-23 设计 6.3 复核 §四-17：车号不折行、不被挤 */
-.tarr{ margin-left:auto; color:var(--gray2); }
-.tr{ margin-top:8rpx; font-size:26rpx; color:var(--ink2); }
-.tdiff{ color:var(--warnfg); font-weight:600; }
-.tw{ margin-top:8rpx; font-size:24rpx; color:var(--gray); }
-.tph{ display:flex; gap:12rpx; margin-top:16rpx; }
-.ph{ width:120rpx; height:120rpx; border-radius:12rpx; }
-.empty{ padding:80rpx 0; text-align:center; font-size:26rpx; color:var(--gray); }
-.more{ padding:32rpx 0; text-align:center; font-size:26rpx; color:var(--ink2); }
+.page{min-height:100vh;padding:24rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));background:transparent;box-sizing:border-box;}
+.vhead{padding:16rpx 0 24rpx;}
+/* 2026-10-10 E5d P072（定稿 27-vehicle「车牌大字」：头部车牌＝深色粗大字、无底无牌框）：页内盖掉全局 .plate 蓝牌，不改 app.wxss；趟卡内没有车牌 */
+.vhead .plate{display:block;padding:0;border-radius:0;background:none;box-shadow:none;text-shadow:none;color:var(--ink);font-size:var(--fs-num);font-weight:600;letter-spacing:4rpx;line-height:1.2;}
+.vsub{margin-top:8rpx; font-size:var(--fs-2); color:var(--c-ink2);}
+.vst{display:flex;flex-wrap:wrap;row-gap:16rpx;column-gap:24rpx;margin-top:24rpx;}
+/* 问077：三列数撑满时导出钮折到下一行，不出屏 */
+.vc{flex:1;padding-left:24rpx;border-left:1rpx solid var(--line);}
+.vc:first-child{padding-left:0;border-left:none;}
+.vk{font-size:var(--fs-1); color:var(--c-ink3);}
+.vn{font-size:var(--fs-3);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;}
+.vu,.tuu{margin-left:8rpx;font-size:var(--fs-1);font-weight:400;color:var(--gray);}
+.seg{display:flex;padding:8rpx;border-radius:44rpx;background:rgba(255,255,255,.34);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-ring);margin-bottom:24rpx;}
+.s{flex:1;text-align:center;padding:16rpx 0;border-radius:32rpx;font-size:var(--fs-2);color:var(--gray);}
+.s.on{background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.78));color:var(--ink);font-weight:600;box-shadow:var(--sh-glass),var(--sh-float);}
+.grp{margin-bottom:24rpx;border-radius:44rpx;background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.trip{padding:32rpx 32rpx;border-bottom:1rpx solid var(--line);}
+.trip:last-child{border-bottom:none;}
+.trip:active{opacity:.85;}
+.th{display:flex;align-items:center;justify-content:space-between;}
+.td{font-size:var(--fs-1);color:var(--gray);}
+.t1{display:flex;align-items:center;margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+.tdot{width:14rpx;height:14rpx;border-radius:50%;margin-right:16rpx;flex-shrink:0;}
+.tdot.in{background:var(--in);color:var(--cel-ink);}
+.tdot.out{background:var(--out);}
+.tdot.direct{background:var(--direct);}
+.tk{padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);color:var(--ink2);background:rgba(255,255,255,.78);box-shadow:var(--sh-ring);white-space:nowrap;flex-shrink:0;}
+/* 2026-09-23 设计 6.3 复核 §四-17：不折行、不被挤 */
+.tcode{margin-left:auto;font-size:var(--fs-1);font-weight:400;color:var(--gray);}
+.tp{margin-top:8rpx; font-size:var(--fs-2); color:var(--c-ink2);}
+.tr{margin-top:16rpx;padding:16rpx 24rpx;border-radius:24rpx;background:rgba(255,255,255,.5);}
+.tsp{font-size:var(--fs-2);font-weight:600;color:var(--ink);}
+.tq{display:flex;margin-top:8rpx;}
+.tc{flex:1;padding-left:24rpx;border-left:1rpx solid var(--line);}
+.tc:first-child{padding-left:0;border-left:none;}
+.tkk{font-size:var(--fs-1); color:var(--c-ink3);}
+.tvv{font-size:var(--fs-3);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;}
+.tdiff{color:var(--amber-11); font-weight:600;}
+.tw{display:flex;align-items:center;justify-content:space-between;margin-top:16rpx;}
+.tst{padding:8rpx 16rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--ink2); background:rgba(255,255,255,.78); box-shadow:var(--sh-ring); font-weight:600;}
+.twn{font-size:var(--fs-3);font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;}
+.tz{margin-top:16rpx;font-size:var(--fs-1);color:var(--gray);}
+.tph{display:flex;gap:16rpx;margin-top:16rpx;}
+.ph{width:120rpx;height:120rpx;border-radius:16rpx;}
+.empty{padding:80rpx 0;text-align:center;font-size:var(--fs-2);color:var(--gray);}
+.empty::before{content:'';display:block;width:160rpx;height:160rpx;margin:0 auto 24rpx;border-radius:44rpx;background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.5));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.empty.err{display:flex;align-items:center;min-height:88rpx;box-sizing:border-box;padding:24rpx 32rpx;border-radius:32rpx;font-size:var(--fs-2);text-align:left;color:var(--red);background:linear-gradient(180deg, rgba(178,74,56,.16), rgba(178,74,56,.10));box-shadow:var(--sh-glass),var(--sh-ring);}
+.empty.err::before{width:16rpx;height:16rpx;margin:0 16rpx 0 0;border-radius:50%;background:var(--red);box-shadow:none;flex-shrink:0;}
+.more{text-align:center;font-size:var(--fs-2);color:var(--ink2);}
+/* .lite 降级帧 */
+.lite .seg{background:#F3F3F1;border:1rpx solid var(--sand-6);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.lite .s.on,.lite .tk,.lite .tst{background:#FFFEFC;box-shadow:none;border:1rpx solid var(--sand-7);}
+.lite .empty.err{background:#F0D6CF;box-shadow:none;}
+.stale{opacity:.55;}
+/* 2026-10-05 wfc 五：读失败留旧列表（规格 27-vehicle 帧 5） */
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* P082：V2 色彩 token（同 app.wxss G4 组，全局根不动） */
+.page{--ink:#25272A;--ink2:#43464A;--ink3:#5F6368;--ink4:#80848A;--gray:#5F6368;--gray2:#80848A;--in:#3E5A4A;--out:#8F4F43;--red:#8F4F43;--warnfg:#7A6540;--direct:#5A6679;--line:rgba(60,66,72,.12);--numink:#25272A;--faint:#80848A;}
+/* 10-17 间距：热区撑到 88rpx，不改版面 */
+.s{position:relative;}
+.s::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+/* 落地B3b 行284：*/
+.page .grp,.lite .grp{background:transparent;border:none;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.page .tr,.lite .tr{padding:16rpx 0;border-radius:0;background:transparent;}
+.page .tk,.page .tst,.lite .tk,.lite .tst{padding:0;border-radius:0;background:transparent;box-shadow:none;border:none;color:var(--ink3);}
+/* ===== 问1044-b2 ===== */
+.zi{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;}
+.gcap-b .zi{font-size:var(--fs-3);vertical-align:middle;}
+.zi.dl{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%204v11M7.5%2011l4.5%204.5%204.5-4.5M5%2019.5h14'/%3E%3C/svg%3E");}
+.zi.dn{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%205v14M6.5%2013.5L12%2019l5.5-5.5'/%3E%3C/svg%3E");}
+/* 导出、显示更早的记录：中性玻璃胶囊加线性图标 */
+.more .gcap-b{font-size:var(--fs-2);}
+.more{display:flex;justify-content:center;padding:32rpx 0;}
+/* 问1143 颜色规范落地（预览 q1140-02__vehicle）：只引令牌 */
+.plate{color:var(--c-ink);font-weight:600;}
+.tst.gn{color:var(--grn-11);}
+.tst.am{color:var(--amber-11);}
+.s.on{background:var(--c-indigo-bg);color:var(--c-indigo);}
+.gcap-b{color:var(--c-indigo);}

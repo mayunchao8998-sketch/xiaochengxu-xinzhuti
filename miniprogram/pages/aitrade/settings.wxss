@@ -1,0 +1,44 @@
+/* 山晋智能体建议·设置：分组玻璃列表（iOS 设置式）；.lite 为降级实色 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(48rpx + env(safe-area-inset-bottom)); }
+.ttl{ font-size:var(--fs-num); font-weight:600; color:var(--ink); letter-spacing:-1rpx; padding:8rpx 16rpx 16rpx; }
+.off{ text-align:center; color:var(--gray); font-size:var(--fs-2); padding:160rpx 0; }
+.note{ display:flex; align-items:center; justify-content:space-between; margin:24rpx 0; padding:0 32rpx; height:76rpx; border-radius:999rpx; font-size:var(--fs-2); }
+.note.bad{ background:rgba(178,74,56,.14); color:var(--red); }
+.sec{ font-size:var(--fs-1); color:var(--gray); margin:32rpx 0 16rpx; }
+.grp{ overflow:hidden; }   /* 落地B2 行264／299：三组去外卡，细线分行 */
+.row{ display:flex; align-items:center; padding:0; min-height:104rpx; border-bottom:1rpx solid var(--sand-a4); font-size:var(--fs-3); }
+.row:last-child{ border-bottom:none; }
+.k{ flex:1; color:var(--ink); }
+.k2{ width:150rpx; color:var(--gray); }
+.v{ flex:1; color:var(--ink); }
+.ar{ color:var(--gray); }
+.go{ color:var(--ink); font-size:var(--fs-2); }
+.bigbtn{ margin-top:24rpx; height:96rpx; line-height:96rpx; text-align:center; border-radius:999rpx; font-size:var(--fs-3); color:var(--sand-11); background:linear-gradient(180deg, rgba(255,253,250,.95), rgba(244,239,230,.9)); box-shadow:var(--sh-ring),var(--sh-float); }
+.msg{ margin-top:16rpx; text-align:center; font-size:var(--fs-2); color:var(--warnfg); }
+.lite .grp{ background:none; box-shadow:none; border:none; }
+.lite .bigbtn{ background:#FAF8F4; box-shadow:none; border:1rpx solid var(--sand-6); }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+.swt switch{pointer-events:none}
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.ar{position:relative;top:-1rpx;}
+
+.wic{ width:64rpx; height:64rpx; border-radius:50%; margin-right:24rpx; flex:none; display:flex; align-items:center; justify-content:center; font-size:var(--fs-3); color:var(--sand-11); }   /* 行264／299：提醒图标去白圆底、去金色 */
+.lite .wic{ background:none; box-shadow:none; border:none; }
+
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.note{ position:relative; }
+.note::after{ content:''; position:absolute; left:0; right:0; top:-6rpx; bottom:-6rpx; }
+.go{ position:relative; }
+.go::after{ content:''; position:absolute; left:-20rpx; right:-20rpx; top:-26rpx; bottom:-26rpx; }
+.grp + .grp{ margin-top:32rpx; }
+
+/* 10-25 状态行：单行不换行，文字过长省略号 */
+.note{ white-space:nowrap; }
+.note > text:first-child{ flex:1 1 0; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* 行264／299：手动扫描走青瓷主档（K 系列只用青瓷；token 见 app.wxss，亮边走 ::before） */
+.bigbtn{ position:relative; isolation:isolate; color:var(--cel-ink); text-shadow:none; background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); }
+.bigbtn::before{ display:var(--af,block); content:''; position:absolute; z-index:-1; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; box-shadow:var(--kep); -webkit-mask-image:var(--kmask); mask-image:var(--kmask); }
+.lite .bigbtn{ background:var(--kbp); box-shadow:var(--kshp); color:var(--cel-ink); border-color:transparent; }
+.gbr{ background:linear-gradient(90deg,#F0647A 0%,#F59A57 32%,#C86BD6 66%,#5B6CF0 100%); -webkit-background-clip:text; background-clip:text; color:var(--ink); -webkit-text-fill-color:transparent; }   /* 问1093-14（问916）：「山晋」彩色字，取问700 落地值，无发光无描边 */

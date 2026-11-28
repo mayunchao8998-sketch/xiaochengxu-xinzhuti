@@ -1,0 +1,46 @@
+/* 2026-10-19 问088 L407-2／3 开票申请草稿：玻璃行、青瓷勾、数格；.lite 降级实色 */
+.page{padding:24rpx 32rpx calc(272rpx + env(safe-area-inset-bottom));box-sizing:border-box;min-height:100vh;background:transparent;}
+.g3{border-radius:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-float);}
+.err{display:flex;align-items:center;padding:24rpx 32rpx;margin-bottom:24rpx;border-radius:24rpx;font-size:var(--fs-2);line-height:1.5;color:var(--red);background:rgba(176,88,72,.20);box-shadow:var(--sh-glass);}
+.edot{width:16rpx;height:16rpx;border-radius:8rpx;background:#B0584A;margin-right:16rpx;flex-shrink:0;}
+.etx{flex:1;min-width:0;}
+.card{position:relative;margin-bottom:24rpx;}
+.dr{padding-bottom:calc(360rpx + env(safe-area-inset-bottom));}
+.sec0{display:flex;align-items:center;justify-content:space-between;font-size:var(--fs-2);font-weight:600;color:var(--ink2);padding:0 8rpx 16rpx;margin-top:24rpx;}
+.cer{display:inline-flex;align-items:center;height:48rpx;padding:0 24rpx;border-radius:24rpx;font-size:var(--fs-1);font-weight:600;color:var(--cel-ink);white-space:nowrap;background:linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.15) 52%,rgba(255,255,255,.42) 100%);box-shadow:var(--sh-glass),var(--sh-ring);}
+.lite .cer{background:#E1F0EF;box-shadow:var(--sh-ring);}
+.rows{padding:8rpx 32rpx;}
+.pkx{display:flex;align-items:center;min-height:112rpx;padding:16rpx 0;border-top:1rpx solid var(--sand-a4);}
+.pkx:first-child{border-top:none;}
+.pkx:active{opacity:.6;}
+.cb{width:44rpx;height:44rpx;box-sizing:border-box;border-radius:16rpx;border:3rpx solid var(--sand-a8);margin-right:24rpx;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:var(--fs-1);color:var(--sand-1);}
+.cb.on{background:linear-gradient(158deg,rgba(92,170,172,.9),rgba(66,146,150,.9));border-color:var(--cel-a8);color:var(--cel-ink);}
+.m{flex:1;min-width:0;}
+.mc{font-size:var(--fs-2);font-weight:600;color:var(--sand-12);}
+.ms{font-size:var(--fs-1);color:var(--sand-11);margin-top:8rpx;}
+.q{text-align:right;flex-shrink:0;margin-left:24rpx;}
+.q.amt{min-width:176rpx;}
+.ql{font-size:var(--fs-1);color:var(--sand-11);}
+.qv{font-size:var(--fs-2);font-weight:600;color:var(--sand-12);margin-top:8rpx;font-variant-numeric:tabular-nums;}
+.fbar{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(246,246,244,.9));box-shadow:var(--sh-glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
+.fbar.lite{background:#FDFBF7;backdrop-filter:none;-webkit-backdrop-filter:none;border-top:1rpx solid var(--sand-6);box-shadow:none;}
+.cells{display:flex;margin-bottom:24rpx;}
+.ce{flex:1;min-width:0;text-align:center;padding:8rpx 0;}
+.ce + .ce{border-left:1rpx solid var(--sand-a4);}
+.ck{font-size:var(--fs-1);color:var(--sand-11);}
+.cv{font-size:var(--fs-3);font-weight:600;color:var(--sand-12);margin-top:8rpx;font-variant-numeric:tabular-nums;}
+.cbtn{display:flex;align-items:center;justify-content:center;font-size:var(--fs-3);font-weight:600;white-space:nowrap;}
+.cbtn.off{opacity:.48;pointer-events:none;}
+.lite .cbtn{background:#CDE5E4;box-shadow:var(--sh-ring);text-shadow:none;}
+.appc{padding:32rpx;}
+.ah{display:flex;align-items:center;justify-content:space-between;}
+.ano{font-size:var(--fs-3);font-weight:600;color:var(--sand-12);}
+.ac{margin:24rpx 0 0;}
+.fs{display:flex;align-items:center;margin-top:32rpx;}
+.fs > view{flex:1;display:flex;align-items:center;justify-content:center;height:88rpx;border-radius:44rpx;font-size:var(--fs-2);color:var(--sand-11);}
+.fs > .d{color:var(--ink2);}
+.fs > .n{font-weight:600;color:var(--cel-ink);background:linear-gradient(180deg,rgba(168,200,190,.42),rgba(168,200,190,.22));box-shadow:var(--sh-glass),var(--sh-ring);}
+.lite .fs > .n{background:#E6EFEC;box-shadow:none;}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.cbtn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}

@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "月度回顾",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "bookbar": "/components/bookbar/index",
+    "skel": "/components/skel/index"
+  }
+}

@@ -1,0 +1,42 @@
+.page{padding:32rpx 32rpx calc(200rpx + env(safe-area-inset-bottom));min-height:100vh;}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:88rpx;}
+.ttl{font-size:var(--fs-4);font-weight:600;}
+.vchip{font-size:var(--fs-2);}
+.seg{position:relative;padding:16rpx 16rpx 16rpx 48rpx;border-radius:16rpx;min-height:88rpx;display:flex;align-items:center;}
+.seg.hit{background:rgba(62,124,114,.22);}
+.seg.sel{background:rgba(62,124,114,.36);}
+.no{position:absolute;left:8rpx;top:24rpx;width:32rpx;height:32rpx;line-height:32rpx;text-align:center;border-radius:50%;background:rgba(62,124,114,.45);font-size:var(--fs-1);}
+.row{display:flex;width:100%;font-size:var(--fs-2);}
+.c1{flex:2;}
+.c2{flex:2;text-align:right;}
+.txt{font-size:var(--fs-2);line-height:1.6;}
+.tot{display:flex;gap:16rpx;margin-top:24rpx;}
+.tc{flex:1;display:flex;flex-direction:column;padding:16rpx;border-radius:16rpx;background:rgba(118,112,104,.08);}
+.tk{font-size:var(--fs-1);color:var(--sand-a9);}
+.tv{font-size:var(--fs-3);font-weight:600;}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:24rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));background:rgba(236,240,238,.82);-webkit-backdrop-filter:blur(40rpx);backdrop-filter:blur(40rpx);}
+.cmd{height:88rpx;padding:0 24rpx;border-radius:44rpx;background:rgba(255,255,255,.6);margin-bottom:16rpx;}
+.btns{display:flex;gap:16rpx;}
+.b{text-align:center;font-size:var(--fs-2);}
+.mask{position:fixed;left:0;right:0;top:0;bottom:0;background:transparent;z-index:90;}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:91;padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));border-radius:44rpx 44rpx 0 0;background:rgba(236,240,238,.78);-webkit-backdrop-filter:blur(40rpx);backdrop-filter:blur(40rpx);}
+.st{font-size:var(--fs-4);font-weight:600;margin-bottom:16rpx;}
+.nrow{display:flex;align-items:center;min-height:88rpx;font-size:var(--fs-2);}
+.nn{width:72rpx;}
+.nc{flex:1;}
+.tag{line-height:56rpx;font-size:var(--fs-1);}
+.tag.m{position:relative;}
+.tag.m::after{content:'';position:absolute;top:-16rpx;bottom:-16rpx;left:-8rpx;right:-8rpx;}
+.lite .dock,.lite .sheet{background:#F4F6F5;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.lite .seg.sel,.lite .seg.hit{background:#D5E4E0;}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* ===== 问1044（问1024e b5 改后）：操作并进中性玻璃胶囊，青底字一律深灰，标签纯字 ===== */
+.vchip,.b,.b.ok{min-height:88rpx;height:88rpx;line-height:1;min-width:88rpx;background:none;color:var(--cel-ink);border-radius:999rpx;padding:0 24rpx;}
+.btns{justify-content:flex-end;}
+.btns .gcap{max-width:100%;}
+.btns .gcap-b{min-width:0;padding:0 20rpx;}
+.no{color:var(--cel-ink);}
+.seg.hit,.seg.sel{color:var(--cel-ink);}
+.lite .seg.sel,.lite .seg.hit{color:var(--cel-ink);}
+.tag,.tag.m{background:none;padding:0;min-height:56rpx;border-radius:0;color:var(--gray);}
+.tag.m{color:var(--cel-ink);}

@@ -1,0 +1,15 @@
+{
+  "component": true,
+  "usingComponents": {
+    "ai-entry": "/components/ai-entry/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "invoice-sheet": "/pages/add-tool/sheets/invoice-sheet/index",
+    "iob-card": "/pages/add-tool/sheets/iob-card/index",
+    "ioe": "/pages/add-tool/sheets/ioe/index",
+    "emptydraw": "/components/emptydraw/index",
+    "roll-num": "/components/roll-num/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "sheet": "/components/sheet/index"
+  }
+}

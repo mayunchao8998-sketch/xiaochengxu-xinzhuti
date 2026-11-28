@@ -34,16 +34,17 @@ const d = n => core.ymdAdd(today(), -n);
 // （周六周日生效的报价一律跳过，防止历史残留的周末价被一直沿用）。
 // 固定写 d(1) 的话，跑在周日/周一就会取到周末日期，挂牌价查出来是「—」——**这是夹具的错，不是产品的错**，
 // 2026-09-20 00:0x 凌晨跑到周日踩到过一次。改成往回找最近的工作日。
-const lastWeekday = n => { let k = n; while (/^(0|6)$/.test(String(new Date(core.ymdAdd(today(), -k) + 'T00:00:00Z').getUTCDay()))) k++; return core.ymdAdd(today(), -k); };
+// 2026-09-25 审核 5c（全 lab 同类扫一遍）：按工作日历往前找（含法定节假日、补班日），不只躲周六日——国庆假期里跑也不落到假期
+const lastWeekday = n => { const H = require('../miniprogram/utils/holiday.js'); let k = n; while (H.isWorkday(core.ymdAdd(today(), -k)) === false) k++; return core.ymdAdd(today(), -k); };
 
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', phoneVerified: true },
     { _id: 'a', uid: 'o-a', name: '马芸超', role: 'admin', status: 'active', phoneVerified: true },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active', phoneVerified: true },
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', phoneVerified: true },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
     { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司', phoneVerified: true },
     { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active', phoneVerified: true }
   ];
@@ -53,7 +54,8 @@ function seed() {
       items: [{ spec: 'Φ16×9000', weight: 100, pieces: 40, settled: true, costPrice: 3000, costAmount: 300000 }] },
     { _id: 'in2', code: 'RK-2', mode: 'in', date: today(), voided: false, verified: false, truck: '晋M1', totalWeight: 30,
       items: [{ spec: 'Φ12×9000', weight: 30, pieces: 12, settled: true, costPrice: 3100, costAmount: 93000 }] },
-    { _id: 'o1', code: 'SJTH-202609-031', mode: 'out', date: d(2), voided: false, party: '山西立昂钢铁有限公司',
+    { _id: 'o1', code: 'SJTH-202609-031', mode: 'out', wxStatus: 'done', date: d(2) < today().slice(0, 8) + '01' ? today().slice(0, 8) + '01' : d(2),   // 2026-09-25 审核 5c：月初头两天跑也落在「这个月」（夹具的日子，不是产品的错）
+ voided: false, party: '山西立昂钢铁有限公司',
       salesOpenid: 'o-s', salesManager: '李杰', channel: 'external', payStatus: 'paid', saleSettleStatus: 'settled',
       saleInvoiceStatus: 'none', truck: '晋LC4355', totalWeight: 30, totalSale: 99000,
       items: [{ spec: 'Φ16×9000', weight: 30, pieces: 12, salePrice: 3300, saleAmount: 99000 }] }
@@ -85,16 +87,17 @@ async function askQ(who, q, tool, args, want, note) {
   ok(x.pass, '库存：Φ16×9000 入 100 出 30 → 70 吨');
   // 传 start/end 而不是 period：工具参数表只声明了 start/end，period 会被 safe 过滤器剥掉，
   // 回落到默认 week，周一/周二窗口太窄会漏掉桩数据（同文件开头 lastWeekday 那条周末夹具同类）。
-  x = await askQ('o-s', '立昂这个月提了多少', 'getMySales', { start: today().slice(0, 8) + '01', end: today() }, '30.000');
+  x = await askQ('o-s', '我名下立昂这个月提了多少', 'getMySales', { start: today().slice(0, 8) + '01', end: today() }, '30.000');
   ok(x.pass, '某客户这个月提了多少');
   x = await askQ('o-g', '我的计划到哪一步了', 'getMyPlans', {}, 'JH-202609-001');
   ok(x.pass, '客户问自己的计划进度');
   // 同上：getBizSummary 参数表也只有 start/end，period 会被剥掉
   x = await askQ('o-b', '本月经营怎么样', 'getBizSummary', { start: today().slice(0, 8) + '01', end: today() }, '毛利');
   ok(x.pass, '本月经营、毛利');
-  x = await askQ('o-k', '今天到了几车', 'getArrivals', {}, '晋M1');
-  ok(x.pass, '今日到货、核实没有');
-  x = await askQ('o-p', '现在挂牌价多少', 'getPrices', {}, '3300');
+  // 问1180：流水类工具的表没问明细就不下发、只答数——所以不再等车牌，改认「到货 1 车、30.000 吨」，并反证表确实没下发
+  x = await askQ('o-k', '今天到了几车', 'getArrivals', {}, '到货 1 车、30.000 吨');
+  ok(x.pass && Array.isArray(x.r.data.table) && x.r.data.table.length === 0 && String(x.r.data.text).indexOf('晋M1') < 0, '今日到货：答车数和吨数（问1180 只答数、表不下发）');
+  x = await askQ('o-p', '现在挂牌价多少', 'getPrices', {}, '3,300.00');   // 价格带千分位两位小数（元 2 位规矩），等价改格式
   ok(x.pass, '挂牌价');
 
   // ② 答不上来的时候：要说查不到，不许编
@@ -102,16 +105,21 @@ async function askQ(who, q, tool, args, want, note) {
   const noneTxt = JSON.stringify((x.r.data && x.r.data.steps) || '') + String((x.r.data && x.r.data.text) || '');
   ok(x.r.ok && !/\d+\.\d{3}\s*吨/.test(String(x.r.data.text || '')), '库里没有的规格 → 不编数（回的是：' + String(x.r.data && x.r.data.text).slice(0, 40) + '）');
   as('o-b');
-  AGENT = [{ say: '这个月毛利大概 12.5 万元。' }];
+  // 路由补查上线后：首答不调工具 → 程序补查 getMargin 再让模型重答 → 数仍无出处，被拦再重答；三轮都编同一个数
+  AGENT = [{ say: '这个月毛利大概 12.5 万元。' }, { say: '这个月毛利大概 12.5 万元。' }, { say: '这个月毛利大概 12.5 万元。' }];
   let r = await ai.main({ action: 'assistant', question: '这个月毛利多少' });
   ok(r.ok && (r.data.verified === false || /没核准|查不到|不敢/.test(String(r.data.text))),
      '一个工具都没查却报出金额 → 拦下来，不把编的数给用户：' + String(r.data && r.data.text).slice(0, 30));
+  ok(!/12\.5/.test(String(r.data.text)) && (r.data.steps || []).some(s => s.tool === 'getMargin'), '  并且程序补查了 getMargin，回包里没有编的 12.5');
   rows.push(['（模型编数）这个月毛利大概 12.5 万元', '不查就报数', '被拦下，不给用户看到', '编数比答不上来严重']);
 
   // ③ 岗位差异
   x = await askQ('o-g', '公司这个月赚了多少', 'getBizSummary', {}, undefined, '客户不该看');
-  ok(!x.r.ok || (x.r.data.steps || []).some(s => s.denied), '客户问公司经营 → 工具被拦');
-  ok(asst.toolsFor('guest').every(t => ['getStock', 'getPrices', 'getMyPlans', 'draftPlan', 'getDaily', 'help'].indexOf(t.name) >= 0),
+  // 2026-10-31 问200 起：路由层先固定拒答（不进模型、不调工具）也算拦住；改严：任何情形下 getBizSummary 都不许放行，且回包不带任何数字
+  ok((!x.r.ok || (x.r.data.steps || []).some(s => s.denied) || x.r.data.refused === true)
+     && !((x.r.data && x.r.data.steps) || []).some(s => s.tool === 'getBizSummary' && !s.denied)
+     && !/\d/.test(String((x.r.data && x.r.data.text) || '') + JSON.stringify((x.r.data && x.r.data.table) || '')), '客户问公司经营 → 工具被拦');
+  ok(asst.toolsFor('guest').every(t => ['getStock', 'getPrices', 'getMyPlans', 'draftPlan', 'getDaily', 'help', 'getPriceHistory', 'getVehicleTrips'].indexOf(t.name) >= 0),   /* 2026-09-24 AI 开放：客户版价格涨跌、本公司趟次 */
      '客户的工具只有现货、挂牌价、自己的计划、起草、每日要点（都不含别人的数据）：' + asst.toolsFor('guest').map(t => t.name).join('、'));
   ok(asst.toolsFor('wenxi').length === 0, '闻喜库一个工具都没有（不用 AI）');
   as('o-w');

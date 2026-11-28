@@ -1,7 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "sheet": "/components/sheet/index",
-    "oksign": "/components/oksign/index"
-  }
-}

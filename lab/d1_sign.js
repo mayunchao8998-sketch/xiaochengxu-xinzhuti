@@ -8,8 +8,8 @@ const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++
 S.users = [
   { _id:'u1', _openid:'o-ma',  name:'马超',  role:'boss',   status:'active', account:'ma' },
   { _id:'u2', _openid:'o-wang',name:'王总',  role:'boss',   status:'active', account:'wang' },
-  { _id:'u3', _openid:'o-k',   name:'张库管',role:'keeper', status:'active', account:'k' },
-  { _id:'u6', _openid:'o-s',   name:'王业务',role:'sales',  status:'active', account:'s' },
+  { _id:'u3', _openid:'o-k',   name:'张库管',role:'keeper', status:'active', orgUnit: '贸易分公司', account:'k' },
+  { _id:'u6', _openid:'o-s',   name:'王业务',role:'sales',  status:'active', orgUnit: '贸易分公司', account:'s' },
   { _id:'u4', _openid:'o-adm', name:'运维',  role:'admin',  status:'active', account:'myc5240552' },
   { _id:'u5', _openid:'o-g',   name:'西安五创万鑫供应链管理有限公司', role:'guest', status:'active', account:'g' },
 ];

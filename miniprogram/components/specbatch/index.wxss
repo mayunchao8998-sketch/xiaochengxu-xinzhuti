@@ -1,0 +1,19 @@
+/* 问805 规格批次半屏：不套卡、不加底色（底是 sheet 的中性玻璃）；字号只用 --fs-1/--fs-2，字重只用 600；rpx 取 8 的倍数 */
+.sb{ padding:0 0 32rpx; }
+.sbr{ display:flex;align-items:center;min-height:88rpx; }
+.sbh{ min-height:64rpx; }
+.sbb{ min-height:72rpx;box-sizing:border-box;align-items:flex-start;padding-top:14rpx; }
+.sbc{ min-width:0;font-size:var(--fs-2);color:var(--xink);font-variant-numeric:tabular-nums; }
+.sb-d{ flex:1 1 0; }
+.sb-n{ flex:0 0 160rpx;text-align:right; }
+.sb-a{ flex:0 0 166rpx; }   /* 问805 退回：不含价版剩余列右缘 551（预览） */
+.sbp .sb-n{ flex:0 0 144rpx; }
+.sbp .sb-a{ flex:0 0 138rpx; }   /* 含价版剩余列右缘 379（预览） */
+.sbp .sb-p{ flex:0 0 200rpx; }
+.sb-dt{ font-size:var(--fs-2);color:var(--xink); }
+.sbh .sbc{ font-size:var(--fs-1);color:var(--sand-11);white-space:nowrap; }
+/* 右括号悬挂：全角「）」可见字形在左半、右半是空白，负外边距 0.5em 把空白挂到列外，数字右缘才和表头可见字形对齐 */
+.hang{ margin-right:-0.5em; }
+.sb-v.old{ --ag:#B8963A;color:var(--ag); }   /* 问805：库龄金黄 */
+.sbt{ margin-top:8rpx; }   /* 问805 二次退回：合计行上距照预览（收回 8rpx） */
+.sb-tk,.sb-tv{ font-weight:600;color:var(--xink); }

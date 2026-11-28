@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "客户额度",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "bookbar": "/components/bookbar/index"
+  }
+}

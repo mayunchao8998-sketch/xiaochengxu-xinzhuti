@@ -1,0 +1,7 @@
+function keeperNoMoney(o) {
+  if (!o || typeof o !== 'object') return o;
+  const out = Object.assign({}, o);
+  KEEPER_ORDER_MONEY.forEach(function (f) { delete out[f]; });
+  if (Array.isArray(o.items)) out.items = o.items.map(function (it) { const n = Object.assign({}, it); KEEPER_ITEM_MONEY.forEach(function (f) { delete n[f]; }); return n; });
+  return out;
+}

@@ -1,0 +1,35 @@
+<view class="vb4 page {{lite ? 'lite' : ''}} {{mo}}">
+  <block wx:if="{{!res}}">
+    <view class="lb">原名</view>
+    <input class="in" cursor-spacing="120" placeholder="选两个名字" value="{{from}}" bindinput="onFrom" maxlength="60" />
+    <view class="lb">合并到</view>
+    <input class="in" cursor-spacing="120" placeholder="目标名称" value="{{to}}" bindinput="onTo" maxlength="60" />
+    <block wx:if="{{pv}}">
+      <view class="card grid">
+        <view class="cell"><view class="cl">将改出库单</view><view class="cv">{{pv.orders.length}}</view></view>
+        <view class="cell"><view class="cl">将改计划</view><view class="cv">{{pv.plans.length}}</view></view>
+        <view class="cell"><view class="cl">跳过</view><view class="cv am">{{pv.skipped.length}}</view></view>
+      </view>
+      <view class="card lst" wx:if="{{pv.skipped.length && !reason}}">
+        <view class="lh">跳过</view>
+        <view class="ln" wx:for="{{pv.skipped}}" wx:key="code"><text>{{item.code}}</text><text>{{item.why}}</text></view>
+      </view>
+    </block>
+    <input class="in" cursor-spacing="120" placeholder="原因" value="{{reason}}" bindinput="onReason" maxlength="60" />
+    <view class="er" wx:if="{{err}}">{{err}}</view>
+    <view wx:if="{{!pv}}" class="btn {{(from && to && !err) ? '' : 'off'}}" bindtap="preview">先看影响</view>
+    <view wx:else class="btn {{reason ? 'danger' : 'off'}}" bindtap="confirm"><text class="zm gi"></text>{{reason ? '确定合并 ' + n + ' 条' : '确定合并'}}</view>
+  </block>
+  <block wx:else>
+    <view class="card grid">
+      <view class="cell"><view class="cl">已改出库单</view><view class="cv">{{res.orders}}</view></view>
+      <view class="cell"><view class="cl">已改计划</view><view class="cv">{{res.plans}}</view></view>
+      <view class="cell"><view class="cl">跳过</view><view class="cv am">{{res.skipped}}</view></view>
+    </view>
+    <view class="card lst" wx:if="{{res.cm.length}}">
+      <view class="lh">合并过程中又变了</view>
+      <view class="ln" wx:for="{{res.cm}}" wx:key="code"><text>{{item.code}}</text><text>{{item.tx}}</text></view>
+    </view>
+    <view class="ok">已合并，留痕已记</view>
+  </block>
+</view>

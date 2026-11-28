@@ -1,5 +1,5 @@
-<view class="page {{pin}}">
-  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+<view class="v17 page {{pin}} v2 {{lite ? 'lite' : ''}} {{mo}}">
+  <proxybar lite="{{lite}}" />
 
 
 
@@ -7,70 +7,93 @@
        工牌卡 + 面板（组件 components/usercard，「我的计划」页客户版共用）。整卡点进账号资料（2026-09-18 规格② 不变）。
        面板三格「本月经手」：物采是原 p-hero 那组数；其余岗服务端 qMonthStats；取不到整块不出（不显示 0）。
        资料状态（utils/orgask.js 四态，判定与文案不改）挪进面板底。原样备份：_备份/钩子/（改前自动备份） -->
-  <usercard name="{{name}}" role-text="{{previewing ? roleName + ' · 预览中' : roleName}}" org="{{orgLine}}" phone="{{maskPhone}}"
-            title="本月经手" stats="{{stats}}" bind:tapcard="goProfile">
-    <view slot="foot" class="u2-slot">
-      <view class="u2-foot {{profReq.state}}" wx:if="{{profReq}}">
-        <view class="u2-dot"></view><view class="u2-ft">{{profReq.text}}</view><text class="u2-act" catchtap="profAct">{{profReq.actText}}</text>
+  <!-- 问168/177/184／问911：头部一整区——姓名行＋应收通栏（材质照问270/271 取中性玻璃）；待办叠卡与业务工具不动（问294/295） -->
+  <view class="mh {{lite ? 'lite' : ''}}">
+    <!-- 问918（预览 问918/01、02 通过）：单层液态玻璃卡面——顶一行单位＋「预览中」胶囊，底一行姓名 64 大字，岗位和手机号在最下行、右端 ›；整卡进账号资料 -->
+    <!-- 问1258-02（预览「左对齐」通过）：身份卡左对齐——姓名当主标题，单位、岗位、手机号左对齐成两行小字；右上角通知铃（带红点）＋设置齿轮两枚圆形玻璃钮；不放人像圆；整卡仍进账号资料，两钮 catchtap 不穿透 -->
+    <view class="mh-card" bindtap="goProfile">
+      <view class="mh-l">
+        <view class="mh-top"><text class="mh-org">{{orgLine}}</text><text class="mh-role mh-pv" wx:if="{{previewing}}">预览中</text></view>
+        <text class="mh-name">{{name}}</text>
+        <view class="mh-sub"><text class="mh-rn">{{roleName}}</text><text class="mh-ph">{{maskPhone}}</text></view>
       </view>
-      <!-- 物采那三格拉不回来时：数字位不塞长句，另给一行能点的重试（2026-09-20 口径照旧） -->
-      <view class="p-herr" wx:if="{{isPurchaseView && (pErr || pFundErr) && !previewing}}" bindtap="loadPurchaseView">{{pErr || pFundErr}}</view>
-      <!-- 2026-09-23 1.11 返修：预览别的岗时本月经手三格不出（服务端给的是运维本人的数），留一行状态 -->
-      <view class="u2-pv" wx:if="{{previewing}}">预览中不显示本人统计</view>
+      <view class="mh-rb">
+        <view class="mh-rbtn" catchtap="openNotice"><view class="mh-ico mh-bell"></view><view class="mh-dot" wx:if="{{ntDot}}"></view></view>
+        <view class="mh-rbtn" catchtap="openSettings"><view class="mh-ico mh-gear"></view></view>
+      </view>
     </view>
-  </usercard>
+    <!-- 问1258-03（预览「滚动播报」通过）：应收通栏改成单行纵向滚动播报，三秒换一条，点当前条进对应页面；条目全取现有接口，没有数的那条不播，全无则整条不出 -->
+    <view class="mh-ar" wx:if="{{bar.length}}"><swiper class="mh-sw" vertical circular="{{bar.length > 1}}" autoplay="{{bar.length > 1}}" interval="3000" duration="400">
+      <swiper-item wx:for="{{bar}}" wx:key="k"><view class="mh-bi" data-k="{{item.k}}" bindtap="barTap"><view class="mh-ic"></view><text class="mh-bt">{{item.t}}</text><text class="mh-arr"><text class="zf"></text></text></view></swiper-item>
+    </swiper></view>
+    <view class="u2-foot {{profReq.state}}" wx:if="{{profReq}}">
+      <view class="u2-dot"></view><view class="u2-ft">{{profReq.text}}</view><view class="u2-act gcap" catchtap="profAct"><view class="gcap-b {{profReq.act === 'cancel' ? 'red' : ''}}"><text class="zu gi" wx:if="{{profReq.act === 'cancel'}}"></text>{{profReq.actText}}</view></view>
+    </view>
+    <view class="p-herr" wx:if="{{isPurchaseView && (pErr || pFundErr) && !previewing}}" bindtap="loadPurchaseView">{{pErr || pFundErr}}</view>
+  </view>
 
-  <!-- 我的待办：一笔业务没走完就一直挂着，不能挂起不管（2026-08-31 用户定）。
+<!-- 我的待办：一笔业务没走完就一直挂着，不能挂起不管（2026-08-31 用户定）。
        2026-09-02 重做版式（用户：「待办的那个改一下，太丑了」）。原来是缝线皮革夹板 +
        打孔 + 横线纸纹 + 每行一个空复选框，问题有四处：横线的 71/72rpx 周期跟行高对不齐，
        字压在线上；六个孔和五个空框都是纯装饰，噪点比信息还多；标题给中文加了字距；
        「压了 N 天」既有底色又有内描边，跟左边的胶囊堆在一起。
        现在只留一条红页边线当拟物记号，状态靠左侧一个小圆点（自己赤陶、别人浅灰），
        色只落在圆点和「N 天」上，别的一律去色近黑。 -->
-  <view class="glabel">
+  <view class="glabel tdh" bindtap="wFold">
     <text>我的待办</text>
-    <text class="glr" wx:if="{{!tdLoad && tdTotal}}">{{tdTotal}} 笔{{tdMaxDays ? ' · 最长 ' + tdMaxDays + ' 天' : ''}}</text>
+    <view class="nq" wx:if="{{!tdLoad && tdTotal}}">
+      <view class="nqc"><text class="nqk">笔数</text><text class="nqv">{{tdTotal}}</text></view>
+      <view class="nqc" wx:if="{{tdMaxDays}}"><text class="nqk">最长</text><text class="nqv">{{tdMaxDays}}<text class="nqu">天</text></text></view>
+    </view>
   </view>
-  <!-- 待办卡：原生横滑（2026-09-19 用户：上下滑跟页面滚动冲突，改左右滑）。
-       scroll-view scroll-x 让纵向手势自然冒泡给页面滚动，横向自己滚；不再用 wxs 手势拦截 -->
-
+  <!-- 问1263（预览「任务中心并进待办卡」通过）：任务中心并进「我的待办」，标题行下五状态数格，标签在上数字在下，只有「有异常」的数用红；每格直达任务中心对应筛选；读不到就不出 -->
+  <view class="tcs" wx:if="{{tcs.length}}"><view class="tcc {{c.er ? 'er' : ''}}" wx:for="{{tcs}}" wx:for-item="c" wx:key="g" data-g="{{c.g}}" bindtap="goTc"><text class="tck">{{c.name}}</text><text class="tcv">{{c.n}}</text></view></view>
+  <!-- 2026-10-06 wfi：待办卡改 Apple 钱包卡栈（对照表-用户退回-20261002晚 .wc、④；预览 12 帧 1/2；动效 08）。
+       其他环节在后、我的在前（tdMine[0] 最前）；叠放露上沿 52px，最前一张展开，点后面的展开全部，点「我的待办」收起。
+       数据字段、data-*、goTodo 跳转不变；hint 说明句不上屏；数字用数格。
+       补资料（salesfix）照五页预览 4-1 帧③单独成卡、按张一张：缺什么＋原因＋「补不了」（复用 cannotFixSales），点卡落改单页 -->
+  <wxs module="wk">
+function tone(l) { return (l || '').indexOf('确认') >= 0 ? 'e' : 'w'; }
+function rev(a) { var r = []; for (var i = (a || []).length - 1; i >= 0; i--) if (a[i].go !== 'salesfix') r.push(a[i]); return r; }
+function fixes(a) { var r = []; for (var i = 0; i < (a || []).length; i++) if (a[i].go === 'salesfix') r = r.concat(a[i].items || []); return r; }
+function miss(p) { var a = (p || '').split('：'); return a.length > 1 && a[1] ? (a[1].slice(-2) === '没填' ? a[1].slice(0, -2) : a[1]) : a[0]; }
+module.exports = { tone: tone, rev: rev, fixes: fixes, miss: miss };
+  </wxs>
   <view class="pempty" wx:if="{{tdLoad}}">加载中</view>
-  <view class="pempty" wx:elif="{{tdErr}}" bindtap="retryTodo">没加载出来，点此重试</view>
+  <view class="pempty" wx:elif="{{tdErr}}" bindtap="retryTodo">加载失败，重试</view>
   <view class="pempty" wx:elif="{{!tdMine.length && !tdOthers.length && !tdErr}}">暂无待办</view>
 
-  <scroll-view class="wallet-row" scroll-x wx:if="{{tdMine.length}}">
-    <view class="wcard {{tdMine.length === 1 ? 'solo' : ''}}" wx:for="{{tdMine}}" wx:key="label"
+  <view class="wstk {{wOpen ? 'op' : ''}} {{wFx ? 'fx' : ''}}" wx:if="{{!tdLoad && !tdErr && (wk.rev(tdMine).length || tdOthers.length)}}"
+        style="height:{{wOpen ? (tdOthers.length + wk.rev(tdMine).length) * 320 - 20 : (tdOthers.length + wk.rev(tdMine).length - 1) * 104 + 300}}rpx">
+    <view class="wc n {{item.who}} {{index % 2 ? 'v' : ''}} {{index === tdOthers.length + wk.rev(tdMine).length - 1 ? 'f' : ''}}" wx:for="{{tdOthers}}" wx:key="label"
+          style="top:{{wOpen ? index * 320 : index * 104}}rpx;z-index:{{index + 1}};--k:{{index}};--j:{{tdOthers.length + wk.rev(tdMine).length - 1 - index}};--s:{{index ? .95 : 1}}"
           data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}"
-          data-items="{{item.items}}" data-n="{{item.n}}" bindtap="goTodo">
-      <view class="wc-top">
-        <text class="wc-label">{{item.label}}</text>
-        <text class="wc-days" wx:if="{{item.maxDays >= 2}}">{{item.maxDays}} 天</text>
-      </view>
-      <view class="wc-bot">
-        <text class="wc-detail">{{item.n}} 笔{{item.weight ? ' · ' + item.weight + ' 吨' : ''}}{{item.hint ? ' · ' + item.hint : ''}}</text>
+          data-items="{{item.items}}" data-n="{{item.n}}" data-other="1" data-f="{{index === tdOthers.length + wk.rev(tdMine).length - 1}}" bindtap="wTap">
+      <view class="wh"><view class="wd"></view><text class="wl"><text class="ww">{{item.whoName}}</text>{{item.label}}</text><text class="wn">{{item.nText || item.n + ' 笔'}}</text></view>
+      <view class="wq" wx:if="{{item.weight || item.maxDays >= 2}}">
+        <view class="nqc" wx:if="{{item.weight}}"><text class="nqk">吨数</text><text class="nqv">{{item.weight}}<text class="nqu">吨</text></text></view>
+        <view class="nqc" wx:if="{{item.maxDays >= 2}}"><text class="nqk">已等</text><text class="nqv">{{item.maxDays}}<text class="nqu">天</text></text></view>
       </view>
     </view>
-  </scroll-view>
-
-  <view class="psep" wx:if="{{tdOthers.length}}">其他环节待办</view>
-  <scroll-view class="wallet-row" scroll-x wx:if="{{tdOthers.length}}">
-    <view class="wcard dim {{tdOthers.length === 1 ? 'solo' : ''}}" wx:for="{{tdOthers}}" wx:key="label"
+    <view class="wc {{wk.tone(item.label)}} {{item.who}} {{(tdOthers.length + index) % 2 ? 'v' : ''}} {{index === wk.rev(tdMine).length - 1 ? 'f' : ''}}" wx:for="{{wk.rev(tdMine)}}" wx:key="label"
+          style="top:{{wOpen ? (tdOthers.length + index) * 320 : (tdOthers.length + index) * 104}}rpx;z-index:{{tdOthers.length + index + 1}};--k:{{tdOthers.length + index}};--j:{{wk.rev(tdMine).length - 1 - index}};--s:{{tdOthers.length + index ? .95 : 1}}"
           data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}"
-          data-items="{{item.items}}" data-n="{{item.n}}" bindtap="goTodo">
-      <view class="wc-top">
-        <text class="wc-label"><text class="wc-who">{{item.whoName}}</text>{{item.label}}</text>
-        <text class="wc-days" wx:if="{{item.maxDays >= 2}}">{{item.maxDays}} 天</text>
-      </view>
-      <view class="wc-bot">
-        <text class="wc-detail">{{item.n}} 笔{{item.weight ? ' · ' + item.weight + ' 吨' : ''}}</text>
+          data-items="{{item.items}}" data-n="{{item.n}}" data-f="{{index === wk.rev(tdMine).length - 1}}" bindtap="wTap">
+      <view class="wh"><view class="wd"></view><text class="wl">{{item.label}}</text><text class="wn">{{item.nText || item.n + ' 笔'}}</text></view>
+      <view class="wq" wx:if="{{item.weight || item.maxDays >= 2}}">
+        <view class="nqc" wx:if="{{item.weight}}"><text class="nqk">吨数</text><text class="nqv">{{item.weight}}<text class="nqu">吨</text></text></view>
+        <view class="nqc" wx:if="{{item.maxDays >= 2}}"><text class="nqk">已等</text><text class="nqv">{{item.maxDays}}<text class="nqu">天</text></text></view>
       </view>
     </view>
-  </scroll-view>
-
-
-
-
-
+  </view>
+  <!-- 2026-10-11 真机反馈：展开后找不到收回的地方，卡栈末尾加「收起」玻璃胶囊（标题点击收起保留） -->
+  <view class="wfdr" wx:if="{{wOpen && !tdLoad && !tdErr}}"><view class="wfd" hover-class="wfd-h" bindtap="wFold">收起</view></view>
+  <view class="card fxc" wx:if="{{!tdLoad && !tdErr}}" wx:for="{{wk.fixes(tdMine)}}" wx:for-item="o" wx:key="_id" data-id="{{o._id}}" bindtap="goFix">
+    <view class="fxh"><text class="fxt">补资料</text><text class="fxd">{{o.code}}</text><text class="fxs">待补</text></view>
+    <view class="fxm">资料缺失：{{wk.miss(o.party)}}</view>
+    <input class="fxi" placeholder="原因" placeholder-class="ph" maxlength="200" cursor-spacing="120" data-id="{{o._id}}" bindinput="onFixWhy" catchtap="noop" />
+    <view class="fxb gcap" data-id="{{o._id}}" catchtap="cantFix"><view class="gcap-b"><text class="zi mn gi"></text>补不了</view></view>
+  </view>
 
   <!-- 2026-09-23 待办 1.6（规格-我的页业务工具整合 M1/M2/M3）：一张业务卡 + 一张设置卡。
        ① 带红点的申请行挪到卡首（这张卡里唯一会冒「有事等你」的行）；② 其余按「每天 → 看数 → 月度」排；
@@ -78,39 +101,46 @@
        所有 wx:if 判定一个没改——纯搬行，回退＝搬回原位（原样见 _备份/mine-index.wxml.before-20260923-待办1.6）。 -->
   <!-- 2026-09-23 待办 1.12 G4（规格 §五，审核定）：业务工具换 4 列宫格。顺序、wx:if 判定、跳转方法跟 1.6 一律原样，只换样子。
        运维宫格上方两块大数字（注册申请 / 改单申请，N > 0 才有红点）；其余岗「我的申请」是首格，不挂红点、格下灰字「N 条在批」。 -->
+  <!-- 2026-10-06 wfh：用户选「方向三 · 两列账格面板」（docs/设计/我的页业务工具重做-20261006）。一块玻璃面板两列细线分格，运维两块大数是表头一行两格；
+       格数为奇数时末尾 .tge 斜纹空格补齐（只在偶数位显示）；问596 起「设置」是末格。wx:if、顺序、跳转一个没动 -->
   <view class="glabel" style="margin-top:16rpx">业务工具</view>
   <view class="card tgcard">
     <view class="rq" wx:if="{{isBoss && !bossOnly}}">
-      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoUser}}"></view>注册申请</view><view class="rqn">{{todoUser}}<text class="rqu">人在等</text></view></view>
-      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoReq}}"></view>改单申请</view><view class="rqn">{{todoReq}}<text class="rqu">张在等</text></view></view>
+      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoUser}}"></view>等我批的注册</view><view class="rqn">{{todoUser}}<text class="rqu">人在等</text></view></view>
+      <view class="rqi" bindtap="goApprove"><view class="rqk"><view class="rqd" wx:if="{{todoReq}}"></view>等我批的改单</view><view class="rqn">{{todoReq}}<text class="rqu">张在等</text></view></view>
     </view>
     <view class="tg {{isBoss && !bossOnly ? 'sep' : ''}}">
-      <view class="tgi" wx:if="{{!(isBoss && !bossOnly)}}" bindtap="goApprove"><view class="mic gappr"></view><view class="tgt">我的申请</view><view class="tgs" wx:if="{{todo}}">{{todo}} 条在批</view></view>
+      <view class="tgi" wx:if="{{!(isBoss && !bossOnly)}}" bindtap="goApprove"><view class="mic gappr"></view><view class="tgx"><view class="tgt">我的申请</view><view class="tgs" wx:if="{{todo}}">{{todo}} 条在批</view></view></view>
       <view class="tgi" wx:if="{{canPrice}}" bindtap="goPrices"><view class="mic gprice"></view><view class="tgt">指导价</view></view>
-      <view class="tgi" wx:if="{{canQuote}}" bindtap="goQuote"><view class="mic gquote"></view><view class="tgt">出库定价</view></view>
+      <view class="tgi" wx:if="{{canQuote && !moreMode}}" bindtap="goQuote"><view class="mic gquote"></view><view class="tgt">出库定价</view></view>
       <view class="tgi" wx:if="{{canSettle}}" bindtap="goSettle"><view class="mic gsettle"></view><view class="tgt">结算</view></view>
-      <view class="tgi" wx:if="{{canSaleBill}}" bindtap="goSaleBill"><view class="mic gbill"></view><view class="tgt">开销售结算单</view></view>
-      <view class="tgi" wx:if="{{canCustStock}}" bindtap="goCustStock"><view class="mic ginv"></view><view class="tgt">客户存货</view></view>
+      <block wx:if="{{moreMode !== 'ops'}}"><view class="tgi" wx:if="{{canSaleBill}}" bindtap="goSaleBill"><view class="mic gbill"></view><view class="tgt">开销售结算单</view></view></block>
+      <!-- 10-04 待办 T07（22 §7.5）：山晋智能体建议入口格，红点＝有待办；问117：「建议设置」等设置类入口已收进「AI 与提醒设置」二级页 -->
+      <view class="tgi" wx:if="{{canAiTrade || isAdmin}}" bindtap="goAiTrade"><view class="mic gai"><image class="aih" src="/images/ai-rig/ai-head-ico.png" mode="aspectFit" /></view><view class="tgt"><text class="gbr">{{aiHead}}</text>{{aiTail}}</view><view class="tdot" wx:if="{{aiDot}}"></view></view>
+      <view class="tgi" wx:if="{{canBossReport && moreMode !== 'ops'}}" bindtap="goReport"><view class="mic grpt"></view><view class="tgt">经营报告</view></view>
+      <block wx:if="{{moreMode !== 'ops'}}">
+        <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goSfc"><view class="mic grep"></view><view class="tgt">收发存报表</view></view>
+        <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goBinder"><view class="mic gbinder"></view><view class="tgt">装订清单</view></view>
+      </block>
       <view class="tgi" wx:if="{{canFund}}" bindtap="goClimit"><view class="mic gclimit"></view><view class="tgt">预付额度</view></view>
-      <view class="tgi" wx:if="{{bossOnly}}" bindtap="goReport"><view class="mic grpt"></view><view class="tgt">经营报告</view></view>
-      <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goSfc"><view class="mic gsfc"></view><view class="tgt">收发存报表</view></view>
-      <view class="tgi" wx:if="{{canSfc && !bossOnly}}" bindtap="goBinder"><view class="mic gbinder"></view><view class="tgt">装订清单</view></view>
+      <view class="tgi" wx:if="{{canCustLimit}}" bindtap="goCustLimit"><view class="mic gclimit"></view><view class="tgt">客户额度</view></view><!-- 问1298-10：运维、公司领导选集采／本部时，预付额度旁补一格，进所选账的客户额度页 -->
+      <view class="tgi" wx:if="{{canCustBook}}" bindtap="goCustBook"><view class="mic gclimit"></view><view class="tgt">预付额度</view></view><!-- 问597 入口：集采、本部的领导与业务经理（与 canFund 互斥），进客户额度页 -->
+      <view class="tgi" wx:if="{{showMore}}" bindtap="goMoreTools"><view class="mic gmore"></view><view class="tgt">更多工具</view></view><!-- 问117：显隐＝其下子项（开销售结算单、收发存报表、装订清单、月末试结 canFund、外部寄存；问423 加出库定价）任一可见 -->
+      <view class="tgi" bindtap="openSettings"><view class="mic gnotice"></view><view class="tgt">设置</view></view><!-- 问596：开半屏不跳页，不带 › -->
+      <view class="tgi tge"></view>
     </view>
   </view>
 
-  <!-- 2026-09-23 待办 1.6 M2：设置不是业务工具，单独一张卡放最底（通知提醒、账号资料、协议、退出登录都在弹层里） -->
-  <view class="card menucard setcard" style="margin-top:32rpx">
-    <view class="mrow" bindtap="openSettings">
-      <view class="mic gnotice"></view>
-      <view class="mt">设置</view>
-    </view>
-  </view>
+  <!-- 10-04 20 号入口（10-14 已收）：业务经理单独一组，不进业务工具宫格；闻喜库/其他岗不出 -->
+
+  <!-- 问596（11-05 用户「全放在设置里。设置补全右下角那个格子」，预览通过）：底部设置面板 .setcard 撤掉；「设置」进业务工具末格，
+       AI 与提醒设置、清理本机缓存、我的最近操作三行收进设置半屏，显隐条件原样照搬 -->
 
   <!-- 物采视角：最近入库（C-26）-->
   <view wx:if="{{isPurchaseView && purchaseRecent.length}}">
     <view class="glabel" style="margin-top:16rpx">
       <text>最近入库</text>
-      <text class="glr" bindtap="goAllInbound">查看全部 ›</text>
+      <text class="glr" bindtap="goAllInbound">查看全部 <text class="zf"></text></text>
     </view>
     <view class="bare">
       <view class="p-flow-row" wx:for="{{purchaseRecent}}" wx:key="code" data-id="{{item._id}}" bindtap="openInbound">
@@ -141,7 +171,7 @@
 
 <!-- 核实到货弹层（2026-09-20）：库管待办点开就是那一张单，不再是"去流水页自己找"。
      detail:397 那个按钮保留不动——弹层是新增的近路，不是替换。 -->
-<verify-sheet show="{{vfOpen}}" list="{{vfList}}" bind:close="closeVerify" bind:done="onVerifyDone" />
+<inbound-hold-sheet show="{{ihOpen}}" list="{{ihList}}" bind:close="closeHold" bind:done="onVerifyDone" />
 
 <!-- 设置（2026-09-20）：点开、改一下、关掉——典型轻操作，做成本页半屏弹层，不新建路由。
      「设置」那一行不带 ›（开弹层不跳页）；弹层里真跳页的行才带 ›；「当前岗位」只是显示、不做成可点样。
@@ -150,20 +180,19 @@
      依据：Apple《HIG · Alerts》「uncommon destructive action that they can't undo → 要弹确认」；
      以及今晚那条「确认要说清代价」。**数字写在按钮上**，让他点之前就看见规模。
      原因填一次、对这一批都生效 —— 46 笔逐条填原因是折磨人，而原因本身是同一个。 -->
-<sheet show="{{sealOpen}}" title="封账关闭" sub="这些单永远走不完，关掉它们不再出现在待办里"
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{sealOpen}}" title="封账关闭"
        mask-close="{{false}}" confirm-close="{{!!sealWhy}}" bind:close="closeSeal">
-  <view class="sealtip">账上的数一个不动 —— 结算状态、开票状态、核实状态、库存、成本全是原样。只是不再出现在待办里。关错了随时能在单据详情里重新打开。</view>
   <!-- ★ 2026-09-20 审核定：原因框**摆在清单上面**，不摆下面。
        理由是实测的：这一批有 46 笔，清单撑得老长 —— 原因框在底下，他得先划过 46 行才看见
        「这里还有个必填」；而按钮上写着「关闭这 46 笔」，看着像点了就能走。
        必填项要在他动手之前就露脸，不能藏在清单尽头。 -->
   <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
-  <textarea class="fixwhy sealwhy" wx:if="{{sealRows.length}}" cursor-spacing="160" maxlength="60" value="{{sealWhy}}"
+  <textarea disable-default-padding class="fixwhy sealwhy" wx:if="{{sealRows.length}}" cursor-spacing="160" maxlength="60" value="{{sealWhy}}"
             placeholder="原因" placeholder-class="sph" bindinput="onSealWhy" />
   <view class="sealload" wx:if="{{sealLoading}}">正在找…</view>
   <view class="sealload" wx:elif="{{!sealRows.length}}">没有需要关的单据</view>
   <view class="sealrow" wx:for="{{sealRows}}" wx:key="id">
-    <view class="srl"><text class="src">{{item.code}}</text><text class="srd">{{item.date}} · {{item.party}}</text></view>
+    <view class="srl"><text class="src">{{item.code}}</text><text class="srd">{{item.date}}　{{item.party}}</text></view>
     <text class="srw">{{item.weight}} 吨</text>
   </view>
   <view class="sealerr" wx:if="{{sealErr}}">{{sealErr}}</view>
@@ -172,11 +201,20 @@
   </view>
 </sheet>
 
-<sheet show="{{setOpen}}" title="设置" has-foot="{{false}}" bind:close="closeSettings">
-  <view class="srow" bindtap="goProfile">账号资料<text class="sarr">›</text></view>
-  <view class="srow" bindtap="openNotice">通知提醒<text class="sarr">›</text></view>
-  <view class="srow" bindtap="openPrivacy">隐私政策<text class="sarr">›</text></view>
-  <view class="srow" bindtap="openService">用户服务协议<text class="sarr">›</text></view>
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{clrOpen}}" title="清理本机缓存" bind:close="clrClose">
+  <view class="qa-cells"><view class="qa-cc"><text class="qa-ck">对话草稿（条）</text><text class="qa-cv">{{clrD}}</text></view><view class="qa-cc"><text class="qa-ck">暂存输入（条）</text><text class="qa-cv">{{clrP}}</text></view></view>
+  <view slot="foot" class="foot"><view class="qa-bn" bindtap="clrClose" aria-role="button">取消</view><view class="qa-bn qa-bp" bindtap="clrDo" aria-role="button">清空</view></view>
+</sheet>
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{setOpen}}" title="设置" has-foot="{{false}}" bind:close="closeSettings">
+  <view class="srow" bindtap="goProfile">账号资料<text class="sarr"><text class="zf"></text></text></view>
+  <view class="srow" bindtap="openNotice">通知提醒<text class="sarr"><text class="zf"></text></text></view>
+  <view class="srow" wx:if="{{canRecap}}" bindtap="goRecap">月度回顾<text class="sarr"><text class="zf"></text></text></view><!-- 问812：月度回顾从业务工具格和更多工具移进设置，可见岗位照旧（领导、业务经理、运维，仅本人） -->
+  <view class="srow" wx:if="{{canAiSet || isAdmin || canAiMem || canPref || canRemindCfg}}" bindtap="goToolSet">AI 与提醒设置<text class="sarr"><text class="zf"></text></text></view>
+  <view class="srow" wx:if="{{canClr}}" bindtap="clrOpen">清理本机缓存</view><!-- 问596：开另一张半屏，先关设置再开，不带 › -->
+  <view class="srow" wx:if="{{canRecent}}" bindtap="goOps" data-p="recent">我的最近操作<text class="sarr"><text class="zf"></text></text></view>
+  <view class="srow" bindtap="openPrivacy">隐私政策<text class="sarr"><text class="zf"></text></text></view>
+  <view class="srow" bindtap="openService">用户服务协议<text class="sarr"><text class="zf"></text></text></view>
   <!-- 2026-09-20 撤掉「当前岗位」这一行：它显示的是 {{roleName}}，而**用户卡上的岗位标（:11）
        用的是同一个变量** —— 同一个值在同一屏出现两次。
        更要紧的是：两处都是**本机视角**（roleName 来自 getRole()，切视角时 pickRole 会一起改），
@@ -198,12 +236,31 @@
   <!-- 2026-09-23 待办 1.6 M3：运维专属、低频的两件从业务卡收进这里，放在「单号自检」旁边。
        点了先关设置弹层再去（M4/M5：不许弹层叠弹层，返回时也不留一个开着的弹层） -->
   <view class="mrow" wx:if="{{isAdmin}}" bindtap="setAiStats">
-    <text>AI 使用统计</text><text class="sarr">›</text><!-- 返修 V13：会跳页，补 › -->
+    <text>AI 使用统计</text><text class="sarr"><text class="zf"></text></text><!-- 返修 V13：会跳页，补 › -->
   </view>
   <!-- 封账关闭（2026-09-20）：给的是"有些事永远走不完"的出路，不是"今天不想办"的开关 —— 所以不在日常业务入口里 -->
   <view class="mrow" wx:if="{{isAdmin}}" bindtap="setSeal">
     <text>封账关闭</text>
   </view>
+  <!-- 2026-10-05 运维乙档①②④（预览 运维乙档-1入口）：修数据四行，只运维；先关设置弹层再去 -->
+  <block wx:if="{{isAdmin}}">
+    <view class="ssec">修数据</view>
+    <view class="mrow" bindtap="goOps" data-p="plan"><text>修计划状态</text><text class="sarr"><text class="zf"></text></text></view>
+    <view class="mrow" bindtap="goOps" data-p="merge"><text>客户名合并</text><text class="sarr"><text class="zf"></text></text></view>
+    <view class="mrow" bindtap="goOps" data-p="transfer"><text>转交归属</text><text class="sarr"><text class="zf"></text></text></view>
+    <view class="mrow" bindtap="goOps" data-p="phone"><text>手机号重新验证</text><text class="sarr"><text class="zf"></text></text></view>
+  </block>
+  <!-- A19（预览：运维单独一组）：运维健康、使用记录从「修数据」挪出，另起「运维」组；差异页(invcheck)本版没有「我的」入口，不加 -->
+  <block wx:if="{{isAdmin}}">
+    <view class="ssec">运维</view>
+    <view class="mrow" wx:for="{{opsRows}}" wx:key="p" bindtap="goBoard" data-p="{{item.p}}"><text>{{item.t}}</text><text class="sarr"><text class="zf"></text></text></view>
+  </block>
+  <view class="mrow" wx:if="{{isBoss}}" bindtap="goBoard" data-p="patrol"><text>巡检</text><text class="sarr"><text class="zf"></text></text></view>
+  <!-- 问353 353-01：「代办」一组，只运维；放在「切换页签视图」上面 -->
+  <block wx:if="{{isAdmin}}">
+    <view class="ssec">代办</view>
+    <view class="mrow" bindtap="openProxy"><text>替谁办</text><text class="sarr"><text class="zf"></text></text></view>
+  </block>
   <block wx:if="{{isAdmin}}">
     <view class="ssec swsec">切换页签视图</view>
     <view class="srow swrow {{item.on ? 'on' : ''}}" wx:for="{{roles}}" wx:key="key"
@@ -216,3 +273,7 @@
   </block>
   <view class="sout" bindtap="logout">退出登录</view>
 </sheet>
+<!-- 问353：替谁办选人半屏 -->
+<proxysheet lite="{{lite}}" show="{{proxyOpen}}" bind:close="closeProxy" bind:pick="pickProxy" />
+<!-- 问092-7 R10：所属单位半屏（去补全、重新填在原页升起；客户岗仍整页跳） -->
+<orgsheet lite="{{lite}}" show="{{orgShow}}" me="{{me}}" pending="{{profReq.state === 'pending'}}" bind:close="orgClose" bind:done="orgDone" />

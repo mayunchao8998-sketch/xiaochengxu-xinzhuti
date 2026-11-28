@@ -1,0 +1,23 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <bookbar bind:change="onBookChange" />
+  <view class="mon" wx:if="{{label}}">
+    <view class="ma {{canPrev ? '' : 'off'}}" bindtap="prev"><text class="zb"></text></view>
+    <view class="ml">{{label}}</view>
+    <view class="ma {{canNext ? '' : 'off'}}" bindtap="next"><text class="zf"></text></view>
+  </view>
+  <view class="bc"><view class="bdg"><view class="lk"></view>仅本人可见</view></view>
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="err" wx:elif="{{!loading && off}}"><view>AI 记住未开启</view><view class="pc cel" bindtap="turnOn">去开启</view></view>
+  <block wx:elif="{{!loading}}">
+    <view class="cg big"><view class="gc" wx:for="{{cells}}" wx:key="k"><view class="ck">{{item.k}}</view><view class="cv">{{item.v}}</view></view></view>
+    <view class="rv gl">
+      <view class="rh">我问得最多</view>
+      <view class="rr" wx:for="{{top}}" wx:key="k"><view class="rk">{{item.k}}</view><view class="rn">{{item.v}}</view></view>
+    </view>
+    <view class="rv gl">
+      <view class="rh">AI 帮我做了</view>
+      <view class="rr" wx:for="{{did}}" wx:key="k"><view class="rk">{{item.k}}</view><view class="rn">{{item.v}}</view></view>
+    </view>
+  </block>
+</view>

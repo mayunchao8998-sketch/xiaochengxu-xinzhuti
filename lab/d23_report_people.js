@@ -6,6 +6,7 @@
 const sdk = require('wx-server-sdk');
 const S = sdk.__STORE;
 const { load } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const apiFn = load('cloudfunctions/api/index.js');
 require('./seedstock').inject();
 
@@ -20,7 +21,7 @@ function login(role) {
   const oid = 'lab-' + role;
   if (!S.users.some(u => u._openid === oid)) {
     S.users.push({ _id: 'u-' + oid, _openid: oid, name: NAME[role], role: role,
-                   status: 'active' });
+                   status: 'active', orgUnit: ['sales', 'keeper', 'purchase'].indexOf(role) >= 0 ? '贸易分公司' : undefined });
   }
   sdk.__setOpenid(oid);
 }

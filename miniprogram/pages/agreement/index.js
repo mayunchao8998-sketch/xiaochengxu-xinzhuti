@@ -45,8 +45,9 @@ const PRIVACY = [
 
 Page({
   // gx/gy = 光斑跟手机倾斜的位移（L7，由 utils/motion.js 写）
-  data: { title: '', paras: [], gx: 0, gy: 0 },
+  data: { lite: false, title: '', paras: [], gx: 0, gy: 0 },
   onLoad(q) {
+    this.setData({ lite: require('../../utils/lite.js').lite() });
     const privacy = (q && q.type === 'privacy');
     const title = privacy ? '隐私政策' : '用户服务协议';
     this.setData({ title: title, paras: privacy ? PRIVACY : SERVICE });

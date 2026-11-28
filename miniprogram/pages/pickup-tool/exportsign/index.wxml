@@ -1,0 +1,27 @@
+<!-- ⑪ 导出成功：单据轮廓自己描出来 + 盖一记「晋」章。
+     替掉通用对勾（T3）用在提货申请单导出这一步 —— 那是整条流程里最有仪式感的一步：
+     单子出来了、可以去拉货了。一个通用对勾配不上它。
+     轮廓必须 canvas 画（§7.5：wxml 没有内联 SVG，图片做不了描线）；
+     章用的是用户自己那张 seal-logo.png（2026-09-05 换掉我画的方块），
+     砸下去那一圈晕用 box-shadow 扩散，纸跟着震一下，随后一道光掠过纸面。 -->
+<view class="es {{out ? 'out' : ''}} {{receipt ? 'receipt' : ''}} {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{show}}" catchtouchmove="noop"><!-- 走查 V3 -->
+  <view class="receipt-card {{stamped ? 'hit' : ''}}" wx:if="{{receipt}}">
+    <text class="receipt-seal">晋</text>
+    <view class="receipt-title">{{text}}</view>
+    <view class="receipt-cells"><view class="receipt-cell" wx:for="{{cells}}" wx:key="k"><text class="receipt-k">{{item.k}}</text><text class="receipt-v">{{item.v}}<text class="receipt-u">{{item.u}}</text></text></view></view>
+  </view>
+  <view class="esbox {{stamped ? 'hit' : ''}}" wx:if="{{!receipt}}">
+    <canvas type="2d" id="escv" class="escv"></canvas>
+    <view class="esgloss" wx:if="{{stamped}}"></view>
+    <view class="esring" wx:if="{{stamped}}"></view>
+    <image class="esseal" wx:if="{{stamped}}" src="/images/seal-logo.png" mode="widthFix" />
+  </view>
+  <view class="esinfo" wx:if="{{!receipt && (text || cells.length)}}">
+    <view class="est" wx:if="{{text}}">{{text}}</view>
+    <!-- 数格（用户 10-03 定全站标准，样式同 pages/unitstock 的 18 批次明细数格）：两个及以上的数，标签在上、数字在下，各列对齐 -->
+    <view class="cells" wx:if="{{cells.length > 1}}">
+      <view class="cell" wx:for="{{cells}}"><text class="cl">{{item.k}}</text><text class="cv">{{item.v}}<text class="cu" wx:if="{{item.u}}">{{item.u}}</text></text></view>
+    </view>
+    <view class="est1" wx:elif="{{cells.length === 1}}">{{cells[0].v}}{{cells[0].u}}</view>
+  </view>
+</view>

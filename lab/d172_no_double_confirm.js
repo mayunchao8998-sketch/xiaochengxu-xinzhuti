@@ -4,6 +4,7 @@ const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
 const { load, S, as } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -16,9 +17,9 @@ const eff = rs => rs.filter(r => r && r.ok && !(r.data && (r.data.already || r.d
   S.users = [
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
     { _id: 'u-b2', _openid: 'o-b2', name: '领导乙', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
-    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'u-k2', _openid: 'o-k2', name: '库管乙', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true },
+    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'u-k2', _openid: 'o-k2', name: '库管乙', role: 'keeper', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active', phoneVerified: true },
     { _id: 'u-g', _openid: 'o-g', name: '张客户', role: 'guest', status: 'active', phoneVerified: true, company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' }
   ];
@@ -61,6 +62,12 @@ const eff = rs => rs.filter(r => r && r.ok && !(r.data && (r.data.already || r.d
   rs = await twice('o-k', 'o-k2', { action: 'confirmCustStock', id: J._id });
   ok(eff(rs) === 1 && S.customer_stock_ledger.length === 1, '客户存货两个库管同时确认入账：台账只落 1 行（落了 ' + S.customer_stock_ledger.length + '）');
 
+  // 2026-09-24 C7 批 2-12：再点确认照这张单真实状态回话（已驳回说已驳回；还没传齐的原句不变）
+  { const JR = Object.assign({}, J, { _id: 'csR', code: 'KH-RK-R', status: 'rejected' }), JW = Object.assign({}, J, { _id: 'csW', code: 'KH-RK-W', status: 'wenxi_upload' });
+    S.customer_stock_jobs.push(JR, JW);
+    as('o-k'); const r1 = await api.main({ action: 'confirmCustStock', id: 'csR' });
+    as('o-k'); const r2 = await api.main({ action: 'confirmCustStock', id: 'csW' });
+    ok(!r1.ok && r1.msg === '这张单已驳回' && !r2.ok && r2.msg === '现场资料尚未传齐', '2-12 再点确认：已驳回的回「' + r1.msg + '」，没传齐的回「' + r2.msg + '」'); }
   console.log(bad ? ('\n❌ d172 有 ' + bad + ' 处不对') : '\n✅ d172 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

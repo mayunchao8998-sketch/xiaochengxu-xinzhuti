@@ -1,7 +1,9 @@
 {
   "usingComponents": {
     "brandload": "/components/brandload/index",
-    "ai-card": "/components/ai-card/index"
+    "ai-card": "/pages/profit/components/ai-card/index",
+    "emptydraw": "/components/emptydraw/index",
+    "bookbar": "/components/bookbar/index"
   },
   "navigationBarTitleText": "出库定价",
   "enablePullDownRefresh": true

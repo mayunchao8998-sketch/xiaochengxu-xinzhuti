@@ -24,8 +24,8 @@ function seed() {
     { _id: 'u-b', _openid: 'o-b', name: '领导', role: 'boss', status: 'active', phoneVerified: true },
     { _id: 'u-b2', _openid: 'o-b2', name: '领导乙', role: 'boss', status: 'active', phoneVerified: true },
     // 2026-09-23 待办 1.7：分公司领导两位——一位和单据同单位，一位别的单位
-    { _id: 'u-bE', _openid: 'o-bE', name: '电商领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
-    { _id: 'u-bT', _openid: 'o-bT', name: '天津领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '天津分公司' },
+    { _id: 'u-bE', _openid: 'o-bE', name: '集采领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '集采分公司' },
+    { _id: 'u-bT', _openid: 'o-bT', name: '本部领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active', phoneVerified: true },
     { _id: 'u-k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true },
     { _id: 'u-p', _openid: 'o-p', name: '物采', role: 'purchase', status: 'active', phoneVerified: true },
@@ -45,9 +45,9 @@ const wbFull = () => [{ truck: TRUCK, at: new Date(), by: '闻喜库', files: ['
 // 每种业务：各状态怎么造单、调用时带什么参数
 const KINDS = {
   custstock: {
-    states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm', 'completed', 'rejected'],
+    states: ['pending_approval', 'keeper_export', 'wenxi_pending', 'keeper_confirm', 'completed', 'rejected', 'exception'],   // 2026-09-24 4-2：加异常
     make(st) {
-      const j = { _id: 'cs1', code: 'KH-RK-1', direction: 'in', status: st, customerOpenid: 'o-g', _openid: 'o-g', company: '山西立昂钢铁有限公司',
+      const j = { _id: 'cs1', code: 'KH-RK-1', direction: 'in', status: st, prevState: st === 'exception' ? 'keeper_confirm' : '', customerOpenid: 'o-g', _openid: 'o-g', company: '山西立昂钢铁有限公司',
         truck: TRUCK, rows: rows1, actualRows: st === 'keeper_confirm' || st === 'completed' ? rows1 : [], noticeGenerated: true, noticeFileID: 'cloud://n',
         ledgered: st === 'completed', wenxiBills: [], createTime: new Date() };
       S.customer_stock_jobs = [j]; return j;
@@ -58,7 +58,35 @@ const KINDS = {
       uploadWenxiBill: j => ({ id: 'cs_' + j._id, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], pieces: [{ spec: 'Φ16×9000', pieces: 5 }] }),
       confirmCustStock: j => ({ id: j._id }),
       fixCustZone: j => ({ id: j._id, zone: 'B 区 2 排' }),   // 2026-09-23 5.4 返修
-      noteCustMismatch: j => ({ id: j._id, note: '演练补写说明' })   // 2026-09-23 F1 返修
+      noteCustMismatch: j => ({ id: j._id, note: '演练补写说明' }),   // 2026-09-23 F1 返修
+      markCustException: j => ({ id: j._id, type: '件数差异', note: '实点 62 计划 64' }),   // 2026-09-24 4-2
+      clearCustException: j => ({ id: j._id, note: '核清了' }),
+      returnForMore: j => ({ id: j._id, to: j.status === 'keeper_export' ? 'customer' : 'wenxi', type: '资料缺失', note: '演练退回' }),   // 2026-09-24 4-1
+      endRetake: j => ({ id: j._id, reason: '演练结束重拍' }),   // 2026-09-24 4-8（样本不在等接受）
+      reviewRetake: j => { j.retakes = [{ truck: TRUCK, status: 'pending', reason: '照片不清', at: new Date() }]; return { id: 'cs_' + j._id, truck: TRUCK, agree: false, note: '演练' }; },   // 2026-09-27 E4：库管处理闻喜库重拍申请（造成有一条待处理）
+      acceptGap: j => { j.gapPending = true; return { id: j._id, reason: '演练接受缺证' }; },   // 4-8：接受要有在等接受的（造成等接受再调）
+      reportDiff: j => ({ id: j._id, spec: 'Φ16×9000', kind: '少', pieces: 1 }),   // 4-4
+      // 2026-09-24 第 5 批 F5 / F6：客户改单 / 变更 / 取消 / 暂停；库管处理（造成有一份在等的改单）、现场已停用（造成作废中）、导出新版（造成已停用 + 生成了新版）
+      cancelCustStock: j => ({ id: j._id, reason: '演练撤单' }),
+      // 2026-09-26 56 乙案：没提交完的多车申请（applying）才能接着提交 / 整张撤回；样本各状态都不是 applying，服务端按申请号找不到没提交完的那张，回同一句
+      resumeCustApply: j => ({ applyCode: j.code }),
+      withdrawCustApply: j => ({ applyCode: j.code }),
+      reqVerifyWithdraw: j => ({ caseId: 'rv_演练', why: '演练' }),
+      applyCustChange: j => ({ id: j._id, rows: [{ spec: 'Φ16×9000', pieces: 4, weight: 8 }], reason: '演练改单' }),
+      requestCustChange: j => ({ id: j._id, rows: [{ spec: 'Φ16×9000', pieces: 4, weight: 8 }], reason: '演练变更' }),
+      requestCustCancel: j => ({ id: j._id, reason: '演练申请取消' }),
+      requestCustPause: j => ({ id: j._id, reason: '演练申请暂停' }),
+      reviewCustChange: j => { j.changePending = { kind: 'pause', at: new Date(), reason: '演练' }; return { id: j._id, pass: false, note: '演练退回', seenRev: Number(j.rev) || 0 }; },
+      stopNotice: j => { j.notices = [{ ver: 1, status: 'voiding' }]; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
+      fixBatchUnknown: j => { j.direction = 'out'; j.batchUnknown = true; j.batchAlloc = [{ spec: 'Φ16×9000', batch: '批次不明', slot: '', weight: 10, pieces: 5 }];
+        S.customer_stock_ledger.push({ customerOpenid: j.customerOpenid || 'o-g', companyKey: j.companyKey, direction: 'in', spec: 'Φ16×9000', pieces: 5, weight: 10, batch: 'KH-RK-演练-1' });   // 2026-09-25 5x-52：补认的批次要在这家台账里
+        return { id: j._id, batches: [{ spec: 'Φ16×9000', batch: 'KH-RK-演练-1', weight: 10, pieces: 5 }] }; },   // 2026-09-24 第 6 批 D1
+      exportNoticeV2: j => { j.notices = [{ ver: 1, status: 'void' }, { ver: 2, status: 'draft', fileID: 'cloud://n2' }]; return { id: j._id, seenRev: Number(j.rev) || 0 }; },
+      // 2026-09-25 审核 5i F5 暂停 P-1 / P-2：同意了暂停（pauseOnSite 要没点过；三个处理决定要已暂停）
+      pauseOnSite: j => { j.pauseAgreed = { by: '演练', at: new Date() }; delete j.paused; return { id: j._id, how: '电话', who: '闻喜库 · 演练', seenRev: Number(j.rev) || 0 }; },
+      resumeOnSite: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; return { id: j._id, how: '电话', who: '闻喜库 · 演练', reason: '演练恢复', seenRev: Number(j.rev) || 0 }; },
+      pauseRevise: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; const r0 = (j.rows || [])[0] || { spec: 'Φ16×9000', pieces: 4, weight: 8 }; return { id: j._id, rows: [{ spec: r0.spec, pieces: Math.max(0, Number(r0.pieces || 0) - 1), weight: Number((Number(r0.weight || 0) / 2).toFixed(3)) }], reason: '演练按已完成改', seenRev: Number(j.rev) || 0 }; },
+      pauseCancel: j => { j.pauseAgreed = { by: '演练', at: new Date() }; j.paused = { by: '演练', how: '电话', who: '闻喜库', at: new Date() }; return { id: j._id, reason: '演练整车取消', seenRev: Number(j.rev) || 0 }; }
     }
   },
   plan: {
@@ -82,14 +110,18 @@ const KINDS = {
       cancelMyPlan: p => ({ planId: p._id }),
       applyPlanWithdraw: p => ({ planId: p._id, reason: '演练撤回' }),
       resubmitPlan: p => ({ planId: p._id, rows: p.rows, trucks: p.trucks }),
-      issuePickup: p => ({ id: p._id })
+      issuePickup: p => ({ id: p._id }),
+      // 问734 先锁量后定价：补价／确认价只认「锁货＋待定价／待确认价」；参数函数先把样本造成对应价态（状态不对的格子照样带上价态，由状态闸拒）
+      fillPlanPrice: p => { p.priceState = 'pending'; return { planId: p._id, seenRev: Number(p.rev) || 0, prices: { 'Φ14×9000': 3200 } }; },
+      confirmPlanPrice: p => { p.priceState = 'confirming'; return { planId: p._id, seenRev: Number(p.rev) || 0, pass: false, note: '演练退回' }; }
     },
     label: k => k === 'approved:locked' ? '已批准（锁货待提）' : ST.STATES[k]
   },
   order: {
-    states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'completed', 'canceled'],
-    make(st) {
-      const o = { _id: 'o1', code: 'SJTH-202609-001', mode: 'out', date: '2026-09-20', party: '山西立昂钢铁有限公司', truck: TRUCK,
+    states: ['keeper_export', 'wenxi_pending', 'keeper_confirm', 'settle_pending', 'completed', 'canceled', 'exception'],   // 2026-09-24 4-2：加异常（待库管确认时标的）
+    make(st0) {
+      const st = st0 === 'exception' ? 'keeper_confirm' : st0;
+      const o = { _id: 'o1', exception: st0 === 'exception', prevState: st0 === 'exception' ? 'keeper_confirm' : '', code: 'SJTH-202609-001', mode: 'out', date: '2026-09-20', party: '山西立昂钢铁有限公司', truck: TRUCK,
         salesOpenid: 'o-s', salesManager: '业务甲', channel: 'external', payStatus: 'paid', wbRequired: true, voided: st === 'canceled',
         exported: st !== 'keeper_export', wxStatus: { keeper_export: '', wenxi_pending: 'pending', keeper_confirm: 'kconfirm', settle_pending: 'done', completed: 'done', canceled: 'pending' }[st],
         wbConfirmed: st === 'settle_pending' || st === 'completed', saleSettleStatus: st === 'completed' ? 'settled' : 'none',
@@ -102,7 +134,18 @@ const KINDS = {
     args: {
       uploadWenxiBill: o => ({ id: o._id, truck: TRUCK, bill: ['b'], stamp: ['s'], head: ['h'], tail: ['t'], pieces: [{ spec: 'Φ14×9000', pieces: 9 }] }),
       keeperConfirmBill: o => ({ id: o._id }),
-      issueSaleBill: o => ({ id: o._id, rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] })
+      waiveWb: o => ({ id: o._id, why: '演练放行盖章单' }),   // 2026-09-25 审核 5bp 68：领导三个写动作按单位拦
+      sealTodo: o => ({ id: o._id, why: '演练封账关闭' }),
+      resealOrder: o => { o.unsealed = true; return { id: o._id }; },
+      markCustException: o => ({ id: o._id, docKind: 'order', type: '件数差异', note: '实点 8 计划 9' }),   // 2026-09-24 4-2：出库单也能标
+      clearCustException: o => ({ id: o._id, docKind: 'order', note: '核清了' }),
+      returnForMore: o => ({ id: o._id, docKind: 'order', truck: TRUCK, type: '照片不清', note: '车尾看不清' }),   // 2026-09-24 4-1
+      // 2026-09-25 存疑 1：出库单结束重拍（样本挂一条库管同意的重拍）、接受缺证（样本造成「在等接受」）
+      endRetake: o => { o.retakes = [{ truck: TRUCK, status: 'agreed', reason: '照片不清', at: new Date() }]; return { id: o._id, docKind: 'order', truck: TRUCK, reason: '车走了拍不了' }; },
+      acceptGap: o => { o.gapPending = true; return { id: o._id, docKind: 'order', reason: '演练接受缺证' }; },
+      issueSaleBill: o => ({ id: o._id, rows: [{ spec: 'Φ14×9000', weight: 23.427, price: 3200 }] }),
+      // 2026-09-24 C2 批 1-3（C10 10-4）：申请修改进表（作废的单只能申请恢复）
+      applyRequest: o => ({ orderId: o._id, type: o.voided ? 'unvoid' : 'edit', reason: '演练申请', changes: { fields: { remark: '演练' } } })
     }
   },
   // 2026-09-23 待办 3.3 第二类：核实到货——入库 / 直发（审核要求带一条直发单）/ 已核实 / 作废，外加出库单（服务端必须拒）
@@ -135,7 +178,8 @@ const KINDS = {
   }
 };
 // 闸在拒时的话术（岗位 / 状态 / 归属 / 入口白名单）——命中这些才算「闸拦的」
-const GATE = /说明由库管补写|库区由库管改|只有已入账|不用核实|已完成核实|无权|仅|只有|只能|不归|由(库管|业务经理|领导|负责人|物采|客户)|岗位|不在|已处理|已被处理|不存在|尚未|不能|已作废|没传齐|传齐|已开|已确认|属于其他业务经理|会签名单|未启用|账号无权|闻喜库账号|撤回本人|状态|不用撤回|不用申请|不是已锁货待提/;   // 后三个：C1 进表的计划动作按状态拒的原话
+// 2026-09-24 C7 批 2-12：再点确认照真实状态回话，「这张单已驳回」也是按状态拦
+const GATE = /已驳回|说明由库管补写|库区由库管改|只有已入账|不用核实|已完成核实|无权|仅|只有|只能|不归|由(库管|业务经理|领导|负责人|物采|客户)|岗位|不在|已处理|已被处理|不存在|尚未|不能|已作废|没传齐|传齐|已开|已确认|属于其他业务经理|会签名单|未启用|账号无权|闻喜库账号|撤回本人|状态|不用撤回|不用申请|不是已锁货待提|不用补价|不用确认价/;   // 后三个：C1 进表的计划动作按状态拒的原话
 const noop = r => !!(r && r.ok && r.data && (r.data.already === true || r.data.again === true));
 
 (async function () {
@@ -151,14 +195,15 @@ const noop = r => !!(r && r.ok && r.data && (r.data.already === true || r.data.a
         seed();
         const doc = K.make(st);
         const openid = role === 'sales2' ? 'o-s2' : (role === 'bossE' ? 'o-bE' : (role === 'bossT' ? 'o-bT' : WHO[role]));
-        // 单位维度：计划 / 单据 / 申请归电商分公司；客户存货没有业务经理，恒归公司领导（两位分公司领导都该被拒）
-        if ((role === 'bossE' || role === 'bossT') && rule.kind !== 'custstock') doc.orgUnit = '电商分公司';
+        // 单位维度：计划 / 单据 / 申请归集采分公司；客户存货没有业务经理，恒归公司领导（两位分公司领导都该被拒）
+        if ((role === 'bossE' || role === 'bossT') && rule.kind !== 'custstock') doc.orgUnit = '集采分公司';
         if (rule.action === 'cancelRequest' && role !== 'sales2') doc._openid = openid;   // 撤回：每个岗位测自己提的那条
         const me = S.users.find(u => u._openid === openid);
         const ctx = K.ctx ? K.ctx(doc) : undefined;
+        const ev = K.args[rule.action](doc);   // 2026-09-24 4-8：参数函数可能先把样本造成这个动作要的样子（acceptGap 要「在等接受」），先调它再算表的预期
         const expect = PT.can(me, rule.kind, doc, rule.action, ctx);
         as(openid);
-        const r = await api.main(Object.assign({ action: rule.action }, K.args[rule.action](doc)));
+        const r = await api.main(Object.assign({ action: rule.action }, ev));
         const got = r && r.ok && !noop(r) ? 'allow' : (r && !r.ok && GATE.test(r.msg || '') ? 'gate' : (noop(r) ? 'noop' : 'other'));
         const good = expect ? (got === 'allow' || got === 'other') : (got === 'gate' || got === 'noop');
         const tag = rule.kind + '.' + rule.action + ' · ' + ({ sales2: '别的业务经理', bossE: '同单位分公司领导', bossT: '别单位分公司领导' }[role] || role) + ' · ' + (K.label ? K.label(st) : ST.STATES[st]);
@@ -184,7 +229,7 @@ const noop = r => !!(r && r.ok && r.data && (r.data.already === true || r.data.a
   {
     seed();
     const inv = (id, sales, unit, no, tot) => ({ _id: id, code: id, mode: 'out', voided: false, salesOpenid: sales, orgUnit: unit, saleInvoiceStatus: 'invoiced', saleInvoiceNo: no, saleInvoiceDate: '2026-09-20', saleInvoiceTotal: tot, party: '甲', items: [], logs: [] });
-    S.orders.push(inv('o1', 'o-s', '电商分公司', 'A01', 300), inv('o2', 'o-s', '电商分公司', 'A01', 300), inv('o3', 'o-s', '电商分公司', 'A01', 300), inv('o4', 'o-s2', '天津分公司', 'B02', 50));
+    S.orders.push(inv('o1', 'o-s', '集采分公司', 'A01', 300), inv('o2', 'o-s', '集采分公司', 'A01', 300), inv('o3', 'o-s', '集采分公司', 'A01', 300), inv('o4', 'o-s2', '物资贸易总部', 'B02', 50));
     const all = S.orders.filter(o => o.saleInvoiceStatus === 'invoiced');
     for (const oid of ['o-b', 'o-bE', 'o-bT', 'o-a', 'o-k', 'o-p', 'o-s', 'o-s2', 'o-g', 'o-w']) {
       as(oid); const r = await api.main({ action: 'qSaleInvoiceDone' });

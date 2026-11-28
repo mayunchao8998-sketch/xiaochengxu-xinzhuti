@@ -4,6 +4,8 @@
   "enablePullDownRefresh": true,
   "usingComponents": {
     "sheet": "/components/sheet/index",
+    "unitseg": "/components/unitseg/index",
+    "bookbar": "/components/bookbar/index",
     "emptydraw": "/components/emptydraw/index"
   }
 }

@@ -1,7 +1,10 @@
 {
   "usingComponents": {
-    "ai-card": "/components/ai-card/index",
-    "brandload": "/components/brandload/index"
+    "ai-card": "/pages/prices/components/ai-card/index",
+    "brandload": "/components/brandload/index",
+    "remind-strip": "/components/remind-strip/index",
+    "bookbar": "/components/bookbar/index",
+    "newscard": "/components/newscard/index"
   },
   "navigationBarTitleText": "指导价",
   "enablePullDownRefresh": true

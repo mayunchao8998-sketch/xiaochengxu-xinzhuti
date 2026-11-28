@@ -8,7 +8,7 @@ const R = p => { try { return fs.readFileSync(path.join(__dirname, '..', 'minipr
 
 console.log('【d109】销项发票导入弹层组件');
 
-const base = 'components/saleinvoice-sheet/';
+const base = 'pages/add-tool/sheets/saleinvoice-sheet/';
 const js = R(base + 'index.js'), wxml = R(base + 'index.wxml'), wxss = R(base + 'index.wxss'), json = R(base + 'index.json');
 
 console.log('\n① 四件套齐、注册了壳');

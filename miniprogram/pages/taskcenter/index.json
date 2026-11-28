@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "任务中心",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {"fade-blur": "/components/fade-blur/index", "proxybar": "/components/proxybar/index"}
+}

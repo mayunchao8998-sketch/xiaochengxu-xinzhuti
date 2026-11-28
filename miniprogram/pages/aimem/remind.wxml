@@ -1,0 +1,68 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <brandload show="{{(tab === 'mine' && loading) || (tab === 'cfg' && cfgLoading)}}" tip="正在载入…" />
+  <view class="err" wx:if="{{tab === 'mine' && !loading && error}}">{{error}}<view class="rty" bindtap="retry">重试</view></view>
+  <view class="tabs segt" wx:if="{{canMine && canCfg}}">
+    <view class="tb segi {{tab === 'mine' ? 'on' : ''}}" data-t="mine" bindtap="pickTab">我的</view>
+    <view class="tb segi {{tab === 'cfg' ? 'on' : ''}}" data-t="cfg" bindtap="pickTab">规则门槛</view>
+  </view>
+  <view class="list" wx:if="{{!loading && !error && tab === 'mine'}}">
+    <view class="row">
+      <view class="rn">暂停所有 AI 主动提醒</view>
+      <view class="sw {{paused ? 'on' : ''}}" bindtap="togglePause"><view class="kn"></view></view>
+    </view>
+    <view class="dimwrap {{paused ? 'dim' : ''}}">
+    <view class="row">
+      <view class="rn">定时提醒</view>
+      <view class="sw {{on ? 'on' : ''}}" bindtap="toggle"><view class="kn"></view></view>
+    </view>
+    <view class="row">
+      <view class="rn">每天最多</view>
+      <view class="step">
+        <view class="sb {{dailyMax <= 1 ? 'dis' : ''}}" bindtap="less">－</view>
+        <view class="sv">{{dailyMax}}<text class="su">条</text></view>
+        <view class="sb {{dailyMax >= 3 ? 'dis' : ''}}" bindtap="more"><text class="zp"></text></view>
+      </view>
+    </view>
+    <view class="row" wx:if="{{wxOk}}">
+      <view class="rn">微信通知</view>
+      <text class="addb" wx:if="{{!wxAuthed}}" bindtap="wxAuth">去开启</text>
+      <view class="sw {{wxOn ? 'on' : ''}}" wx:else bindtap="wxToggle"><view class="kn"></view></view>
+    </view>
+    <view class="grid">
+      <picker class="gc" mode="selector" range="{{fromRange}}" value="{{fromIdx}}" bindchange="pickFrom">
+        <view class="gl">不打扰开始</view><view class="gn">{{fromText}}</view>
+      </picker>
+      <picker class="gc" mode="selector" range="{{toRange}}" value="{{toIdx}}" bindchange="pickTo">
+        <view class="gl">次日结束</view><view class="gn">{{toText}}</view>
+      </picker>
+    </view>
+    <view class="row">
+      <view class="rn">个人静音时段</view>
+      <view class="addb" wx:if="{{!my}}" bindtap="addMy">添加</view>
+      <view class="addb del" wx:else bindtap="delMy">删除</view>
+    </view>
+    <view class="grid" wx:if="{{my}}">
+      <picker class="gc" mode="selector" range="{{myRange}}" value="{{myFromIdx}}" bindchange="pickMyFrom">
+        <view class="gl">开始</view><view class="gn">{{myFromText}}</view>
+      </picker>
+      <picker class="gc" mode="selector" range="{{myRange}}" value="{{myToIdx}}" bindchange="pickMyTo">
+        <view class="gl">结束</view><view class="gn">{{myToText}}</view>
+      </picker>
+    </view>
+    </view>
+  </view>
+  <view class="list cfgl" wx:if="{{!cfgLoading && !cfgError && tab === 'cfg'}}">
+    <view class="row crow {{edit === item.key ? 'sel' : ''}}" wx:for="{{rows}}" wx:key="key">
+      <view class="rl"><text class="rn">{{item.name}}</text><text class="rs">{{item.sub}}</text></view>
+      <view class="rv" data-i="{{index}}" bindtap="openEdit" wx:if="{{edit !== item.key}}">{{item.text}}</view>
+      <view class="ed" wx:else>
+        <input class="ei" wx:for="{{ev}}" wx:for-item="v" wx:for-index="j" wx:key="j" type="digit" cursor-spacing="100" value="{{v}}" data-j="{{j}}" bindinput="onIn" focus="{{j === 0}}" />
+        <view class="eb" bindtap="commit">好</view><view class="eb g" bindtap="cancel">取消</view>
+      </view>
+      <view class="sw {{item.on ? 'on' : ''}}" data-i="{{index}}" bindtap="toggleCfg"><view class="kn"></view></view>
+    </view>
+  </view>
+  <view class="ivgo" wx:if="{{!cfgLoading && !cfgError && tab === 'cfg'}}" bindtap="goInterview"><text>让 AI 访谈建规则</text><text class="ivgo-a"><text class="zf"></text></text></view>
+  <view class="ivgo" wx:if="{{!cfgLoading && !cfgError && tab === 'cfg'}}" bindtap="goDraft"><text>规则草稿</text><text class="ivgo-a"><text class="zf"></text></text></view>
+  <view class="err" wx:if="{{tab === 'cfg' && cfgError}}">{{cfgError}}<view class="rty" bindtap="loadCfg">重试</view></view>
+</view>

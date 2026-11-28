@@ -1,0 +1,68 @@
+/* 2026-10-05 乙组 E14 前端：通知列表（照五页预览「通知-1列表」；1px = 2rpx） */
+.page{ min-height:100vh; box-sizing:border-box; padding:8rpx 32rpx calc(48rpx + env(safe-area-inset-bottom)); background:transparent; color:var(--sand-12); }
+
+.emp{ text-align:center; padding-top:192rpx; }
+.emp .tt{ font-size:var(--fs-3); font-weight:600; color:var(--ink2); }
+.more{ text-align:center; padding:8rpx 0 24rpx; }   /* 2026-10-05 E14 返修 N01：游标没到底就露「加载更多」 */
+.emp.fail{ min-height:100vh; box-sizing:border-box; padding-top:304rpx; }
+.bt{ display:inline-flex; align-items:center; height:60rpx; margin-top:32rpx; padding:0 32rpx; border-radius:999rpx; font-size:var(--fs-2); font-weight:600; color:var(--sand-12);
+  background:rgba(255,255,255,.85); box-shadow:var(--sh-glass),var(--sh-float); }   /* PURE-OK 按钮上沿高光 */
+
+/* 低端机降级：白卡、无模糊无阴影 */
+
+.lite .bglow{ display:none; }
+.page.lite{ background:#FAFAF8; }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 10-17 间距：热区撑到 88rpx，不改版面 */
+.more{ position:relative; }
+.more::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; min-width:100%; height:88rpx; transform:translate(-50%,-50%); }
+
+
+/* 问330／331：顶栏分段（共用 .segt/.segi）＋全部已读染色玻璃；优先块一块玻璃，行间细线；按日期分组 */
+.tb{ display:flex; align-items:center; justify-content:space-between; margin:16rpx 0 24rpx; }
+.tbs .segi{ width:184rpx; }
+.sgn{ margin-left:8rpx; font-size:var(--fs-1); color:var(--sand-11); font-variant-numeric:tabular-nums; }
+.rall{ height:88rpx; padding:0 32rpx; border-radius:44rpx; display:flex; align-items:center; font-size:var(--fs-2); font-weight:600; color:var(--cel-ink);
+  background:linear-gradient(180deg,rgba(66,146,150,.18),rgba(66,146,150,.08)); box-shadow:var(--sh-ring); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px); }
+.rall.dis{ color:var(--sand-10); background:rgba(120,120,128,.10); }
+.lite .rall{ background:var(--sand-3); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.pri{border-radius:32rpx; padding:8rpx 24rpx 0; background:linear-gradient(160deg,var(--c-amber-bg),rgba(255,255,255,.35)); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); box-shadow:var(--sh-glass),var(--sh-sheet);}   /* PURE-OK 优先块玻璃上沿高光 */
+.lite .pri{ background:#FFFFFF; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:var(--sh-ring); }   /* PURE-OK 低端机降级白底（同全站 lite） */
+.prih{ display:flex; align-items:center; height:88rpx; }
+.prii{width:32rpx; height:32rpx; border-radius:50%; border:3rpx solid var(--sand-11); box-sizing:border-box; margin-right:16rpx; border-color:var(--amber-11);}
+.prit{font-size:var(--fs-2); font-weight:600; color:var(--cel-ink); flex:1;}
+.prin{font-size:var(--fs-1); color:var(--cel-ink);}
+.prr,.nr2{ display:flex; padding:24rpx 0; border-top:.5px solid var(--sand-a4); min-height:88rpx; box-sizing:border-box; }
+.prr:active,.nr2:active{ opacity:.7; }
+.sec2 + .nr2{ border-top:0; }
+.dtw{ width:32rpx; flex:none; padding-top:16rpx; }
+.dt2{width:16rpx; height:16rpx; border-radius:50%; background:var(--c-blue); color:var(--cel-ink);}
+.prr .a,.nr2 .a{ flex:1; min-width:0; }
+.r1{ display:flex; align-items:baseline; justify-content:space-between; }
+.t1{ font-size:var(--fs-3); color:var(--sand-12); font-weight:400; min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nr2.un .t1,.prr .t1{ font-weight:600; }
+.nr2.rd .t1{ color:var(--sand-11); }
+.tm{ font-size:var(--fs-1); color:var(--sand-10); margin-left:16rpx; flex:none; }
+.t2{ font-size:var(--fs-2); color:var(--sand-11); margin-top:8rpx; display:flex; min-width:0; }
+.t2 .sb{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.t3{font-size:var(--fs-1); color:var(--sand-11); margin-top:8rpx; font-weight:600;}
+.sec2{font-size:var(--fs-2); font-weight:600; color:var(--c-ink2); padding:32rpx 0 8rpx;}
+.nc{ display:flex; margin-top:8rpx; }
+.ncc{ flex:1; display:flex; flex-direction:column; }
+.nk{ font-size:var(--fs-1); color:var(--sand-11); }
+.nv{ font-size:var(--fs-2); font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* ===== 问1044-b2 ===== */
+.zi{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat}
+.gcap-b .zi{ font-size:var(--fs-3); vertical-align:middle; }
+.zi.dk{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M1.5%2012.5L6%2017l7.5-9M10.5%2015l1.5%201.5%209-9.5'/%3E%3C/svg%3E")}
+.rall.gcap,.lite .rall.gcap,.rall.gcap.dis{height:88rpx;padding:0 8rpx;border-radius:999rpx;background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--cel-ink);}
+.rall.gcap.dis{opacity:.4;}
+.more .bt.gcap{height:88rpx;margin-top:32rpx;padding:0 8rpx;background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);}
+/* 问1143 颜色规范落地（预览 q1140-02__通知列表）：只引令牌 */
+.nr2.un .t1,.prr .t1{color:var(--c-ink);}
+.nr2.rd .t1{color:var(--c-ink2);}
+.t3.am{color:var(--amber-11);}
+.t3.gn{color:var(--grn-11);}
+.t3.bl{color:var(--c-blue);}

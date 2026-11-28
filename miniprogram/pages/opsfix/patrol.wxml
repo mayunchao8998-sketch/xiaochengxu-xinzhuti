@@ -1,0 +1,27 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded}}">
+    <view class="card">
+      <view class="lb0">巡检</view>
+      <view class="nmg"><view class="nmc" wx:for="{{top}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv">{{item.v}}</text></view></view>
+    </view>
+    <view class="card">
+      <view class="hd"><view class="t">制度偏离扫描</view><view class="sub">近 {{days}} 天</view></view>
+      <view class="nmg pl-lv"><view class="nmc" wx:for="{{cells}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.cls}}">{{item.v}}</text></view></view>
+      <view class="pl-r {{item.state ? 'dn' : ''}}" wx:for="{{rows}}" wx:key="key" data-k="{{item.key}}" bindtap="openOne">
+        <view class="pl-l"><view class="pl-t">{{item.title}}</view><view class="sub">{{item.sub}}</view></view>
+        <text class="pl-g {{item.level}}">{{item.state ? (item.state === 'ops' ? '已转' : '已看') : item.lv}}</text>
+      </view>
+      <view class="pl-no" wx:if="{{none}}"><text class="tg gn">无偏离</text></view>
+    </view>
+  </block>
+</view>
+<sheet neutral="{{true}}" show="{{shShow}}" title="{{sh.title}}" lite="{{lite}}" has-foot="{{true}}" bind:close="closeSh">
+  <view class="pl-kv"><text class="pl-k">制度</text><text class="pl-v">{{sh.rule}}</text></view>
+  <view class="pl-kv"><text class="pl-k">操作</text><text class="pl-v">{{sh.act}}</text></view>
+  <view class="nmg"><view class="nmc" wx:for="{{sh.cells}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.am ? 'rd' : ''}}">{{item.v}}</text></view></view>
+  <view slot="foot" class="pl-ft">
+    <view class="pl-b {{sh.state ? 'off' : ''}}" data-to="seen" bindtap="{{sh.state ? '' : 'mark'}}" aria-role="button">标记已看</view>
+    <view class="pl-b ce {{sh.state ? 'off' : ''}}" data-to="ops" bindtap="{{sh.state ? '' : 'mark'}}" aria-role="button">转给运维</view>
+  </view>
+</sheet>

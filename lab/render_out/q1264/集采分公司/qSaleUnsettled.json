@@ -1,0 +1,22 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "id": "JF",
+   "code": "JCK1030",
+   "date": "2026-10-30",
+   "party": "太原客户乙",
+   "weight": 2,
+   "quote": 2550,
+   "fromPlan": false,
+   "lossPending": false,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 2,
+     "quote": 2550
+    }
+   ]
+  }
+ ]
+}

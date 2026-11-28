@@ -1,0 +1,9 @@
+{
+  "name": "aitrade",
+  "version": "0.1.0",
+  "description": "AI 贸易专项云函数（T01：鉴权、配置、存储边界；默认不在生产部署）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2"
+  }
+}

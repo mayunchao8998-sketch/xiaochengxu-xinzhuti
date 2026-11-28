@@ -1,0 +1,217 @@
+# 问1237／1238／1239／1241：凌晨写稿在 GitHub Actions 上跑 Claude（不依赖 Mac）
+# 文件里只出现 secret／vars 的名字，不含任何值。进 GitHub 由审核推（推前过密钥与大文件扫描）。
+# 口：腾讯云函数 briefDesk 一个地址（vars.MB_DESK_URL），读钥匙只能取数，写钥匙只能交稿。
+name: 凌晨写稿（Claude）
+
+on:
+  schedule:
+    # 北京时间 = UTC+8；换算见交回报告。GitHub 常晚 10～60 分钟：最晚那份 03:30 补写＋04:00 Muse＋04:30 挑稿兜底。
+    - cron: '0 17 * * *'      # 北京 01:00 行情分析
+    - cron: '30 17 * * *'     # 北京 01:30 日报分析
+    - cron: '0 18 * * 0'      # 北京周一 02:00 周报分析（UTC 周日 18:00）
+    - cron: '30 18 28-31 * *' # 北京每月 1 号 02:30 月报分析（UTC 月末 18:30；脚本再核 UTC 明天是 1 号）
+    - cron: '30 19 * * *'     # 北京 03:30 补写（只补没写成的，一次为止）
+  workflow_dispatch:
+    inputs:
+      job:
+        description: '手动跑哪类：market 行情｜daily 日报｜weekly 周报｜monthly 月报｜backfill 补写'
+        required: true
+        default: 'daily'
+        type: choice
+        options: [market, daily, weekly, monthly, backfill]
+      testDate:
+        description: '测试日期 YYYY-MM-DD；填了就先在测试集合备数，只读写测试集合，不碰正式稿'
+        required: false
+        default: ''
+        type: string
+      simulateNoQuota:
+        description: '模拟没额度：不调 Claude，每份按「额度用完」记没写成（必须同时填测试日期）'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brief-writer-${{ github.event.schedule || inputs.job }}-${{ inputs.testDate || 'prod' }}
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 定本次任务与日期
+        id: plan
+        shell: bash
+        env:
+          SCHED: ${{ github.event.schedule }}
+          IN_JOB: ${{ inputs.job }}
+          IN_TEST: ${{ inputs.testDate }}
+          IN_SIM: ${{ inputs.simulateNoQuota }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SCHED" ]; then
+            case "$SCHED" in
+              '0 17 * * *')      JOB=market ;;
+              '30 17 * * *')     JOB=daily ;;
+              '0 18 * * 0')      JOB=weekly ;;
+              '30 18 28-31 * *') JOB=monthly ;;
+              '30 19 * * *')     JOB=backfill ;;
+              *) echo "未知 cron，退出"; exit 1 ;;
+            esac
+            TEST=""; SIM="false"
+          else
+            JOB="$IN_JOB"; TEST="$IN_TEST"; SIM="$IN_SIM"
+          fi
+          if [ "$SIM" = "true" ] && [ -z "$TEST" ]; then echo "模拟没额度必须填测试日期，不许碰正式稿，退出"; exit 1; fi
+          if [ -n "$TEST" ] && ! echo "$TEST" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then echo "测试日期格式不对"; exit 1; fi
+          SKIP=false
+          # 月报：cron 在每月 28～31 日 UTC 都触发，只有「UTC 明天是 1 号」才真跑
+          if [ "$JOB" = monthly ] && [ -z "$TEST" ] && [ "$(date -u -d 'tomorrow' +%d)" != "01" ]; then SKIP=true; echo "今天不是月末，月报不跑"; fi
+          DAY="${TEST:-$(TZ=Asia/Shanghai date +%F)}"
+          { echo "job=$JOB"; echo "day=$DAY"; echo "test=$TEST"; echo "sim=$SIM"; echo "skip=$SKIP"; } >> "$GITHUB_OUTPUT"
+          echo "任务=$JOB 日期=$DAY 测试=${TEST:-否} 模拟没额度=$SIM"
+
+      - name: 取备数包（读口，按书与受众分包）
+        if: steps.plan.outputs.skip != 'true'
+        id: pull
+        shell: bash
+        env:
+          MB_DESK_URL: ${{ vars.MB_DESK_URL }}
+          MB_DESK_READ_KEY: ${{ secrets.MB_DESK_READ_KEY }}
+          MB_DESK_WRITE_KEY: ${{ secrets.MB_DESK_WRITE_KEY }}
+          JOB: ${{ steps.plan.outputs.job }}
+          TEST: ${{ steps.plan.outputs.test }}
+        run: |
+          set -uo pipefail
+          mkdir -p work/packs work/out
+          # 测试日期：先在测试集合里按夹具备数（写口，测试动作），再取
+          if [ -n "$TEST" ]; then
+            C=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 -H "X-MB-Key: ${MB_DESK_WRITE_KEY}" -H 'Content-Type: application/json' \
+              -d "{\"action\":\"testPrep\",\"testDate\":\"${TEST}\"}" "${MB_DESK_URL}" || echo 000)
+            echo "测试备数状态：$C"
+          fi
+          TYPE=""; MISS=""
+          if [ "$JOB" = backfill ]; then MISS=claude; else TYPE="$JOB"; fi
+          for AUD in all3 trade cs hq; do
+            BODY=$(python3 -c 'import json,sys; t=sys.argv; d={"action":"pull","aud":t[1]}; \
+              (t[2] and d.update(type=t[2])); (t[3] and d.update(missing=t[3])); (t[4] and d.update(testDate=t[4])); print(json.dumps(d))' "$AUD" "$TYPE" "$MISS" "$TEST")
+            CODE=$(curl -sS -o "work/pull_${AUD}.json" -w '%{http_code}' --max-time 60 \
+              -H "X-MB-Key: ${MB_DESK_READ_KEY}" -H 'Content-Type: application/json' -d "$BODY" "${MB_DESK_URL}" || echo 000)
+            echo "取数口 ${AUD} 状态：$CODE"
+          done
+          python3 - <<'PY'
+          # -*- coding: utf-8 -*-
+          import io, json, re, glob
+          man, n = {}, 0
+          for f in sorted(glob.glob('work/pull_*.json')):
+              try: d = json.load(io.open(f, encoding='utf-8'))
+              except Exception: continue
+              for p in d.get('items', []) if d.get('ok') else []:
+                  fn = re.sub(r'[^A-Za-z0-9_\-]', '_', str(p['id']))
+                  io.open('work/packs/%s.json' % fn, 'w', encoding='utf-8').write(json.dumps(p, ensure_ascii=False))
+                  man[fn] = p['id']; n += 1
+          io.open('work/manifest.json', 'w', encoding='utf-8').write(json.dumps(man, ensure_ascii=False))
+          print('备数包份数：%d' % n)   # 只打份数，不打内容
+          PY
+          rm -f work/pull_*.json
+          [ -n "$(ls work/packs)" ] && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
+
+      - name: 检出写稿规矩
+        if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
+        with:
+          sparse-checkout: |
+            docs/写稿规矩
+
+      - name: Claude 逐份写稿
+        if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true' && steps.plan.outputs.sim != 'true'
+        id: claude
+        continue-on-error: true          # 失败不让整条红，下一步统一分类记「Claude 没写成」
+        uses: anthropics/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515  # v1.0.245（2026-10-07）
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: false         # 不把过程和备数内容打进日志
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Write,Glob"
+          prompt: |
+            你是山晋国贸小程序的凌晨写稿员。全程中文。
+            任务类型：${{ steps.plan.outputs.job }}；日期：${{ steps.plan.outputs.day }}。
+            work/packs/ 下每个 .json 是一份备数包（一家或几家账、一类读者、一类稿）。请对每一份：
+            1. 只读这一份，只用它 facts 里的数，不编数、不引用别份、不串家、不比较别家；
+            2. 写稿规矩照 docs/写稿规矩/ 下的文件（行情分析读「行情分析.md」，日报、周报、月报读「日报周报月报.md」），不另起写法；备数包里的 rules、format 也要遵守；
+            3. 稿里不得出现「待核」「磅差」；吨 3 位小数，元 2 位并加千分位；
+            4. 按备数包 format 写成 JSON（packId、day、type、aud、books、title、body，packId／day／type／aud／books 照抄备数包），存为 work/out/ 下与备数包同名的 .json；
+            5. 某一份写不成就跳过，继续下一份，不要停下问我。
+            不要把业务数输出到对话里，不要读 work/packs 和 docs/写稿规矩 以外的文件，不要联网，不要执行命令。
+
+      - name: 分类记录并交稿（写口）
+        if: always() && steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true'
+        shell: bash
+        env:
+          MB_DESK_URL: ${{ vars.MB_DESK_URL }}
+          MB_DESK_WRITE_KEY: ${{ secrets.MB_DESK_WRITE_KEY }}
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+          SIM: ${{ steps.plan.outputs.sim }}
+          TEST: ${{ steps.plan.outputs.test }}
+          EXEC_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          # -*- coding: utf-8 -*-
+          import io, json, os, re, glob, urllib.request, urllib.error
+          url, key, test = os.environ['MB_DESK_URL'], os.environ['MB_DESK_WRITE_KEY'], os.environ.get('TEST', '')
+          sim = os.environ.get('SIM') == 'true'
+          outcome = os.environ.get('CLAUDE_OUTCOME', '')
+          man = json.load(io.open('work/manifest.json', encoding='utf-8'))
+          # 整体失败原因：只认类别；判不出一律 other（当「Claude 没写成」走回落，不许空着）
+          whole = ''
+          if sim: whole = 'quota_simulated'
+          elif outcome != 'success':
+              txt = ''
+              ef = os.environ.get('EXEC_FILE', '')
+              if ef and os.path.exists(ef):
+                  try: txt = io.open(ef, encoding='utf-8', errors='ignore').read()[-20000:].lower()
+                  except Exception: txt = ''
+              if re.search(r'usage limit|quota|credit balance|billing|exceeded.*(limit|plan)', txt): whole = 'quota'
+              elif re.search(r'rate.?limit|429|overloaded|too many requests', txt): whole = 'rate_limit'
+              elif re.search(r'401|403|authenticat|unauthorized|invalid.*(token|api.?key)|oauth', txt): whole = 'auth'
+              else: whole = 'other'
+          def post(b):
+              if test: b['testDate'] = test
+              req = urllib.request.Request(url, data=json.dumps(b, ensure_ascii=False).encode('utf-8'),
+                    headers={'Content-Type': 'application/json', 'X-MB-Key': key}, method='POST')
+              try:
+                  r = urllib.request.urlopen(req, timeout=60); return r.getcode(), json.loads(r.read().decode('utf-8'))
+              except urllib.error.HTTPError as e: return e.code, {}
+              except Exception: return 0, {}
+          pushed, rej, failed, cats = 0, 0, 0, set()
+          for fn, slot in sorted(man.items()):
+              of = 'work/out/%s.json' % fn
+              doc = None
+              if not sim and os.path.exists(of):
+                  try: doc = json.load(io.open(of, encoding='utf-8'))
+                  except Exception: doc = None
+              if doc is not None:
+                  code, r = post({'action': 'push', 'slot': slot, 'doc': doc})
+                  if code == 200 and r.get('result') == 'accepted': pushed += 1
+                  else: rej += 1; cats.add('push_' + str(r.get('result', code)))   # 被拒原因由云函数侧记库，这里只记类别
+                  continue
+              reason = whole or ('bad_json' if os.path.exists(of) else 'not_written')
+              post({'action': 'fail', 'slot': slot, 'reason': reason})
+              failed += 1; cats.add(reason)
+          # 日志只打份数、类别，不打业务数和稿内容；失败不重试，补写由 03:30 那条做一次为止
+          print('交稿：收下 %d 份；被拒 %d 份；Claude 没写成 %d 份；类别：%s' % (pushed, rej, failed, sorted(cats) or '无'))
+          PY
+
+      - name: 清理工作目录
+        if: always()
+        shell: bash
+        run: rm -rf work

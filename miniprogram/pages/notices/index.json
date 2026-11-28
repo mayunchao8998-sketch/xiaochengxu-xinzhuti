@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "通知",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "bookbar": "/components/bookbar/index", "oos-sheet": "/pages/notices/oos-sheet/index" }
+}

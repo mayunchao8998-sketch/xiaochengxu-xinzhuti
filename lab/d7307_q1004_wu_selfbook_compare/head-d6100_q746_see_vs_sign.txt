@@ -1,0 +1,51 @@
+
+【d6100】问746 杨晓锋看集采、不批集采
+[api] 耗时 qPlanDoc 6ms
+  ✅ 看　YXb qPlanDoc 读到集采计划（实 读到）
+[api] 耗时 qPlans 1ms
+  ✅ 看　YXb 已批档 qPlans 含集采计划（实 PJA）
+[api] 耗时 qSearch 15ms
+  ✅ 看　YXb qSearch 搜得到集采计划（实 PJ,PJA,PS）
+[字段未登记] request boss targetId unregistered
+[字段未登记] request boss applicant unregistered
+[api] 耗时 listRequests 1ms
+  ✅ 看　YXb 已处理的集采计划申请看得到（实 RQ_JD）
+[api] 耗时 qPlans 122ms
+  ✅ 批　YXb 待批档 qPlans 没有集采、有贸易（实 PS）
+[api] 耗时 qTodo 2ms
+  ✅ 批　YXb qTodo 待办里没有集采计划
+[api] 耗时 listRequests 0ms
+  ✅ 批　YXb 待批申请里没有集采计划申请（实 ）
+[api] 耗时 reviewPlan 0ms
+  ✅ 批　YXb reviewPlan 批集采 → 拒且库不变（实 无权限或不存在）
+[api] 耗时 reviewRequest 0ms
+  ✅ 批　YXb reviewRequest 批集采计划申请 → 拒且库不变（实 无权限或不存在）
+[api] 耗时 qPlanDoc 0ms
+  ✅ 看　Y2b qPlanDoc 读到集采计划（实 读到）
+[api] 耗时 qPlans 0ms
+  ✅ 看　Y2b 已批档 qPlans 含集采计划（实 PJA）
+[api] 耗时 qSearch 0ms
+  ✅ 看　Y2b qSearch 搜得到集采计划（实 PJ,PJA,PS）
+[字段未登记] request boss targetId unregistered
+[字段未登记] request boss applicant unregistered
+[api] 耗时 listRequests 1ms
+  ✅ 看　Y2b 已处理的集采计划申请看得到（实 RQ_JD）
+[api] 耗时 qPlans 5ms
+  ✅ 批　Y2b 待批档 qPlans 没有集采、有贸易（实 PS）
+[api] 耗时 qTodo 1ms
+  ✅ 批　Y2b qTodo 待办里没有集采计划
+[api] 耗时 listRequests 0ms
+  ✅ 批　Y2b 待批申请里没有集采计划申请（实 ）
+[api] 耗时 reviewPlan 0ms
+  ✅ 批　Y2b reviewPlan 批集采 → 拒且库不变（实 无权限或不存在）
+[api] 耗时 reviewRequest 0ms
+  ✅ 批　Y2b reviewRequest 批集采计划申请 → 拒且库不变（实 无权限或不存在）
+  ✅ 推送　集采计划的收件人不含 bookAll 档、含集采领导（实 FAKE_JCb,FAKE_boss）
+  ✅ 推送　贸易计划照发给 bookAll 档（对照）
+[api] 耗时 qPlanDoc 0ms
+  ✅ 对照　无 bookAll 的贸易分公司领导看集采计划 → 拒
+  ✅ planscope 代码里没有姓名特判
+  ✅ 批的范围 planUnitsOf 不含集采（planUnits 没加集采）
+
+结果：✅ 全部通过（23 条断言）
+exit 0

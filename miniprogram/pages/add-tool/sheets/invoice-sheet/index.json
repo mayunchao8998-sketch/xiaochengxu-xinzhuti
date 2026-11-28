@@ -1,0 +1,11 @@
+{
+  "component": true,
+  "styleIsolation": "apply-shared",
+  "usingComponents": {
+    "sheet": "/components/sheet/index",
+    "oksign": "/components/oksign/index",
+    "ocr-entry": "/components/ocr-entry/index",
+    "ocr-bar": "/components/ocr-bar/index",
+    "ocr-tag": "/components/ocr-tag/index"
+  }
+}

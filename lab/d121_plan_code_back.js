@@ -14,8 +14,8 @@ const TRUCK = [{ truckNo: '晋M12345', driver: '张三', driverPhone: '138500000
 (async () => {
   console.log('【d121】计划单号要带回来');
   S.users = [
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active' },
-    { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' }
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西立昂钢铁有限公司' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-09-01', voided: false,
     items: [{ spec: 'Φ16×9000', weight: 500, pieces: 200, settled: true, costPrice: 3000, costAmount: 1500000 }] }];

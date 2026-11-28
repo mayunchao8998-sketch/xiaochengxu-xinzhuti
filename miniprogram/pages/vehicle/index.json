@@ -1,6 +1,8 @@
 {
   "navigationBarTitleText": "车辆记录",
   "usingComponents": {
-    "brandload": "/components/brandload/index"
+    "brandload": "/components/brandload/index",
+    "emptydraw": "/components/emptydraw/index",
+    "bookbar": "/components/bookbar/index"
   }
 }

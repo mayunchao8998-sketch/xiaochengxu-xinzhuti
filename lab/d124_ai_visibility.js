@@ -19,8 +19,17 @@ const BANNED = ['breakeven', 'receivables', 'credit', 'myProfit', 'customer', 'r
 
 console.log('\n① 岗位闸：INTENTS.roles 里客户只该有这三项');
 const guestIntents = Object.keys(asst.INTENTS).filter(k => asst.INTENTS[k].roles.indexOf('guest') >= 0).sort();
-ok(JSON.stringify(guestIntents) === JSON.stringify(['myPlans', 'planDraft', 'stock']),
-   '客户能调的只有 现货 / 我的计划 / 起草计划　得 ' + guestIntents.join('、'));
+ok(JSON.stringify(guestIntents.filter(k => k !== 'queryMetric')) === JSON.stringify(['myPlans', 'planDraft', 'priceHistory', 'stock', 'vehicleTrips']),   /* 2026-09-24 AI 开放（审核定）：客户加价格涨跌（客户版，只给涨跌额）、车辆趟次（本公司，不给单号） */
+   '客户能调的只有 现货 / 我的计划 / 起草计划 / 价格涨跌（客户版）/ 本公司车辆趟次　得 ' + guestIntents.filter(k => k !== 'queryMetric').join('、') + (guestIntents.indexOf('queryMetric') >= 0 ? '（另有 queryMetric，下面单独核）' : ''));
+// 审核 10-19：问089-6 查指标工具 queryMetric 的岗位表带客户，靠指标表逐行再拦。这里不放宽，改成逐行核：
+//   客户能看的指标行只许是上面五项的客户版（现货吨、价格涨跌），背后意图也必须在五项里；开关关着时客户线上工具面里没有它
+{
+  const M = require('../cloudfunctions/ai/metrics.js');
+  const gRows = M.ROWS.filter(r => r.roles.indexOf('guest') >= 0);
+  ok(gRows.map(r => r.id).sort().join(',') === 'price_change,stock_spot_guest' && gRows.every(r => ['stock', 'priceHistory'].indexOf(r.intent) >= 0),
+     '指标表里客户能看的只有 现货吨（可售）、价格涨跌，背后意图是 stock／priceHistory　得 ' + gRows.map(r => r.id + '→' + r.intent).join('、'));
+  ok(asst.toolsFor('guest').map(x => (x.function || x).name || x).indexOf('queryMetric') < 0, '开关关着：客户线上工具面里没有 queryMetric');
+}
 BANNED.forEach(i => ok(asst.INTENTS[i] && asst.INTENTS[i].roles.indexOf('guest') < 0, '客户调不了 ' + i));
 
 console.log('\n② 闻喜库：一个工具都不该有（用户定：闻喜库不用 AI，不给入口、不给额度）');
@@ -54,7 +63,7 @@ ok(!/\/\/ qGuestQuotes：只给挂牌价与涨跌/.test(dataJs),
 
 console.log('\n⑤ 起草计划：表里不许出现任何价格字段（客户侧一旦有我方的价，减个价差就是入库价）');
 const aJs = src('assistant.js');
-const draftBlk = (aJs.match(/if \(intent === 'planDraft'\)[\s\S]*?needConfirm: true \};/) || [''])[0];
+const draftBlk = (aJs.match(/if \(intent === 'planDraft'\)[\s\S]*?needConfirm: true[^\n]*\};\n/) || [''])[0];
 ['quotePrice', 'price', 'mill', 'guide'].forEach(k => ok(draftBlk.indexOf(k) < 0, 'draft 里没有 ' + k));
 ok(/customerName: me && me\.role !== 'guest'/.test(draftBlk), '客户自己提计划不带客户名（只有内部岗代录才有）');
 

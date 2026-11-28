@@ -9,9 +9,18 @@
 const fs = require('fs'), path = require('path');
 const { load, S, as, stub } = require('./load');
 const XLSX = require('xlsx-js-style');
-const DESK = path.resolve(__dirname, '../..');
-const KU = DESK + '/厂边库';
-const REF = JSON.parse(fs.readFileSync(__dirname + '/_ref_ledger_in.json', 'utf8'));
+const { KU, need } = require('./extdata');   // 厂边库位置可用 KU 改
+// 2026-10-04 R11-R5-d54：参照文件缺失、读失败、不是对象、一条没有，一律明说「参照缺失」并以非零退出，不静默跳过、不当通过
+//   （参照可用 D54_REF 指到别处，供变异验证：指向不存在的路径，本演练必须红）
+function loadRef() {
+  const f = process.env.D54_REF || (__dirname + '/_ref_ledger_in.json');
+  let v;
+  try { v = JSON.parse(fs.readFileSync(f, 'utf8')); }
+  catch (e) { console.log('  ❌ 参照缺失：' + f + '（' + e.message + '）'); process.exit(2); }
+  if (!v || typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length) { console.log('  ❌ 参照缺失：' + f + ' 不是非空对象，逐单对大表无从对起'); process.exit(2); }
+  return v;
+}
+const REF = loadRef();
 
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -29,8 +38,8 @@ stub.uploadFile = async (o) => { UP.push(o); return { fileID: 'cloud://lab/out/'
 
 Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
 S.users = [
-  { _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active' },
-  { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' }
+  { _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司' }
 ];
 S.orders = []; S.plans = []; S.prices = []; S.counters = []; S.oplogs = []; S.requests = [];
 
@@ -44,7 +53,7 @@ const round3 = (x) => Math.round(Number(x || 0) * 1000) / 1000;
 (async function () {
   // ─────────────── ① 建龙发货表 ───────────────
   console.log('\n══ ① 建龙发货表识别 + 导入（物采）══');
-  const ships = fs.readdirSync(KU + '/07-建龙发货表/2026-08').filter(f => /\.xlsx$/.test(f)).sort();
+  const ships = fs.readdirSync(need(KU + '/07-建龙发货表/2026-08')).filter(f => /\.xlsx$/.test(f)).sort();
   const notices = [];
   for (const f of ships) {
     const id = put(KU + '/07-建龙发货表/2026-08/' + f);
@@ -60,6 +69,7 @@ const round3 = (x) => Math.round(Number(x || 0) * 1000) / 1000;
   }
   // 逐单对大表
   const got = ins();
+  ok(got.length > 0, '建龙发货表导入后入库单数 > 0（空导入不算通过）');
   let hit = 0, miss = [], diff = [];
   got.forEach(o => {
     const t = String(o.ticketNo || '').trim();
@@ -111,7 +121,7 @@ const round3 = (x) => Math.round(Number(x || 0) * 1000) / 1000;
 
   // ─────────────── ③ 建龙结算单 ───────────────
   console.log('\n══ ③ 建龙结算单识别 + 回填（物采）══');
-  const setts = fs.readdirSync(KU + '/02-钢厂结算单/2026-08').filter(f => /\.xlsx$/.test(f)).sort();
+  const setts = fs.readdirSync(need(KU + '/02-钢厂结算单/2026-08')).filter(f => /\.xlsx$/.test(f)).sort();
   for (const f of setts) {
     const id = put(KU + '/02-钢厂结算单/2026-08/' + f);
     const sn = await st('o-p', { action: 'sniff', fileID: id });
@@ -123,15 +133,18 @@ const round3 = (x) => Math.round(Number(x || 0) * 1000) / 1000;
     ok(ap && ap.ok, '  回填：' + (ap && ap.ok ? ('匹配 ' + ap.matched + ' 行') : (ap && ap.msg)));
   }
   let pOk = 0, pDiff = [], pNone = [];
+  const refNoPrice = [];
   ins().forEach(o => {
     const ref = REF[String(o.ticketNo || '').trim()];
     const it = (o.items || [])[0] || {};
     // 结算回填把采购单价写在明细行的 costPrice（settle applyRows / 补录同口径）
     const p = Number(it.costPrice || 0);
-    if (!ref || !ref.price) return;
+    if (!ref) return;
+    if (!(Number(ref.price) > 0)) { refNoPrice.push(o.ticketNo); return; }   // 参照条目缺 price：判红，不静默打勾
     if (!(p > 0)) { pNone.push(o.ticketNo + '（' + o.date + '）'); return; }
     if (Math.abs(p - ref.price) > 0.005) pDiff.push(o.ticketNo + ' ' + p + '≠' + ref.price); else pOk++;
   });
+  ok(refNoPrice.length === 0, '大表参照每条都带采购单价（price）' + (refNoPrice.length ? '；缺 price：' + refNoPrice.join('、') : ''));
   info('回填后结算状态：已结算 ' + ins().filter(o => o.settleStatus === 'settled').length + ' / ' + ins().length + ' 张');
   ok(pDiff.length === 0, '采购单价逐单对大表：' + pOk + ' 张一致' + (pDiff.length ? '；不一致：' + pDiff.join('、') : ''));
   if (pNone.length) info('没回填上单价的（多为结算单未覆盖的日期）：' + pNone.join('、'));
@@ -155,6 +168,15 @@ const round3 = (x) => Math.round(Number(x || 0) * 1000) / 1000;
     const id = put(zipP);
     const ip = await st('o-p', { action: 'invoiceParse', fileID: id });
     ok(ip && ip.ok, '发票包识别：' + (ip && ip.ok ? JSON.stringify(ip).slice(0, 260) : (ip && ip.msg)));
+    // 问894 条14：核销按开票方过滤采购记录（aggSkipOrder：开票方与入库单 party 对不上的整批跳过）。合成样本开票方是「测试有限公司（合成）」，
+    // 与真文件里入库单的 party 不是同一家：先证明「开票方不符必须报没有可核销记录」（只加严的反例），再把入库单 party 改成样本开票方走全链路。
+    if (synth) {
+      const SYN_SELLER = '测试有限公司（合成）', keepParty = ins().map(o => o.party);
+      ok(keepParty.every(pt => pt && pt !== SYN_SELLER), '合成样本前提：入库单 party 与样本开票方「' + SYN_SELLER + '」不同名');
+      const ia0 = await st('o-p', { action: 'invoiceApply', fileID: id });
+      ok(ia0 && ia0.ok === false && !ia0.needConfirm && /没有已结算的采购记录/.test(String(ia0.msg || '')) && ins().every(o => !o.invoiceStatus || o.invoiceStatus === 'none'), '反例：开票方与入库单 party 不符，必须拒并报「没有已结算的采购记录」、一单不盖（' + (ia0 && ia0.msg) + '）');
+      S.orders.forEach(o => { if (o.mode === 'in' && o.voided !== true) o.party = SYN_SELLER; });
+    }
     const ia = await st('o-p', { action: 'invoiceApply', fileID: id });
     if (ia && ia.needConfirm) info('核销要人确认（三方对不平）：' + ia.msg);
     ok(ia && (ia.ok || ia.needConfirm), '发票核销：' + (ia && ia.ok ? JSON.stringify(ia.applied).slice(0, 200) : (ia && ia.msg)));

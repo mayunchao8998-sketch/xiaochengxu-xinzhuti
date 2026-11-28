@@ -1,0 +1,40 @@
+<import src="../head.wxml" />
+<view class="ar {{canPay ? '' : 'nofoot'}}">
+  <proxybar />
+  <template is="arhead" data="{{unit, tab, canExport}}" />
+  <view class="empty" wx:if="{{!ready}}">加载中</view>
+  <view class="empty fail" wx:elif="{{err}}" bindtap="load">{{err}}　点这里重试</view>
+  <block wx:else>
+    <view class="ng c2">
+      <view class="nc"><view class="nk">应收余额（万元）</view><view class="nv big cel">{{s.bal}}</view></view>
+      <view class="nc"><view class="nk">其中逾期（万元）</view><view class="nv big amb">{{s.over}}</view></view>
+    </view>
+    <view class="ng c2">
+      <view class="nc"><view class="nk">累计应收（万元）</view><view class="nv">{{s.tot}}</view></view>
+      <view class="nc"><view class="nk">累计回款（万元）</view><view class="nv">{{s.totPay}}</view></view>
+    </view>
+    <view class="ng c3">
+      <view class="nc"><view class="nk">近月发货（万元）</view><view class="nv">{{s.ship}}</view></view>
+      <view class="nc"><view class="nk">近月回款（万元）</view><view class="nv">{{s.pay}}</view></view>
+      <view class="nc"><view class="nk">欠款客户（家）</view><view class="nv">{{s.owing}}</view></view>
+    </view>
+    <view class="gt">按客户</view>
+    <view class="empty" wx:if="{{!rows.length}}">还没有应收</view>
+    <view class="row" wx:for="{{rows}}" wx:key="key" data-k="{{item.key}}" bindtap="onRow">
+      <view class="rh"><text class="rn">{{item.name}}</text><text class="tg {{item.tag}}" wx:if="{{item.tag}}">逾期 {{item.days}} 天</text><text class="rc">{{item.n}} 张未结清</text></view>
+      <view class="ng c3">
+        <view class="nc"><view class="nk">近月发货（元）</view><view class="nv">{{item.ship}}</view></view>
+        <view class="nc"><view class="nk">近月回款（元）</view><view class="nv">{{item.pay}}</view></view>
+        <view class="nc"><view class="nk">余额（元）</view><view class="nv cel">{{item.bal}}</view></view>
+      </view>
+      <view class="ng c3">
+        <view class="nc"><view class="nk">累计应收（万元）</view><view class="nv">{{item.tot}}</view></view>
+        <view class="nc"><view class="nk">累计回款（万元）</view><view class="nv">{{item.totPay}}</view></view>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{canPay}}">
+    <view class="fade"></view>
+    <view class="fbar"><view class="fb cel" bindtap="onPay" aria-role="button">记一笔回款</view></view>
+  </block>
+</view>

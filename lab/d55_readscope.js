@@ -17,8 +17,8 @@ S.users = [
   { _id: 'u-boss', _openid: 'o-boss', name: '马总',   role: 'boss',     status: 'active' },
   { _id: 'u-keep', _openid: 'o-keep', name: '张库管', role: 'keeper',   status: 'active' },
   { _id: 'u-purc', _openid: 'o-purc', name: '刘物采', role: 'purchase', status: 'active' },
-  { _id: 'u-s1',   _openid: 'o-s1',   name: '王甲',   role: 'sales',    status: 'active' },
-  { _id: 'u-s2',   _openid: 'o-s2',   name: '李乙',   role: 'sales',    status: 'active' },
+  { _id: 'u-s1',   _openid: 'o-s1',   name: '王甲',   role: 'sales',    status: 'active', orgUnit: '电商分公司' },
+  { _id: 'u-s2',   _openid: 'o-s2',   name: '李乙',   role: 'sales',    status: 'active', orgUnit: '电商分公司' },
   { _id: 'u-cust', _openid: 'o-cust', name: '客户丙', role: 'guest',    status: 'active' },
   { _id: 'u-wx',   _openid: 'o-wx',   name: '闻喜库', role: 'wenxi',    status: 'active' }
 ];

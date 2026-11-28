@@ -1,0 +1,27 @@
+<!-- 问353 353-02／02b／03／05：搜索条＋按岗位／按单位胶囊＋细线分组行（不套卡、无头像圆） -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="替谁办" has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!q}}" bind:close="onClose">
+  <view class="sb {{focus ? 'f' : ''}} {{lite ? 'lite' : ''}} {{mo}}">
+    <view class="mag"></view>
+    <input class="tx" value="{{q}}" placeholder="搜索" placeholder-class="ph1" confirm-type="search" bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" />
+    <view class="hot" wx:if="{{q}}" bindtap="clear" aria-role="button" aria-label="清除"><view class="clr"><text><text class="zx"></text></text></view></view>
+  </view>
+  <view class="chips">
+    <view class="hot ch" data-m="role" bindtap="pickMode"><text class="chip {{mode === 'role' ? 'on' : ''}} {{lite ? 'lite' : ''}}">按岗位</text></view>
+    <view class="hot ch" data-m="unit" bindtap="pickMode"><text class="chip {{mode === 'unit' ? 'on' : ''}} {{lite ? 'lite' : ''}}">按单位</text></view>
+  </view>
+  <view class="gap"></view>
+  <view class="none" wx:if="{{state === 'load'}}">加载中</view>
+  <view class="none" wx:elif="{{state === 'fail'}}" bindtap="retry">读取失败，点一下重试</view>
+  <view class="none" wx:elif="{{state === 'none'}}">没有找到「{{q}}」</view>
+  <view class="none" wx:elif="{{state === 'empty'}}">没有可代办的人</view>
+  <block wx:else>
+    <block wx:for="{{groups}}" wx:key="key" wx:for-item="g" wx:for-index="gi">
+      <view class="gh {{gi > 0 ? 'g2' : ''}}">{{g.title}}</view>
+      <view class="pr {{pi === g.items.length - 1 ? 'last' : ''}}" wx:for="{{g.items}}" wx:key="uid" wx:for-item="it" wx:for-index="pi" data-uid="{{it.uid}}" bindtap="pick">
+        <view class="nm"><text wx:for="{{it.nameP}}" wx:key="*this" wx:for-item="s" class="{{s.h ? 'hlt' : ''}}">{{s.t}}</text></view>
+        <view class="rl"><text wx:for="{{it.roleP}}" wx:key="*this" wx:for-item="s" class="{{s.h ? 'hlt' : ''}}">{{s.t}}</text></view>
+        <view class="un"><text wx:for="{{it.unitP}}" wx:key="*this" wx:for-item="s" class="{{s.h ? 'hlt' : ''}}">{{s.t}}</text></view>
+      </view>
+    </block>
+  </block>
+</sheet>

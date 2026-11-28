@@ -1,53 +1,219 @@
-<view class="page">
+<view class="v23 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
 
 
-  <view class="okbanner" wx:if="{{saveOk}}" catchtap="dismissOk">
-    <view class="okhead"><text class="okic">✓</text>指导价已保存 · {{saveOk.date}} · {{saveOk.count}} 条</view>
-    <view class="okline" wx:if="{{saveOk.mirror}}">已按周末规则同时覆盖 {{saveOk.mirror}}</view>
+  <view class="okbanner tint" wx:if="{{saveOk}}" catchtap="dismissOk">
+    <view class="okhead"><view class="bead"></view>指导价已保存</view>
+    <view class="nq okq">
+      <view class="nc"><view class="nl">生效日期</view><view class="nv">{{saveOk.dmd}}</view></view>
+      <view class="nc"><view class="nl">条数</view><view class="nv">{{saveOk.count}}<text class="nu">条</text></view></view>
+    </view>
+    <view class="okline" wx:if="{{saveOk.mirror}}">已按周末规则同时覆盖 {{saveOk.mmd}}</view>
   </view>
 
   <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
-  <view class="tip err" wx:if="{{loadErr}}">{{loadErr}}</view>
+  <view class="err" wx:if="{{loadErr}}"><view class="edot"></view><view class="etx">{{loadErr}}</view></view>
 
   <block wx:if="{{!loading}}">
+    <!-- 2026-10-25 问141-07：价差偏离 103 的 AI 条（只提示，不改价） -->
+    <remind-strip wx:if="{{leadStrips.length}}" items="{{leadStrips}}" lite="{{lite}}" bind:act="onLeadAct" />
 
-    <!-- AI 价格走势预判（2026-09-17，预生成）：只读，不改价 -->
+
+    <view class="mr-go" wx:if="{{mrOk}}" bindtap="goMr">外部行情 <text class="zf"></text></view>
+
+    <!-- 问1063～1066：行情分析（marketBrief 的 read；只照字段读，缺字段的格／线不画；读不到整块不出，退回下面两块） -->
+    <view class="mb-panel p-yel" wx:if="{{mb && !mb.noBrief}}">
+      <view class="mb-hd"><text class="mb-t">行情分析</text><text class="mb-d">{{mb.day}}</text></view>
+      <view class="mb-concl"><text wx:for="{{mb.conclP}}" wx:key="t" class="mb-cd {{item.c ? 'mb-' + item.c : ''}}">{{item.t}}</text></view>
+      <view class="mb-sub" wx:if="{{mb.sub}}">{{mb.sub}}</view>
+      <view class="mb-grid" wx:if="{{mb.cells.length}}">
+        <view class="mb-c" wx:for="{{mb.cells}}" wx:key="k"><view class="mb-k">{{item.k}}</view><view class="mb-v {{item.cls ? 'mb-' + item.cls : ''}}">{{item.v}}</view></view>
+      </view>
+      <view class="mb-chart" wx:if="{{mb.chart}}">
+        <image class="mb-img" src="{{mb.chart.src}}" mode="widthFix" />
+        <view class="mb-pts"><view class="mb-c" wx:for="{{mb.chart.pts}}" wx:key="k"><view class="mb-k">{{item.k}}</view><view class="mb-v mb-v2">{{item.v}}</view></view></view>
+      </view>
+      <view class="mb-act" wx:if="{{mb.act}}"><view class="mb-k">操作</view><view class="mb-at">{{mb.act}}</view></view>
+      <view class="mb-cl" wx:for="{{mb.say}}" wx:key="id" wx:for-item="cl" wx:for-index="ci">
+        <view class="mb-ch" data-c="{{ci}}" bindtap="mbCl" aria-role="button"><text class="mb-say">{{cl.text}}</text><view class="mb-chev {{cl.open ? 'on' : ''}}"></view></view>
+        <view class="mb-cb" wx:if="{{cl.open}}">
+          <view class="mb-sk">来源</view>
+          <view class="mb-v1 mb-src"><text wx:for="{{cl.srcs}}" wx:for-item="s" wx:key="title">{{index ? '；' : '出处：'}}{{s.site}}{{s.title ? '　' + s.title : ''}}{{s.caliber ? '　' + s.caliber : ''}}</text></view>
+          <view class="mb-kv" wx:for="{{cl.srcs}}" wx:for-item="s" wx:key="title" wx:if="{{s.at || s.url}}">
+            <view class="mb-k" wx:if="{{s.at}}">数据截至</view><view class="mb-v1" wx:if="{{s.at}}">{{s.at}}</view>
+            <view class="mb-cp" wx:if="{{s.url}}" data-u="{{s.url}}" bindtap="mbCopy" aria-role="button">复制链接</view>
+          </view>
+          <view class="mb-sk">为什么这么说</view><view class="mb-why">{{cl.why}}</view>
+        </view>
+      </view>
+      <view class="mb-more" wx:if="{{mb.layers.length}}" bindtap="mbMore" aria-role="button"><text>{{mb.open ? '收起依据' : '展开 ' + mb.layers.length + ' 条依据'}}</text><view class="mb-chev {{mb.open ? 'on' : ''}}"></view></view>
+      <view class="mb-layers" wx:if="{{mb.open}}">
+        <view class="mb-ly {{L.tone ? 't-' + L.tone : ''}}" wx:for="{{mb.layers}}" wx:key="i" wx:for-item="L">
+          <view class="mb-lh" data-i="{{L.i}}" bindtap="mbLy" aria-role="button"><text class="mb-n">{{L.no}}</text><view class="mb-tt"><text class="mb-nm">{{L.name}}</text><text class="mb-hd2">{{L.head}}</text></view><view class="mb-chev {{mb.layerOpen === L.i ? 'on' : ''}}"></view></view>
+          <view class="mb-lb" wx:if="{{mb.layerOpen === L.i && (L.cells.length || L.say.length)}}">
+            <view class="mb-cl" wx:for="{{L.say}}" wx:key="id" wx:for-item="cl" wx:for-index="ci">
+              <view class="mb-ch" data-i="{{L.i}}" data-c="{{ci}}" bindtap="mbLc" aria-role="button"><text class="mb-say">{{cl.text}}</text><view class="mb-chev {{cl.open ? 'on' : ''}}"></view></view>
+              <view class="mb-cb" wx:if="{{cl.open}}">
+                <view class="mb-sk">来源</view>
+                <view class="mb-v1 mb-src"><text wx:for="{{cl.srcs}}" wx:for-item="s" wx:key="title">{{index ? '；' : '出处：'}}{{s.site}}{{s.title ? '　' + s.title : ''}}{{s.caliber ? '　' + s.caliber : ''}}</text></view>
+                <view class="mb-kv" wx:for="{{cl.srcs}}" wx:for-item="s" wx:key="title" wx:if="{{s.at || s.url}}">
+                  <view class="mb-k" wx:if="{{s.at}}">数据截至</view><view class="mb-v1" wx:if="{{s.at}}">{{s.at}}</view>
+                  <view class="mb-cp" wx:if="{{s.url}}" data-u="{{s.url}}" bindtap="mbCopy" aria-role="button">复制链接</view>
+                </view>
+                <view class="mb-sk">为什么这么说</view><view class="mb-why">{{cl.why}}</view>
+              </view>
+            </view>
+            <view class="mb-grid" wx:if="{{L.cells.length}}"><view class="mb-c" wx:for="{{L.cells}}" wx:for-item="c" wx:key="k"><view class="mb-k">{{c.k}}</view><view class="mb-v mb-v2">{{c.v}}</view></view></view></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 问1138／1139：热点、政策（marketBrief read 的 news／policy；没有条目整块不出）；各板块各一种染色液态玻璃，条目＝来源（板块主色）／标题／要点／站点日期／复制链接 -->
+    <view class="mb-panel p-hot" wx:if="{{mb && mb.hot.length}}">
+      <view class="mb-hd"><text class="mb-t">热点</text><text class="mb-d">共 {{mb.hot.length}} 条</text></view>
+      <view class="mb-cl nw-it{{item.oa ? ' nw-go' : ''}}" wx:for="{{mb.hot}}" wx:key="k" data-c="hot" data-i="{{index}}" bindtap="mbNc"><view class="nw-src">{{item.src}}<text class="nw-no" wx:if="{{item.no}}">{{item.no}}</text></view><view class="nw-t">{{item.title}}</view><view class="nw-g" wx:if="{{item.gist}}">{{item.gist}}</view><view class="nw-m{{item.oa ? ' nw-mr' : ''}}" wx:if="{{item.meta || item.oa}}"><text>{{item.meta}}</text><view class="nw-jp" wx:if="{{item.oa}}"><view class="nw-ch"></view></view></view><view class="nw-cp" wx:if="{{item.url && !item.oa}}" data-u="{{item.url}}" catchtap="mbCopy" aria-role="button">复制链接</view></view>
+    </view>
+    <view class="mb-panel p-pol" wx:if="{{mb && mb.pol.length}}">
+      <view class="mb-hd"><text class="mb-t">政策</text><text class="mb-d">共 {{mb.pol.length}} 条</text></view>
+      <view class="mb-cl nw-it{{item.oa ? ' nw-go' : ''}}" wx:for="{{mb.pol}}" wx:key="k" data-c="pol" data-i="{{index}}" bindtap="mbNc"><view class="nw-src">{{item.src}}<text class="nw-no" wx:if="{{item.no}}">{{item.no}}</text></view><view class="nw-t">{{item.title}}</view><view class="nw-g" wx:if="{{item.gist}}">{{item.gist}}</view><view class="nw-m{{item.oa ? ' nw-mr' : ''}}" wx:if="{{item.meta || item.oa}}"><text>{{item.meta}}</text><view class="nw-jp" wx:if="{{item.oa}}"><view class="nw-ch"></view></view></view><view class="nw-cp" wx:if="{{item.url && !item.oa}}" data-u="{{item.url}}" catchtap="mbCopy" aria-role="button">复制链接</view></view>
+    </view>
+
+    <!-- 价格走势预判（问090／问144）：每组「判断→依据→对我们的影响→动作＋混元一句」，点组进半屏；只读，不改价 -->
+    <view class="bd-gp" wx:if="{{bd && (!mb || mb.noBrief)}}">
+      <view class="bd-gh"><text class="bd-t">价格走势预判</text><text class="bd-d">{{bd.gen}}</text></view>
+      <view class="bd-hl">{{bd.head}}</view>
+      <block wx:for="{{bd.groups}}" wx:for-item="g" wx:for-index="gi" wx:key="grp">
+        <view class="bd-grp">
+          <view class="bd-r1" data-i="{{gi}}" bindtap="openBd">
+            <view class="bd-nm"><text class="bd-nb">{{g.name}}</text><text class="bd-ni">{{g.count}}</text></view>
+            <image class="bd-chev" wx:if="{{g.hasRep}}" src="{{bd.ic.chev}}" mode="aspectFit" />
+          </view>
+          <block wx:if="{{g.main}}">
+            <view class="bd-vd" data-i="{{gi}}" bindtap="openBd">
+              <view class="bd-vl"><view class="bd-disc"><image class="bd-dci" src="{{g.main.dirIc}}" mode="aspectFit" /></view><text class="bd-big">{{g.main.dirTxt}}</text></view>
+              <view class="bd-sw" wx:if="{{g.main.spark}}"><image class="bd-spark" src="{{g.main.spark}}" mode="aspectFit" /><view class="bd-pt" style="left:{{g.main.sp.x}}rpx;top:{{g.main.sp.y}}rpx" data-k="s{{gi}}" catchtap="ptTog" aria-role="button"></view><view class="bd-tp" wx:if="{{bdPt === 's' + gi}}" style="top:{{g.main.sp.y}}rpx"><text>{{g.main.sp.txt}}</text></view></view>
+            </view>
+            <view class="bd-cells" data-i="{{gi}}" bindtap="openBd">
+              <view class="bd-c" wx:for="{{g.main.judge}}" wx:for-item="c" wx:key="k"><view class="bd-k1">{{c.k}}{{c.u}}</view><view class="bd-v {{c.cls}}">{{c.v}}</view></view>
+              <view class="bd-c"><view class="bd-k1">把握</view><view class="bd-v">{{g.main.conf.t}}<view class="bd-cb"><view class="bd-cbi {{g.main.conf.n >= 1 ? 'on' : ''}}"></view><view class="bd-cbi {{g.main.conf.n >= 2 ? 'on' : ''}}"></view><view class="bd-cbi {{g.main.conf.n >= 3 ? 'on' : ''}}"></view></view></view></view>
+              <view class="bd-c"><view class="bd-k1">方向命中（次）</view><view class="bd-v">{{g.main.dh}}</view></view>
+            </view>
+            <view class="bd-sec">依据</view>
+            <view class="bd-cells" data-i="{{gi}}" bindtap="openBd">
+              <view class="bd-c" wx:for="{{g.main.basis}}" wx:for-item="c" wx:key="k"><view class="bd-k"><view>{{c.k}}</view><view>{{c.u}}</view></view><view class="bd-v {{c.cls}}">{{c.v}}</view></view>
+            </view>
+            <view class="bd-sec">对我们的影响</view>
+            <view class="bd-cells" data-i="{{gi}}" bindtap="openBd">
+              <view class="bd-c" wx:for="{{g.main.imp}}" wx:for-item="c" wx:key="k"><view class="bd-k"><view>{{c.k}}</view><view>{{c.u}}</view></view><view class="bd-v {{c.cls}}">{{c.v}}</view></view>
+            </view>
+            <view class="bd-act" data-i="{{gi}}" bindtap="openBd">
+              <view class="bd-tag {{g.main.act.cls}}"><image class="bd-ti" src="{{g.main.act.ic}}" mode="aspectFit" />{{g.main.act.txt}}</view>
+              <view class="bd-c bd-wk"><view class="bd-k"><view>够卖</view><view>（周）</view></view><view class="bd-v">{{g.main.weeks}}</view></view>
+            </view>
+            <view class="bd-why" wx:if="{{g.main.reason}}"><view class="bd-mtag"><image class="bd-mi" src="{{bd.ic.sparkSm}}" mode="aspectFit" />混元</view><text class="bd-wtx">{{g.main.reason}}</text></view>
+          </block>
+          <view class="bd-ins" wx:for="{{g.insuf}}" wx:for-item="x" wx:key="spec">
+            <view class="bd-ir"><view class="bd-ic"><image class="bd-ici" src="{{bd.ic.thin}}" mode="aspectFit" /></view><text class="bd-inm">{{x.name}}</text><text class="bd-ist">数据不足</text></view>
+            <view class="bd-dash"></view>
+            <view class="bd-cells"><view class="bd-c" wx:for="{{x.cells}}" wx:for-item="c" wx:key="k"><view class="bd-k"><view>{{c.k}}</view><view>{{c.u}}</view></view><view class="bd-v">{{c.v}}</view></view></view>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 问908＋问979：专家观点（外部参考，手工录入、7 天过期）；无条目整块不出 -->
+    <view class="ex-gp" wx:if="{{ex.length && (!mb || mb.noBrief)}}">
+      <view class="ex-h">专家观点</view>
+      <scroll-view class="ex-sv" scroll-x enable-flex="true" show-scrollbar="{{false}}">
+        <view class="ex-row">
+          <view class="ex-c{{item.gz ? ' ex-go' : ''}}" wx:for="{{ex}}" wx:key="id" wx:for-index="xi" data-i="{{xi}}" bindtap="tapCard">
+            <view class="ex-t" data-i="{{xi}}" bindtap="openEx" wx:if="{{!item.gz}}">{{item.text}}</view>
+            <view class="ex-t" wx:else>{{item.text}}</view>
+            <view class="ex-m" data-i="{{xi}}" bindtap="openEx" wx:if="{{!item.gz}}"><text>{{item.source}}</text><text wx:if="{{item.org}}">{{item.org}}</text><text class="ex-d">{{item.pubText}}</text></view>
+            <view class="ex-m" wx:else><text>{{item.source}}</text><text wx:if="{{item.org}}">{{item.org}}</text><text class="ex-d">{{item.pubText}}</text><view class="ex-ar2"><view class="nw-ch"></view></view></view>
+            <view class="ex-lk" wx:if="{{item.url && !item.gz}}" data-i="{{xi}}" catchtap="tapRef" aria-role="button"><view class="ex-pl">外部参考<view wx:if="{{item.web}}" class="ex-cp"></view></view></view>
+            <view class="ex-lk" wx:elif="{{!item.url}}"><view class="ex-tg">外部参考</view></view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 老批次（只有区间、没有预判卡）退回原样 -->
     <ai-card wx:if="{{aiBand}}" ext-class="aicx" title="价格走势预判" tag="AI 研判" date="{{aiBand.gen}}" stale="{{aiBand.stale}}">
       <view class="aib-row" wx:for="{{aiBand.rows}}" wx:key="spec">
         <text class="aib-spec">{{item.spec}}</text>
-        <text class="aib-range">{{item.range}}<text class="aib-u"> 元/吨</text></text>
+        <text class="aib-range">{{item.range}}<text class="aib-u">元/吨</text></text>
         <text class="aib-tr {{item.cls}}">{{item.trend}}</text>
       </view>
-      <view class="aib-note" wx:if="{{aiBand.note}}">{{aiBand.note}}</view>
       <view class="aib-n">区间约八成把握</view>
     </ai-card>
 
-    <view class="glabel" wx:if="{{pending.length}}">这些发货日有到货、还缺当日指导价</view>
-    <view class="bare" wx:if="{{pending.length}}">
+    <!-- 半屏：判断大字＋近 20 期线＋往后 5 期扇形＋三情形＋回测方块、混元一句理由、问 AI（半屏内不留遮罩，问142） -->
+    <view class="bd-dim" wx:if="{{bdSheet}}" bindtap="closeBd"></view>
+    <view class="sxh bd-sheet" wx:if="{{bdSheet}}" catchtap="noop">
+      <view class="bd-grab"></view>
+      <view class="sxb" bindtap="closeBd" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="bd-sh1 sxt"><text class="bd-st">{{bdSheet.title}}</text>
+        <view class="bd-tag {{bdSheet.act.cls}}" style="margin-right:16rpx"><image class="bd-ti" src="{{bdSheet.act.ic}}" mode="aspectFit" />{{bdSheet.act.txt}}</view></view>
+      <view class="bd-vd2">
+        <view class="bd-disc"><image class="bd-dci" src="{{bdSheet.dirIc}}" mode="aspectFit" /></view>
+        <text class="bd-big">{{bdSheet.dirTxt}}</text>
+        <view class="bd-vn"><text class="bd-v2 {{bdSheet.Ec}}">{{bdSheet.E}}</text><text class="bd-vu">元/吨 往后 5 期</text></view>
+        <view class="bd-cf">把握<text class="bd-cft">{{bdSheet.conf.t}}</text><view class="bd-cb"><view class="bd-cbi {{bdSheet.conf.n >= 1 ? 'on' : ''}}"></view><view class="bd-cbi {{bdSheet.conf.n >= 2 ? 'on' : ''}}"></view><view class="bd-cbi {{bdSheet.conf.n >= 3 ? 'on' : ''}}"></view></view></view>
+      </view>
+      <view class="bd-lg"><view class="bd-lgi"><view class="bd-lgl" style="background:#2A251C"></view>挂牌价</view><view class="bd-lgi"><view class="bd-lgl" style="background:rgba(66,146,150,.45)"></view>往后 5 期区间</view><view class="bd-lgi" wx:if="{{bdSheet.canCost}}"><view class="bd-lgl" style="background:#8C6A3A"></view>成本线</view></view>
+      <view class="bd-cw" wx:if="{{bdSheet.chart}}"><image class="bd-chart" src="{{bdSheet.chart}}" mode="aspectFit" /><view class="bd-pt" style="left:{{bdSheet.cp.x}}rpx;top:{{bdSheet.cp.y}}rpx" data-k="c" catchtap="ptTog" aria-role="button"></view><view class="bd-tp" wx:if="{{bdPt === 'c'}}" style="top:{{bdSheet.cp.y}}rpx"><text>{{bdSheet.cp.txt}}</text></view></view>
+      <view class="bd-cells"><view class="bd-c" wx:for="{{bdSheet.px}}" wx:for-item="c" wx:key="k"><view class="bd-k"><view>{{c.k}}</view><view>{{c.u}}</view></view><view class="bd-v">{{c.v}}</view><view class="bd-k2" wx:if="{{c.k2}}">{{c.k2}}</view><view class="bd-v {{c.cls}}" wx:if="{{c.k2}}">{{c.v2}}</view></view></view>
+      <view class="bd-sec">{{bdSheet.btTitle}}</view>
+      <view class="bd-sq" wx:if="{{bdSheet.hits.length}}"><view class="bd-sqi {{h ? 'on' : ''}}" wx:for="{{bdSheet.hits}}" wx:for-item="h" wx:key="index"></view></view>
+      <view class="bd-g2"><view class="bd-g2c" wx:for="{{bdSheet.cells}}" wx:for-item="c" wx:key="k"><view class="bd-k1">{{c.k}}{{c.u}}</view><view class="bd-v {{c.cls}}">{{c.v}}</view></view></view>
+      <view class="bd-why" wx:if="{{bdSheet.reason}}"><view class="bd-mtag"><image class="bd-mi" src="{{bd.ic.sparkSm}}" mode="aspectFit" />混元</view><text class="bd-wtx">{{bdSheet.reason}}</text></view>
+      <view class="bd-sub" bindtap="askBd"><image class="bd-subi" src="{{bd.ic.spark}}" mode="aspectFit" />问 AI</view>
+    </view>
+
+    <!-- 专家观点全文半屏 -->
+    <view class="bd-dim" wx:if="{{exSheet}}" bindtap="closeEx"></view>
+    <view class="sxh bd-sheet" wx:if="{{exSheet}}" catchtap="noop">
+      <view class="bd-grab"></view>
+      <view class="sxb" bindtap="closeEx" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="bd-sh1 sxt"><text class="bd-st">专家观点</text></view>
+      <view class="ex-ttl" wx:if="{{exSheet.title && exSheet.excerpt}}">{{exSheet.title}}</view>
+      <view class="ex-rows">
+        <view class="ex-rw"><text class="ex-rk">来源</text><text class="ex-rv">{{exSheet.source}}</text></view>
+        <view class="ex-rw"><text class="ex-rk">机构</text><text class="ex-rv">{{exSheet.org || '—'}}</text></view>
+        <view class="ex-rw"><text class="ex-rk">发布时间</text><text class="ex-rv">{{exSheet.pubText}}</text></view>
+      </view>
+      <view class="ex-full {{exSheet.excerpt ? 'ex-sum' : ''}}">{{exSheet.text}}</view>
+      <view class="ex-ex" wx:if="{{exSheet.excerpt}}">{{exSheet.excerpt}}</view>
+      <view class="ex-lk ex-lk2" wx:if="{{exSheet.url}}" catchtap="tapRefSheet" aria-role="button"><view class="ex-pl">外部参考<text wx:if="{{exSheet.gz}}" class="ex-ar">›</text><view wx:if="{{exSheet.web}}" class="ex-cp"></view></view></view>
+      <view class="ex-lk ex-lk2" wx:else><view class="ex-tg">外部参考</view></view>
+    </view>
+
+    <view class="bare g3" wx:if="{{pending.length}}">
       <view class="pendr" wx:for="{{pending}}" wx:key="date" data-date="{{item.date}}" bindtap="fillDate">
-        <text class="pendd">{{item.date}}</text>
+        <text class="pendd">{{item.dmd}}</text>
         <text class="pendn">缺 {{item.n}} 档</text>
         <text class="pendgo">填这天</text>
       </view>
-      <button class="fixall" wx:if="{{canEdit}}" loading="{{fixing}}" bindtap="saveAllPending">按当前价补齐全部（{{pending.length}} 天）</button>
     </view>
+    <button class="fixall cap sub" wx:if="{{canEdit && pending.length}}" loading="{{fixing}}" bindtap="saveAllPending">按当前价补齐全部（{{pending.length}} 天）</button>
 
-    <view class="card entrycard" bindtap="goImport">
+    <view class="card g3 entrycard" bindtap="goImport">
       <view class="erow">
         <view class="iic"></view>
         <view class="iel">
           <view class="ien">扫描图片导入指导价</view>
         </view>
-        <text class="iearrow">›</text>
+        <text class="iearrow"><text class="zf"></text></text>
       </view>
     </view>
 
-    <view class="card">
+    <view class="card g3">
       <view class="field">
         <text class="k">生效日期</text>
         <picker mode="date" value="{{date}}" bindchange="onDate">
-          <view class="v">{{date}}</view>
+          <view class="v">{{dateMd}}</view>
         </picker>
       </view>
       <view class="field last">
@@ -58,7 +224,7 @@
 
     <view class="hint warn" wx:if="{{dateHint}}">{{dateHint}}</view>
 
-    <view class="card">
+    <view class="card g3 {{loadErr ? 'dimt' : ''}}">
       <view class="hrow">
         <text class="h1">规格</text>
         <text class="hin">建龙价</text>
@@ -67,30 +233,31 @@
       <view class="prow" wx:for="{{rows}}" wx:key="key">
         <view class="p1">
           <view class="pl">{{item.label}}</view>
-          <view class="pc">{{item.category}} · 进价 {{item.our}}</view>
+          <view class="pc">{{item.category}}　进价 {{item.our}}</view>
         </view>
         <input cursor-spacing="100" class="pin" type="number" value="{{item.mill}}" data-i="{{index}}" bindinput="onMill" />
         <input cursor-spacing="100" class="pin" type="number" value="{{item.net}}" data-i="{{index}}" bindinput="onNet" />
       </view>
     </view>
 
-    <button class="submit" wx:if="{{canEdit}}" loading="{{saving}}" bindtap="save">保存本期指导价</button>
+    <button class="submit cap main" wx:if="{{canEdit}}" loading="{{saving}}" bindtap="save">保存本期指导价</button>
 
 
-    <view class="glabel" wx:if="{{savedDates.length}}">已存报价日期</view>
-    <view class="bare" wx:if="{{savedDates.length}}">
+    <view class="glabel glx" wx:if="{{savedDates.length}}"><text>已存报价日期</text><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="prices"><text class="zdl"></text></view></view>
+    <view class="bare g3" wx:if="{{savedDates.length}}">
       <view class="drow" wx:for="{{savedDates}}" wx:key="date">
         <view class="dinfo">
-          <text class="dd">{{item.date}}</text>
+          <text class="dd">{{item.dmd}}</text>
           <text class="dn">{{item.n}} 条</text>
-          <text class="dmir" wx:if="{{item.mirror}}">周末 · 同 {{item.mirror}}</text>
+          <text class="dmir" wx:if="{{item.mirror}}">周末　同 {{item.mmd}}</text>
         </view>
         <view class="ddel" wx:if="{{canEdit}}" data-date="{{item.date}}" bindtap="delDate">删除</view>
       </view>
     </view>
 
-    <view class="link" bindtap="goInventory">查看库存 ›</view>
+    <view class="link" bindtap="goInventory">查看库存 <text class="zf"></text></view>
 
   </block>
 
+  <newscard wx:if="{{nc}}" item="{{nc}}" bind:close="onNcClose" bind:more="onNcMore" />
 </view>

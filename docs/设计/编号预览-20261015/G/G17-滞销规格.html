@@ -1,0 +1,63 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC",sans-serif;background:#ECE9E3;color:#25272A;padding:30px 40px}
+h1{font-size:18px;font-weight:600;margin-bottom:6px}.meta{font-size:12px;color:#5F6368;margin-bottom:22px}
+.grid{display:flex;gap:28px;align-items:flex-start;margin-bottom:30px}
+.cw .cp{font-size:12px;color:#5F6368;margin-bottom:8px;width:391px}
+.dev{width:391px;padding:8px;border-radius:50px;background:#1C1C1E}
+.ph{width:375px;height:600px;border-radius:42px;overflow:hidden;position:relative;
+ background:radial-gradient(120% 55% at 0% 80%,rgba(214,196,160,.40),transparent 62%),radial-gradient(90% 45% at 100% 6%,rgba(255,255,255,.75),transparent 60%),radial-gradient(80% 40% at 92% 97%,rgba(140,148,156,.34),transparent 60%),linear-gradient(165deg,#F2F0EC,#EAE7E2 58%,#E3DFD8)}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:14px 30px 0;font-size:14px}.sb span{font-size:11px;letter-spacing:1px}
+.head{display:flex;align-items:center;padding:12px 16px 2px;gap:8px}.head .bk{font-size:18px;color:#43464A}.head b{font-size:16px}
+.seg{display:flex;background:rgba(70,76,82,.10);border-radius:14px;padding:3px;margin:8px 16px 0}
+.seg div{flex:1;text-align:center;font-size:13px;padding:6px 0;border-radius:11px;color:#43464A}
+.seg div.on{background:rgba(255,255,255,.92);font-weight:600;color:#25272A;box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(60,66,72,.10)}
+.glass{margin:10px 12px 0;padding:12px 14px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.34));border:1px solid rgba(255,255,255,.72);box-shadow:inset 0 1px 0 #fff,0 10px 26px rgba(60,66,72,.12)}
+.glass .t1{font-size:14px;font-weight:600}.glass .t2{font-size:12px;color:#5F6368;margin-top:3px}
+.hi{padding:6px 16px 0;display:flex;align-items:center;gap:12px}.orb{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#D9DDE6 45%,#C9C2D6 70%,#CFD9CF);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(60,66,72,.15);flex:none}
+.hi b{font-size:18px}.hi div div{font-size:12px;color:#5F6368;margin-top:2px}
+.sec{font-size:12px;color:#5F6368;padding:12px 18px 0}
+.cells{display:flex;margin:8px 0 2px}
+.ce{flex:1;text-align:center;padding:4px 0;border-right:.5px solid rgba(60,66,72,.14)}.ce:last-child{border:0}
+.ce .l{font-size:10.5px;color:#5F6368}.ce .n{font-size:18px;font-weight:600;margin-top:3px;white-space:nowrap}.ce .n small{font-size:10px;font-weight:400;color:#5F6368;margin-left:1px}
+.ce .n.am{color:#7A5F2E}
+/* 提醒卡：统一组件，琥珀色染进玻璃 */
+.rem{margin:10px 12px 0;padding:12px 14px 12px;border-radius:20px;position:relative;overflow:hidden;
+ background:linear-gradient(165deg,rgba(244,226,182,.70),rgba(255,255,255,.40) 62%);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 10px 26px rgba(122,95,46,.14)}
+.rem:before{content:'';position:absolute;left:-20%;top:-70%;width:140%;height:100%;background:radial-gradient(60% 60% at 30% 40%,rgba(255,255,255,.55),transparent 70%)}
+.rem>*{position:relative}
+.rem .tt{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:600;line-height:1.35}
+.rem .tt i{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(122,95,46,.22);color:#7A5F2E;font:600 12px/18px sans-serif;text-align:center;margin-top:1px}
+.rem .ft{display:flex;align-items:center;margin-top:8px}.rem .ft .src{font-size:11px;color:#5F6368;flex:1}
+.btn{height:32px;padding:0 16px;border-radius:16px;background:linear-gradient(#6A747E,#555F69);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.est{display:inline-block;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(122,95,46,.18);color:#7A5F2E;margin-left:4px;font-weight:600}
+.rem.sm .ce .n{font-size:16px}.rem.sm{padding:10px 12px;margin-top:8px}
+.row2{display:flex;align-items:center;min-height:40px;border-bottom:.5px solid rgba(60,66,72,.12);font-size:13px}.row2:last-child{border:0}
+.row2 .a{flex:1}.row2 .b{font-weight:600;margin-left:10px}.row2 .c{width:62px;text-align:right;color:#5F6368;font-size:12px}
+.row2 .b.am{color:#7A5F2E}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:11px;color:#3E5A4A;background:rgba(111,140,123,.22)}
+.pill.n{color:#5F6368;background:rgba(95,99,104,.14)}
+.two{display:flex;gap:10px;margin-top:10px}.two div{flex:1;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:14px;background:rgba(70,76,82,.12);color:#43464A}
+.two div.m{background:linear-gradient(#5A7064,#46594E);color:#fff;font-weight:600}
+.ub{padding:10px 18px 0;font-size:15px;font-weight:600}
+.chk{display:flex;align-items:center;gap:6px;padding:8px 18px 0;font-size:11px;color:#5F6368}.chk b{width:7px;height:7px;border-radius:50%;background:#6F8C7B}
+.ans{padding:8px 18px 0;font-size:14px;line-height:1.5}
+.acts{display:flex;gap:14px;padding:8px 18px 0;font-size:12px;color:#5F6368}
+.inp{position:absolute;left:12px;right:12px;bottom:16px;height:48px;border-radius:24px;background:rgba(255,255,255,.88);box-shadow:inset 0 1px 0 #fff,0 8px 22px rgba(60,66,90,.12);display:flex;align-items:center;padding:0 16px;font-size:14px;color:#80848A}
+.inp s{margin-left:auto;width:32px;height:32px;border-radius:50%;background:#5F6A74;color:#fff;text-align:center;line-height:32px;text-decoration:none}
+.num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:rgba(95,99,104,.20);font-size:12px;font-weight:600;align-items:center;justify-content:center;margin-right:8px;flex:none}
+.stp{display:flex;align-items:center;gap:8px;font-size:13px}.stp span{min-width:50px;height:26px;border-radius:13px;background:rgba(255,255,255,.8);text-align:center;line-height:26px;font-weight:600;box-shadow:inset 0 1px 0 #fff}
+.sw{width:34px;height:20px;border-radius:10px;background:linear-gradient(#6F8C7B,#5A7064);position:relative;flex:none;margin-left:10px}.sw:after{content:'';position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:rgba(70,76,82,.22)}.sw.off:after{right:auto;left:2px}
+.hl{background:rgba(244,226,182,.55);border-radius:10px;margin:0 -6px;padding:0 6px}
+/* lite 降级：实底、无模糊无渐变阴影、0.5px 细线、彩色降为单一浅灰 */
+.lite .ph{background:#FAFAF8}
+.lite .glass,.lite .rem{background:#fff;border:.5px solid rgba(60,66,72,.22);box-shadow:none;backdrop-filter:none}
+.lite .rem{background:#F1F1EF}.lite .rem:before{display:none}
+.lite .rem .tt i,.lite .est{background:#E4E4E2;color:#5F6368}
+.lite .btn,.lite .two div.m{background:#5F6368;box-shadow:none}.lite .two div{background:#EDEDEB}
+.lite .seg{background:#EDEDEB}.lite .seg div.on{background:#fff;box-shadow:none;border:.5px solid rgba(60,66,72,.2)}
+.lite .orb{background:#D5D6D8;box-shadow:none}.lite .pill{background:#E8E8E6;color:#5F6368}.lite .chk b{background:#9A9EA3}
+.lite .ce .n.am,.lite .row2 .b.am{color:#25272A}.lite .inp{background:#fff;box-shadow:none;border:.5px solid rgba(60,66,72,.22)}.lite .inp s{background:#5F6368}
+.lite .sw{background:#5F6368}.lite .sw.off{background:#D5D6D8}.lite .hl{background:#EDEDEB}
+</style><h1>G17 滞销规格</h1><div class=meta>周报一节；某规格连续 N 天没出货</div><div class=grid><div class=cw><div class=cp>周报一节 · 正常提醒</div><div class="dev"><div class=ph><div class=sb><b>9:41</b><span>●●● 100%</span></div><div class=head><b>周报</b></div><div class=seg><div class=on>本周</div><div>本月</div></div><div class=sec>滞销规格</div><div class=glass style="margin-top:6px"><div class=cells><div class=ce><div class=l>规格</div><div class="n">三级螺纹 18</div></div><div class=ce><div class=l>连续没出货</div><div class="n">23 天</div></div><div class=ce><div class=l>在库</div><div class="n">38 吨</div></div></div></div><div class="rem"><div class=tt><i>!</i><span>三级螺纹 18 已 23 天没出过一吨</span></div><div class=cells><div class=ce><div class=l>没出货</div><div class="n am">23 天</div></div><div class=ce><div class=l>在库</div><div class="n">38 吨</div></div><div class=ce><div class=l>占库存资金</div><div class="n">3.8 万</div></div><div class=ce><div class=l>门槛</div><div class="n">20 天</div></div></div><div class=ft><span class=src>出处 › 出库单 最近一笔 09-22</span><div class=btn>看测算</div></div></div></div></div></div><div class=cw><div class=cp>周报一节 · 没触发</div><div class="dev"><div class=ph><div class=sb><b>9:41</b><span>●●● 100%</span></div><div class=head><b>周报</b></div><div class=seg><div class=on>本周</div><div>本月</div></div><div class=sec>滞销规格</div><div class=glass style="margin-top:6px"><div class=cells><div class=ce><div class=l>规格</div><div class="n">三级螺纹 18</div></div><div class=ce><div class=l>连续没出货</div><div class="n">6 天</div></div><div class=ce><div class=l>在库</div><div class="n">38 吨</div></div></div></div></div></div></div><div class=cw><div class=cp>周报一节 · .lite</div><div class="dev lite"><div class=ph><div class=sb><b>9:41</b><span>●●● 100%</span></div><div class=head><b>周报</b></div><div class=seg><div class=on>本周</div><div>本月</div></div><div class=sec>滞销规格</div><div class=glass style="margin-top:6px"><div class=cells><div class=ce><div class=l>规格</div><div class="n">三级螺纹 18</div></div><div class=ce><div class=l>连续没出货</div><div class="n">23 天</div></div><div class=ce><div class=l>在库</div><div class="n">38 吨</div></div></div></div><div class="rem"><div class=tt><i>!</i><span>三级螺纹 18 已 23 天没出过一吨</span></div><div class=cells><div class=ce><div class=l>没出货</div><div class="n am">23 天</div></div><div class=ce><div class=l>在库</div><div class="n">38 吨</div></div><div class=ce><div class=l>占库存资金</div><div class="n">3.8 万</div></div><div class=ce><div class=l>门槛</div><div class="n">20 天</div></div></div><div class=ft><span class=src>出处 › 出库单 最近一笔 09-22</span><div class=btn>看测算</div></div></div></div></div></div></div>

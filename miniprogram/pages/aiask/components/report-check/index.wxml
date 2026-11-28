@@ -1,0 +1,36 @@
+<!-- 2026-10-31 问162-02：报告核数。照 162-02a/02b 定稿图：核对稿数格＋「看核对表」展开（项目｜报告写的｜系统算的｜差｜出处）＋文字判断＋出处半屏。不套卡，系统值只读服务端回包 -->
+<view class="rc {{lite ? 'lite' : ''}}" wx:if="{{d && d.ready}}">
+  <view class="rc-hd"><text class="rc-tag">核对稿</text></view>
+  <view class="rc-g {{wrap ? 'rc-wrap' : ''}}"><view class="rc-c" wx:for="{{head}}" wx:key="k"><text class="rc-k">{{item.k}}</text><text class="rc-v {{item.t}}">{{item.v}}</text></view></view>
+  <view class="rc-more" bindtap="toggle" aria-role="button">{{open ? '收起核对表' : '看核对表'}} <text class="zf"></text></view>
+  <block wx:if="{{open}}">
+    <view class="rc-t">
+      <view class="rc-r rc-th"><text class="rc-n">项目</text><text class="rc-a">报告写的</text><text class="rc-a">系统算的</text><text class="rc-a">差</text><text class="rc-p">出处</text></view>
+      <view class="rc-r" wx:for="{{rows}}" wx:key="id" data-i="{{item.i}}" data-kind="row" bindtap="openSrc" aria-role="button">
+        <text class="rc-n">{{item.label}}</text><text class="rc-a">{{item.said}}</text><text class="rc-a {{item.st === 'noauth' || item.st === 'none' ? 'na' : ''}}">{{item.sys}}</text><text class="rc-a {{item.neg ? 'neg' : (item.pos ? 'pos' : '')}} {{item.st === 'none' ? 'na' : ''}}">{{item.diff}}</text><text class="rc-p {{item.st === 'none' || item.st === 'noauth' ? 'gray' : ''}}">{{item.chip}}</text>
+      </view>
+    </view>
+    <view class="rc-gl" wx:if="{{judg.length}}">
+    <view class="rc-jh"><text class="rc-jt">文字判断</text><text class="rc-jb" wx:if="{{d.counts.rev}}">写反 {{d.counts.rev}} 处</text></view>
+    <view class="rc-j" wx:for="{{judg}}" wx:key="id" data-i="{{item.i}}" data-kind="judg" bindtap="openSrc" aria-role="button">
+      <view class="rc-jr"><text class="rc-b {{item.state}}">{{item.state === 'reversed' ? '写反' : (item.state === 'noauth' ? '无权核' : '对')}}</text><text class="rc-n2">{{item.title}}</text></view>
+      <view class="rc-g rc-gi" wx:if="{{item.state !== 'noauth'}}"><view class="rc-c"><text class="rc-k">报告写的</text><text class="rc-v">{{item.said}}</text></view><view class="rc-c"><text class="rc-k">系统算的</text><text class="rc-v {{item.state === 'reversed' ? 'bad' : ''}}">{{item.sys}}</text></view></view>
+      <view class="rc-g rc-gi" wx:if="{{item.cells.length}}"><view class="rc-c" wx:for="{{item.cells}}" wx:for-item="q" wx:key="k"><text class="rc-k">{{q.k}}</text><text class="rc-v {{q.neg ? 'neg' : ''}}">{{q.v}}</text></view></view>
+      <view class="rc-ts"><text class="rc-tg" wx:for="{{item.tags}}" wx:for-item="t" wx:key="*this">{{t}}</text></view>
+    </view>
+    </view>
+    <view class="rc-nc" wx:if="{{d.tables.length}}"><text class="rc-k">没有系统口径、整张不核</text><text class="rc-l" wx:for="{{d.tables}}" wx:key="*this">{{item}}</text></view>
+  </block>
+  <sheet show="{{shOn}}" title="出处" sub="{{sh.title}}" neutral="{{true}}" lite="{{lite}}" bind:close="closeSrc">
+    <view class="rc-g rc-sg" wx:if="{{sh}}">
+      <view class="rc-sc"><text class="rc-k">项目</text><text class="rc-sv">{{sh.item}}</text></view>
+      <view class="rc-sc"><text class="rc-k">来源</text><text class="rc-sv">{{sh.src}}</text></view>
+      <view class="rc-sc"><text class="rc-k">期间</text><text class="rc-sv">{{sh.period}}</text></view>
+      <view class="rc-sc"><text class="rc-k">口径</text><text class="rc-sv">{{sh.formula}}</text></view>
+      <view class="rc-sc"><text class="rc-k">快照版本</text><text class="rc-sv">{{sh.rev}}</text></view>
+      <view class="rc-sc"><text class="rc-k">系统算的</text><text class="rc-sv">{{sh.sys}}</text></view>
+      <view class="rc-sc"><text class="rc-k">取数时间</text><text class="rc-sv">{{sh.asOf}}</text></view>
+    </view>
+    <view slot="foot" class="rc-foot"><view class="rc-go" wx:if="{{sh.canGo}}" bindtap="goWeekly" aria-role="button">去周报看这一项</view></view>
+  </sheet>
+</view>

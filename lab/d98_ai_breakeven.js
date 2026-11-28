@@ -33,11 +33,11 @@ const d = n => core.ymdAdd(today(), -n);
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', phoneVerified: true },
-    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', phoneVerified: true },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
     { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司', phoneVerified: true },
-    { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active', phoneVerified: true }
+    { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' }
   ];
   S.prices = [{ _id: 'P', date: d(1), spread: 103, items: [{ diameter: 16, category: '螺纹钢', mill: 3300 }] }];
   S.orders = [
@@ -46,7 +46,7 @@ function seed() {
     // 未结算入库、无指导价 → 取不到价：保本价必须说"算不出来"、不能报 0（审核 2026-09-19）
     { _id: 'in-np', code: 'RK-NP', mode: 'in', date: d(8), voided: false, verified: true, totalWeight: 40,
       items: [{ spec: 'Φ20×9000', weight: 40, pieces: 16 }] },
-    { _id: 'o1', code: 'CK-1', mode: 'out', date: d(2), voided: false, party: '山西立昂钢铁有限公司',
+    { _id: 'o1', code: 'CK-1', mode: 'out', wxStatus: 'done', date: d(2), voided: false, party: '山西立昂钢铁有限公司',
       salesOpenid: 'o-s', salesManager: '李杰', channel: 'external', totalWeight: 30, totalSale: 99000,
       items: [{ spec: 'Φ16×9000', weight: 30, pieces: 12, salePrice: 3300, saleAmount: 99000 }] }
   ];
@@ -65,8 +65,13 @@ function seed() {
   AGENT = [{ call: 'getBreakeven', args: { spec: 'Φ16×9000' } }, { say: '保本价 ' + st.even + ' 元，均价 ' + st.avg + '，库龄成本 ' + holdCost } ];
   let r = await ai.main({ action: 'assistant', question: 'Φ16×9000 自提保本价多少' });
   let txt = String(r.data && r.data.text || '');
-  ok(r.ok && txt.indexOf(String(st.even)) >= 0, '自提：答案带出保本价 ' + st.even);
-  ok(txt.indexOf(String(st.avg)) >= 0 && txt.indexOf(String(holdCost)) >= 0, '自提：讲了算法（均价 ' + st.avg + ' + 库龄成本 ' + holdCost + '）');
+  // 2026-10-17 审核：07db2438 Q05 postfix 元补到 2 位加千分位（3004.5 → 3,004.50），数值不变；认格式化后的写法
+  const evenFmt = Number(st.even).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  ok(r.ok && (txt.indexOf(String(st.even)) >= 0 || txt.indexOf(evenFmt) >= 0), '自提：答案带出保本价 ' + st.even + '（' + evenFmt + '）');
+  // 合并 089-2 审核：快路径由程序出成品，元一律 2 位小数加千分位（3000 → 3,000.00、4.5 → 4.50），数值不变；原写法或规范写法都认
+  const fm = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const has = v => txt.indexOf(String(v)) >= 0 || txt.indexOf(fm(v)) >= 0;
+  ok(has(st.avg) && has(holdCost), '自提：讲了算法（均价 ' + st.avg + ' + 库龄成本 ' + holdCost + '）');
   ok(r.data.verified !== false, '自提：保本价这些数过核验闸、没被拦');
 
   // ② 送货：按地区查运费
@@ -76,7 +81,7 @@ function seed() {
   AGENT = [{ call: 'getBreakeven', args: { spec: 'Φ16×9000', region: '应县' } }, { say: '送货保本 ' + deliverEven + '，运费 ' + fr } ];
   r = await ai.main({ action: 'assistant', question: 'Φ16×9000 送到应县保本价' });
   txt = String(r.data && r.data.text || '');
-  ok(r.ok && txt.indexOf(String(deliverEven)) >= 0 && txt.indexOf(String(fr)) >= 0, '送货：运费 ' + fr + ' → 送货保本 ' + deliverEven);
+  ok(r.ok && has(deliverEven) && has(fr) && !has(st.even), '送货：运费 ' + fr + ' → 送货保本 ' + deliverEven);
   ok(r.data.verified !== false, '送货：数过核验闸没被拦');
 
   // ③ 给报价算每吨赚/赔

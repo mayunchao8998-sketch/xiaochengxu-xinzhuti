@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "先处理哪个规格",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "ai-tag": "/components/ai-tag/index"
+  }
+}

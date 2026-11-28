@@ -31,7 +31,7 @@ const R = p => fs.readFileSync(path.join(MP, p), 'utf8');
 
   console.log('\n══ ② 重申：带出上次原因，并记第几次 ══');
   // 重申走 register：这里直接模拟服务端那段（申请次数按被驳回过几次 +1）
-  r = await call('o-n', { action: 'register', name: '新来的', role: 'sales', orgUnit: '物资贸易总部', phone: '13700000001', position: '业务经理' });
+  r = await call('o-n', { action: 'register', name: '新来的', role: 'sales', orgUnit: '贸易分公司', phone: '13700000001', position: '业务经理' });
   const u2 = S.users.find(x => x._id === 'n');
   ok(u2.status === 'pending', '重申之后回到待审');
   ok(u2.applyTimes === 2, '记着这是第 2 次申请，得 ' + u2.applyTimes);
@@ -60,7 +60,7 @@ const R = p => fs.readFileSync(path.join(MP, p), 'utf8');
   ok(/第 \{\{item\.times\}\} 次申请/.test(apW) && /上次驳回：/.test(apW), '注册卡标第几次申请、上次为什么没过');
   ok(/rejbox/.test(rgW) && /没通过的原因/.test(rgW), '申请人那侧：被驳回状态上常显原因');
   ok(/lastReject/.test(rgJ) && /lastReject/.test(rgW), '重申表单顶上也常显上次原因');
-  ok(/一般当天处理/.test(rgW) && /通过后提醒我/.test(rgW), '待审态说清多久处理、找谁催，并能订阅结果');
+  ok(/注册信息已提交，等领导审批。/.test(rgW) && !/一般当天处理/.test(rgW) && /通过后提醒我/.test(rgW), '待审态只说状态「等领导审批」（2026-09-24 灰字复扫：删「一般当天处理；着急…」），并能订阅结果');
 
   console.log(bad === 0 ? '\n✅ d93 全部通过' : ('\n❌ d93 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

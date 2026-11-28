@@ -8,7 +8,8 @@ let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 const { maskId } = require('../miniprogram/utils/fmt.js');
 const SRC = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
-const m = SRC.match(/function maskIdS\(v\) \{[\s\S]*?\n\}/);
+const PROJ = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/proj.js'), 'utf8');   // 2026-10-23 问092-18：maskIdS 搬进了 proj.js，调用处（SRC）仍在 index.js
+const m = PROJ.match(/function maskIdS\(v\) \{[\s\S]*?\n\}/);
 const maskIdS = m ? new Function(m[0] + '; return maskIdS;')() : null;
 console.log('\n【d202】证件号打码');
 // 样例全是编的，不是真号

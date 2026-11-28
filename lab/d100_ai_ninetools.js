@@ -35,10 +35,10 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', phoneVerified: true },
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', phoneVerified: true },
-    { _id: 's2', _openid: 'o-s2', name: '王强', role: 'sales', status: 'active', phoneVerified: true },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active', phoneVerified: true },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 's2', _openid: 'o-s2', name: '王强', role: 'sales', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
+    { _id: 'p', _openid: 'o-p', name: '李尚明', role: 'purchase', status: 'active', orgUnit: '贸易分公司', phoneVerified: true },
     { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', company: '立昂', phoneVerified: true },
     { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active', phoneVerified: true }
   ];
@@ -131,7 +131,7 @@ async function run(who, call, args) {
 
   // 应收：内部挂账 o3（内部客户，未回款）
   r = await ans('o-b', 'receivables', {});
-  ok(/欠款|应收|没有挂账/.test(r.text), '应收：汇总欠款');
+  ok(/未回款/.test(r.text), '未回款：汇总未回款单');
   ok(JSON.stringify(r.table).indexOf('内部客户') >= 0, '应收：挂账的内部客户被算进欠款');
 
   // 未开票：李杰名下 o1、o3 已结未开票（王强 o2 不算）

@@ -1,0 +1,12 @@
+{
+ "pages/stock/index.js": "23e2698a79901c6692d55edef3e1ba4eb0e61843efde421d59dbca3dac6c3d7d",
+ "pages/stock/index.json": "1d90646f924e24f6c2e476ef5ca7d0275324018bcf97c215639f6509cfc973f9",
+ "pages/stock/index.wxml": "516dfd44c7da56a6c79e8d26d67f9be08a2ab51f71d50570dc7ce0178593a6af",
+ "pages/stock/index.wxss": "440276734c052a96fa50b8ddca4bee3ef9f33fb7ca5d4d4ed4b7a5603161a37c",
+ "pages/wxtask/index.js": "3298e539914228623ed09231a06e5cd63c78420e3712d1969fc43830eabb70e3",
+ "pages/wxtask/index.json": "85d719623c599fe1d4e38cbee9ac7e745fbaa0e85304d936bf003dbc7cc3b48f",
+ "pages/wxtask/index.wxml": "5795d56e87f4dd3f78bbb89a46eb4f65b7ae574c350c08da3bb721c285c280bb",
+ "pages/wxtask/index.wxss": "d6e9519bd9dd9d11598291dc7e81aec84295959fb9b0a9a8894aea81ebb24ae0",
+ "utils/role.js": "b373df102505f9f627affdec4352e7358287832855ddb6e31b78b7777e27ae74",
+ "app.json#tabBar": "aa54554ebc04156609f25a9515f736360da0f4cbc450deace9c05ce2b1916e0b"
+}

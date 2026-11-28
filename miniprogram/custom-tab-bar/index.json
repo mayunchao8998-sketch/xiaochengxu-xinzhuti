@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
-    "ai-rig": "/components/ai-rig/index"
+    "ai-rig": "/components/ai-rig/index",
+    "fade-blur": "/components/fade-blur/index"
   }
 }

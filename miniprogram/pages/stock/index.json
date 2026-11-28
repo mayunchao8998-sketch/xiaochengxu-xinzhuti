@@ -4,7 +4,10 @@
     "opening": "/components/opening/index",
     "brandload": "/components/brandload/index",
     "sheet": "/components/sheet/index",
-    "pg-spot": "/components/pg-spot/index"
+    "specbatch": "/components/specbatch/index",
+    "xsheet": "/components/xsheet/index",
+    "pg-spot": "/components/pg-spot/index",
+    "newscard": "/components/newscard/index"
   },
   "navigationBarTitleText": "山晋国贸",
   "enablePullDownRefresh": true

@@ -6,7 +6,7 @@
 // 逐行那两个值压根没往下传；后面 normPlanRows、建单 items、pickupRowsOf 三处也就无处可取。
 // 按这张单发货，该去晋城的两车会拉到吕梁。
 const fs = require('fs');
-const H = require('path').resolve(__dirname, '../..') + '/小程序-新主体/';
+const H = require('path').resolve(__dirname, '..') + '/';
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✗ ') + m); if (!c) bad++; };
 

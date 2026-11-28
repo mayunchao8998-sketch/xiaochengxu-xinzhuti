@@ -1,0 +1,338 @@
+<!-- 2026-09-23 待办 1.13 F4 流水：账单式行 + 玻璃方章 + .bl-pn（对方名自己截断）（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="v16 page {{pin}} v2 {{lite ? 'lite' : ''}} {{mo}}">
+
+  <!-- 2026-10-05 E13 搜索入口（设计「搜索-1入口」）：点了进分包搜索页 -->
+  <!-- 问285-02：开头一句汇总＋合并后的导出入口 -->
+  <view class="sumrow" wx:if="{{view === 'flow'}}"><view class="sumtx">流水</view><view class="sumex" bindtap="exportMenu"><text class="zl gi"></text>导出</view></view>
+  <view class="sumrow" wx:else><view class="sumtx"></view><view class="sumex" bindtap="exportMenu"><text class="zl gi"></text>导出</view></view>
+
+  <!-- 问926-02：流水首屏色框数字块（有采购时加采购大数） -->
+  <view class="fcnt fcx" wx:if="{{view === 'flow' && fCnt.show}}">
+    <view class="fxb">
+      <view class="fxc"><text class="fl">合计（吨）</text><text class="fxv">{{fTon}}</text></view>
+      <view class="fxc" wx:if="{{fHasSale}}"><text class="fl">销售（万元）</text><text class="fxv">{{fSale}}</text></view>
+      <view class="fxc" wx:if="{{fHasBuy}}"><text class="fl">采购（万元）</text><text class="fxv">{{fBuy}}</text></view>
+    </view>
+    <view class="fxs">
+      <view class="fxc"><text class="fl">出库（笔）</text><text class="fxn">{{fCnt.out}}</text></view>
+      <view class="fxc"><text class="fl">入库（笔）</text><text class="fxn">{{fCnt.inn}}</text></view>
+      <view class="fxc"><text class="fl">未结算（笔）</text><text class="fxn {{fCnt.unset ? 'fxw' : ''}}">{{fCnt.unset}}</text></view>
+      <view class="fxc" wx:if="{{fCnt.direct}}"><text class="fl">直发（笔）</text><text class="fxn">{{fCnt.direct}}</text></view>
+    </view>
+  </view>
+
+  <view class="sq" bindtap="goSearch" hover-class="sq-hv"><view class="sq-mg"></view><text class="sq-t">单号 / 车号 / 客户 / 规格</text></view>
+
+  <view class="seg">
+    <view class="s {{view === 'flow' ? 'on' : ''}}" data-v="flow" bindtap="switchView">出入库流水</view>
+    <view class="s {{view === 'ledger' ? 'on' : ''}}" wx:if="{{!scopeTag}}" data-v="ledger" bindtap="switchView">库存台账</view>
+  </view>
+
+  <view class="mrow">
+    <view class="mleft">
+      <picker mode="date" fields="month" value="{{ym}}" bindchange="pickMonth">
+        <view class="mpick">
+          <text class="mv">{{view === 'ledger' && ledRange ? ledRange : ymLabel}}</text>
+          <text class="ma"><text class="zd"></text></text>
+        </view>
+      </picker>
+      <block wx:if="{{view === 'flow' && (!scopeTag || list.length)}}">
+        <view class="fchip fbig fcust {{fCust ? 'on' : ''}}" data-k="cust" bindtap="openF"><text class="fct">客户{{fCust ? '：' + fCust : ''}}</text><text class="fa"><text class="zd"></text></text></view>
+        <view class="fchip fbig {{fSpec ? 'on' : ''}}" data-k="spec" bindtap="openF"><text class="fct">规格{{fSpec ? '：' + fSpec : ''}}</text><text class="fa"><text class="zd"></text></text></view>
+      </block>
+    </view>
+  </view>
+
+  <block wx:if="{{view === 'ledger'}}">
+    <!-- 2026-09-05 试过去框（裸行 + 裸顶汇总），马看了改前改后并排后选**保留有框**。
+         理由是他的：这一页要的是「一份台账」的整体感，不是一条条流水。
+         去框那版留在 docs/未完成清单.md 第八节，别再自作主张改回去。 -->
+    <view class="tip err" wx:if="{{lError}}" bindtap="loadLedger">{{lError}}</view>
+    <view class="card" wx:if="{{!lLoading && !lError}}">
+      <view class="lr3" wx:for="{{ledger}}" wx:key="spec">
+        <view class="lhead">
+          <view class="lspec2 sgn" wx:if="{{item.sseg}}"><view class="sg-dia"><text class="sg-k" wx:if="{{item.sseg.kind}}">{{item.sseg.kind}}</text><text class="sg-p">Φ</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.dia}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text></view><view class="sg-len" wx:if="{{item.sseg.len}}"><text class="sg-x">×</text><text class="sg-n"><text class="sg-d" wx:for="{{item.sseg.len}}" wx:for-item="g" wx:key="i">{{g.c}}</text></text><text class="sg-u">米</text></view></view>
+          <text class="lspec2" wx:else>{{item.sshort}}</text>
+          <text class="lend {{item.neg ? 'neg' : ''}}">{{item.end}}<text class="lu">吨</text></text>
+        </view>
+        <view class="lcols lcols5">
+          <view class="lc"><text class="lck">期初（吨）</text><text class="lcv">{{item.begin}}</text></view>
+          <view class="lc"><text class="lck">进（吨）</text><text class="lcv">{{item.inW}}</text></view>
+          <view class="lc"><text class="lck">出（吨）</text><text class="lcv">{{item.outW}}</text></view>
+          <view class="lc lcx" data-i="{{index}}" bindtap="openLed">
+            <text class="lck">在库货值（万元）</text>
+            <view class="lvr">
+              <text class="lcv" wx:if="{{item.amtW}}">{{item.amtW}}</text>
+              <text class="lcv no" wx:elif="{{item.noP}}">待定价</text>
+              <text class="lcv" wx:else>—</text>
+              <text class="lest" wx:if="{{item.est}}">估价</text>
+            </view>
+          </view>
+          <view class="lc"><text class="lck">先进先出单价（元/吨）</text><text class="lcv">{{item.unitY || '—'}}</text></view>
+        </view>
+        <view class="lbarw" wx:if="{{item.bar}}"><view class="lbar" style="width:{{item.bar}}%"></view></view>
+      </view>
+
+      <view class="lamt warnline" wx:if="{{ledgerNoPrice > 0}}">
+        <text class="hl">{{ledgerNoPrice}}</text> 个规格缺指导价
+      </view>
+      <view class="lsum2 lsum5" wx:if="{{ledger.length}}">
+        <view class="lspec2 lsl">合计</view>
+        <view class="lcols lcols5">
+          <view class="lc"><text class="lck">进（吨）</text><text class="lcv">{{sumIn}}</text></view>
+          <view class="lc"><text class="lck">出（吨）</text><text class="lcv">{{sumOut}}</text></view>
+          <view class="lc"><text class="lck">在库（吨）</text><text class="lcv">{{sumEnd}}</text></view>
+          <view class="lc lcx" data-i="-1" bindtap="openLed"><text class="lck">在库货值（万元）</text><text class="lcv">{{sumAmount > 0 ? sumAmountW : '—'}}</text></view>
+          <view class="lc"><text class="lck">估价占比（%）</text><text class="lcv">{{estShare}}</text></view>
+        </view>
+      </view>
+
+      <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!lLoading && !lError && ledger.length === 0}}" text="本期没有出入库记录" />
+    </view>
+  </block>
+
+  <block wx:if="{{view === 'flow'}}">
+    <!-- 走查 G28：筛选。从看板「待补磅单/未结算」跳来会自动选中对应项，一眼定位 -->
+    <!-- 2026-09-23 待办 1.7 U6/U7：分公司领导只看本单位的单；入库单归公司领导范围，他这里一张都没有——说一句，别让他以为丢了 -->
+    <view class="lscope" wx:if="{{scopeTag}}">{{scopeTag}}的单据</view>
+    <!-- 问106-7-06：领导岗（boss／admin）四枚：全部／未回款／未开票／卡住超 7 天；其他岗位照旧 -->
+    <scroll-view class="lflt" scroll-x enable-flex wx:if="{{lead}}">
+      <view class="lchip {{flt === 'all' ? 'on' : ''}}" data-f="all" bindtap="pickFlt">全部</view>
+      <view class="lchip on" wx:if="{{flt === 'rp'}}">{{rpTag}}</view>
+      <view class="lchip {{flt === 'unpaid' ? 'on' : ''}}" data-f="unpaid" bindtap="pickFlt">未回款</view>
+      <view class="lchip {{flt === 'invoice' ? 'on' : ''}}" data-f="invoice" bindtap="pickFlt">未开票</view>
+      <view class="lchip {{flt === 'stuck' ? 'on' : ''}}" data-f="stuck" bindtap="pickFlt">卡住超 7 天</view>
+    </scroll-view>
+    <scroll-view class="lflt" scroll-x enable-flex wx:if="{{!scopeTag && !lead}}">
+      <view class="lchip {{flt === 'all' ? 'on' : ''}}" data-f="all" bindtap="pickFlt">全部</view>
+      <view class="lchip on" wx:if="{{flt === 'rp'}}">{{rpTag}}</view>
+      <view class="lchip {{flt === 'settle' ? 'on' : ''}}" data-f="settle" bindtap="pickFlt">未结算</view>
+      <view class="lchip {{flt === 'invoice' ? 'on' : ''}}" data-f="invoice" bindtap="pickFlt">未开票</view>
+      <view class="lchip {{flt === 'recent' ? 'on' : ''}}" data-f="recent" bindtap="pickFlt">最近录入</view>
+    </scroll-view>
+    <!-- 2026-10-18 E03 定稿：客户、规格大胶囊进标题行（上面 mrow）；行数、合计数格不筛选也显示 -->
+    <view class="fcnt" wx:if="{{(!scopeTag || list.length) && !(view === 'flow' && fCnt.show)}}">
+      <view class="fc"><text class="fl">行数</text><text class="fv">{{fRows}}</text></view>
+      <view class="fc"><text class="fl">合计（吨）</text><text class="fv">{{fTon}}</text></view>
+      <view class="fc" wx:if="{{fHasSale}}"><text class="fl">销售（万元）</text><text class="fv">{{fSale}}</text></view>
+      <view class="fc" wx:if="{{fHasBuy}}"><text class="fl">采购（万元）</text><text class="fv">{{fBuy}}</text></view>
+    </view>
+    <view class="lfltempty" wx:if="{{flt === 'rp' && !days.length && !loading && done && !error}}">{{rpGoneText}}</view>
+    <view class="lfltempty" wx:if="{{(flt === 'settle' || flt === 'invoice') && !days.length && !loading && done && !error}}">本月没有{{flt === 'settle' ? '未结算' : '未开票'}}的单</view>
+    <skel show="{{loading || lLoading}}" />
+    <view class="day-group" wx:for="{{days}}" wx:key="date" wx:for-item="day">
+      <view class="day-label bl-day"><text>{{day.label}}</text></view>
+      <view class="card bl-card">
+        <!-- 2026-10-10 Pa 路（Codex 0003 二-1，P004）：行样式取 10-05 已通过图 docs/设计/五页预览-20261005/流水-录入时间与最近录入.png（统一检查清单-20261004.md:82 用户 10-05 原话「其他的预览图通过」），
+             行内不出入/出/直方章与结算/开票标签，留「已作废」；未结算/未开票筛选照旧；差异待处置挪到行详情半屏（点了进详情的差异事项） -->
+        <view class="bl-row {{item.voided ? 'voided' : ''}}" wx:for="{{day.items}}" wx:key="_id" wx:for-item="item" id="{{item._id === keepCutId ? 'keepcut' : ''}}" data-id="{{item._id}}" bindtap="tapItem">
+          <view class="bl-mid">
+            <view class="bl-party"><text class="bl-ip" wx:if="{{item.inUnit}}">{{item.inUnit}}</text><text class="bl-pn">{{item.party}}</text></view>
+            <view class="bl-sub"><text class="plate bl-plate">{{item.plateTxt}}</text><text class="bl-spec">{{item.specs}}</text></view>
+            <view class="bl-beads" wx:if="{{item.mny && item.mode !== 'in'}}">
+              <view class="bead {{item.dMoney}}"><text>回款</text></view>
+              <view class="bead {{item.dInv}}"><text>发票</text></view>
+            </view>
+          </view>
+          <view class="bl-r">
+            <view class="bl-w {{item.mode}}"><text wx:if="{{!item.mny}}">{{item.sign}}</text>{{item.weight}}<text class="bl-u">吨</text></view>
+            <view class="bl-caps">
+              <text class="flag void" wx:if="{{item.voided}}">已作废</text>
+              <text class="cap in" wx:if="{{item.mny && item.mode === 'in'}}">入</text>
+              <text class="cap {{item.stTone}}" wx:if="{{item.mny && item.stLabel}}">{{item.stLabel}}</text>
+            </view>
+          </view>
+          <view class="bl-ng" wx:if="{{item.mny}}">
+            <view class="bl-gc"><text class="bl-gk">{{item.mny.kLabel1}}</text><text class="bl-gv">{{item.mny.amt}}</text></view>
+            <view class="bl-gc"><text class="bl-gk">{{item.mny.kLabel2}}</text><text class="bl-gv">{{item.mny.unit}}</text></view>
+            <view class="bl-gc"><text class="bl-gk">{{item.mny.kLabel3}}</text><text class="bl-gv bl-gt">{{item.mny.who}}</text></view>
+          </view>
+          <view class="bl-ng" wx:else>
+            <view class="bl-gc" wx:if="{{!item.noPcs}}"><text class="bl-gk">件数</text><text class="bl-gv">{{item.pieces}}</text></view>
+            <view class="bl-gc"><text class="bl-gk">业务日期</text><text class="bl-gv">{{item.dateShort}}</text></view>
+            <view class="bl-gc"><text class="bl-gk">录入时间</text><text class="bl-gv bl-gt">{{item.ctime}}</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="tip err" wx:if="{{error}}">{{error}}</view>
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!loading && !error && list.length === 0}}" text="{{scopeTag ? scopeTag + '本月暂无单据' : '这个条件下没有记录'}}" />
+    <view class="tip" wx:if="{{done && list.length > 0 && !error}}">已加载全部</view>
+  </block>
+
+
+  <view class="dmask" wx:if="{{fOpen}}" catchtap="closeF" catchtouchmove="noop">
+    <view class="sxh dsheet" catchtap="noop">
+      <view class="sxb" bindtap="closeF" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="ftitle sxt">{{fOpen === 'cust' ? '选客户' : '选规格'}}</view>
+      <scroll-view scroll-y class="fopts">
+        <view class="fopt {{fSel === o ? 'on' : ''}}" wx:for="{{fOpts}}" wx:for-item="o" wx:key="*this" data-v="{{o}}" bindtap="pickF"><text>{{o}}</text><text class="fk" wx:if="{{fSel === o}}">已选</text></view>
+      </scroll-view>
+      <view class="dbtn out fok" bindtap="okF">确定</view>
+    </view>
+  </view>
+
+  <!-- 行详情浮层 -->
+  <!-- 走查 V3/V4：遮罩拦住滑动；弹层限高，内容在 scroll-view 里滚 -->
+  <view class="dmask" wx:if="{{sheetOpen}}" bindtap="closeSheet" catchtouchmove="noop">
+    <view class="sxh dsheet" catchtap="noop">
+      <view class="shandle"></view>
+      <view class="sxb" bindtap="closeSheet" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="sxsp"></view>
+      <scroll-view scroll-y class="dsc" style="flex:0 1 auto;min-height:0">
+      <!-- 问993（预览 问993-半屏详情-三栏 通过）：头部金额照钱包主数字，大字居中，标签在上 -->
+      <block wx:for="{{sheet.cells}}" wx:key="k" wx:if="{{sheet.cells.length > 1 && item.k === sheet.heroK}}">
+        <view class="shero" data-k="{{item.k}}" bindtap="openX"><text class="shl">{{item.l}}</text><text class="shv">{{item.v}}</text></view>
+      </block>
+      <view class="stitle">
+        <text class="plate">{{sheet.truck}}</text>
+        <view class="stons" wx:if="{{sheet.cells.length <= 1}}"><text class="sgk">吨数（吨）</text><text class="sgv">{{sheet.weight}}</text></view>
+      </view>
+      <view class="shead">
+        <text class="sparty">{{sheet.party}}</text>
+        <text class="cap {{sheet.stTone}}" wx:if="{{sheet.stLabel}}">{{sheet.stLabel}}</text>
+      </view>
+      <view class="sgrid">
+        <view class="sg {{index === 0 ? 'sgw' : ''}}" wx:for="{{sheet.ids}}" wx:key="k"><text class="sgk">{{item.k}}</text><text class="sgv">{{item.v}}</text></view>
+      </view>
+
+      <view class="sgrid sg6" wx:if="{{sheet.cells.length > 1}}">
+        <view class="sg sgx {{item.k === sheet.heroK ? 'sgh' : ''}}" wx:for="{{sheet.cells}}" wx:key="k" data-k="{{item.k}}" bindtap="openX">
+          <text class="sgk">{{item.l}}</text>
+          <text class="sgv {{item.tone}}">{{item.v}}</text>
+          <text class="sgs" wx:if="{{item.sub}}">{{item.sub}}</text>
+        </view>
+      </view>
+
+      <view class="stab" wx:if="{{sheet.specMoney && sheet.specs.length}}">
+        <view class="str sth"><text class="stc c1">规格</text><text class="stc">吨数<text class="stu">(吨)</text></text><text class="stc">单价<text class="stu">(元/吨)</text></text><text class="stc">金额<text class="stu">(万元)</text></text></view>
+        <view class="str" wx:for="{{sheet.specs}}" wx:key="i" data-i="{{item.i}}" bindtap="openSpec">
+          <text class="stc c1">{{item.name}}</text><text class="stc">{{item.w}}</text><text class="stc">{{item.price}}</text><text class="stc">{{item.amt}}</text>
+        </view>
+      </view>
+
+      <view class="sinset" wx:if="{{sheet.plain}}">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon yuan big"></view>{{sheet.moneyLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.money}}"></view><text class="{{sheet.money === 'a' ? 'samber' : ''}}">{{sheet.moneyText}}</text></view>
+        </view>
+      </view>
+      <view class="sinset" wx:if="{{sheet.plain}}">
+        <view class="sirow">
+          <view class="silabel"><view class="dicon inv big"></view>{{sheet.invLabel}}</view>
+          <view class="sival"><view class="dst2 {{sheet.inv}}"></view><text class="{{sheet.inv === 'r' ? 'sred' : sheet.inv === 'a' ? 'samber' : ''}}">{{sheet.invText}}</text></view>
+        </view>
+      </view>
+      <view class="sinset" wx:if="{{sheet.invNo && !sheet.plain}}">
+        <view class="sirow"><view class="silabel">发票号</view><view class="sival"><text>{{sheet.invNo}}</text></view></view>
+      </view>
+      <view class="siact" wx:if="{{sheet.canMarkInv}}" bindtap="markInvoice">标记已开票</view>
+
+      <view class="sinset" wx:if="{{sheet.diff}}" bindtap="goDetail">
+        <view class="sirow">
+          <view class="silabel">差异事项</view>
+          <view class="sival"><view class="dst2 r"></view><text class="sred">差异待处置</text></view>
+        </view>
+      </view>
+
+      <view class="schainhead">这一车的单据</view>
+      <view class="tl">
+        <view class="tlr {{item.st}}" wx:for="{{sheet.timeline}}" wx:key="key" data-go="{{item.go}}" bindtap="tapStep">
+          <view class="tlbead {{item.st}} {{item.stuck ? 'stuck' : ''}}"></view>
+          <view class="tlb">
+            <text class="tlt">{{item.name}}</text>
+            <text class="tls" wx:if="{{item.no}}">{{item.no}}</text>
+            <text class="tls" wx:if="{{item.date}}">{{item.date}}</text>
+            <text class="tls" wx:if="{{item.who}}">{{item.who}}</text>
+            <text class="tlw stuck" wx:if="{{item.tag}}">{{item.tag}}</text>
+            <text class="tlw {{item.stuck ? 'stuck' : ''}}" wx:if="{{item.waitText}}">{{item.waitText}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="sbtnrow" wx:if="{{!sheet.isBuy && (sCanSaleDoc || sCanPickup)}}">
+        <view class="sbtn" wx:if="{{sCanSaleDoc}}" bindtap="exportSaleBill">导出销售单</view>
+        <view class="sbtn" wx:if="{{sCanPickup && sheet.mode !== 'direct'}}" bindtap="exportOutBill">导出提货申请单</view>
+      </view>
+      <view class="sdetail" bindtap="goDetail"><text>单据详情</text><text class="sdarr"><text class="zf"></text></text></view>
+      </scroll-view>
+      <!-- 出 PDF 用的离屏画布：makeSaleBillPdf 靠 #billCv 拿 2d node（放在 scroll-view 外） -->
+      <canvas type="2d" id="billCv" class="billcv"></canvas>
+    </view>
+  </view>
+
+  <view class="xmask" wx:if="{{expOpen}}" bindtap="closeExp" catchtouchmove="noop"><view class="sxh xsheet es" catchtap="noop"><view class="shandle"></view><view class="sxb" bindtap="closeExp" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="sxsp"></view><view class="er" bindtap="expDoc">按日导单<text class="ea"><text class="zf"></text></text></view><view class="er" wx:if="{{view !== 'ledger' || canLedgerXls}}" bindtap="expXls">导出 Excel<text class="ea"><text class="zf"></text></text></view></view></view>
+
+  <!-- 问106-7-03：数格讲解层（青瓷染色玻璃半屏）：数格、为什么 -->
+  <view class="xmask" wx:if="{{exOpen}}" bindtap="closeX" catchtouchmove="noop">
+    <view class="sxh xsheet" catchtap="noop">
+      <view class="shandle"></view>
+      <view class="sxb" bindtap="closeX" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="sxsp"></view>
+      <scroll-view scroll-y class="xsc" style="flex:0 1 auto;min-height:0">
+        <view class="xh">{{ex.title}}</view>
+        <view class="xnum"><text class="xv">{{ex.val}}</text><text class="xu" wx:if="{{ex.unit}}">{{ex.unit}}</text></view>
+        <view class="xlots" wx:if="{{ex.lots.length}}">
+          <view class="xlot" wx:for="{{ex.lots}}" wx:key="index"><text>{{item.text || item}}</text></view>
+          <view class="xlsum">
+            <text class="xlk">配次合计（吨）</text><text class="xlv">{{ex.lotSum}}</text>
+            <text class="xlok {{ex.lotOk ? 'g' : 'a'}}">{{ex.lotOk ? '与本单出库吨一致' : '与本单出库吨不一致'}}</text>
+          </view>
+        </view>
+        <xplain part="why" ws="{{ex.ws}}" bar="{{ex.bar || null}}" src="{{ex.src}}" lite="{{lite}}" wx:if="{{ex.ws}}"></xplain>
+        <block wx:else>
+          <view class="xk">为什么</view>
+          <view class="xt">{{ex.why}}</view>
+          <view class="xk" wx:if="{{ex.src}}">出处</view>
+          <view class="xt" wx:if="{{ex.src}}">{{ex.src}}</view>
+        </block>
+      </scroll-view>
+      <view class="xclose" bindtap="closeX">知道了</view>
+    </view>
+  </view>
+
+  <!-- 按日导单：自选起止日期 -->
+  <view class="dmask" wx:if="{{docOpen}}" bindtap="closeDocRange" catchtouchmove="noop">
+    <view class="sxh dsheet" catchtap="noop">
+      <view class="sxb" bindtap="closeDocRange" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="dtt dtt-x sxt"><text>按日导单</text></view>
+      <scroll-view scroll-y class="dsc dsc2" style="flex:0 1 auto;min-height:0">
+
+      <view class="dcard">
+      <picker mode="date" value="{{docStart}}" bindchange="onDocStart">
+        <view class="drow">
+          <text class="dk">开始日期</text>
+          <text class="dv">{{docStart}}<text class="dar"><text class="zf"></text></text></text>
+        </view>
+      </picker>
+      <picker mode="date" value="{{docEnd}}" bindchange="onDocEnd">
+        <view class="drow last">
+          <text class="dk">结束日期</text>
+          <text class="dv">{{docEnd}}<text class="dar"><text class="zf"></text></text></text>
+        </view>
+      </picker>
+      </view>
+
+      <view class="dwarn" wx:if="{{docErr}}">{{docErr}}</view>
+
+      <view class="dbtn out" wx:if="{{canPickup}}" bindtap="doExportPickup">导出提货申请单　出库</view>
+      <view class="dbtn in" wx:if="{{canArrival}}" bindtap="doExportArrival">导出到货通知单　入库</view>
+      <view class="dbtn xls" wx:if="{{view !== 'ledger' || canLedgerXls}}" bindtap="doExportSheet">导出 Excel　{{view === 'ledger' ? '库存台账' : '出入库流水'}}</view>
+      <view class="dbtn rc" wx:if="{{canUnitRecon}}" bindtap="doExportUnitRecon">本单位销售收款对账</view>
+      <view class="dbtn rc" wx:if="{{canAdminRecon}}" bindtap="openUnitPick">单位销售收款对账</view>
+      <view class="dcancel" bindtap="closeDocRange">取消</view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 问163：运维选单位半屏（中性玻璃不加底色） -->
+  <view class="dmask" wx:if="{{uOpen}}" catchtap="closeUnitPick" catchtouchmove="noop">
+    <view class="sxh dsheet usheet" catchtap="noop">
+      <view class="sxb" bindtap="closeUnitPick" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="dtt dtt-x sxt"><text>选择单位</text></view>
+      <scroll-view scroll-y class="ulist">
+        <view class="urow {{uSel === o.v ? 'on' : ''}}" wx:for="{{uList}}" wx:for-item="o" wx:key="v" data-v="{{o.v}}" bindtap="pickUnit"><text>{{o.t}}</text><view class="urad"></view></view>
+      </scroll-view>
+      <view class="ubtn {{uSel ? '' : 'off'}}" bindtap="doExportAdminRecon">导出</view>
+    </view>
+  </view>
+
+  <oksign id="ok" />
+</view>

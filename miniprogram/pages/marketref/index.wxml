@@ -1,0 +1,43 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="mr-er" wx:if="{{!loading && bar}}"><text class="mr-ed"></text>{{bar}}</view>
+  <view class="gl" wx:if="{{!loading && bar && !shot}}">
+    <view class="mr-sr"><view class="mr-sn"><text class="mr-sb">{{fetch.site}}</text></view><text class="mr-tg" wx:if="{{barTag}}">页面动态加载</text></view>
+    <view class="mr-bt"><view class="mr-bs" bindtap="skip">不用了</view><view class="mr-bm" bindtap="snap">拍行情截图</view></view>
+  </view>
+  <view class="gl" wx:if="{{shot && shot.fail}}">
+    <view class="gt"><text class="gk">没识别出行情</text></view>
+    <view class="mr-bt"><view class="mr-bs" bindtap="skip">不用了</view><view class="mr-bm" bindtap="snap">重拍</view></view>
+  </view>
+  <block wx:if="{{shot && shot.rows}}">
+    <view class="gl">
+      <view class="gt"><text class="gk">识别出的行情</text><text class="mr-tg">截图</text></view>
+      <view class="nmg"><view class="nmc" wx:for="{{shot.rows}}" wx:key="spec"><text class="nmk">{{item.spec}}（元/吨）</text><text class="nmv">{{item.priceText}}</text></view></view>
+      <view class="mr-rw"><text class="mr-k">拍摄</text><text class="mr-v">{{shot.shotAtText}}</text></view>
+      <view class="mr-rw" wx:if="{{shot.site}}"><text class="mr-k">来源</text><text class="mr-v">{{shot.site}}</text></view>
+    </view>
+    <view class="mr-bt"><view class="mr-bs" bindtap="snap">重拍</view><view class="mr-bm" bindtap="adopt">采用这 {{shot.rows.length}} 条</view></view>
+  </block>
+  <block wx:if="{{!loading && !error && !shot}}">
+    <block wx:if="{{spec}}">
+      <view class="gl" wx:if="{{one}}">
+        <view class="gt"><text class="gk">{{one.spec}}</text></view>
+        <view class="nmg"><view class="nmc"><text class="nmk">较上期（元/吨）</text><text class="nmv {{one.deltaUp ? 'up' : ''}} {{one.deltaDn ? 'dn' : ''}}">{{one.deltaText}}</text></view><view class="nmc"><text class="nmk">现价（元/吨）</text><text class="nmv">{{one.priceText}}</text></view></view>
+      </view>
+      <view class="gl" wx:if="{{one}}">
+        <view class="gt"><text class="gk">行情来源</text><text class="mr-tg" wx:if="{{one.via === 'shot'}}">截图</text></view>
+        <view class="mr-rw"><text class="mr-k">站名</text><text class="mr-v">{{one.site || '—'}}</text></view>
+        <view class="mr-rw"><text class="mr-k">标题</text><text class="mr-v">{{one.title || '—'}}</text></view>
+        <view class="mr-rw"><text class="mr-k">页龄</text><text class="mr-v" wx:if="{{!one.ageUnknown}}">{{one.ageText}}</text><text class="mr-tg wn" wx:if="{{one.ageUnknown}}">页龄未知</text></view>
+      </view>
+      <view class="lempty" wx:if="{{!one}}">没有这个规格的行情</view>
+    </block>
+    <block wx:if="{{!spec}}">
+      <view class="gl" wx:if="{{rows.length}}">
+        <view class="gt"><text class="gk">外部行情</text></view>
+        <view class="mr-ln" wx:for="{{rows}}" wx:key="spec" data-spec="{{item.spec}}" bindtap="openSpec"><text class="mr-ls">{{item.spec}}</text><text class="mr-lp">{{item.priceText}}</text><text class="mr-lg"><text class="zf"></text></text></view>
+      </view>
+      <view class="lempty" wx:if="{{!rows.length && !bar}}">暂无行情</view>
+    </block>
+  </block>
+</view>

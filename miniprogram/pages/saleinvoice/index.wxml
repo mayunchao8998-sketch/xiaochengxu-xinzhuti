@@ -1,36 +1,48 @@
-<view class="page">
+<view class="v29 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
 
+
+  <view class="err" wx:if="{{error}}"><view class="edot"></view><text class="etx">{{error}}</text></view>
+
+  <ocr-bar wx:if="{{ocrSt && step !== 'done'}}" inner lite="{{lite}}" state="{{ocrSt}}" thumb="{{ocrThumb}}" title="{{ocrTitle}}" cnt="{{ocrCnt}}"
+           bind:retake="ocrRetake" bind:manual="ocrManual" bind:preview="ocrPreview" />
 
   <!-- 一 · 选来源 -->
   <block wx:if="{{step === 'pick'}}">
     <!-- 2026-09-23 渲染复核 6.3（审核）：提示语删掉；不能回填的岗位（!canWrite）两个入口不出 -->
-    <view class="card entrycard" wx:if="{{canWrite}}">
+    <view class="g3 card entrycard" wx:if="{{canWrite}}">
+      <view class="erow" bindtap="goDraft">
+        <view class="eic"><view class="eidoc"></view></view>
+        <view class="iel"><view class="ien">起草开票申请</view></view>
+        <view class="cer">AI 草稿</view>
+      </view>
       <view class="erow" bindtap="chooseFile">
+        <view class="eic"><view class="eidoc"></view></view>
         <view class="iel">
           <view class="ien">导入开票文件</view>
         </view>
-        <view class="iearr">›</view>
-      </view>
-      <view class="erow" bindtap="chooseImage">
-        <view class="iel">
-          <view class="ien">拍照识别发票</view>
-        </view>
-        <view class="iearr">›</view>
+        <view class="iearr"><text class="zf"></text></view>
       </view>
     </view>
+    <ocr-entry wx:if="{{canWrite && !ocrSt}}" inner lite="{{lite}}" off="{{busy}}" bind:pick="onSiPick" />
     <!-- 2026-09-24 渲染复核第四批 4-2 + 口径审查 3（审核定，照设计 4-2 原文）：不能回填的岗位进来原来整页空白——
          入口照旧按 canWrite 藏；已回填过的销项发票（服务端 qSaleInvoiceDone 按本人 / 本单位汇总）出只读列表（不能点），没有就一行「还没有识别过的发票」 -->
-    <view class="noinv" wx:if="{{noPerm}}">这一页你看不到</view><!-- 口径审查 6：库管、物采不给看 -->
+    <view class="xrow" wx:if="{{!noPerm && (canWrite || doneList.length)}}"><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="inv_done"><text class="zdl"></text></view></view>
+    <view class="noinv" wx:if="{{noPerm}}"><emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="这一页你看不到" /></view><!-- 库管、物采不给看；已批准24号B图的统一图示 -->
     <block wx:elif="{{!canWrite}}">
-      <view class="card listcard" wx:if="{{doneList.length}}">
+      <view class="g3 card listcard" wx:if="{{doneList.length}}">
         <view class="irow" wx:for="{{doneList}}" wx:key="no">
-          <view class="i1"><view class="ino">{{item.no}}</view><view class="isub">{{item.date || '日期未识别'}}<text wx:if="{{item.buyer}}"> · {{item.buyer}}</text> · {{item.n}} 单</view></view>
-          <view class="iamt">{{item.inc > 0 ? item.incText : '未识别'}}<text class="iu" wx:if="{{item.inc > 0}}">元</text></view>
+          <view class="i1"><view class="ino">{{item.no}}</view><view class="isub">{{item.date || '日期未识别'}}<text wx:if="{{item.buyer}}">　{{item.buyer}}</text></view></view>
+          <view class="iside">
+            <view class="iamt">{{item.inc > 0 ? item.incText : '未识别'}}<text class="iu" wx:if="{{item.inc > 0}}">元</text></view>
+            <view class="npill">{{item.n}} 单</view>
+          </view>
         </view>
       </view>
-      <view class="noinv" wx:elif="{{doneErr}}" bindtap="loadDone">没加载出来，点此重试</view>
-      <view class="noinv" wx:elif="{{!doneLoading}}">还没有识别过的发票</view><!-- §98 复核 3：取数中不出这句 -->
+      <view class="noinv err" wx:elif="{{doneErr}}" bindtap="loadDone">加载失败，重试</view>
+      <block wx:if="{{doneErr && !doneList.length}}"><view class="skb"></view><view class="skb"></view></block>
+      <view class="noinv" wx:elif="{{!doneLoading}}"><emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="还没有识别过的发票" /></view><!-- 取数中不出空态，按已批准B图补图示 -->
     </block>
 
   </block>
@@ -38,11 +50,11 @@
   <!-- 二 · 多张票时先选一张 -->
   <block wx:if="{{step === 'list'}}">
     <view class="glabel">识别到 {{invoices.length}} 张发票</view>
-    <view class="card listcard">
+    <view class="g3 card listcard">
       <view class="irow" wx:for="{{invoices}}" wx:key="index" data-i="{{index}}" bindtap="pick">
         <view class="i1">
           <view class="ino">{{item.no || '票号未识别'}}</view>
-          <view class="isub">{{item.date || '日期未识别'}}<text wx:if="{{item.buyer}}"> · {{item.buyer}}</text></view>
+          <view class="isub">{{item.date || '日期未识别'}}<text wx:if="{{item.buyer}}">　{{item.buyer}}</text></view>
         </view>
         <view class="iamt">{{item.inc > 0 ? item.incText : '未识别'}}<text class="iu" wx:if="{{item.inc > 0}}">元</text></view>
       </view>
@@ -51,33 +63,44 @@
 
   <!-- 三 · 挑单回填 -->
   <block wx:if="{{step === 'match'}}">
-    <view class="card">
-      <view class="sec"><text>票面信息</text></view>
-      <view class="krow"><text class="k">发票号码</text><text class="v">{{cur.no || '未识别'}}</text></view>
-      <view class="krow"><text class="k">开票日期</text><text class="v">{{cur.date || '未识别'}}</text></view>
-      <view class="krow"><text class="k">购买方</text><text class="v">{{cur.buyer || '未识别'}}</text></view>
-      <view class="krow"><text class="k">价税合计</text><text class="v big">{{cur.inc > 0 ? cur.incText : '未识别'}}</text></view>
+    <view class="tint card ticket">
+      <view class="sec"><text>票面信息</text><text class="snapn" wx:if="{{carryN !== undefined}}">已带入 {{carryN}} 项</text></view>
+      <view class="tk tkr">购买方<ocr-tag inline m="{{ocr.buyer}}" /></view>
+      <view class="tbuyer ocf ocf-{{ocr.buyer.st}} {{miss.buyer ? 'miss' : ''}}">{{cur.buyer || '未识别'}}</view>
+      <view class="nq tn">
+        <view class="nc ocf ocf-{{ocr.no.st}}"><view class="nl nlr">发票号码<ocr-tag inline m="{{ocr.no}}" /></view><view class="nv {{miss.no ? 'miss' : ''}}">{{cur.no || '未识别'}}</view></view>
+        <view class="nc ocf ocf-{{ocr.date.st}}"><view class="nl nlr">开票日期<ocr-tag inline m="{{ocr.date}}" /></view><view class="nv {{miss.date ? 'miss' : ''}}">{{cur.date || '未识别'}}</view></view>
+      </view>
+      <view class="tk tkr" data-k="inc" bindtap="onOcrTap">价税合计<ocr-tag inline m="{{ocr.inc}}" /></view>
+      <view class="tbig ocf ocf-{{ocr.inc.st}} {{miss.inc ? 'miss' : ''}}" data-k="inc" bindtap="onOcrTap">{{cur.inc > 0 ? cur.incText : '未识别'}}</view>
     </view>
 
-    <view class="glabel">{{narrowed || !orders.length ? '这张票覆盖的提货申请单' : '没认出购买方'}}</view>
-    <view class="bare">
+    <view class="glabel glx"><text>{{narrowed || !orders.length ? '这张票覆盖的提货申请单' : '没认出购买方'}}</text><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="inv_todo"><text class="zdl"></text></view></view>
+    <view class="bare {{orders.length ? 'g3' : ''}}">
       <view class="orow {{item.on ? 'on' : ''}}" wx:for="{{orders}}" wx:key="id" data-i="{{index}}" bindtap="toggle">
         <view class="ock"><view class="ocktick" wx:if="{{item.on}}"></view></view>
         <view class="o1">
           <view class="ocode">{{item.code}}</view>
-          <view class="osub">{{item.sub}}</view>
+          <view class="osub" wx:if="{{item.partyShow}}">{{item.partyShow}}</view>
+          <view class="nq on2">
+            <view class="nc"><view class="nl">日期</view><view class="nv s">{{item.date}}</view></view>
+            <view class="nc"><view class="nl">吨数</view><view class="nv s">{{item.weight}}</view></view>
+          </view>
         </view>
         <view class="oamt">{{item.amountText}}</view>
       </view>
       <!-- 2026-09-20：一行灰字换成全项目统一的空态件（list/plan/approve 等九页都是它），
            一眼看出「这里是空的」，而不是「是不是没加载出来」。 -->
-      <emptydraw show="{{!orders.length}}" text="没有待开票的提货申请单" />
+      <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!orders.length}}" text="没有待开票的提货申请单" />
     </view>
 
     <!-- 走查 L10：没有可选单据时不显示底栏 -->
-    <view class="foot" wx:if="{{orders.length}}">
+    <view class="foot g3" wx:if="{{orders.length}}">
       <view class="fl">
-        <view class="fv">已选 {{selN}} 单 · {{selAmt}} 元</view>
+        <view class="nq">
+          <view class="nc"><view class="nl">已选</view><view class="nv">{{selN}}<text class="nu">单</text></view></view>
+          <view class="nc"><view class="nl">金额</view><view class="nv">{{selAmt}}<text class="nu">元</text></view></view>
+        </view>
         <!-- 走查 L9：有差额 / 一致 / 票面没认出来 三种说法 -->
         <!-- 空态那一支必须排最前（2026-09-20，与弹层同一处改动）：光挡红字不够，
              落到下面的 elif 会说「与票面一致」——他还没勾任何一单，那同样是假话。 -->
@@ -86,23 +109,23 @@
         <view class="fd" wx:elif="{{cur.inc > 0}}">与票面一致</view>
         <view class="fd bad" wx:else>票面金额未识别，请人工核对</view>
       </view>
-      <view class="fb {{!canWrite || !selN ? 'off' : ''}}" bindtap="confirm">回填</view>
+      <view class="gcap full fbw"><view class="gcap-b fb cap main {{!canWrite || !selN ? 'off' : ''}}" bindtap="confirm"><text class="zk gi"></text>回填</view></view>
     </view>
   </block>
 
   <!-- 四 · 完成 -->
   <block wx:if="{{step === 'done'}}">
-    <view class="card">
+    <view class="tint card">
       <view class="dtitle">已回填 {{doneN}} 张提货申请单</view>
       <view class="dsub">发票 {{doneNo}} 已记到 {{doneN}} 张提货申请单上</view>
-      <view class="dbtn" bindtap="again">继续导入下一张</view>
     </view>
+    <view class="gcap full dbtnw"><view class="gcap-b cap main dbtn" bindtap="again"><text class="zf go"></text>继续导入下一张</view></view>
   </block>
 
-  <view class="tip err" wx:if="{{error}}">{{error}}</view>
-  <view class="backrow" wx:if="{{step === 'list' || step === 'match'}}" bindtap="back">{{step === 'match' && !orders.length ? '‹ 换一张发票' : '‹ 重选'}}</view>
+  <view class="backrow" wx:if="{{step === 'list' || step === 'match'}}" bindtap="back"><text class="zb"></text> {{step === 'match' && !orders.length ? '换一张发票' : '重选'}}</view>
   <!-- 走查 V5：占位放在「‹ 重选」之后，出错提示和重选不再被固定底栏盖住 -->
   <view class="footpad" wx:if="{{step === 'match' && orders.length}}"></view>
 
   <ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="saleInvoice" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
+  <fade-blur wx:if="{{step === 'match' && orders.length}}" anchor="341" />
 </view>

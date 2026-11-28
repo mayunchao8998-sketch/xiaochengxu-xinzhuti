@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),Module=require('module');
-const ROOT = require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram';
+const ROOT = require('path').resolve(__dirname, '..') + '/miniprogram';
 const cache={};
 function load(abs){
   const f = fs.existsSync(abs)&&fs.statSync(abs).isFile() ? abs : abs+'.js';

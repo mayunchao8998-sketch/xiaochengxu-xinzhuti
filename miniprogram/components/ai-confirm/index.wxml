@@ -1,6 +1,7 @@
 <view class="acf-mask" wx:if="{{show}}" catchtap="onClose" catchtouchmove="noop">
-  <view class="acf" catchtap="noop">
-    <view class="acf-hd">
+  <view class="sxh acf" catchtap="noop">
+    <view class="sxb" bindtap="onClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="acf-hd sxt">
       <text class="acf-t">{{fallback ? 'AI 帮你识别了这张表' : title}}</text>
       <ai-tag text="AI 识别" />
       <text class="acf-chk" wx:if="{{checking}}">AI 校对中</text>
@@ -8,7 +9,7 @@
     <scroll-view class="acf-list" scroll-y>
       <view class="acf-row {{item.low && !item.seen ? 'low' : ''}}" wx:for="{{rows}}" wx:key="key" data-i="{{index}}" bindtap="onSeen">
         <view class="acf-line">
-          <text class="acf-k">{{item.label}}<text class="acf-star" wx:if="{{fallback || item.state === 'adopted'}}"> ✦</text><text class="acf-lowt" wx:if="{{item.low && !item.seen}}">待确认</text></text>
+          <text class="acf-k">{{item.label}}<text class="acf-star" wx:if="{{fallback || item.state === 'adopted'}}"> ✦</text></text><ocr-tag inline m="{{MK_LOW}}" wx:if="{{item.low && !item.seen}}" /><ocr-tag inline m="{{MK_AI}}" wx:elif="{{item.key !== 'truck' && item.value !== '' && item.value !== null}}" />
           <text class="acf-v">{{item.value === '' || item.value === null ? '—' : item.value}}</text>
         </view>
         <view class="acf-ai" wx:if="{{item.state === 'pending'}}">
@@ -18,7 +19,6 @@
         </view>
       </view>
     </scroll-view>
-    <view class="acf-warn" wx:if="{{unseen > 0}}">还有 {{unseen}} 项标黄的建议再看一眼</view>
     <view class="acf-btns">
       <view class="acf-btn sub" bindtap="onEdit">逐项修改</view>
       <view class="acf-btn main" bindtap="onConfirm">核对无误</view>

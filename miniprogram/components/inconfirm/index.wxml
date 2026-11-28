@@ -1,0 +1,11 @@
+<view class="icf-unit {{lite ? 'lite' : ''}}"><view class="icf-ul">{{kind === 'out' ? '出库单位' : '入库单位'}}</view><view class="icf-un">{{unit}}</view></view>
+<view class="icf-grid">
+  <view class="icf-row" wx:for="{{rows}}" wx:key="index">
+    <view class="icf-c w2"><view class="icf-l">规格</view><view class="icf-n">{{item.spec}}</view></view>
+    <view class="icf-c"><view class="icf-l">吨</view><view class="icf-n">{{item.tons}}</view></view>
+  </view>
+</view>
+<view class="icf-btns">
+  <view class="icf-b" bindtap="onBack" aria-role="button">返回修改</view>
+  <view class="icf-b ok {{busy ? 'off' : ''}} {{lite ? 'lite' : ''}}" bindtap="onOk" aria-role="button">{{busy ? '提交中' : (kind === 'out' ? '确认出库' : '确认入库')}}</view>
+</view>

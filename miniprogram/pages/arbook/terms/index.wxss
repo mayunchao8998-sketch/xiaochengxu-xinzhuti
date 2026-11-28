@@ -1,0 +1,29 @@
+@import "../ar.wxss";
+/* 问1044：页面底用全站现网底，不再私设 */
+/* 问528 付款条件半屏：每项标签单独一行在上、选项在下占满整行；每行选项 ≤4 个不换行；内容放不下在 .tbd 内滚动，确定固定在底并让出安全区 */
+.sheet.tsh{display:flex;flex-direction:column;padding:24rpx 0 0;overflow:hidden;max-height:86vh;}
+.thd{flex:none;padding:0 32rpx;}
+.tbd{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16rpx 32rpx 32rpx;}
+.tft{flex:none;padding:16rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));}
+.tft .sbtn{margin-top:0;}
+.tsh .ti{margin-top:48rpx;}
+.tsh .ti.f{margin-top:0;}
+.tsh .tk{display:block;white-space:nowrap;margin-bottom:16rpx;}
+.tch{display:flex;flex-wrap:nowrap;}
+.tchip{position:relative;flex:1;min-width:0;height:64rpx;line-height:64rpx;margin-right:16rpx;text-align:center;box-sizing:border-box;border-radius:999rpx;font-size:var(--fs-2);color:var(--gray);background:var(--sand-a3);white-space:nowrap;}
+.tchip:last-child{margin-right:0;}
+.tchip::before{content:"";position:absolute;left:0;right:0;top:-12rpx;bottom:-12rpx;}
+.tchip.on{font-weight:600;box-shadow:var(--ksht);background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.4));}
+.trow{display:flex;align-items:center;width:100%;height:88rpx;margin-top:16rpx;padding:0 24rpx;box-sizing:border-box;border-radius:24rpx;background:var(--sand-a3);}
+.tin2{flex:1;min-width:0;height:88rpx;font-size:var(--fs-3);color:var(--numink);}
+.tu{flex:none;margin-left:16rpx;font-size:var(--fs-2);color:var(--gray);white-space:nowrap;}
+.tsr{display:flex;align-items:center;justify-content:space-between;height:88rpx;}
+.tk2{font-size:var(--fs-2);color:var(--gray);white-space:nowrap;}
+.tsw{position:relative;flex:none;width:96rpx;height:56rpx;border-radius:999rpx;background:var(--sand-a5);box-sizing:border-box;}
+.tkn{position:absolute;left:8rpx;top:8rpx;width:40rpx;height:40rpx;border-radius:50%;background:var(--white-a11);box-shadow:var(--sh-float);}
+.tsw.on{background:linear-gradient(158deg,rgba(92,170,172,.6),rgba(66,146,150,.5));color:var(--cel-ink);}
+.tsw.on .tkn{left:48rpx;}
+/* 问1044：确定改中性玻璃胶囊加深灰 ✓ 图标（青底字一律 #4A4F4E）；选中芯片字 #4A4F4E */
+.tft .sbtn{display:flex;align-items:center;justify-content:center;height:88rpx;border-radius:999rpx;font-size:var(--fs-3);font-weight:600;color:var(--cel-ink);text-shadow:none;background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.tft .sbtn .gi{font-size:var(--fs-3);margin-right:8rpx;}
+.tchip.on{color:var(--cel-ink);}

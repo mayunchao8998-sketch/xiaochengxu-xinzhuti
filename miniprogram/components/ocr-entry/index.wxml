@@ -1,0 +1,4 @@
+<view class="oe {{lite ? 'lite' : ''}} {{mo}} {{inner ? 'in' : ''}} {{off ? 'off' : ''}}">
+  <view class="oe-bt m" bindtap="onCam" aria-role="button">拍照识别</view>
+  <view class="oe-bt s" bindtap="onAlbum" aria-role="button">相册</view>
+</view>

@@ -1,73 +1,242 @@
-<view class="page">
+<view class="vb2 page {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{allowed}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
   <view class="hd">
     <view class="ht">AI 使用统计</view>
   </view>
 
-  <view class="seg">
-    <view class="s {{win === '14' ? 'on' : ''}}" data-w="14" bindtap="pickWin">近 14 天</view>
-    <view class="s {{win === 'all' ? 'on' : ''}}" data-w="all" bindtap="pickWin">全部</view>
+  <view class="seg segt">
+    <view class="s segi {{win === '14' ? 'on' : ''}}" data-w="14" bindtap="pickWin">近 14 天</view>
+    <view class="s segi {{win === 'all' ? 'on' : ''}}" data-w="all" bindtap="pickWin">全部</view>
   </view>
 
-  <brandload show="{{loading}}" tip="正在载入…" /><!-- 走查 C23 -->
-  <view class="tip" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="qb-eq {{lite ? 'lite' : ''}}">
+    <view class="qb-eql">按编号查</view>
+    <view class="qb-eqr"><input class="qb-eqi" value="{{eidQ}}" maxlength="6" confirm-type="search" cursor-spacing="100" bindinput="onEidIn" bindconfirm="eidFind" /><view class="qb-eqg" bindtap="eidFind" aria-role="button">查</view></view>
+    <view class="qb-eqres" wx:if="{{eidRes}}">
+      <view class="qb-eqh"><text class="qb-eqt">{{eidRes.tag}}</text><text class="qb-eqa">{{eidRes.at}}</text></view>
+      <view class="qb-eqc"><view class="qb-eqk" wx:for="{{eidRes.cells}}" wx:key="k"><text class="qb-eqkk">{{item.k}}</text><text class="qb-eqkv">{{item.v}}</text></view></view>
+      <view class="qb-eqalt" wx:for="{{eidRes.alts}}" wx:key="at">
+        <view class="qb-eqh"><text class="qb-eqt">{{item.tag}}</text><text class="qb-eqa">{{item.at}}</text><text class="qb-eqa">{{item.role}}</text></view>
+        <view class="qb-eqc"><view class="qb-eqk" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="qb-eqkk">{{c.k}}</text><text class="qb-eqkv">{{c.v}}</text></view></view>
+      </view>
+      <view class="qb-eqlog" bindtap="eidLog" aria-role="button">看日志</view>
+    </view>
+    <view class="qb-eqres" wx:if="{{eidMiss}}"><text class="qb-eqa">没有查到</text></view>
+  </view>
+
+  <skel show="{{loading}}" /><!-- 走查 C23 -->
+  <view class="err" wx:if="{{!loading && error}}"><view class="edot"></view><view class="etx">{{error}}</view><view class="rty" bindtap="retry">重试</view></view>
 
   <block wx:if="{{!loading && !error}}">
-    <view class="kgrid">
+    <view class="kgrid tint">
       <view class="kcard" wx:for="{{kpi}}" wx:key="k">
         <view class="kk">{{item.k}}</view>
         <view class="kv">{{item.v}}</view>
-        <view class="ks">{{item.sub}}</view>
+        <view class="nq ks {{item.col ? 'kcol' : ''}}">
+          <view class="nc" wx:for="{{item.subs}}" wx:for-item="sb" wx:key="l"><view class="nl">{{sb.l}}</view><view class="nv s">{{sb.v}}</view></view>
+        </view>
       </view>
     </view>
 
+    <block wx:if="{{costV}}">
+      <view class="glabel">用量成本日表</view>
+      <view class="g3 costcard">
+        <view class="costday">{{costV.day}}</view>
+        <view class="nq cg2"><view class="nc" wx:for="{{costV.cells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view>
+        <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tcost"><view class="lrow lhead"><text class="lk">功能</text><text class="ln">用量（万）</text><text class="ln">成本（元）</text></view>
+        <view class="lrow" wx:for="{{costV.byAction}}" wx:key="k"><text class="lk">{{item.k}}<text class="abn" wx:if="{{item.ab}}">异常</text></text><text class="ln">{{item.t}}</text><text class="ln">{{item.c}}</text></view></view></scroll-view>
+        <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tcost"><view class="lrow lhead"><text class="lk">岗位</text><text class="ln">用量（万）</text><text class="ln">成本（元）</text></view>
+        <view class="lrow {{item.sum ? 'sumrow' : ''}}" wx:for="{{costV.byRole}}" wx:key="k"><text class="lk">{{item.k}}</text><text class="ln">{{item.t}}</text><text class="ln">{{item.c}}</text></view></view></scroll-view>
+      </view>
+    </block>
+
+    <block wx:if="{{admin && chip}}">
+      <view class="glabel">追问胶囊点击</view>
+      <view class="nq"><view class="nc" wx:for="{{chip}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view>
+    </block>
+
+    <block wx:if="{{gv}}">
+      <view class="glabel">守则版本</view>
+      <view class="g3 costcard">
+        <view class="nq">
+          <view class="nc"><view class="nl">线上</view><view class="nv">v{{gv.online}}</view></view>
+          <view class="nc"><view class="nl">范围</view><view class="nv">全员</view></view>
+          <view class="nc" wx:if="{{gv.gray}}"><view class="nl">灰度</view><view class="nv">v{{gv.gray}}</view></view>
+        </view>
+        <view class="nq" wx:if="{{gv.gray}}">
+          <view class="nc"><view class="nl">灰度比例（%）</view><view class="nv">{{gv.pct}}</view></view>
+          <view class="nc"><view class="nl">命中人数（人）</view><view class="nv">{{gv.hit}}</view></view>
+          <view class="nc"><view class="nl">错误率（%）</view><view class="nv">{{gv.errRate}}</view></view>
+        </view>
+        <view class="nq" wx:if="{{gv.rolledText}}"><view class="nc"><view class="nl">已回滚</view><view class="nv">{{gv.rolledText}}</view></view></view>
+        <view class="qact" wx:if="{{admin && gv.canRollback}}">
+          <button class="qbtn ghost cap sub" wx:if="{{gv.next}}" loading="{{gvBusy}}" bindtap="gvExpand">扩到 {{gv.next}}%</button>
+          <button class="qbtn main cap main" bindtap="gvRollOpen">一键回滚</button>
+        </view>
+      </view>
+    </block>
+
     <view class="glabel">按功能</view>
-    <view class="card list">
+    <view class="card g3 list">
+      <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tfn"><view class="lrow lhead" wx:if="{{rows.length}}"><text class="lk"></text><text class="ln">调用次数</text><text class="lo">成功（%）</text></view>
       <view class="lrow" wx:for="{{rows}}" wx:key="k">
         <text class="lk">{{item.k}}</text>
         <text class="ln">{{item.n}}</text>
-        <text class="lo">{{item.ok}}</text>
-      </view>
+        <view class="nq lsub" wx:if="{{item.subs}}"><view class="nc" wx:for="{{item.subs}}" wx:for-item="sb" wx:key="l"><view class="nl">{{sb.l}}</view><view class="nv s">{{sb.v}}</view></view></view>
+        <text class="lo" wx:else>{{item.ok}}</text>
+      </view></view></scroll-view>
       <view class="lempty" wx:if="{{!rows.length}}">这段时间还没有 AI 调用</view>
     </view>
+
+    <block wx:if="{{uview}}">
+      <view class="glabel">用量明细</view>
+      <view class="seg segt"><view class="s segi {{umode !== 'page' ? 'on' : ''}}" data-m="role" bindtap="pickUsage">按岗位</view><view class="s segi {{umode === 'page' ? 'on' : ''}}" data-m="page" bindtap="pickUsage">按页面</view></view>
+      <view class="card g3 list rs">
+        <view class="rrow" wx:for="{{uview.groups}}" wx:key="name">
+          <view class="rtop"><text class="lk">{{item.name}}</text></view>
+          <view class="nq rcells"><view class="nc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="l"><view class="nl">{{c.l}}</view><view class="nv s">{{c.v}}</view></view></view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{runRows.length}}">
+      <view class="glabel">运行状态</view>
+      <view class="card g3 list rs">
+        <view class="rrow" wx:for="{{runRows}}" wx:key="key">
+          <view class="rtop">
+            <text class="lk">{{item.name}}</text>
+            <text class="tg {{item.cls}}">{{item.stateText}}</text>
+            <text class="go" wx:if="{{runAct && item.act}}" data-i="{{index}}" bindtap="onRunAct">{{item.act}}</text>
+          </view>
+          <view class="nq rcells">
+            <view class="nc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="l"><view class="nl">{{c.l}}</view><view class="nv s">{{c.v}}</view></view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{admin && exam}}">
+      <view class="glabel">模型考试</view>
+      <view class="card g3 list rs">
+        <view class="rrow">
+          <view class="rtop">
+            <text class="lk">混元</text>
+            <text class="tg {{exam.cls}}" wx:if="{{exam.tag}}">{{exam.tag}}</text>
+            <text class="go" wx:if="{{exam.go}}" bindtap="onExamGo">{{exam.go}}</text>
+          </view>
+          <view class="nq rcells">
+            <view class="nc" wx:for="{{exam.cells}}" wx:for-item="c" wx:key="l"><view class="nl">{{c.l}}</view><view class="nv s">{{c.v}}</view></view>
+          </view>
+          <view class="bar" wx:if="{{exam.running}}"><view class="barin" style="width:{{exam.barW}}%"></view></view>
+        </view>
+      </view>
+    </block>
 
     <!-- 岗位额度（2026-09-18 用户：除库管、领导外都要限量，特别是客户）：运维可改，领导只读 -->
     <block wx:if="{{roles.length}}">
       <view class="glabel">岗位额度</view>
-      <view class="card list">
-        <view class="sec">岗位额度</view><!-- 2026-09-23 设计 6.3 复核 §四-12：副标说明句删掉 -->
+      <view class="card g3 list">
         <view class="qrow" wx:for="{{roles}}" wx:key="role" data-i="{{index}}" bindtap="openQuota">
           <view class="lrow">
             <text class="lk">{{item.name}}</text>
             <text class="qtag" wx:if="{{item.full}}">已用完</text>
-            <text class="lo {{item.limit ? '' : 'free'}}">{{item.limitText}}{{admin ? ' ›' : ''}}</text>
+            <text class="sf-chip sf-cw" wx:if="{{item.degraded}}">已降档 {{item.degraded}} 人</text>
+            <text class="lo {{item.limit ? '' : 'free'}}">{{item.limitText}}{{admin ? ' ' : ''}}<text wx:if="{{admin}}" class="zf"></text></text>
           </view>
-          <view class="qsub {{item.warn ? 'warn' : ''}} {{item.full ? 'over' : ''}}" wx:if="{{item.usedText}}">{{item.usedText}}<text class="qpct">{{item.pctText}}</text></view>
+          <view class="qsub" wx:if="{{item.usedText}}">
+            <view class="nq qg3">
+              <view class="nc"><view class="nl">已用（次）</view><view class="nv s">{{item.usedCalls}}</view></view>
+              <view class="nc"><view class="nl">额度（次）</view><view class="nv s">{{item.limCalls}}</view></view>
+              <view class="nc"><view class="nl">被拒（次）</view><view class="nv s">{{item.denied}}</view></view>
+              <view class="nc"><view class="nl">已用（万 token）</view><view class="nv s">{{item.usedTok}}</view></view>
+              <view class="nc"><view class="nl">额度（万 token）</view><view class="nv s">{{item.limTok}}</view></view>
+            </view>
+            <view class="bar"><view class="barin {{item.warn ? 'warn' : ''}} {{item.full ? 'over' : ''}}" style="width:{{item.barW}}%"></view></view>
+          </view>
         </view>
       </view>
     </block>
 
     <block wx:if="{{admin && cfg}}">
       <view class="glabel">运维设置</view>
-      <view class="card list">
+      <view class="card g3 list">
         <view class="lrow"><text class="lk">AI 功能总开关</text><switch color="#436E4D" checked="{{cfg.enabled}}" data-f="enabled" bindchange="toggle" /></view>
         <view class="lrow"><text class="lk">客户侧 AI（核实类目后再开）</text><switch color="#436E4D" checked="{{cfg.guestEnabled}}" data-f="guestEnabled" bindchange="toggle" /></view>
-        <view class="lrow" data-op="ping" bindtap="runOp"><text class="lk">AI 自检</text><text class="lo">{{busy === 'ping' ? '检查中…' : '运行 ›'}}</text></view>
-        <view class="lrow" data-op="runDaily" bindtap="runOp"><text class="lk">立即生成今日批量</text><text class="lo">{{busy === 'runDaily' ? '生成中…' : '运行 ›'}}</text></view>
+        <view class="lrow" data-op="ping" bindtap="runOp"><text class="lk">AI 自检</text><text class="lo">{{busy === 'ping' ? '检查中…' : '运行 '}}<text wx:if="{{busy !== 'ping'}}" class="zf"></text></text></view>
+        <view class="lrow" data-op="runDaily" bindtap="runOp"><text class="lk">立即生成今日批量</text><text class="lo">{{busy === 'runDaily' ? '生成中…' : '运行 '}}<text wx:if="{{busy !== 'runDaily'}}" class="zf"></text></text></view>
       </view>
     </block>
 
     <view class="qmask" wx:if="{{qOpen}}" bindtap="closeQuota" catchtouchmove="noop"></view>
-    <view class="qsheet" wx:if="{{qOpen}}" catchtap="noop" catchtouchmove="noop">
-      <view class="qhd">{{qName}}的每日额度</view>
+    <view class="sxh qsheet" wx:if="{{qOpen}}" catchtap="noop" catchtouchmove="noop">
+      <view class="sxb" bindtap="closeQuota" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="qhd sxt">{{qName}}的每日额度</view>
       <!-- 2026-09-18：「不限」这一档取消了（放开通用能力后，无限额度没有东西拦得住失控调用），
            所以这里必须填数，不再有开关 -->
       <view class="frow"><text class="lk">每天次数</text><input class="fin" type="number" value="{{qCalls}}" cursor-spacing="100" bindinput="qInCalls" /><text class="fu">次</text></view>
       <view class="frow"><text class="lk">每天 token</text><input class="fin" type="digit" value="{{qTokens}}" cursor-spacing="100" bindinput="qInTokens" /><text class="fu">万</text></view>
+      <view class="nq" wx:if="{{qDeg}}">
+        <view class="nc"><view class="nl">降档人数</view><view class="nv s">{{qDeg.n}}</view></view>
+        <view class="nc"><view class="nl">降档后每人每天</view><view class="nv s">{{qDeg.now}}</view></view>
+      </view>
+      <view class="qact" wx:if="{{qDeg}}">
+        <button class="qbtn ghost cap sub" bindtap="closeQuota">保持降档</button>
+        <button class="qbtn main cap main" loading="{{qSaving}}" bindtap="sfRestore">恢复原额度</button>
+      </view>
       <view class="qact">
-        <button class="qbtn ghost" bindtap="closeQuota">取消</button>
-        <button class="qbtn main" loading="{{qSaving}}" bindtap="saveQuota">{{qSaving ? '保存中…' : '保存'}}</button>
+        <button class="qbtn ghost cap sub" bindtap="closeQuota">取消</button>
+        <button class="qbtn main cap main" loading="{{qSaving}}" bindtap="saveQuota">{{qSaving ? '保存中…' : '保存'}}</button>
+      </view>
+    </view>
+
+    <view class="rsmask" wx:if="{{gvOpen}}" bindtap="gvRollClose" catchtouchmove="noop"></view>
+    <view class="sxh rsheet" wx:if="{{gvOpen}}" catchtap="noop" catchtouchmove="noop">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="gvRollClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="qhd sxt">回滚到 v{{gv.backTo}}</view>
+      <view class="nq rcells">
+        <view class="nc"><view class="nl">当前</view><view class="nv s">v{{gv.now}}</view></view>
+        <view class="nc"><view class="nl">回到</view><view class="nv s">v{{gv.backTo}}</view></view>
+      </view>
+      <view class="qact">
+        <button class="qbtn ghost cap sub" bindtap="gvRollClose">取消</button>
+        <button class="qbtn main cap main" loading="{{gvBusy}}" bindtap="gvRollDo">确认回滚</button>
+      </view>
+    </view>
+
+    <view class="rsmask" wx:if="{{rsOpen}}" bindtap="closeRun" catchtouchmove="noop"></view>
+    <view class="sxh rsheet" wx:if="{{rsOpen}}" catchtap="noop" catchtouchmove="noop">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeRun" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="qhd sxt">{{rsRow.name}}<text class="tg {{rsRow.cls}}">{{rsRow.stateText}}</text></view>
+      <view class="nq rcells">
+        <view class="nc" wx:for="{{rsRow.cells}}" wx:for-item="c" wx:key="l"><view class="nl">{{c.l}}</view><view class="nv s">{{c.v}}</view></view>
+      </view>
+      <view class="qact">
+        <button class="qbtn ghost cap sub" bindtap="closeRun">关闭</button>
+        <button class="qbtn main cap main" wx:for="{{rsBtns}}" wx:key="*this" loading="{{busy === item}}" data-op="{{item}}" bindtap="runOp">{{item === 'ping' ? '立即重试' : '立即生成今日批量'}}</button>
+      </view>
+    </view>
+
+    <view class="rsmask" wx:if="{{admin && exOpen}}" bindtap="closeExam" catchtouchmove="noop"></view>
+    <view class="sxh rsheet" wx:if="{{admin && exOpen}}" catchtap="noop" catchtouchmove="noop">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeExam" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="qhd sxt">考一次</view>
+      <view class="exchips">
+        <view class="exchip {{exPick === 'dev' ? 'on' : ''}}" data-s="dev" bindtap="pickExam">练习卷</view>
+        <view class="exchip {{exPick === 'heldout' ? 'on' : ''}}" data-s="heldout" bindtap="pickExam">留出卷</view>
+        <view class="exchip {{exPick === 'heldout2' ? 'on' : ''}}" data-s="heldout2" bindtap="pickExam">留出卷二</view>
+      </view>
+      <view class="nq rcells">
+        <view class="nc"><view class="nl">题数</view><view class="nv s">{{exSheet.total}}</view></view>
+        <view class="nc"><view class="nl">预计用量</view><view class="nv s">{{exSheet.est}}</view></view>
+        <view class="nc"><view class="nl">上次通过</view><view class="nv s">{{exSheet.last}}</view></view>
+      </view>
+      <view class="qact">
+        <button class="qbtn ghost cap sub" bindtap="closeExam">取消</button>
+        <button class="qbtn main cap main" loading="{{exBusy}}" bindtap="startExam">开考</button>
       </view>
     </view>
 
@@ -75,21 +244,23 @@
 
     <!-- 2026-09-23 待办 4.8（L2）：AI 查询审计——谁查了谁的数据（近 7 天；按人或关键词，如客户公司名、规格、单号） -->
     <view class="sec">查询审计<text class="secx">近 7 天</text></view><!-- 2026-09-23 设计 6.3 复核 §四-13：只留「近 7 天」 -->
-    <view class="card au">
+    <view class="card g3 au">
       <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
       <view class="auin"><input class="auf" cursor-spacing="100" value="{{auWho}}" placeholder="姓名" placeholder-class="sph" bindinput="onAuWho" /><input class="auf" cursor-spacing="100" value="{{auKw}}" placeholder="查的内容" placeholder-class="sph" bindinput="onAuKw" /></view>
-      <view class="aubtn {{auBusy ? 'off' : ''}}" bindtap="runAudit">{{auBusy ? '查询中…' : '查询'}}</view>
-      <view class="auerr" wx:if="{{auErr}}">{{auErr}}</view>
+      <view class="aubtn cap main {{auBusy ? 'off' : ''}}" bindtap="runAudit">{{auBusy ? '查询中…' : '查询'}}</view>
+      <view class="err" wx:if="{{auErr}}"><view class="edot"></view><view class="etx">{{auErr}}</view></view>
       <view class="aurow" wx:for="{{auRows}}" wx:key="index">
-        <view class="aut">{{item.t}} · {{item.who}}<text class="aus"> {{item.scope}}</text></view>
+        <view class="nq aut">
+          <view class="nc"><view class="nl">日期</view><view class="nv s">{{item.t}}</view></view>
+          <view class="nc"><view class="nl">姓名</view><view class="nv s">{{item.who}}</view></view>
+          <view class="nc"><view class="nl">岗位</view><view class="nv s">{{item.role}}</view></view>
+          <view class="nc" wx:if="{{item.scope}}"><view class="nl">范围</view><view class="nv s">{{item.scope}}</view></view>
+        </view>
         <view class="aud">{{item.tools}}{{item.args ? '（' + item.args + '）' : ''}}</view>
         <view class="aud" wx:if="{{item.q}}">问：{{item.q}}</view>
       </view>
-      <view class="aud" wx:if="{{auDone && !auRows.length}}">没有查到</view>
+      <view class="aud nofind" wx:if="{{auDone && !auErr && !auBusy && !auRows.length}}">没有查到</view>
     </view>
 
-    <view class="metrics">
-      <view class="mt" wx:for="{{metrics}}" wx:key="*this">{{item}}</view>
-    </view>
   </block>
 </view>

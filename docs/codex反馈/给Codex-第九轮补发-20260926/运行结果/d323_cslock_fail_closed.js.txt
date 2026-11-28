@@ -1,0 +1,186 @@
+
+【d323】55 csLock 失败关闭
+
+A 正常路径（护栏）
+  ✅ A1 单车入库：建一张、锁放掉（建了）
+       为什么：失败关闭不能把正常提交也关掉
+  ✅ A2 单车出库（结存 20、出 16）：建一张、车锁 + 公司锁都放掉（建了）
+       为什么：出库拿两把锁，两把都要放
+  ✅ A3 多车入库两车：各一张、锁全放（建了）
+       为什么：多车路径 custSubmitMulti 同一把锁
+  ✅ A4 同一编号再交：回原单、不建第二张
+       为什么：幂等不因 55 改坏
+  ✅ A5 同公司两辆车同时入库：两张都建（建了 ｜ 建了）
+       为什么：现有规则：公司锁只在出库时拿，入库不互挡
+
+B 锁在时的并发
+  ✅ B1 两部手机同时提同一辆车：只建一张（建了 ｜ 这辆车的申请正在提交中，稍等几秒看「我的存货」）
+       为什么：车号同一时刻只给一家办
+  ✅ B1b 输的那边回「有人在办」一类，不回「系统忙」（这辆车的申请正在提交中，稍等几秒看「我的存货」）
+       为什么：区分有人在办和系统忙：前者等几秒看我的存货，后者稍后再试
+  ✅ B1c 设计推论：入库撞车的话不提「出库」（这辆车的申请正在提交中，稍等几秒看「我的存货」）
+       为什么：现在单车入库撞锁也说「本公司的出库申请正在提交中」，客户看不懂
+  ✅ B2 同公司两辆车同时出库、可用只够一张：只建一张（建了 ｜ 这辆车或本公司的出库申请正在提交中，稍等几秒看「我的存货」，别重复提交）
+       为什么：出库按公司串行核可用，防超占
+  ✅ B3 两张多车申请车有重叠、同时提：只成一张（这几辆车有的正在办别的业务，请稍后再提或核对车号 ｜ 建了）
+       为什么：多车按排好序的车锁拿，重叠车不双建
+  ✅ B4 并发之后锁都放了
+       为什么：留锁会挡后面的人
+
+C counters 集合缺失
+  ✅ C0 前提：往 counters 写报 -502005（集合缺失真打进去了）
+       为什么：防空过
+[55] 客户存货锁拿不到（系统忙） cslock_truck_fa05443073f18b38d4a8
+  ✅ C1 单车入库：拒、不建单（暂时办不了，请稍后再试）
+       为什么：Codex：锁/集合不可用必须拒绝写入；不能靠「记得建集合」兜底
+  ✅ C1b 回「系统忙」那句（暂时办不了，请稍后再试）
+       为什么：这是系统问题不是有人在办，提示稍后再试
+[55] 客户存货锁拿不到（系统忙） cslock_truck_2cdb7bd991081b28f750
+[55] 客户存货锁拿不到（系统忙） cslock_truck_2cdb7bd991081b28f750
+       （反证记录：集合缺失时同车并发实际建了 0 张）
+  ✅ C2 同车两请求同时提：一张都不建（暂时办不了，请稍后再试 ｜ 暂时办不了，请稍后再试）
+       为什么：没锁时预检查不是原子，两边都会通过
+[55] 客户存货锁拿不到（系统忙） cslock_truck_6c80a607a0755419b351
+[55] 客户存货锁拿不到（系统忙） cslock_truck_23eb05f934d0ffe2bb68
+       （反证记录：集合缺失时同公司出库并发实际建了 0 张，可用只够 1 张）
+  ✅ C3 同公司出库两车同时提（可用只够一张）：一张都不建（暂时办不了，请稍后再试 ｜ 暂时办不了，请稍后再试）
+       为什么：没锁会超占可用存货
+[55] 客户存货锁拿不到（系统忙） cslock_truck_58938724b613004d1fde
+  ✅ C4 多车申请：拒、一车都不建（暂时办不了，请稍后再试）
+       为什么：多车路径同一口径
+  ✅ C5 三次都被拒、话都 ≤ 40 字（被拒 3 次）
+       为什么：没被拒不算过（防空过）
+  ✅ C6 集合建好后（新实例）：照常能办（建了）
+       为什么：拒是临时的，建集合即恢复
+
+D 锁读写超时
+[55] 客户存货锁拿不到（系统忙） cslock_truck_e60481f622d4626f8fe0
+  ✅ D0 前提：拿锁的写真超时了（注入命中 1 次）
+       为什么：防空过
+  ✅ D1 拿锁写超时（没落上）：拒、不建（暂时办不了，请稍后再试）
+       为什么：拿不到锁不许往下写
+  ✅ D2 回「系统忙」，不说「正在提交中」（暂时办不了，请稍后再试）
+       为什么：超时不是有人在办；说成有人在办，客户会以为车被别人占了
+[55] 客户存货锁拿不到（系统忙） cslock_truck_e7b2a4ee0622e8518bf2
+  ✅ D3 拿锁写超时但其实落上了：拒、不建（暂时办不了，请稍后再试）
+       为什么：结果不明的锁一律按没拿到
+  ✅ D3b 设计推论：自己那把落上的锁顺手放掉，不留 60 秒挡自己（剩 0 把）
+       为什么：不放的话客户点「稍后再试」前 60 秒都被自己挡住
+[55] 客户存货锁拿不到（系统忙） cslock_truck_318596f49771ebef388a
+  ✅ D4 前提：读锁真超时了（命中 1 次）
+       为什么：防空过
+  ✅ D4b 撞锁后读锁超时：拒、不建（暂时办不了，请稍后再试）
+       为什么：读不出就判不了过没过期，不能当没锁
+  ✅ D4c 回「系统忙」（暂时办不了，请稍后再试）
+       为什么：判不了是谁占着，只能说稍后再试
+[55] 客户存货锁拿不到（系统忙） cslock_truck_318596f49771ebef388a
+  ✅ D5 前提：清过期锁那一删真失败了（命中 1 次）
+       为什么：防空过
+  ✅ D5b 清过期锁失败：拒、不建、不硬抢（暂时办不了，请稍后再试）
+       为什么：清不掉就拿不到，不许绕过去写
+  ✅ D5c 回「系统忙」（暂时办不了，请稍后再试）
+       为什么：过期锁是异常中断留下的，不是有人在办
+  ✅ D6 故障解除后：过期锁清掉、照常能办（建了）
+       为什么：拒是临时的
+
+E 放锁失败
+[55] 放锁失败 cslock_truck_7df268e92beb110ba4f4 database request timeout
+  ✅ E0 前提：放锁真失败了（命中 1 次）
+       为什么：防空过
+  ✅ E1 单已建好、只是放锁失败：照回办成（建了）
+       为什么：已经写进去的单，不能因为放锁失败报失败，客户会再提一次
+  ✅ E2 残锁 60 秒内同车再提：拦、回有人在办（这辆车的申请正在提交中，稍等几秒看「我的存货」）
+       为什么：残锁只会多挡，不会放行双建
+  ✅ E3 过了 60 秒：残锁清掉，改由业务校验拦（这辆车已有一笔未完成的存货业务，请勿重复提交）
+       为什么：残锁不永久挡车；拦下来的是真有未办完的单
+
+F 锁过期交叉
+  ✅ F-新同车0 前提：A 已拿锁、卡在取号（锁 cslock_truck_a）
+       为什么：防空过：交叉要真的发生
+  ✅ F-新同车1 前提：B 在 A 的锁过期后清掉重拿、办成（建了）
+       为什么：交叉真的发生了
+取号事务多次失败 cust-in-20260926 Error: 本次请求已超时，停止写库
+    at stampReq (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:50:15)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:86:36)
+    at /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:253:49
+    at async Object._runTx (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:284:18) {
+  errCode: -504099
+}
+[api] submitCustStock Error: 系统繁忙，取号失败，请重试
+    at counterNext (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:259:11)
+    at async custStockCode (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8305:13)
+    at async actSubmitCustStockInner (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8882:16)
+    at async actSubmitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8635:12)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async call (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:81:54)
+    at async cross (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:211:27)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:219:3
+  ✅ F-新同车2 A 回来：不再写（该车张数 1，A：还没确认是否提交上）
+       为什么：同一辆车不许两张在办
+  ✅ F-新同车3 A 回的不是办成（还没确认是否提交上）
+       为什么：A 没写，就不能告诉客户办成了
+  ✅ F-新出库0 前提：A 已拿锁、卡在取号（锁 cslock_truck_8,cslock_co_c1a9）
+       为什么：防空过：交叉要真的发生
+  ✅ F-新出库1 前提：B 在 A 的锁过期后清掉重拿、办成（建了）
+       为什么：交叉真的发生了
+取号事务多次失败 cust-out-20260926 Error: 本次请求已超时，停止写库
+    at stampReq (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:50:15)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:86:36)
+    at /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:253:49
+    at async Object._runTx (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:284:18) {
+  errCode: -504099
+}
+[api] submitCustStock Error: 系统繁忙，取号失败，请重试
+    at counterNext (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:259:11)
+    at async custStockCode (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8305:13)
+    at async actSubmitCustStockInner (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8882:16)
+    at async actSubmitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8635:12)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async call (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:81:54)
+    at async cross (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:211:27)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:220:3
+  ✅ F-新出库2 A 回来：不再写（出库张数 1，A：还没确认是否提交上）
+       为什么：可用只够一张，A 再写就超占
+  ✅ F-新出库3 A 回的不是办成（还没确认是否提交上）
+       为什么：A 没写，就不能告诉客户办成了
+  ✅ F-旧同车0 前提：A 已拿锁、卡在取号（锁 cslock_truck_a）
+       为什么：防空过：交叉要真的发生
+  ✅ F-旧同车1 前提：B 在 A 的锁过期后清掉重拿、办成（建了）
+       为什么：交叉真的发生了
+  ✅ F-旧同车2 A 回来：不再写（该车张数 1，A：暂时办不了，请稍后再试）
+       为什么：同一辆车不许两张在办
+  ✅ F-旧同车3 A 回的不是办成（暂时办不了，请稍后再试）
+       为什么：A 没写，就不能告诉客户办成了
+  ✅ F-旧出库0 前提：A 已拿锁、卡在取号（锁 cslock_truck_8,cslock_co_c1a9）
+       为什么：防空过：交叉要真的发生
+  ✅ F-旧出库1 前提：B 在 A 的锁过期后清掉重拿、办成（建了）
+       为什么：交叉真的发生了
+  ✅ F-旧出库2 A 回来：不再写（出库张数 1，A：暂时办不了，请稍后再试）
+       为什么：可用只够一张，A 再写就超占
+  ✅ F-旧出库3 A 回的不是办成（暂时办不了，请稍后再试）
+       为什么：A 没写，就不能告诉客户办成了
+[api] submitCustStock Error: 本次请求已超时，停止写库
+    at stampReq (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:50:15)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:86:36)
+    at counterNext (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:244:37)
+    at async custStockCode (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8305:13)
+    at async actSubmitCustStockInner (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8882:16)
+    at async actSubmitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8635:12)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async call (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:81:54)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d323_cslock_fail_closed.js:234:27 {
+  errCode: -504099
+}
+  ✅ F5 A 回来时 B 正拿着锁：A 不删 B 的锁
+       为什么：删了 B 的锁，第三个人就能进来
+  ✅ F5b A 发现锁已不是自己的：不写（还没确认是否提交上）
+       为什么：锁已换人还写，就是交叉双写
+
+G 出错句
+  ✅ G1 全程被拒的话都 ≤ 40 字（20 句，最长 35 字）
+       为什么：出错句长度规矩
+
+✅ d323 全部通过（54 条）

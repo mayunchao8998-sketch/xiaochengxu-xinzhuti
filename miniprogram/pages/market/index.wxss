@@ -1,68 +1,60 @@
-.page{ --ink:#2A251C; --gray:#766F65; --gray2:#8C867C;
-  min-height:100vh; box-sizing:border-box; padding:24rpx 32rpx calc(80rpx + env(safe-area-inset-bottom));   /* 走查 W28 */
-  background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
-}
-/* 卡片统一：换 climit .card 配方（圆角 40、内边距 40、卡间距 32） */
-.hero{ position:relative; text-align:center; padding:40rpx; border-radius:40rpx; margin-bottom:32rpx;
-  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
-.hname{ display:block; font-size:30rpx; color:var(--gray); font-weight:500; letter-spacing:1rpx; line-height:1.5; }
-/* .hprice/.hu 已删：客户侧不给绝对挂牌价（2026-09-19），行情详情只留涨跌翻牌 board */
-/* 涨跌候机牌（Solari 翻牌）：深牌面 + 每字一张翻牌卡（中缝黑线）+ Solari 暖米字。
-   涨=暖三角，跌=冷绿三角。数字用 34rpx（档内）。全项目涨跌牌统一这一套。 */
-.board{ display:inline-flex; align-items:center; gap:16rpx; margin-top:32rpx; padding:16rpx 24rpx; border-radius:16rpx;
-  background:linear-gradient(180deg,#2C2C30 0%,#1C1C20 100%);
-  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 0 0 1rpx rgba(0,0,0,.5),
-    0 6rpx 16rpx rgba(30,26,22,.26), 0 2rpx 4rpx rgba(30,26,22,.18); }
-.arr{ font-size:26rpx; line-height:1; color:var(--gray2); }
-.flaps{ display:inline-flex; gap:4rpx; }
-.flap{ position:relative; display:inline-flex; align-items:center; justify-content:center;
-  min-width:32rpx; height:46rpx; border-radius:5rpx; font-size:34rpx; font-weight:700; line-height:1; letter-spacing:0;
-  font-family:"SF Mono","DIN Alternate","Menlo",monospace; color:#F3E7C6; text-shadow:0 1rpx 1rpx rgba(0,0,0,.6);
-  background:linear-gradient(180deg,#43434A 0%,#3A3A40 49.6%,#1E1E22 50%,#2A2A30 100%);
-  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 -1rpx 0 rgba(0,0,0,.5),
-    inset -1rpx 0 0 rgba(0,0,0,.3), 0 1rpx 2rpx rgba(0,0,0,.4); }
-.flap::after{ content:''; position:absolute; left:2rpx; right:2rpx; top:50%; height:2rpx; transform:translateY(-1rpx);
-  background:rgba(0,0,0,.6); box-shadow:0 1rpx 0 rgba(255,255,255,.05); }
-.cap{ display:inline-flex; flex-direction:column; line-height:1.25; margin-left:4rpx; }
-.capm{ font-size:22rpx; color:rgba(243,231,198,.72); }   /* 走查 L36：深色翻牌板上的小字要够亮 */
-.caps{ font-size:22rpx; color:rgba(243,231,198,.72); }
+.page{ min-height:100vh; box-sizing:border-box; padding:24rpx 32rpx calc(80rpx + env(safe-area-inset-bottom)); background:transparent; }
+/* ═══ V2 页内样式（24～26 号页，照《新版视觉-tokens与组件规格》）：玻璃内容块、着色玻璃块、胶囊、数格、状态行；.lite 降级实色 ═══ */
+.g3{ border-radius:36rpx; background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);
+  backdrop-filter:blur(22px) saturate(1.7); -webkit-backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.85), inset 0 0 0 1rpx rgba(255,255,255,.55), 0 12rpx 32rpx rgba(0,0,0,.07); }
+.tint{ border-radius:36rpx; color:#FEFCF8; background:linear-gradient(180deg, rgba(92,100,107,.78) 0%, rgba(92,100,107,.58) 100%);
+  backdrop-filter:blur(24px) saturate(1.7); -webkit-backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.55), inset 0 0 0 1rpx rgba(255,255,255,.30), 0 12rpx 32rpx rgba(0,0,0,.12); }
+.cap{ position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; height:96rpx; border-radius:48rpx; font-size:30rpx; font-weight:600; text-align:center; box-sizing:border-box; }
+.cap.sub{ color:#3E5A4A; background:linear-gradient(180deg, rgba(255,255,255,.66) 0%, rgba(255,255,255,.28) 100%);
+  box-shadow:inset 0 3rpx 0 rgba(255,255,255,.95), inset 0 -3rpx 0 rgba(60,76,68,.16), inset 0 0 0 2rpx rgba(255,255,255,.75), 0 8rpx 20rpx rgba(30,36,40,.10); }
+.cap:active{ transform:scale(.97); transition:var(--pr); }
+.nq{ display:flex; }
+.nc{ flex:1; min-width:0; padding:0 24rpx; border-left:1rpx solid rgba(60,66,72,.12); }
+.nc:first-child{ padding-left:0; border-left:none; }
+.nl{ font-size:21rpx; font-weight:600; color:#5F6368; }
+.nv{ font-size:32rpx; font-weight:700; color:#25272A; line-height:1.2; font-variant-numeric:tabular-nums; }
+.nv.s{ font-size:30rpx; }
+.nu{ font-size:22rpx; font-weight:500; color:#5F6368; margin-left:8rpx; }
+.err{ display:flex; align-items:center; padding:24rpx 32rpx; margin-bottom:24rpx; border-radius:24rpx; font-size:26rpx; line-height:1.5; color:#8F4F43; background:rgba(176,88,72,.20);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.45); }
+.edot{ width:16rpx; height:16rpx; border-radius:8rpx; background:#B0584A; margin-right:16rpx; flex-shrink:0; }
+.etx{ flex:1; min-width:0; }
+.bead{ width:20rpx; height:20rpx; border-radius:10rpx; flex-shrink:0; background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #6F8C7B 55%, #4B6657 100%); box-shadow:0 2rpx 6rpx rgba(30,36,40,.22); }
+.bead.no{ background:radial-gradient(circle at 35% 30%, #FEFCF8 0%, #A6AAAE 55%, #7F848A 100%); }
+.lite .g3{ background:#F6F6F4; border:1rpx solid #D2D4D4; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.lite .tint{ background:#59616A; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.lite .cap.sub{ background:#F6F6F4; border:1rpx solid #D2D4D4; box-shadow:none; }
+.lite .err{ background:#F0D6CF; box-shadow:none; }
+
+/* 深玻璃块：品种名 + 涨跌翻牌，每位一张玻璃牌 */
+.hero{ position:relative; text-align:left; padding:32rpx 40rpx; margin-bottom:24rpx; }
+.hname{ display:block; font-size:30rpx; color:#FEFCF8; font-weight:600; line-height:1.5; }
+.board{ display:flex; align-items:center; justify-content:space-between; margin-top:24rpx; }
+.flaps{ display:inline-flex; align-items:center; flex:1; margin-left:16rpx; }
+.arr{ font-size:30rpx; line-height:1; color:#FEFCF8; }
+.flap{ position:relative; display:inline-flex; align-items:center; justify-content:center; margin-right:8rpx;
+  min-width:52rpx; height:84rpx; border-radius:14rpx; font-size:56rpx; font-weight:700; line-height:1; color:#FEFCF8; font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.5), inset 0 0 0 1rpx rgba(255,255,255,.28), 0 4rpx 10rpx rgba(0,0,0,.16); }
+.flap::after{ content:''; position:absolute; left:4rpx; right:4rpx; top:50%; height:2rpx; transform:translateY(-1rpx); background:rgba(40,46,52,.45); }
+.flap.sym{ background:none; box-shadow:none; min-width:40rpx; font-size:64rpx; }
+.flap.sym::after{ display:none; }
+.lite .flap{ background:#687078; box-shadow:none; }
+.lite .flap.sym{ background:none; }
+.capc{ display:flex; flex-direction:column; align-items:flex-end; line-height:1.3; }
+.caps{ font-size:22rpx; color:rgba(255,255,255,.78); }
+.capm{ font-size:30rpx; font-weight:600; color:#FEFCF8; }
 .up .arr, .up .flap.sym{ color:#EDAE92; }
 .down .arr, .down .flap.sym{ color:#A3C5AC; }
-.card {
-  position:relative; border-radius:44rpx; padding:16rpx 32rpx; margin-bottom:24rpx;
-  /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
-  background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
-  backdrop-filter:blur(30px) saturate(1.5);
-  -webkit-backdrop-filter:blur(30px) saturate(1.5);
-  border:none;
-  box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10);
-}
-.sec{ font-size:26rpx; color:var(--gray); padding:24rpx 0 16rpx; }
-.kv{ display:flex; align-items:center; justify-content:space-between; padding:24rpx 0; border-bottom:1rpx solid #EFEBE3; }
-.kv.last{ border-bottom:none; }
-.k{ font-size:30rpx; color:var(--gray); }
-.v{ font-size:34rpx; font-weight:600; color:var(--ink); }
-.lr{ display:flex; align-items:center; padding:24rpx 0; border-bottom:1rpx solid #EFEBE3; }
-.lr:last-child{ border-bottom:none; }
-.ln{ font-size:30rpx; font-weight:600; color:var(--ink); }
-.ltag{ font-size:22rpx; color:var(--warnfg); background:rgba(150,96,31,.10); padding:4rpx 16rpx; border-radius:8rpx; margin-left:16rpx; }
-/* 原来这儿有个 .lv（靠右显示数值），wxml 里没人用，而 app.wxss 有个裸 .lv 是拨杆档位文字。
-   同名会合并，全局的 flex:1 / display:flex / justify-content:center 会活下来，
-   把「靠右」变成「撑满并居中」。孤儿类不留（2026-08-30 撞车闸门抓到）。 */
-.lu{ font-size:22rpx; font-weight:400; color:var(--gray); }
-.judge{ position:relative; overflow:hidden; font-size:26rpx; line-height:1.7; padding:40rpx; border-radius:40rpx; margin-bottom:32rpx; font-weight:500;
-  color:var(--ink); background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:inset 0 2rpx 0 rgba(255,255,255,1), inset 0 0 0 2rpx rgba(255,255,255,.78), inset 0 -20rpx 40rpx -24rpx rgba(255,255,255,.6), 0 0 0 1rpx rgba(120,108,92,.16), 0 2rpx 4rpx rgba(60,50,40,.04), 0 20rpx 60rpx -12rpx rgba(60,50,40,.10); }
-/* 竖条画在 ::before 上，圆角卡的左边框会变成弧 */
-.judge.up::before, .judge.down::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; }
-.judge.up::before{ background:var(--out); }
-.judge.down::before{ background:var(--in); }
-.tip.err{ text-align:center; color:var(--red); font-size:26rpx; padding:40rpx 0 16rpx; }
-.errbox{ text-align:center; margin-bottom:24rpx; }
-.back::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
 
-/* 2026-09-19 删除孤儿 CSS：`.hr/.hrd/.hrp/.hrc`（原「近期挂牌价变动：一行一天」列表）。
-   wxml 零引用，其中 .hrp 是绝对价那一行的样式。客户侧一律不给绝对挂牌价（=我方入库价锚），
-   这套样式留着会诱使下一个人把该列表接回来 → 又泄价。整组连注释删掉，别当模板复活。 */
-
-/* 2026-09-23 渲染复核 6.3：空数据状态 */
-.mk-empty{ text-align:center; font-size:24rpx; color:var(--gray); padding:80rpx 0; }
+/* 一句判断：无色玻璃条，前置状态点 */
+.judge{ display:flex; align-items:center; font-size:30rpx; line-height:1.5; padding:32rpx 32rpx; margin-bottom:24rpx; font-weight:600; color:#25272A; }
+.jb{ margin-right:24rpx; }
+.judge.up .jb{ background:var(--up); }   /* 问810：研判涨按红涨，静态染色 */
+.err{ margin-top:8rpx; }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 问071：弹回曲线统一 */
+.cap{transition:var(--rl)}

@@ -1,0 +1,45 @@
+<view class="sgw {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{(peT && !rows.length) || cards.length || picked.length}}">
+<view class="tpa"><image class="tpi" src="/images/ai-rig/ai-head.png" mode="aspectFit" /><text class="tpn"><text class="gbr">山晋</text>智能体</text></view>
+<view class="tpe" wx:if="{{peT && !rows.length}}">
+  <view class="tps">{{peT}}</view>
+  <view class="tpb" bindtap="onPe">看上周 <text class="zf"></text></view>
+</view>
+<view class="aisug {{lite ? 'lite' : ''}}" wx:if="{{cards.length || picked.length}}">
+  <view class="sl an" style="--d:.6s">AI 建议<text class="ait">AI</text></view>
+  <view class="sg sg2 an k1 srw" wx:if="{{picked.length}}" style="--b:1.15s;--d:.7s;--sd:1.6s;--tc:100,128,108;--td:64,88,72">
+    <view class="sr" wx:for="{{picked}}" wx:key="bi" data-i="{{item.bi}}" bindtap="tapRow"><text class="srt">{{item.text}}</text><text class="zf"></text></view>
+  </view>
+  <view wx:for="{{cards}}" wx:key="k" wx:if="{{!(dk1 && item.k === 'k1') && !(dk2 && item.k === 'k2')}}" class="sg sg2 an {{item.k}}" style="--b:{{item.b}}s;--d:{{item.d}}s;--sd:{{item.sd}}s;--tc:{{item.tc}};--td:{{item.td}}">
+    <view class="t">{{item.title}}<text class="ait">AI</text></view>
+    <view class="cells">
+      <view class="ce" wx:for="{{item.cells}}" wx:for-item="c" wx:for-index="ci" wx:key="l" style="--ci:{{ci}}">
+        <view class="l">{{c.l}}</view>
+        <view class="n">
+          <block wx:if="{{lite}}"><text>{{c.text}}</text></block>
+          <block wx:else>
+            <block wx:for="{{c.parts}}" wx:for-item="p" wx:key="index">
+              <view class="dg" wx:if="{{p.sty}}"><view class="dc" style="{{p.sty}}"><view class="db" wx:for="{{D}}" wx:for-item="x" wx:key="*this">{{x}}</view></view></view>
+              <text wx:else>{{p.s}}</text>
+            </block>
+          </block>
+          <text class="u" wx:if="{{c.u}}">{{c.u}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="days" wx:if="{{item.days}}">
+      <view wx:for="{{item.days}}" wx:for-item="dy" wx:key="w" class="{{dy.mx ? 'mx' : ''}} {{dy.td ? 'td' : ''}}" style="--i:{{dy.i}}">
+        <view class="dn">
+          <block wx:if="{{lite}}"><text>{{dy.text}}</text></block>
+          <block wx:else>
+            <view class="dg" wx:for="{{dy.parts}}" wx:for-item="p" wx:key="index"><view class="dc" style="{{p.sty}}"><view class="db" wx:for="{{D}}" wx:for-item="x" wx:key="*this">{{x}}</view></view></view>
+          </block>
+        </view>
+        <view class="bar" style="height:{{dy.h}}rpx"></view>
+        <text>{{dy.w}}</text>
+      </view>
+    </view>
+    <view class="prop" wx:if="{{item.prop}}"><view class="pi" wx:for="{{item.prop}}" wx:for-item="pp" wx:key="bg" style="{{pp.sty}}"></view></view>
+    <view class="ft"><text>出处 <text class="zf"></text> {{item.ft}}</text><view class="bt" data-act="{{item.act}}" data-plan="{{item.planId}}" data-kind="{{item.kind}}" bindtap="tapBtn">{{item.btn}}</view></view>
+  </view>
+</view>
+</view>

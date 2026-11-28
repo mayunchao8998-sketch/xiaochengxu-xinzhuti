@@ -1,0 +1,11 @@
+const assert=require('assert');const {mkPage}=require('./mpload');
+const dialogs=[];const p=mkPage('pages/pickup-tool/index.js',{modal:o=>dialogs.push(o)});
+Object.assign(p.data,{salePdfBusy:false,saleOpen:'test-order',list:[{_id:'test-order',orderId:'test-id'}],doneList:[],saleRows:[{disp:'测试规格',spec:'test',wText:'1.000',pText:'3000',planW:1,planP:3000,wChg:false,pChg:false}],saleW:'1.000',saleAmt:'3,000.00'});
+const e={currentTarget:{dataset:{f:'xlsx'}}};
+p.doSale(e);p.doSale(e);
+assert.strictEqual(dialogs.length,1,'确认层打开期间不能连点两次开单');
+assert(dialogs[0].content.startsWith('合计 1.000 吨\n3,000.00 元\n'));
+assert.strictEqual(p.data.salePdfBusy,true);
+dialogs[0].success({confirm:false});assert.strictEqual(p.data.salePdfBusy,false);assert.strictEqual(p.data.saleOpen,'test-order');
+p.doSale(e);assert.strictEqual(dialogs.length,2);dialogs[1].fail(new Error('测试弹层失败'));assert.strictEqual(p.data.salePdfBusy,false);
+console.log('d1042 提货开单：确认前防重，取消/弹层失败释放，原表单保留');

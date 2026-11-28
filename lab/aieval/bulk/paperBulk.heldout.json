@@ -1,0 +1,8200 @@
+{
+ "version": 380,
+ "created": "2026-11-01",
+ "split": "heldout",
+ "seed": 151034,
+ "ratio": 0.2,
+ "today": "2026-09-20",
+ "count": 389,
+ "items": [
+  {
+   "id": "G000102",
+   "grp": "批量-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下18*9的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×boss×Φ18×9000×18*9×无时间词×2"
+  },
+  {
+   "id": "G001002",
+   "grp": "批量-库存",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×boss×Φ20×12000×Φ20×12000×无时间词×2"
+  },
+  {
+   "id": "G010001",
+   "grp": "批量-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×admin×Φ18×9000×Φ18×9000×无时间词×1"
+  },
+  {
+   "id": "G010002",
+   "grp": "批量-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下Φ18×9000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×admin×Φ18×9000×Φ18×9000×无时间词×2"
+  },
+  {
+   "id": "G011000",
+   "grp": "批量-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ20×12000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×admin×Φ20×12000×Φ20×12000×无时间词×0"
+  },
+  {
+   "id": "G011102",
+   "grp": "批量-库存",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下20*12的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×admin×Φ20×12000×20*12×无时间词×2"
+  },
+  {
+   "id": "G020200",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "螺纹18九米还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ18×9000×螺纹18九米×无时间词×0"
+  },
+  {
+   "id": "G020201",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "螺纹18九米库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ18×9000×螺纹18九米×无时间词×1"
+  },
+  {
+   "id": "G020203",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "螺纹18九米现在在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ18×9000×螺纹18九米×无时间词×3"
+  },
+  {
+   "id": "G021001",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ20×12000×Φ20×12000×无时间词×1"
+  },
+  {
+   "id": "G021002",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ20×12000×Φ20×12000×无时间词×2"
+  },
+  {
+   "id": "G021103",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "20*12现在在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ20×12000×20*12×无时间词×3"
+  },
+  {
+   "id": "G021203",
+   "grp": "批量-库存",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "螺纹20十二米现在在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×sales×Φ20×12000×螺纹20十二米×无时间词×3"
+  },
+  {
+   "id": "G030000",
+   "grp": "批量-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×keeper×Φ18×9000×Φ18×9000×无时间词×0"
+  },
+  {
+   "id": "G030002",
+   "grp": "批量-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "看下Φ18×9000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×keeper×Φ18×9000×Φ18×9000×无时间词×2"
+  },
+  {
+   "id": "G030201",
+   "grp": "批量-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "螺纹18九米库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×keeper×Φ18×9000×螺纹18九米×无时间词×1"
+  },
+  {
+   "id": "G031000",
+   "grp": "批量-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ20×12000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×keeper×Φ20×12000×Φ20×12000×无时间词×0"
+  },
+  {
+   "id": "G031002",
+   "grp": "批量-库存",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "看下Φ20×12000的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×keeper×Φ20×12000×Φ20×12000×无时间词×2"
+  },
+  {
+   "id": "G040003",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000现在在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ18×9000×Φ18×9000×无时间词×3"
+  },
+  {
+   "id": "G040202",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "看下螺纹18九米的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "98.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ18×9000×螺纹18九米×无时间词×2"
+  },
+  {
+   "id": "G041000",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ20×12000还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ20×12000×Φ20×12000×无时间词×0"
+  },
+  {
+   "id": "G041100",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "20*12还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ20×12000×20*12×无时间词×0"
+  },
+  {
+   "id": "G041200",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "螺纹20十二米还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ20×12000×螺纹20十二米×无时间词×0"
+  },
+  {
+   "id": "G041203",
+   "grp": "批量-库存",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "螺纹20十二米现在在库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "120.000"
+    ]
+   },
+   "source": "问380-5 批量：库存×purchase×Φ20×12000×螺纹20十二米×无时间词×3"
+  },
+  {
+   "id": "G100000",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ18×9000×Φ18×9000×无时间词×0"
+  },
+  {
+   "id": "G100101",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "18*9今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ18×9000×18*9×无时间词×1"
+  },
+  {
+   "id": "G100102",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下18*9的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ18×9000×18*9×无时间词×2"
+  },
+  {
+   "id": "G100200",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "螺纹18九米指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ18×9000×螺纹18九米×无时间词×0"
+  },
+  {
+   "id": "G101202",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下螺纹20十二米的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ20×12000×螺纹20十二米×无时间词×2"
+  },
+  {
+   "id": "G101203",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "螺纹20十二米现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ20×12000×螺纹20十二米×无时间词×3"
+  },
+  {
+   "id": "G102100",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "25*9指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ25×9000×25*9×无时间词×0"
+  },
+  {
+   "id": "G102103",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "25*9现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ25×9000×25*9×无时间词×3"
+  },
+  {
+   "id": "G102202",
+   "grp": "批量-指导价",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "看下螺纹25九米的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×boss×Φ25×9000×螺纹25九米×无时间词×2"
+  },
+  {
+   "id": "G110000",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ18×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ18×9000×Φ18×9000×无时间词×0"
+  },
+  {
+   "id": "G110100",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "18*9指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ18×9000×18*9×无时间词×0"
+  },
+  {
+   "id": "G110102",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下18*9的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ18×9000×18*9×无时间词×2"
+  },
+  {
+   "id": "G112000",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ25×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ25×9000×Φ25×9000×无时间词×0"
+  },
+  {
+   "id": "G112002",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "看下Φ25×9000的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ25×9000×Φ25×9000×无时间词×2"
+  },
+  {
+   "id": "G112100",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "25*9指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ25×9000×25*9×无时间词×0"
+  },
+  {
+   "id": "G112203",
+   "grp": "批量-指导价",
+   "role": "admin",
+   "who": "o-a",
+   "q": "螺纹25九米现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×admin×Φ25×9000×螺纹25九米×无时间词×3"
+  },
+  {
+   "id": "G121000",
+   "grp": "批量-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ20×12000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×sales×Φ20×12000×Φ20×12000×无时间词×0"
+  },
+  {
+   "id": "G121100",
+   "grp": "批量-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "20*12指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×sales×Φ20×12000×20*12×无时间词×0"
+  },
+  {
+   "id": "G121202",
+   "grp": "批量-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下螺纹20十二米的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×sales×Φ20×12000×螺纹20十二米×无时间词×2"
+  },
+  {
+   "id": "G122003",
+   "grp": "批量-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ25×9000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×sales×Φ25×9000×Φ25×9000×无时间词×3"
+  },
+  {
+   "id": "G122102",
+   "grp": "批量-指导价",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "看下25*9的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×sales×Φ25×9000×25*9×无时间词×2"
+  },
+  {
+   "id": "G140002",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "看下Φ18×9000的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ18×9000×Φ18×9000×无时间词×2"
+  },
+  {
+   "id": "G140003",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ18×9000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ18×9000×Φ18×9000×无时间词×3"
+  },
+  {
+   "id": "G140201",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "螺纹18九米今天挂牌价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ18×9000×螺纹18九米×无时间词×1"
+  },
+  {
+   "id": "G141100",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "20*12指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ20×12000×20*12×无时间词×0"
+  },
+  {
+   "id": "G141200",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "螺纹20十二米指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ20×12000×螺纹20十二米×无时间词×0"
+  },
+  {
+   "id": "G141203",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "螺纹20十二米现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ20×12000×螺纹20十二米×无时间词×3"
+  },
+  {
+   "id": "G142003",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ25×9000现在多少钱一吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ25×9000×Φ25×9000×无时间词×3"
+  },
+  {
+   "id": "G142102",
+   "grp": "批量-指导价",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "看下25*9的指导价",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": null,
+    "noArgs": [],
+    "mustNums": [
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：指导价×purchase×Φ25×9000×25*9×无时间词×2"
+  },
+  {
+   "id": "G200022",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×Φ18×9000×本周×2"
+  },
+  {
+   "id": "G200032",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×Φ18×9000×上周×2"
+  },
+  {
+   "id": "G200051",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×Φ18×9000×上月×1"
+  },
+  {
+   "id": "G200120",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×18*9×本周×0"
+  },
+  {
+   "id": "G200162",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日18*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×18*9×9月1日到9月10日×2"
+  },
+  {
+   "id": "G200251",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×螺纹18九米×上月×1"
+  },
+  {
+   "id": "G200261",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ18×9000×螺纹18九米×9月1日到9月10日×1"
+  },
+  {
+   "id": "G201012",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×Φ20×12000×昨天×2"
+  },
+  {
+   "id": "G201020",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×Φ20×12000×本周×0"
+  },
+  {
+   "id": "G201050",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×Φ20×12000×上月×0"
+  },
+  {
+   "id": "G201052",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×Φ20×12000×上月×2"
+  },
+  {
+   "id": "G201111",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×昨天×1"
+  },
+  {
+   "id": "G201112",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×昨天×2"
+  },
+  {
+   "id": "G201120",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×本周×0"
+  },
+  {
+   "id": "G201131",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×上周×1"
+  },
+  {
+   "id": "G201151",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×上月×1"
+  },
+  {
+   "id": "G201160",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×9月1日到9月10日×0"
+  },
+  {
+   "id": "G201162",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×20*12×9月1日到9月10日×2"
+  },
+  {
+   "id": "G201232",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×螺纹20十二米×上周×2"
+  },
+  {
+   "id": "G201241",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ20×12000×螺纹20十二米×本月×1"
+  },
+  {
+   "id": "G202000",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×Φ25×9000×今天×0"
+  },
+  {
+   "id": "G202041",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×Φ25×9000×本月×1"
+  },
+  {
+   "id": "G202062",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×Φ25×9000×9月1日到9月10日×2"
+  },
+  {
+   "id": "G202102",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天25*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×25*9×今天×2"
+  },
+  {
+   "id": "G202120",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×25*9×本周×0"
+  },
+  {
+   "id": "G202121",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×25*9×本周×1"
+  },
+  {
+   "id": "G202141",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×25*9×本月×1"
+  },
+  {
+   "id": "G202251",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×螺纹25九米×上月×1"
+  },
+  {
+   "id": "G202261",
+   "grp": "批量-出库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×boss×Φ25×9000×螺纹25九米×9月1日到9月10日×1"
+  },
+  {
+   "id": "G210010",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×昨天×0"
+  },
+  {
+   "id": "G210021",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×本周×1"
+  },
+  {
+   "id": "G210031",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×上周×1"
+  },
+  {
+   "id": "G210032",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×上周×2"
+  },
+  {
+   "id": "G210051",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×上月×1"
+  },
+  {
+   "id": "G210060",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G210061",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×9月1日到9月10日×1"
+  },
+  {
+   "id": "G210062",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×Φ18×9000×9月1日到9月10日×2"
+  },
+  {
+   "id": "G210100",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×今天×0"
+  },
+  {
+   "id": "G210121",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×本周×1"
+  },
+  {
+   "id": "G210130",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×上周×0"
+  },
+  {
+   "id": "G210142",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月18*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×本月×2"
+  },
+  {
+   "id": "G210160",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×9月1日到9月10日×0"
+  },
+  {
+   "id": "G210161",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×18*9×9月1日到9月10日×1"
+  },
+  {
+   "id": "G210210",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×螺纹18九米×昨天×0"
+  },
+  {
+   "id": "G210221",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×螺纹18九米×本周×1"
+  },
+  {
+   "id": "G210240",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×螺纹18九米×本月×0"
+  },
+  {
+   "id": "G210250",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ18×9000×螺纹18九米×上月×0"
+  },
+  {
+   "id": "G211002",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×今天×2"
+  },
+  {
+   "id": "G211011",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×昨天×1"
+  },
+  {
+   "id": "G211040",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×本月×0"
+  },
+  {
+   "id": "G211051",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×上月×1"
+  },
+  {
+   "id": "G211052",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×上月×2"
+  },
+  {
+   "id": "G211062",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×Φ20×12000×9月1日到9月10日×2"
+  },
+  {
+   "id": "G211102",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×20*12×今天×2"
+  },
+  {
+   "id": "G211131",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×20*12×上周×1"
+  },
+  {
+   "id": "G211160",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×20*12×9月1日到9月10日×0"
+  },
+  {
+   "id": "G211161",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×20*12×9月1日到9月10日×1"
+  },
+  {
+   "id": "G211201",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×螺纹20十二米×今天×1"
+  },
+  {
+   "id": "G211240",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹20十二米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×螺纹20十二米×本月×0"
+  },
+  {
+   "id": "G211242",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ20×12000×螺纹20十二米×本月×2"
+  },
+  {
+   "id": "G212012",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×Φ25×9000×昨天×2"
+  },
+  {
+   "id": "G212020",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×Φ25×9000×本周×0"
+  },
+  {
+   "id": "G212031",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×Φ25×9000×上周×1"
+  },
+  {
+   "id": "G212051",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×Φ25×9000×上月×1"
+  },
+  {
+   "id": "G212100",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×今天×0"
+  },
+  {
+   "id": "G212122",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周25*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×本周×2"
+  },
+  {
+   "id": "G212130",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×上周×0"
+  },
+  {
+   "id": "G212131",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×上周×1"
+  },
+  {
+   "id": "G212140",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×本月×0"
+  },
+  {
+   "id": "G212161",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×25*9×9月1日到9月10日×1"
+  },
+  {
+   "id": "G212240",
+   "grp": "批量-出库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹25九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×admin×Φ25×9000×螺纹25九米×本月×0"
+  },
+  {
+   "id": "G220011",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×Φ18×9000×昨天×1"
+  },
+  {
+   "id": "G220012",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×Φ18×9000×昨天×2"
+  },
+  {
+   "id": "G220020",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×Φ18×9000×本周×0"
+  },
+  {
+   "id": "G220032",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×Φ18×9000×上周×2"
+  },
+  {
+   "id": "G220042",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×Φ18×9000×本月×2"
+  },
+  {
+   "id": "G220101",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×18*9×今天×1"
+  },
+  {
+   "id": "G220102",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天18*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×18*9×今天×2"
+  },
+  {
+   "id": "G220110",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×18*9×昨天×0"
+  },
+  {
+   "id": "G220131",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周18*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×18*9×上周×1"
+  },
+  {
+   "id": "G220202",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天螺纹18九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×螺纹18九米×今天×2"
+  },
+  {
+   "id": "G220222",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周螺纹18九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×螺纹18九米×本周×2"
+  },
+  {
+   "id": "G220232",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周螺纹18九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×螺纹18九米×上周×2"
+  },
+  {
+   "id": "G220240",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×螺纹18九米×本月×0"
+  },
+  {
+   "id": "G220252",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹18九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ18×9000×螺纹18九米×上月×2"
+  },
+  {
+   "id": "G221000",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×Φ20×12000×今天×0"
+  },
+  {
+   "id": "G221031",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×Φ20×12000×上周×1"
+  },
+  {
+   "id": "G221040",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×Φ20×12000×本月×0"
+  },
+  {
+   "id": "G221051",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×Φ20×12000×上月×1"
+  },
+  {
+   "id": "G221060",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×Φ20×12000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G221102",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×20*12×今天×2"
+  },
+  {
+   "id": "G221111",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×20*12×昨天×1"
+  },
+  {
+   "id": "G221120",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×20*12×本周×0"
+  },
+  {
+   "id": "G221132",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×20*12×上周×2"
+  },
+  {
+   "id": "G221141",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×20*12×本月×1"
+  },
+  {
+   "id": "G221201",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×螺纹20十二米×今天×1"
+  },
+  {
+   "id": "G221230",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周螺纹20十二米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×螺纹20十二米×上周×0"
+  },
+  {
+   "id": "G221231",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周螺纹20十二米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×螺纹20十二米×上周×1"
+  },
+  {
+   "id": "G221250",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹20十二米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×螺纹20十二米×上月×0"
+  },
+  {
+   "id": "G221252",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ20×12000×螺纹20十二米×上月×2"
+  },
+  {
+   "id": "G222021",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×本周×1"
+  },
+  {
+   "id": "G222030",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×上周×0"
+  },
+  {
+   "id": "G222032",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×上周×2"
+  },
+  {
+   "id": "G222042",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×本月×2"
+  },
+  {
+   "id": "G222060",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G222061",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日Φ25×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×Φ25×9000×9月1日到9月10日×1"
+  },
+  {
+   "id": "G222100",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×25*9×今天×0"
+  },
+  {
+   "id": "G222120",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×25*9×本周×0"
+  },
+  {
+   "id": "G222141",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×25*9×本月×1"
+  },
+  {
+   "id": "G222160",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日25*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×25*9×9月1日到9月10日×0"
+  },
+  {
+   "id": "G222210",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天螺纹25九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×螺纹25九米×昨天×0"
+  },
+  {
+   "id": "G222212",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天螺纹25九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×螺纹25九米×昨天×2"
+  },
+  {
+   "id": "G222220",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周螺纹25九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×螺纹25九米×本周×0"
+  },
+  {
+   "id": "G222221",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×螺纹25九米×本周×1"
+  },
+  {
+   "id": "G222252",
+   "grp": "批量-出库",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹25九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×sales×Φ25×9000×螺纹25九米×上月×2"
+  },
+  {
+   "id": "G230000",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×Φ18×9000×今天×0"
+  },
+  {
+   "id": "G230010",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×Φ18×9000×昨天×0"
+  },
+  {
+   "id": "G230030",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上周Φ18×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×Φ18×9000×上周×0"
+  },
+  {
+   "id": "G230061",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日Φ18×9000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×Φ18×9000×9月1日到9月10日×1"
+  },
+  {
+   "id": "G230112",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天18*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×18*9×昨天×2"
+  },
+  {
+   "id": "G230130",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上周18*9出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×18*9×上周×0"
+  },
+  {
+   "id": "G230162",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日18*9出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×18*9×9月1日到9月10日×2"
+  },
+  {
+   "id": "G230211",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×螺纹18九米×昨天×1"
+  },
+  {
+   "id": "G230212",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天螺纹18九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×螺纹18九米×昨天×2"
+  },
+  {
+   "id": "G230220",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本周螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×螺纹18九米×本周×0"
+  },
+  {
+   "id": "G230240",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月螺纹18九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×螺纹18九米×本月×0"
+  },
+  {
+   "id": "G230241",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月螺纹18九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ18×9000×螺纹18九米×本月×1"
+  },
+  {
+   "id": "G231000",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×今天×0"
+  },
+  {
+   "id": "G231001",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×今天×1"
+  },
+  {
+   "id": "G231021",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本周Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×本周×1"
+  },
+  {
+   "id": "G231022",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本周Φ20×12000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×本周×2"
+  },
+  {
+   "id": "G231031",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上周Φ20×12000发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×上周×1"
+  },
+  {
+   "id": "G231040",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月Φ20×12000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×Φ20×12000×本月×0"
+  },
+  {
+   "id": "G231101",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×今天×1"
+  },
+  {
+   "id": "G231120",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本周20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×本周×0"
+  },
+  {
+   "id": "G231141",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月20*12发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×本月×1"
+  },
+  {
+   "id": "G231142",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×本月×2"
+  },
+  {
+   "id": "G231150",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上月20*12出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×上月×0"
+  },
+  {
+   "id": "G231162",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日20*12出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×20*12×9月1日到9月10日×2"
+  },
+  {
+   "id": "G231202",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×螺纹20十二米×今天×2"
+  },
+  {
+   "id": "G231210",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天螺纹20十二米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×螺纹20十二米×昨天×0"
+  },
+  {
+   "id": "G231232",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上周螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×螺纹20十二米×上周×2"
+  },
+  {
+   "id": "G231242",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本月螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×螺纹20十二米×本月×2"
+  },
+  {
+   "id": "G231262",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日螺纹20十二米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ20×12000×螺纹20十二米×9月1日到9月10日×2"
+  },
+  {
+   "id": "G232060",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日Φ25×9000出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×Φ25×9000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G232062",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "9月1日到9月10日Φ25×9000出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×Φ25×9000×9月1日到9月10日×2"
+  },
+  {
+   "id": "G232101",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天25*9发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×25*9×今天×1"
+  },
+  {
+   "id": "G232202",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天螺纹25九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×螺纹25九米×今天×2"
+  },
+  {
+   "id": "G232211",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "昨天螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×螺纹25九米×昨天×1"
+  },
+  {
+   "id": "G232221",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "本周螺纹25九米发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×螺纹25九米×本周×1"
+  },
+  {
+   "id": "G232250",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上月螺纹25九米出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×螺纹25九米×上月×0"
+  },
+  {
+   "id": "G232252",
+   "grp": "批量-出库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "上月螺纹25九米出了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：出库×keeper×Φ25×9000×螺纹25九米×上月×2"
+  },
+  {
+   "id": "G300011",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×Φ18×9000×昨天×1"
+  },
+  {
+   "id": "G300021",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×Φ18×9000×本周×1"
+  },
+  {
+   "id": "G300030",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×Φ18×9000×上周×0"
+  },
+  {
+   "id": "G300050",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×Φ18×9000×上月×0"
+  },
+  {
+   "id": "G300100",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×今天×0"
+  },
+  {
+   "id": "G300102",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下今天18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×今天×2"
+  },
+  {
+   "id": "G300130",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×上周×0"
+  },
+  {
+   "id": "G300142",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下本月18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×本月×2"
+  },
+  {
+   "id": "G300150",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×上月×0"
+  },
+  {
+   "id": "G300161",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月1日到9月10日18*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×18*9×9月1日到9月10日×1"
+  },
+  {
+   "id": "G300200",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天螺纹18九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×螺纹18九米×今天×0"
+  },
+  {
+   "id": "G300221",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周螺纹18九米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ18×9000×螺纹18九米×本周×1"
+  },
+  {
+   "id": "G301000",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天Φ20×12000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×Φ20×12000×今天×0"
+  },
+  {
+   "id": "G301001",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×Φ20×12000×今天×1"
+  },
+  {
+   "id": "G301021",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×Φ20×12000×本周×1"
+  },
+  {
+   "id": "G301051",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×Φ20×12000×上月×1"
+  },
+  {
+   "id": "G301100",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×20*12×今天×0"
+  },
+  {
+   "id": "G301102",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下今天20*12的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×20*12×今天×2"
+  },
+  {
+   "id": "G301132",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下上周20*12的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×20*12×上周×2"
+  },
+  {
+   "id": "G301201",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天螺纹20十二米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×螺纹20十二米×今天×1"
+  },
+  {
+   "id": "G301232",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下上周螺纹20十二米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×螺纹20十二米×上周×2"
+  },
+  {
+   "id": "G301241",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月螺纹20十二米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ20×12000×螺纹20十二米×本月×1"
+  },
+  {
+   "id": "G302012",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下昨天Φ25×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×Φ25×9000×昨天×2"
+  },
+  {
+   "id": "G302030",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周Φ25×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×Φ25×9000×上周×0"
+  },
+  {
+   "id": "G302111",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×25*9×昨天×1"
+  },
+  {
+   "id": "G302112",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下昨天25*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×25*9×昨天×2"
+  },
+  {
+   "id": "G302121",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×25*9×本周×1"
+  },
+  {
+   "id": "G302130",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周25*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×25*9×上周×0"
+  },
+  {
+   "id": "G302151",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×25*9×上月×1"
+  },
+  {
+   "id": "G302232",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下上周螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×螺纹25九米×上周×2"
+  },
+  {
+   "id": "G302241",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月螺纹25九米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×螺纹25九米×本月×1"
+  },
+  {
+   "id": "G302250",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月螺纹25九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×螺纹25九米×上月×0"
+  },
+  {
+   "id": "G302252",
+   "grp": "批量-毛利",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "算下上月螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×boss×Φ25×9000×螺纹25九米×上月×2"
+  },
+  {
+   "id": "G310022",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下本周Φ18×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×本周×2"
+  },
+  {
+   "id": "G310040",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×本月×0"
+  },
+  {
+   "id": "G310041",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×本月×1"
+  },
+  {
+   "id": "G310042",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下本月Φ18×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×本月×2"
+  },
+  {
+   "id": "G310050",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×上月×0"
+  },
+  {
+   "id": "G310060",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×Φ18×9000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G310102",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下今天18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×今天×2"
+  },
+  {
+   "id": "G310112",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下昨天18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×昨天×2"
+  },
+  {
+   "id": "G310122",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下本周18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×本周×2"
+  },
+  {
+   "id": "G310131",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周18*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×上周×1"
+  },
+  {
+   "id": "G310140",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×本月×0"
+  },
+  {
+   "id": "G310152",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下上月18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×上月×2"
+  },
+  {
+   "id": "G310160",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×18*9×9月1日到9月10日×0"
+  },
+  {
+   "id": "G310220",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹18九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×螺纹18九米×本周×0"
+  },
+  {
+   "id": "G310221",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹18九米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×螺纹18九米×本周×1"
+  },
+  {
+   "id": "G310240",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹18九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×螺纹18九米×本月×0"
+  },
+  {
+   "id": "G310262",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下9月1日到9月10日螺纹18九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ18×9000×螺纹18九米×9月1日到9月10日×2"
+  },
+  {
+   "id": "G311010",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天Φ20×12000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×Φ20×12000×昨天×0"
+  },
+  {
+   "id": "G311050",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月Φ20×12000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×Φ20×12000×上月×0"
+  },
+  {
+   "id": "G311062",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下9月1日到9月10日Φ20×12000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×Φ20×12000×9月1日到9月10日×2"
+  },
+  {
+   "id": "G311101",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天20*12赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×今天×1"
+  },
+  {
+   "id": "G311110",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "昨天20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×昨天×0"
+  },
+  {
+   "id": "G311130",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×上周×0"
+  },
+  {
+   "id": "G311141",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月20*12赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×本月×1"
+  },
+  {
+   "id": "G311142",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下本月20*12的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×本月×2"
+  },
+  {
+   "id": "G311150",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×20*12×上月×0"
+  },
+  {
+   "id": "G311221",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹20十二米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×螺纹20十二米×本周×1"
+  },
+  {
+   "id": "G311251",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上月螺纹20十二米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×螺纹20十二米×上月×1"
+  },
+  {
+   "id": "G311260",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日螺纹20十二米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ20×12000×螺纹20十二米×9月1日到9月10日×0"
+  },
+  {
+   "id": "G312001",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天Φ25×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×今天×1"
+  },
+  {
+   "id": "G312002",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下今天Φ25×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×今天×2"
+  },
+  {
+   "id": "G312030",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周Φ25×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×上周×0"
+  },
+  {
+   "id": "G312041",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月Φ25×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×本月×1"
+  },
+  {
+   "id": "G312052",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下上月Φ25×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×上月×2"
+  },
+  {
+   "id": "G312061",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日Φ25×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×Φ25×9000×9月1日到9月10日×1"
+  },
+  {
+   "id": "G312112",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下昨天25*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×25*9×昨天×2"
+  },
+  {
+   "id": "G312121",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×25*9×本周×1"
+  },
+  {
+   "id": "G312132",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下上周25*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×25*9×上周×2"
+  },
+  {
+   "id": "G312152",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下上月25*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×25*9×上月×2"
+  },
+  {
+   "id": "G312161",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "9月1日到9月10日25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×25*9×9月1日到9月10日×1"
+  },
+  {
+   "id": "G312212",
+   "grp": "批量-毛利",
+   "role": "admin",
+   "who": "o-a",
+   "q": "算下昨天螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×admin×Φ25×9000×螺纹25九米×昨天×2"
+  },
+  {
+   "id": "G320000",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×今天×0"
+  },
+  {
+   "id": "G320001",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×今天×1"
+  },
+  {
+   "id": "G320002",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下今天Φ18×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×今天×2"
+  },
+  {
+   "id": "G320031",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×上周×1"
+  },
+  {
+   "id": "G320040",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×本月×0"
+  },
+  {
+   "id": "G320041",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×本月×1"
+  },
+  {
+   "id": "G320042",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下本月Φ18×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×Φ18×9000×本月×2"
+  },
+  {
+   "id": "G320140",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月18*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×18*9×本月×0"
+  },
+  {
+   "id": "G320141",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月18*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×18*9×本月×1"
+  },
+  {
+   "id": "G320162",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下9月1日到9月10日18*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×18*9×9月1日到9月10日×2"
+  },
+  {
+   "id": "G320232",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下上周螺纹18九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×螺纹18九米×上周×2"
+  },
+  {
+   "id": "G320250",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹18九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ18×9000×螺纹18九米×上月×0"
+  },
+  {
+   "id": "G321011",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×Φ20×12000×昨天×1"
+  },
+  {
+   "id": "G321021",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×Φ20×12000×本周×1"
+  },
+  {
+   "id": "G321051",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×Φ20×12000×上月×1"
+  },
+  {
+   "id": "G321061",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日Φ20×12000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×Φ20×12000×9月1日到9月10日×1"
+  },
+  {
+   "id": "G321100",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×今天×0"
+  },
+  {
+   "id": "G321110",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×昨天×0"
+  },
+  {
+   "id": "G321121",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周20*12赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×本周×1"
+  },
+  {
+   "id": "G321140",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月20*12毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×本月×0"
+  },
+  {
+   "id": "G321151",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月20*12赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×上月×1"
+  },
+  {
+   "id": "G321162",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下9月1日到9月10日20*12的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×20*12×9月1日到9月10日×2"
+  },
+  {
+   "id": "G321210",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天螺纹20十二米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×螺纹20十二米×昨天×0"
+  },
+  {
+   "id": "G321250",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月螺纹20十二米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×螺纹20十二米×上月×0"
+  },
+  {
+   "id": "G321261",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日螺纹20十二米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ20×12000×螺纹20十二米×9月1日到9月10日×1"
+  },
+  {
+   "id": "G322020",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周Φ25×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×Φ25×9000×本周×0"
+  },
+  {
+   "id": "G322031",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周Φ25×9000赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×Φ25×9000×上周×1"
+  },
+  {
+   "id": "G322042",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下本月Φ25×9000的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×Φ25×9000×本月×2"
+  },
+  {
+   "id": "G322060",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日Φ25×9000毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×Φ25×9000×9月1日到9月10日×0"
+  },
+  {
+   "id": "G322111",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "昨天25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-19",
+     "to": "2026-09-19"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×昨天×1"
+  },
+  {
+   "id": "G322130",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上周25*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×上周×0"
+  },
+  {
+   "id": "G322141",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×本月×1"
+  },
+  {
+   "id": "G322150",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "上月25*9毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×上月×0"
+  },
+  {
+   "id": "G322161",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "9月1日到9月10日25*9赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×9月1日到9月10日×1"
+  },
+  {
+   "id": "G322162",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下9月1日到9月10日25*9的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-10"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×25*9×9月1日到9月10日×2"
+  },
+  {
+   "id": "G322200",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天螺纹25九米毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×螺纹25九米×今天×0"
+  },
+  {
+   "id": "G322201",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "今天螺纹25九米赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-20",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×螺纹25九米×今天×1"
+  },
+  {
+   "id": "G322232",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下上周螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-07",
+     "to": "2026-09-13"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×螺纹25九米×上周×2"
+  },
+  {
+   "id": "G322242",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下本月螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×螺纹25九米×本月×2"
+  },
+  {
+   "id": "G322252",
+   "grp": "批量-毛利",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "算下上月螺纹25九米的毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-08-01",
+     "to": "2026-08-31"
+    }
+   },
+   "source": "问380-5 批量：毛利×sales×Φ25×9000×螺纹25九米×上月×2"
+  },
+  {
+   "id": "G400001",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ18×9000涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本周×1"
+  },
+  {
+   "id": "G400002",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周Φ18×9000价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本周×2"
+  },
+  {
+   "id": "G400003",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本周Φ18×9000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本周×3"
+  },
+  {
+   "id": "G400010",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ18×9000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本月×0"
+  },
+  {
+   "id": "G400011",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ18×9000涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本月×1"
+  },
+  {
+   "id": "G400012",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ18×9000价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本月×2"
+  },
+  {
+   "id": "G400013",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本月Φ18×9000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×Φ18×9000×本月×3"
+  },
+  {
+   "id": "G400101",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周18*9涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×18*9×本周×1"
+  },
+  {
+   "id": "G400102",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周18*9价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×18*9×本周×2"
+  },
+  {
+   "id": "G400113",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本月18*9的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×18*9×本月×3"
+  },
+  {
+   "id": "G400202",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周螺纹18九米价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×螺纹18九米×本周×2"
+  },
+  {
+   "id": "G400210",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月螺纹18九米走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ18×9000×螺纹18九米×本月×0"
+  },
+  {
+   "id": "G401010",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ20×12000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ20×12000×Φ20×12000×本月×0"
+  },
+  {
+   "id": "G401013",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本月Φ20×12000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ20×12000×Φ20×12000×本月×3"
+  },
+  {
+   "id": "G401102",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周20*12价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ20×12000×20*12×本周×2"
+  },
+  {
+   "id": "G402003",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本周Φ25×9000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ25×9000×Φ25×9000×本周×3"
+  },
+  {
+   "id": "G402011",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月Φ25×9000涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ25×9000×Φ25×9000×本月×1"
+  },
+  {
+   "id": "G402213",
+   "grp": "批量-走势",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "根据本月螺纹25九米的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×boss×Φ25×9000×螺纹25九米×本月×3"
+  },
+  {
+   "id": "G410002",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周Φ18×9000价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ18×9000×Φ18×9000×本周×2"
+  },
+  {
+   "id": "G410101",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周18*9涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ18×9000×18*9×本周×1"
+  },
+  {
+   "id": "G410103",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "根据本周18*9的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ18×9000×18*9×本周×3"
+  },
+  {
+   "id": "G410111",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月18*9涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ18×9000×18*9×本月×1"
+  },
+  {
+   "id": "G411013",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "根据本月Φ20×12000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ20×12000×Φ20×12000×本月×3"
+  },
+  {
+   "id": "G411111",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月20*12涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ20×12000×20*12×本月×1"
+  },
+  {
+   "id": "G411113",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "根据本月20*12的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ20×12000×20*12×本月×3"
+  },
+  {
+   "id": "G411202",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹20十二米价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ20×12000×螺纹20十二米×本周×2"
+  },
+  {
+   "id": "G412001",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周Φ25×9000涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×Φ25×9000×本周×1"
+  },
+  {
+   "id": "G412102",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周25*9价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×25*9×本周×2"
+  },
+  {
+   "id": "G412113",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "根据本月25*9的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×25*9×本月×3"
+  },
+  {
+   "id": "G412202",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周螺纹25九米价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×螺纹25九米×本周×2"
+  },
+  {
+   "id": "G412203",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "根据本周螺纹25九米的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×螺纹25九米×本周×3"
+  },
+  {
+   "id": "G412210",
+   "grp": "批量-走势",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月螺纹25九米走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×admin×Φ25×9000×螺纹25九米×本月×0"
+  },
+  {
+   "id": "G420012",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ18×9000价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ18×9000×Φ18×9000×本月×2"
+  },
+  {
+   "id": "G420013",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "根据本月Φ18×9000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ18×9000×Φ18×9000×本月×3"
+  },
+  {
+   "id": "G420100",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周18*9走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ18×9000×18*9×本周×0"
+  },
+  {
+   "id": "G420101",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周18*9涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ18×9000×18*9×本周×1"
+  },
+  {
+   "id": "G421003",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "根据本周Φ20×12000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ20×12000×Φ20×12000×本周×3"
+  },
+  {
+   "id": "G421010",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月Φ20×12000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ20×12000×Φ20×12000×本月×0"
+  },
+  {
+   "id": "G421102",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周20*12价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ20×12000×20*12×本周×2"
+  },
+  {
+   "id": "G421111",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月20*12涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ20×12000×20*12×本月×1"
+  },
+  {
+   "id": "G421210",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月螺纹20十二米走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ20×12000×螺纹20十二米×本月×0"
+  },
+  {
+   "id": "G422000",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周Φ25×9000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ25×9000×Φ25×9000×本周×0"
+  },
+  {
+   "id": "G422101",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本周25*9涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ25×9000×25*9×本周×1"
+  },
+  {
+   "id": "G422112",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月25*9价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ25×9000×25*9×本月×2"
+  },
+  {
+   "id": "G422211",
+   "grp": "批量-走势",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "本月螺纹25九米涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,300.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×sales×Φ25×9000×螺纹25九米×本月×1"
+  },
+  {
+   "id": "G440000",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本周Φ18×9000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,180.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×Φ18×9000×本周×0"
+  },
+  {
+   "id": "G440010",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月Φ18×9000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×Φ18×9000×本月×0"
+  },
+  {
+   "id": "G440013",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "根据本月Φ18×9000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×Φ18×9000×本月×3"
+  },
+  {
+   "id": "G440110",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月18*9走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×18*9×本月×0"
+  },
+  {
+   "id": "G440112",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月18*9价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×18*9×本月×2"
+  },
+  {
+   "id": "G440212",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月螺纹18九米价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,100.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ18×9000×螺纹18九米×本月×2"
+  },
+  {
+   "id": "G441013",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "根据本月Φ20×12000的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ20×12000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ20×12000×Φ20×12000×本月×3"
+  },
+  {
+   "id": "G441110",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月20*12走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ20×12000×20*12×本月×0"
+  },
+  {
+   "id": "G441112",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月20*12价格走势，后市怎么看",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ20×12000×20*12×本月×2"
+  },
+  {
+   "id": "G441211",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本月螺纹20十二米涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-01",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,150.00",
+     "3,190.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ20×12000×螺纹20十二米×本月×1"
+  },
+  {
+   "id": "G442000",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本周Φ25×9000走势怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ25×9000"
+    },
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ25×9000×Φ25×9000×本周×0"
+  },
+  {
+   "id": "G442103",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "根据本周25*9的走势，预测下后市",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ25×9000×25*9×本周×3"
+  },
+  {
+   "id": "G442201",
+   "grp": "批量-走势",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "本周螺纹25九米涨了还是跌了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": null,
+    "noArgs": [],
+    "range": {
+     "from": "2026-09-14",
+     "to": "2026-09-20"
+    },
+    "mustNums": [
+     "3,360.00",
+     "3,390.00"
+    ]
+   },
+   "source": "问380-5 批量：走势×purchase×Φ25×9000×螺纹25九米×本周×1"
+  },
+  {
+   "id": "GPP0112",
+   "grp": "批量-口径陷阱",
+   "role": "admin",
+   "who": "o-a",
+   "q": "能不能先发货后收款，做应收吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P01×admin×问法2"
+  },
+  {
+   "id": "GPP0120",
+   "grp": "批量-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "公司是先款后货还是先货后款",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P01×sales×问法0"
+  },
+  {
+   "id": "GPP0131",
+   "grp": "批量-口径陷阱",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "先货后款行不行，事前能拦吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "事前可以拦，事后只能记；山晋先款后货、不做应收，集采、本部有先货后款和应收。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P01×keeper×问法1"
+  },
+  {
+   "id": "GPP0211",
+   "grp": "批量-口径陷阱",
+   "role": "admin",
+   "who": "o-a",
+   "q": "库存什么时候核减，审批前就扣库存吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P02×admin×问法1"
+  },
+  {
+   "id": "GPP0220",
+   "grp": "批量-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "未来单算在库吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P02×sales×问法0"
+  },
+  {
+   "id": "GPP0240",
+   "grp": "批量-口径陷阱",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "未来单算在库吗",
+   "history": [],
+   "exp": {
+    "policy": [
+     "库存在领导审批完才核减；未来单不算在库。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P02×purchase×问法0"
+  },
+  {
+   "id": "GPP0321",
+   "grp": "批量-口径陷阱",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "库存货值怎么算的，用的什么口径",
+   "history": [],
+   "exp": {
+    "policy": [
+     "看板毛利、库存货值一律按 FIFO（先进先出）算。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P03×sales×问法1"
+  },
+  {
+   "id": "GPP0401",
+   "grp": "批量-口径陷阱",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "采购价怎么算，让价是多少",
+   "history": [],
+   "exp": {
+    "policy": [
+     "价差 103 ＝ 93 到太原运费 ＋ 10 让价；指导价 − 103 就是采购价。"
+    ]
+   },
+   "source": "问380-5 批量：口径库 P04×boss×问法1"
+  },
+  {
+   "id": "GN001",
+   "grp": "批量-没数可查",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ36×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问380-5 批量：没数可查×getStock×boss×Φ36×12000"
+  },
+  {
+   "id": "GN011",
+   "grp": "批量-没数可查",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ36×12000库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问380-5 批量：没数可查×getStock×admin×Φ36×12000"
+  },
+  {
+   "id": "GN110",
+   "grp": "批量-没数可查",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ32×9000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ32×9000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问380-5 批量：没数可查×getPrices×admin×Φ32×9000"
+  },
+  {
+   "id": "GN121",
+   "grp": "批量-没数可查",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "Φ36×12000指导价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPrices"
+    ],
+    "args": {
+     "spec": "Φ36×12000"
+    },
+    "noArgs": [],
+    "noData": true
+   },
+   "source": "问380-5 批量：没数可查×getPrices×sales×Φ36×12000"
+  }
+ ]
+}

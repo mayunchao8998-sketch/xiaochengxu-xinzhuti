@@ -1,0 +1,157 @@
+<view class="page">
+  <brandload show="{{loading}}" tip="正在载入提货任务…" />
+  <!-- 走查 R4：运维预览时的出口 -->
+  <view class="note" wx:if="{{previewing}}" bindtap="exitPreview">正在以闻喜库视角预览 · 点此退出预览</view>
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+
+  <!-- 顶部：两个页签 待上传 / 已完成 -->
+  <view class="wt-tabs">
+    <view class="wt-tab {{tab === 'pending' ? 'on' : ''}}" data-t="pending" bindtap="switchTab">待上传<text class="wt-cnt" wx:if="{{pending.length}}">{{pending.length}}</text></view>
+    <view class="wt-tab {{tab === 'done' ? 'on' : ''}}" data-t="done" bindtap="switchTab">已完成</view>
+    <view class="wt-tab {{tab === 'stock' ? 'on' : ''}}" data-t="stock" bindtap="switchTab">库存</view>
+  </view>
+
+  <!-- 库存（09-09 马超加）：装车时看每个规格还剩多少。复用任务卡的行样式，视觉归 UI 线后续统一 -->
+  <block wx:if="{{tab === 'stock'}}">
+    <!-- 2026-09-23 用户定：闻喜库空态保留旧样式（1.13 返修）——下面空态 emptydraw 带 legacy，出改版前那一版 -->
+    <view class="wt-empty" wx:if="{{stockLoading}}">正在读取库存…</view>
+    <view class="wt-empty" wx:elif="{{stockErr}}" bindtap="loadStock">库存没读出来，点此重试</view>
+    <emptydraw wx:elif="{{!stock.length}}" show="{{true}}" legacy="{{true}}" text="库里现在没有货" />
+    <view class="wt-card wt-stock" wx:else>
+      <!-- 回形针拟物（UI 线 C-17）：用 view 占位，wxss ::after 画 -->
+      <view class="wt-clip"></view>
+      <view class="wt-head"><text class="wt-code nb">在库结存</text><text class="wt-prog">按规格 · 理重</text></view>
+      <view class="wt-srow" wx:for="{{stock}}" wx:key="spec">
+        <text class="wt-spec">{{item.spec}}</text>
+        <text class="wt-spcs" wx:if="{{item.p}}">{{item.p}} 件</text>
+        <text class="wt-stons">{{item.w}}<text class="wt-sunit"> 吨</text></text>
+      </view>
+      <!-- 2026-09-20：这句话原来常驻在库存块下面（铁律 3）。它要提醒的是**装车那一刻**的事，
+           所以挪到上传弹层的副标题里 —— 他真要装车时才看见一次，平时不占屏。 -->
+    </view>
+  </block>
+
+  <!-- 新到提货任务通知条：拟物质感由 UI 线出（见待办 C-09）。数据 newCount 来自 index.js -->
+  <view class="wt-notice" wx:if="{{tab === 'pending' && newCount}}">
+    <view class="wt-notice-dot"></view>
+    <view class="wt-notice-txt">新到 <text class="nb">{{newCount}}</text> 个提货任务，请按车上传凭证</view>
+  </view>
+
+  <!-- 2026-09-23 用户定：闻喜库空态保留旧样式（1.13 返修）——emptydraw 带 legacy，出改版前那一版 -->
+  <emptydraw legacy="{{true}}" show="{{tab !== 'stock' && !loading && !error && !list.length}}" text="{{tab === 'done' ? '还没有已完成的任务' : '暂无待上传的提货任务'}}" />
+  <view class="wt-empty" wx:if="{{tab !== 'stock' && error}}" bindtap="retry">没加载出来，点此重试</view>
+
+  <!-- 一张单一张卡；卡内按车列 -->
+  <view class="wt-card {{t.isNew ? 'wt-new' : ''}} {{hl && hl === t._id ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:for-item="t" wx:key="_id">
+    <view class="wt-newrib" wx:if="{{t.isNew}}">新任务</view>
+    <view class="wt-head">
+      <text class="wt-code nb">{{t.code}}</text>
+      <text class="wt-prog">{{t.doneCount}} / {{t.truckCount}} 车已传</text>
+    </view>
+    <!-- Codex 09-22 加的客户存货任务标识行。2026-09-23 审核认可：闻喜库冻结的例外，仅加标识不改操作 -->
+    <view class="wt-meta" wx:if="{{t.taskLabel}}">{{t.taskLabel}} · 客户货权</view>
+    <view class="wt-party">{{t.party}}</view>
+    <view class="wt-meta" wx:if="{{t.projectName || t.projectAddress}}">{{t.projectName}}<text wx:if="{{t.projectAddress}}"> · {{t.projectAddress}}</text></view>
+    <view class="wt-meta wt-ship" wx:if="{{t.shipUnit}}">出货单位 <text class="wt-dot {{t.shipDot}}">●</text>{{t.shipUnit}}</view>
+    <view class="wt-meta">提货日期 {{t.date}}<text wx:if="{{t.exportText}}"> · 发库房 {{t.exportText}}</text></view>
+    <nodecard steps="{{t.chain}}" action="{{t.action}}" bind:action="onCardAction" />
+
+    <view class="wt-truck {{tr.done ? 'done' : ''}}" wx:for="{{t.trucks}}" wx:for-item="tr" wx:key="truck">
+      <view class="wt-truck-hd">
+        <text class="plate">{{tr.truck}}</text>
+        <text class="wt-drv" wx:if="{{tr.driver}}" data-p="{{tr.driverPhone}}" bindtap="callDriver">{{tr.driver}}<text wx:if="{{tr.driverPhone}}"> {{tr.phoneText}}</text></text>
+        <text class="wt-sum nb">{{tr.pieces > 0 ? tr.pieces + ' 件 · ' : ''}}{{tr.wText}} 吨</text>
+      </view>
+      <view class="wt-row" wx:for="{{tr.rows}}" wx:for-item="r" wx:key="index">
+        <text class="wt-spec">{{r.disp}}</text><text class="wt-grade">{{r.grade}}</text>
+        <text class="wt-qty nb">{{r.pieces > 0 ? r.pieces + ' 件 · ' : ''}}{{r.wText}} 吨</text>
+      </view>
+      <view class="wt-act">
+        <text class="wt-st" wx:if="{{!tr.done}}">待上传</text>
+        <text class="wt-st ok" wx:if="{{tr.done && !tr.mismatch}}">已传齐 · 与计划一致</text>
+        <text class="wt-st back" wx:if="{{tr.done && tr.mismatch}}">与计划不符 · 已转库管核实</text>
+        <block wx:if="{{tr.done}}">
+          <text class="wt-donetag">已上传 · {{tr.by}} {{tr.atText}}</text>
+          <view class="wt-thumbs">
+            <image class="wt-thumb" wx:for="{{tr.bill}}" wx:for-item="u" wx:key="*this" src="{{u}}" mode="aspectFill" data-urls="{{tr.bill}}" bindtap="previewDone" aria-label="盖章提货单照片，点击查看大图"></image>
+            <image class="wt-thumb" wx:for="{{tr.stamp}}" wx:for-item="u" wx:key="*this" src="{{u}}" mode="aspectFill" data-urls="{{tr.stamp}}" bindtap="previewDone" aria-label="盖章出库单照片，点击查看大图"></image>
+            <image class="wt-thumb" wx:for="{{tr.head}}" wx:for-item="u" wx:key="*this" src="{{u}}" mode="aspectFill" data-urls="{{tr.head}}" bindtap="previewDone" aria-label="车头照片，点击查看大图"></image>
+            <image class="wt-thumb" wx:for="{{tr.tail}}" wx:for-item="u" wx:key="*this" src="{{u}}" mode="aspectFill" data-urls="{{tr.tail}}" bindtap="previewDone" aria-label="车尾照片，点击查看大图"></image>
+          </view>
+          <!-- 库管要求重拍的，解锁后在这里说清只补哪一组，别让人四组重传一遍（规格②） -->
+          <view class="wt-need" wx:if="{{!t.locked && tr.retake && tr.retake.status === 'agreed' && tr.retake.note}}">库管要求重拍：{{tr.retake.note}}</view>
+          <view class="wt-btn ghost" wx:if="{{!t.locked}}" data-oid="{{t._id}}" data-truck="{{tr.truck}}" bindtap="openTruck">补传 / 更换</view>
+          <block wx:else>
+            <!-- 锁定之后照片就改不了了，可照片糊了、拍错车了照样会发生：
+                 这里给一条明路——申请重传，库管撤销确认后车解锁（2026-09-18 规格②）。
+                 入口放在卡上不放进弹层：弹层只在"能改"的车上开，锁定态根本不开。 -->
+            <view class="wt-lockrow">
+              <text class="wt-donetag">库管已确认，凭证已锁定</text>
+              <text class="wt-relink" wx:if="{{!tr.retake || tr.retake.status === 'canceled' || tr.retake.status === 'refused'}}"
+                    data-oid="{{t._id}}" data-truck="{{tr.truck}}" catchtap="applyRetake">{{tr.retake && tr.retake.status === 'refused' ? '再次申请' : '申请重传 ›'}}</text>
+              <text class="wt-relink" wx:elif="{{tr.retake.status === 'pending'}}"
+                    data-oid="{{t._id}}" data-truck="{{tr.truck}}" catchtap="cancelRetake">撤回申请</text>
+            </view>
+            <view class="wt-need" wx:if="{{tr.retake && tr.retake.status === 'pending'}}">已申请重传 · 等库管撤销确认</view>
+            <view class="wt-need" wx:if="{{tr.retake && tr.retake.status === 'refused'}}">库管未同意重传：{{tr.retake.note}}</view>
+          </block>
+        </block>
+        <view class="wt-lockrow" wx:elif="{{t.stopped}}"><text class="wt-donetag">{{t.lockText}}</text></view>
+        <view class="wt-btn" wx:else data-oid="{{t._id}}" data-truck="{{tr.truck}}" bindtap="openTruck">上传凭证</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="wt-foot">
+    <text class="wt-out" bindtap="logout">退出登录</text>
+  </view>
+
+  <!-- 上传弹层：四组照片，缺一组不能提交 -->
+  <view class="wt-mask" wx:if="{{cur}}" bindtap="closeTruck" catchtouchmove="noop"></view>
+  <view class="wt-sheet" wx:if="{{cur}}" catchtouchmove="noop">
+    <!-- 走查 V3：内容放进 scroll-view，弹层打开时背后页面不跟着滚 -->
+    <scroll-view scroll-y class="wt-sheet-sc">
+    <view class="wt-sheet-hd">
+      <text class="nb">{{cur.code}}</text>
+      <text class="plate">{{cur.truck}}</text>
+    </view>
+    <!-- 规格②：库管撤销确认后重传时，卡上已写「库管要求重拍：车尾照片」，
+         这里若还写「四组照片缺一不可」，两句话就打架了。重传时只说补哪组。 -->
+    <view class="wt-sheet-sub">{{cur.party}} · {{cur.retakeNote ? '库管要求重拍：' + cur.retakeNote + ' · 其余不用动' : '四组照片缺一不可'}}</view>
+    <view class="wt-sheet-sub" wx:if="{{cur.shipUnit}}">出货单位 <text class="wt-dot {{cur.shipDot}}">●</text>{{cur.shipUnit}}</view>
+    <view class="wt-sheet-sub">装车以库房实数为准，页面上的库存随出入库实时变。</view>
+
+    <!-- 实发件数：按盖章出库单逐规格填，吨数自动算；与计划不符转库管核实（2026-09-06） -->
+    <view class="wt-acts">
+      <!-- 2026-09-24 待办 D23：盘螺行加 class coil（只这一行的样式变） -->
+      <view class="wt-actrow {{r.coil ? 'coil' : ''}}" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="spec">
+        <text class="wt-spec">{{r.disp}}</text>
+        <text class="wt-plan">{{r.coil ? '计划 ' + r.planW + ' 吨' : (r.byTon ? '按吨计' : '计划 ' + r.planPieces + ' 件')}}</text>
+        <input wx:if="{{r.coil}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="digit" cursor-spacing="120" placeholder="过磅吨数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActWeight" /><!-- 2026-09-24 待办 D23（用户原话：盘螺是过磅，按吨核对） -->
+        <input wx:elif="{{!r.byTon}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="number" cursor-spacing="120" placeholder="实发件数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActPieces" />
+        <text wx:else class="wt-actin fixed">不用填</text>
+        <text class="wt-actw">{{r.actW ? r.actW + ' 吨' : '—'}}</text>
+      </view>
+    </view>
+    <view class="wt-grp" wx:for="{{groups}}" wx:for-item="g" wx:key="key">
+      <view class="wt-grp-hd">
+        <text class="wt-grp-name">{{g.label}}</text>
+        <text class="wt-grp-st {{cur.files[g.key].length ? 'ok' : ''}}">{{cur.files[g.key].length ? cur.files[g.key].length + ' 张' : '未上传'}}</text>
+      </view>
+      <view class="wt-thumbs">
+        <view class="wt-thumbw" wx:for="{{cur.files[g.key]}}" wx:for-item="u" wx:for-index="i" wx:key="*this">
+          <image class="wt-thumb" src="{{u}}" mode="aspectFill" data-k="{{g.key}}" data-i="{{i}}" bindtap="preview" aria-label="{{g.label}}照片，点击查看大图"></image>
+          <text class="wt-x" data-k="{{g.key}}" data-i="{{i}}" catchtap="removeFile" aria-role="button" aria-label="删除这张照片">✕</text>
+        </view>
+        <view class="wt-add" data-k="{{g.key}}" bindtap="pick" aria-role="button" aria-label="添加照片">＋</view>
+      </view>
+    </view>
+    </scroll-view>
+    <view class="wt-sheet-act">
+      <view class="wt-btn ghost" bindtap="closeTruck">取消</view>
+      <view class="wt-btn {{busy ? 'off' : ''}}" bindtap="submit">提交</view>
+    </view>
+  </view>
+</view>
+<oksign id="ok" />
+<custom-tab-bar id="tabbar" />

@@ -1,0 +1,561 @@
+间距丁 子号清单（每处改动一个子号；类别：间距＝8rpx 网格/左缘对齐，热区＝88rpx，行高＝1.3～1.4，溢出＝长数据压测，遮挡＝底部占位/安全区）
+
+## P60  pages/opsfix/recent  共 23 处
+P60-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P60-2 [间距] .sub  margin-top 10rpx → 8rpx
+P60-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P60-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P60-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P60-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P60-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P60-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P60-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P60-10 [热区] .mini  position (无) → relative
+P60-11 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P60-12 [溢出] .grid  flex-wrap (无) → wrap
+P60-13 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P60-14 [间距] .cell  padding (无) → 0 8rpx
+P60-15 [其他] .cell  box-sizing (无) → border-box
+P60-16 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P60-17 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P60-18 [间距] .go .tag  margin-left 12rpx → 16rpx
+P60-19 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P60-20 [热区] .mini::after  新增 content:''; position:absolute; left:0; right:0
+P60-21 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P60-22 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P60-23 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P61  pages/opsfix/phone  共 23 处
+P61-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P61-2 [间距] .sub  margin-top 10rpx → 8rpx
+P61-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P61-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P61-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P61-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P61-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P61-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P61-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P61-10 [热区] .mini  position (无) → relative
+P61-11 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P61-12 [溢出] .grid  flex-wrap (无) → wrap
+P61-13 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P61-14 [间距] .cell  padding (无) → 0 8rpx
+P61-15 [其他] .cell  box-sizing (无) → border-box
+P61-16 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P61-17 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P61-18 [间距] .go .tag  margin-left 12rpx → 16rpx
+P61-19 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P61-20 [热区] .mini::after  新增 content:''; position:absolute; left:0; right:0
+P61-21 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P61-22 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P61-23 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P62  pages/opsfix/merge  共 21 处
+P62-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P62-2 [间距] .sub  margin-top 10rpx → 8rpx
+P62-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P62-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P62-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P62-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P62-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P62-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P62-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P62-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P62-11 [溢出] .grid  flex-wrap (无) → wrap
+P62-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P62-13 [间距] .cell  padding (无) → 0 8rpx
+P62-14 [其他] .cell  box-sizing (无) → border-box
+P62-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P62-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P62-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P62-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P62-19 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P62-20 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P62-21 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P63  pages/opsfix/invcheck  共 36 处
+P63-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P63-2 [间距] .sub  margin-top 10rpx → 8rpx
+P63-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P63-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P63-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P63-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P63-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P63-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P63-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P63-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P63-11 [溢出] .grid  flex-wrap (无) → wrap
+P63-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P63-13 [间距] .cell  padding (无) → 0 8rpx
+P63-14 [其他] .cell  box-sizing (无) → border-box
+P63-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P63-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P63-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P63-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P63-19 [间距] .jr  padding 12rpx 0 → 16rpx 0
+P63-20 [间距] .jp  margin-top 4rpx → 8rpx
+P63-21 [间距] .jg  margin-top 6rpx → 8rpx
+P63-22 [溢出] .tg  flex (无) → none
+P63-23 [间距] .tg  margin-left (无) → 16rpx；padding 4rpx 18rpx → 8rpx 16rpx
+P63-24 [间距] .jo  margin-left 12rpx → 16rpx
+P63-25 [间距] .hl-rd  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P63-26 [间距] .hl-am  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P63-27 [溢出] .pt  flex (无) → 1 1 auto；min-width (无) → 0
+P63-28 [间距] .pd  margin-right 14rpx → 16rpx
+P63-29 [溢出] .pn  min-width (无) → 0
+P63-30 [溢出] .pm  flex (无) → none；white-space (无) → nowrap
+P63-31 [间距] .pm  margin-left 14rpx → 16rpx
+P63-32 [溢出] .pa  flex (无) → none
+P63-33 [间距] .pa  margin-left (无) → 16rpx
+P63-34 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P63-35 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P63-36 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P64  pages/opsfix/plan  共 21 处
+P64-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P64-2 [间距] .sub  margin-top 10rpx → 8rpx
+P64-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P64-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P64-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P64-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P64-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P64-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P64-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P64-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P64-11 [溢出] .grid  flex-wrap (无) → wrap
+P64-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P64-13 [间距] .cell  padding (无) → 0 8rpx
+P64-14 [其他] .cell  box-sizing (无) → border-box
+P64-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P64-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P64-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P64-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P64-19 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P64-20 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P64-21 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P65  pages/opsfix/usage  共 36 处
+P65-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P65-2 [间距] .sub  margin-top 10rpx → 8rpx
+P65-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P65-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P65-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P65-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P65-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P65-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P65-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P65-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P65-11 [溢出] .grid  flex-wrap (无) → wrap
+P65-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P65-13 [间距] .cell  padding (无) → 0 8rpx
+P65-14 [其他] .cell  box-sizing (无) → border-box
+P65-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P65-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P65-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P65-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P65-19 [间距] .jr  padding 12rpx 0 → 16rpx 0
+P65-20 [间距] .jp  margin-top 4rpx → 8rpx
+P65-21 [间距] .jg  margin-top 6rpx → 8rpx
+P65-22 [间距] .tg  padding 4rpx 18rpx → 8rpx 16rpx
+P65-23 [间距] .jo  margin-left 12rpx → 16rpx
+P65-24 [间距] .hl-rd  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P65-25 [间距] .hl-am  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P65-26 [溢出] .seg  flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P65-27 [间距] .seg  margin-bottom 20rpx → 24rpx
+P65-28 [间距] .sg  padding 12rpx 32rpx → 16rpx 32rpx
+P65-29 [热区] .sg  position (无) → relative
+P65-30 [溢出] .cn  width 128rpx → auto；min-width (无) → 128rpx；flex (无) → none；white-space (无) → nowrap
+P65-31 [间距] .cn  padding-left (无) → 16rpx
+P65-32 [其他] .cn  box-sizing (无) → border-box
+P65-33 [热区] .sg::after  新增 content:''; position:absolute; left:0; right:0
+P65-34 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P65-35 [溢出] .c1,.jn,.t  新增 min-width:0; word-break:break-all
+P65-36 [溢出] .tag,.tg,.sg,.mini  新增 white-space:nowrap
+
+## P66  pages/opsfix/transfer  共 21 处
+P66-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P66-2 [间距] .sub  margin-top 10rpx → 8rpx
+P66-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P66-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P66-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P66-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P66-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P66-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P66-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P66-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P66-11 [溢出] .grid  flex-wrap (无) → wrap
+P66-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P66-13 [间距] .cell  padding (无) → 0 8rpx
+P66-14 [其他] .cell  box-sizing (无) → border-box
+P66-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P66-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P66-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P66-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P66-19 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P66-20 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P66-21 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P67  pages/opsfix/health  共 28 处
+P67-1 [间距] .card  padding 28rpx 32rpx → 32rpx 32rpx；margin-bottom 20rpx → 24rpx
+P67-2 [间距] .sub  margin-top 10rpx → 8rpx
+P67-3 [间距] .sub text + text  margin-left 20rpx → 24rpx
+P67-4 [间距] .tag  padding 6rpx 18rpx → 8rpx 16rpx
+P67-5 [间距] .lb  padding 20rpx 8rpx 12rpx → 24rpx 0 16rpx
+P67-6 [间距] .in  padding 0 28rpx → 0 32rpx
+P67-7 [间距] .er  padding 20rpx 28rpx → 24rpx 32rpx
+P67-8 [间距] .ok  padding 20rpx 28rpx → 24rpx 32rpx
+P67-9 [间距] .mini  margin-top 20rpx → 24rpx；padding 14rpx 28rpx → 16rpx 32rpx
+P67-10 [间距] .grid  padding 28rpx 0 → 32rpx 0
+P67-11 [溢出] .grid  flex-wrap (无) → wrap
+P67-12 [溢出] .cell  flex 1 → 1 1 auto；min-width (无) → 0
+P67-13 [间距] .cell  padding (无) → 0 8rpx
+P67-14 [其他] .cell  box-sizing (无) → border-box
+P67-15 [间距] .lst .ln  padding 14rpx 0 → 16rpx 0
+P67-16 [间距] .go  padding 24rpx 28rpx → 24rpx 32rpx
+P67-17 [间距] .go .tag  margin-left 12rpx → 16rpx
+P67-18 [间距] .sl  padding 4rpx 8rpx 16rpx → 8rpx 0 16rpx
+P67-19 [间距] .jr  padding 12rpx 0 → 16rpx 0
+P67-20 [间距] .jp  margin-top 4rpx → 8rpx
+P67-21 [间距] .jg  margin-top 6rpx → 8rpx
+P67-22 [间距] .tg  padding 4rpx 18rpx → 8rpx 16rpx
+P67-23 [间距] .jo  margin-left 12rpx → 16rpx
+P67-24 [间距] .hl-rd  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P67-25 [间距] .hl-am  margin 4rpx -16rpx → 8rpx -16rpx；padding 12rpx 16rpx → 16rpx 16rpx
+P67-26 [溢出] .cv,.jw,.pa  新增 min-width:0; white-space:nowrap
+P67-27 [溢出] .jn,.t  新增 min-width:0; word-break:break-all
+P67-28 [溢出] .tag,.tg,.mini  新增 white-space:nowrap
+
+## P68  pages/aioutcome/index  共 20 处
+P68-1 [行高] .tip.err  line-height 1.6 → 1.4
+P68-2 [间距] .seg  padding 8rpx 0 28rpx → 8rpx 0 32rpx
+P68-3 [间距] .sg  margin-right 20rpx → 24rpx；padding 14rpx 36rpx → 16rpx 40rpx
+P68-4 [热区] .sg  position (无) → relative
+P68-5 [间距] .sec  margin-bottom 20rpx → 24rpx
+P68-6 [溢出] .grid4,.grid3  flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P68-7 [溢出] .g1  flex 1 → 1 1 auto
+P68-8 [间距] .g1 + .g1  padding-left 20rpx → 24rpx
+P68-9 [间距] .gv  margin-top 6rpx → 8rpx
+P68-10 [间距] .gu  margin-left 6rpx → 8rpx
+P68-11 [间距] .row  padding 26rpx 0 → 24rpx 0
+P68-12 [热区] .row  position (无) → relative
+P68-13 [间距] .tag  margin-left 20rpx → 24rpx；padding 8rpx 22rpx → 8rpx 24rpx
+P68-14 [间距] .step  padding 22rpx 0 → 24rpx 0
+P68-15 [间距] .ss  margin-top 6rpx → 8rpx
+P68-16 [间距] .nrow  margin-top 28rpx → 32rpx
+P68-17 [热区] .sg::after  新增 content:''; position:absolute; left:0; right:0
+P68-18 [热区] .row::after  新增 content:''; position:absolute; left:0; right:0
+P68-19 [溢出] .rt,.rs,.wq,.st,.ss  新增 min-width:0; word-break:break-all
+P68-20 [溢出] .tag,.wtag,.sg  新增 white-space:nowrap
+
+## P69  pages/aioutcome/detail  共 16 处
+P69-1 [行高] .tip.err  line-height 1.6 → 1.4
+P69-2 [间距] .seg  padding 8rpx 0 28rpx → 8rpx 0 32rpx
+P69-3 [间距] .sg  margin-right 20rpx → 24rpx；padding 14rpx 36rpx → 16rpx 40rpx
+P69-4 [间距] .sec  margin-bottom 20rpx → 24rpx
+P69-5 [溢出] .grid4,.grid3  flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P69-6 [溢出] .g1  flex 1 → 1 1 auto
+P69-7 [间距] .g1 + .g1  padding-left 20rpx → 24rpx
+P69-8 [间距] .gv  margin-top 6rpx → 8rpx
+P69-9 [间距] .gu  margin-left 6rpx → 8rpx
+P69-10 [间距] .row  padding 26rpx 0 → 24rpx 0
+P69-11 [间距] .tag  margin-left 20rpx → 24rpx；padding 8rpx 22rpx → 8rpx 24rpx
+P69-12 [间距] .step  padding 22rpx 0 → 24rpx 0
+P69-13 [间距] .ss  margin-top 6rpx → 8rpx
+P69-14 [间距] .nrow  margin-top 28rpx → 32rpx
+P69-15 [溢出] .rt,.rs,.wq,.st,.ss  新增 min-width:0; word-break:break-all
+P69-16 [溢出] .tag,.wtag,.sg  新增 white-space:nowrap
+
+## P70  pages/aiexam/wrong  共 27 处
+P70-1 [行高] .tip.err  line-height 1.6 → 1.4
+P70-2 [间距] .seg  padding 8rpx 0 28rpx → 8rpx 0 32rpx
+P70-3 [间距] .sg  margin-right 20rpx → 24rpx；padding 14rpx 36rpx → 16rpx 40rpx
+P70-4 [间距] .sec  margin-bottom 20rpx → 24rpx
+P70-5 [溢出] .grid4,.grid3  flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P70-6 [溢出] .g1  flex 1 → 1 1 auto
+P70-7 [间距] .g1 + .g1  padding-left 20rpx → 24rpx
+P70-8 [间距] .gv  margin-top 6rpx → 8rpx
+P70-9 [间距] .gu  margin-left 6rpx → 8rpx
+P70-10 [间距] .row  padding 26rpx 0 → 24rpx 0
+P70-11 [间距] .tag  margin-left 20rpx → 24rpx；padding 8rpx 22rpx → 8rpx 24rpx
+P70-12 [间距] .step  padding 22rpx 0 → 24rpx 0
+P70-13 [间距] .ss  margin-top 6rpx → 8rpx
+P70-14 [间距] .nrow  margin-top 28rpx → 32rpx
+P70-15 [间距] .wrow  padding 26rpx 0 → 24rpx 0
+P70-16 [热区] .wrow  position (无) → relative
+P70-17 [行高] .wq  line-height 1.5 → 1.4
+P70-18 [间距] .wface  margin-left 20rpx → 24rpx
+P70-19 [间距] .wtags  margin-top 12rpx → 16rpx
+P70-20 [间距] .wtag  margin 0 12rpx 8rpx 0 → 0 16rpx 8rpx 0；padding 4rpx 18rpx → 8rpx 16rpx
+P70-21 [行高] .dtx  line-height 1.7 → 1.4
+P70-22 [间距] .frow  padding 12rpx 0 → 16rpx 0
+P70-23 [间距] .fw  margin-left 12rpx → 16rpx
+P70-24 [行高] .fw  line-height 1.5 → 1.4
+P70-25 [热区] .wrow::after  新增 content:''; position:absolute; left:0; right:0
+P70-26 [溢出] .rt,.rs,.wq,.st,.ss  新增 min-width:0; word-break:break-all
+P70-27 [溢出] .tag,.wtag,.sg  新增 white-space:nowrap
+
+## P71  pages/aiexam/detail  共 25 处
+P71-1 [行高] .tip.err  line-height 1.6 → 1.4
+P71-2 [间距] .seg  padding 8rpx 0 28rpx → 8rpx 0 32rpx
+P71-3 [间距] .sg  margin-right 20rpx → 24rpx；padding 14rpx 36rpx → 16rpx 40rpx
+P71-4 [间距] .sec  margin-bottom 20rpx → 24rpx
+P71-5 [溢出] .grid4,.grid3  flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P71-6 [溢出] .g1  flex 1 → 1 1 auto
+P71-7 [间距] .g1 + .g1  padding-left 20rpx → 24rpx
+P71-8 [间距] .gv  margin-top 6rpx → 8rpx
+P71-9 [间距] .gu  margin-left 6rpx → 8rpx
+P71-10 [间距] .row  padding 26rpx 0 → 24rpx 0
+P71-11 [间距] .tag  margin-left 20rpx → 24rpx；padding 8rpx 22rpx → 8rpx 24rpx
+P71-12 [间距] .step  padding 22rpx 0 → 24rpx 0
+P71-13 [间距] .ss  margin-top 6rpx → 8rpx
+P71-14 [间距] .nrow  margin-top 28rpx → 32rpx
+P71-15 [间距] .wrow  padding 26rpx 0 → 24rpx 0
+P71-16 [行高] .wq  line-height 1.5 → 1.4
+P71-17 [间距] .wface  margin-left 20rpx → 24rpx
+P71-18 [间距] .wtags  margin-top 12rpx → 16rpx
+P71-19 [间距] .wtag  margin 0 12rpx 8rpx 0 → 0 16rpx 8rpx 0；padding 4rpx 18rpx → 8rpx 16rpx
+P71-20 [行高] .dtx  line-height 1.7 → 1.4
+P71-21 [间距] .frow  padding 12rpx 0 → 16rpx 0
+P71-22 [间距] .fw  margin-left 12rpx → 16rpx
+P71-23 [行高] .fw  line-height 1.5 → 1.4
+P71-24 [溢出] .rt,.rs,.wq,.st,.ss  新增 min-width:0; word-break:break-all
+P71-25 [溢出] .tag,.wtag,.sg  新增 white-space:nowrap
+
+## P72  pages/aistats/index  共 42 处
+P72-1 [间距] .hd  padding 24rpx 8rpx 24rpx → 24rpx 0
+P72-2 [间距] .glabel  margin 32rpx 8rpx 16rpx → 32rpx 0 16rpx
+P72-3 [溢出] .ln  min-width (无) → 120rpx；flex (无) → none；white-space (无) → nowrap
+P72-4 [间距] .metrics  padding 0 8rpx → 0
+P72-5 [行高] .mt  line-height 1.6 → 1.4
+P72-6 [间距] .sec  padding 24rpx 28rpx 8rpx → 24rpx 32rpx 8rpx
+P72-7 [溢出] .qrow .lo  flex (无) → 0 1 auto；min-width (无) → 0；overflow-wrap (无) → anywhere
+P72-8 [间距] .qtag  margin-left 12rpx → 16rpx；padding 2rpx 12rpx → 8rpx 16rpx
+P72-9 [间距] .fu  margin-left 12rpx → 16rpx
+P72-10 [间距] .auf  padding 0 20rpx → 0 24rpx
+P72-11 [间距] .aurow  padding 20rpx 0 → 24rpx 0
+P72-12 [间距] .aud  margin-top 6rpx → 8rpx
+P72-13 [行高] .aud  line-height 1.5 → 1.4
+P72-14 [间距] .cap  padding (无) → 0 24rpx
+P72-15 [行高] .cap  line-height (无) → 1.3
+P72-16 [溢出] .cap  white-space (无) → normal；word-break (无) → break-all
+P72-17 [溢出] .nq  flex-wrap (无) → wrap；row-gap (无) → 8rpx
+P72-18 [间距] .nu  margin-left 4rpx → 8rpx
+P72-19 [间距] .err  padding 22rpx 28rpx → 24rpx 32rpx
+P72-20 [行高] .err  line-height 1.5 → 1.4
+P72-21 [间距] .kcard  padding 0 8rpx 28rpx 0 → 0 8rpx 32rpx 0
+P72-22 [间距] .kcard .ks  margin-top 12rpx → 16rpx
+P72-23 [溢出] .lrow .lsub  flex 0 0 auto → 1 1 auto；min-width (无) → 0
+P72-24 [热区] .aubtn  position (无) → relative
+P72-25 [间距] .rrow  padding 26rpx 32rpx → 24rpx 32rpx
+P72-26 [间距] .tg  padding 4rpx 18rpx → 8rpx 16rpx
+P72-27 [间距] .go  margin-left 20rpx → 24rpx
+P72-28 [热区] .go  position (无) → relative
+P72-29 [遮挡] .rsheet  padding 20rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)) → 24rpx 40rpx calc(40rpx + env(safe-area-inset-bottom))
+P72-30 [间距] .grab  margin 0 auto 28rpx → 0 auto 32rpx
+P72-31 [间距] .rsheet .qhd  margin-bottom 28rpx → 32rpx
+P72-32 [间距] .rsheet .rcells  margin-bottom 12rpx → 16rpx
+P72-33 [间距] .exchips  margin-bottom 28rpx → 32rpx
+P72-34 [间距] .exchip  margin-right 20rpx → 24rpx；padding 14rpx 36rpx → 16rpx 40rpx
+P72-35 [热区] .exchip  position (无) → relative
+P72-36 [间距] .rs .bar  margin-top 20rpx → 24rpx
+P72-37 [热区] .qrow::after  新增 content:''; position:absolute; left:0; right:0
+P72-38 [热区] .aubtn::after  新增 content:''; position:absolute; left:0; right:0
+P72-39 [热区] .go::after  新增 content:''; position:absolute; left:-20rpx; right:-20rpx
+P72-40 [热区] .exchip::after  新增 content:''; position:absolute; left:0; right:0
+P72-41 [溢出] .kv,.lk  新增 min-width:0; word-break:break-all
+P72-42 [溢出] .nq .nc, .lrow .lsub .nc  新增 flex:1 1 50%; border-left:0; padding-left:0
+
+## P73  pages/aiprio/index  共 13 处
+P73-1 [间距] .hd  padding 24rpx 8rpx → 24rpx 0
+P73-2 [间距] .gl  padding 24rpx 28rpx → 24rpx 32rpx
+P73-3 [间距] .nmg.tr  padding 20rpx 0 → 24rpx 0
+P73-4 [间距] .ly  padding 12rpx 0 16rpx → 16rpx 0 16rpx
+P73-5 [间距] .lyp  padding 4rpx 18rpx → 8rpx 16rpx
+P73-6 [热区] .shs  position (无) → relative
+P73-7 [溢出] .nmg  新增 position:relative; flex-wrap:wrap; row-gap:8rpx
+P73-8 [热区] .nmg::after  新增 content:''; position:absolute; left:0; right:0
+P73-9 [热区] .shs::after  新增 content:''; position:absolute; left:-20rpx; right:-20rpx
+P73-10 [溢出] .nmg .nmc  新增 flex:1 1 50%
+P73-11 [溢出] .nmg .nmc.w2, .nmg .nmc.wd  新增 flex:1 1 100%
+P73-12 [其他] .nmg .nmc + .nmc  新增 border-left:0
+P73-13 [溢出] .nmg .nmv  新增 white-space:normal
+
+## P74  pages/remindcfg/index  共 15 处
+P74-1 [间距] .page  padding 24rpx 24rpx 120rpx → 24rpx 32rpx 120rpx
+P74-2 [间距] .err  padding 60rpx 0 → 64rpx 0
+P74-3 [间距] .list  padding 8rpx 12rpx → 8rpx 16rpx
+P74-4 [间距] .row  padding 20rpx 16rpx → 24rpx 16rpx
+P74-5 [间距] .rs  margin-top 4rpx → 8rpx
+P74-6 [溢出] .rv  flex (无) → 0 1 auto；max-width (无) → 50%；word-break (无) → break-all
+P74-7 [热区] .rv  position (无) → relative
+P74-8 [溢出] .ed  flex (无) → 0 1 auto；min-width (无) → 0；flex-wrap (无) → wrap；row-gap (无) → 16rpx
+P74-9 [其他] .ed  justify-content (无) → flex-end
+P74-10 [间距] .eb  padding 0 20rpx → 0 24rpx；margin-right 8rpx → 16rpx
+P74-11 [热区] .eb  position (无) → relative
+P74-12 [间距] .sw  margin-left 20rpx → 24rpx
+P74-13 [热区] .rv::after  新增 content:''; position:absolute; left:0; right:0
+P74-14 [热区] .eb::after  新增 content:''; position:absolute; left:0; right:0
+P74-15 [热区] .sw::after  新增 content:''; position:absolute; left:0; right:0
+
+## P75  pages/aitrade/list  共 31 处
+P75-1 [间距] .head  padding 8rpx 12rpx 24rpx → 8rpx 0 24rpx
+P75-2 [溢出] .ttl  min-width (无) → 0
+P75-3 [间距] .scope  padding 6rpx 18rpx → 8rpx 16rpx；margin-left (无) → 16rpx
+P75-4 [热区] .scope  position (无) → relative
+P75-5 [溢出] .scope  white-space (无) → nowrap；flex-shrink (无) → 0
+P75-6 [间距] .seg  padding 6rpx → 8rpx；margin-bottom 28rpx → 32rpx
+P75-7 [热区] .sg  position (无) → relative
+P75-8 [间距] .note  margin-bottom 20rpx → 24rpx；padding 0 28rpx → 0 32rpx
+P75-9 [热区] .note  position (无) → relative
+P75-10 [间距] .rf  padding 4rpx 16rpx → 8rpx 16rpx
+P75-11 [间距] .skel .sk  margin-bottom 20rpx → 24rpx
+P75-12 [间距] .row  padding 28rpx 32rpx → 32rpx 32rpx
+P75-13 [间距] .dot  margin 14rpx 16rpx 0 0 → 16rpx 16rpx 0 0
+P75-14 [间距] .grid  margin-top 12rpx → 16rpx
+P75-15 [间距] .chips  margin-top 12rpx → 16rpx
+P75-16 [间距] .chip  padding 2rpx 14rpx → 8rpx 16rpx；margin-right 10rpx → 8rpx
+P75-17 [间距] .num  margin-left 20rpx → 24rpx
+P75-18 [溢出] .nv  word-break (无) → break-all
+P75-19 [间距] .more  padding 28rpx 0 → 32rpx 0
+P75-20 [间距] .ex  margin-bottom 28rpx → 32rpx
+P75-21 [间距] .exh  padding 0 12rpx 14rpx → 0 0 16rpx
+P75-22 [间距] .exg  padding 20rpx 0 → 24rpx 0
+P75-23 [间距] .xv  margin-top 4rpx → 8rpx
+P75-24 [间距] .exi  padding 20rpx 0 → 24rpx 0
+P75-25 [间距] .exi .exg  padding 12rpx 0 0 → 16rpx 0 0
+P75-26 [间距] .exnone  padding 22rpx 0 → 24rpx 0
+P75-27 [间距] .expart  margin-left 12rpx → 16rpx；padding 2rpx 14rpx → 8rpx 16rpx
+P75-28 [间距] .scope.outc  margin-left 12rpx → 16rpx
+P75-29 [热区] .scope::after  新增 content:''; position:absolute; left:0; right:0
+P75-30 [热区] .sg::after  新增 content:''; position:absolute; left:0; right:0
+P75-31 [热区] .note::after  新增 content:''; position:absolute; left:0; right:0
+
+## P76  pages/aitrade/detail  共 52 处
+P76-1 [间距] .headc  padding 28rpx 32rpx → 32rpx 32rpx
+P76-2 [间距] .ht  margin-top 12rpx → 16rpx
+P76-3 [间距] .hch  margin-top 18rpx → 16rpx
+P76-4 [间距] .hc  padding 2rpx 16rpx → 8rpx 16rpx；margin-right 10rpx → 8rpx
+P76-5 [间距] .sec  margin 32rpx 12rpx 14rpx → 32rpx 0 16rpx
+P76-6 [间距] .note  margin-bottom 20rpx → 24rpx；padding 0 28rpx → 0 32rpx
+P76-7 [热区] .note  position (无) → relative
+P76-8 [间距] .rf  padding 4rpx 16rpx → 8rpx 16rpx
+P76-9 [热区] .rf  position (无) → relative
+P76-10 [间距] .skel .sk  margin-bottom 20rpx → 24rpx
+P76-11 [间距] .scn  padding 26rpx 28rpx → 24rpx 32rpx
+P76-12 [热区] .scn  position (无) → relative
+P76-13 [间距] .grid  margin-top 18rpx → 16rpx
+P76-14 [间距] .chips  margin-top 14rpx → 16rpx
+P76-15 [间距] .chip  padding 2rpx 14rpx → 8rpx 16rpx；margin-right 10rpx → 8rpx
+P76-16 [间距] .acts  margin-top 20rpx → 24rpx
+P76-17 [间距] .pill  padding 0 36rpx → 0 40rpx
+P76-18 [热区] .pill  position (无) → relative
+P76-19 [间距] .er  padding 24rpx 28rpx → 24rpx 32rpx
+P76-20 [热区] .er  position (无) → relative
+P76-21 [间距] .toast  padding 24rpx 28rpx → 24rpx 32rpx
+P76-22 [间距] .prog  margin 24rpx 12rpx 0 → 24rpx 0 0
+P76-23 [间距] .pd  margin-right 14rpx → 16rpx
+P76-24 [间距] .ps  margin-top 4rpx → 8rpx
+P76-25 [间距] .msg  margin 20rpx 12rpx 0 → 24rpx 0 0
+P76-26 [间距] .dock  padding 0 16rpx 0 36rpx → 0 16rpx 0 40rpx
+P76-27 [间距] .btn  padding 0 36rpx → 0 40rpx；margin-left 12rpx → 16rpx
+P76-28 [热区] .btn  position (无) → relative
+P76-29 [间距] .gt  margin 16rpx 0 28rpx → 16rpx 0 32rpx
+P76-30 [间距] .sheet  padding 12rpx 32rpx 28rpx → 16rpx 32rpx 32rpx
+P76-31 [间距] .st  padding 20rpx 0 → 24rpx 0
+P76-32 [间距] .tiers  margin 8rpx 0 20rpx → 8rpx 0 24rpx
+P76-33 [溢出] .tier  min-width (无) → 0
+P76-34 [间距] .tier  padding 18rpx 0 → 16rpx 0；margin-right 12rpx → 16rpx
+P76-35 [热区] .tier  position (无) → relative
+P76-36 [溢出] .tpk  min-width (无) → 0
+P76-37 [间距] .tv  margin-top 6rpx → 8rpx
+P76-38 [间距] .ng  padding 24rpx 28rpx → 24rpx 32rpx
+P76-39 [间距] .seg  padding 6rpx → 8rpx
+P76-40 [间距] .rsn  margin-top 12rpx → 16rpx
+P76-41 [热区] .sg  position (无) → relative
+P76-42 [间距] .pg  padding 8rpx 28rpx → 8rpx 32rpx
+P76-43 [热区] .evidence-link  position (无) → relative
+P76-44 [热区] .note::after  新增 content:''; position:absolute; left:0; right:0
+P76-45 [热区] .rf::after  新增 content:''; position:absolute; left:-8rpx; right:-8rpx
+P76-46 [热区] .scn::after  新增 content:''; position:absolute; left:0; right:0
+P76-47 [热区] .pill::after  新增 content:''; position:absolute; left:0; right:0
+P76-48 [热区] .er::after  新增 content:''; position:absolute; left:0; right:0
+P76-49 [热区] .btn::after  新增 content:''; position:absolute; left:0; right:0
+P76-50 [热区] .tier::after  新增 content:''; position:absolute; left:0; right:0
+P76-51 [热区] .sg::after  新增 content:''; position:absolute; left:0; right:0
+P76-52 [热区] .evidence-link::after  新增 content:''; position:absolute; left:-4rpx; right:-4rpx
+
+## P77  pages/aitrade/settings  共 19 处
+P77-1 [间距] .ttl  padding 8rpx 12rpx 12rpx → 8rpx 16rpx 16rpx
+P77-2 [间距] .note  margin 20rpx 0 → 24rpx 0；padding 0 28rpx → 0 32rpx
+P77-3 [热区] .note  position (无) → relative
+P77-4 [间距] .sec  margin 28rpx 12rpx 12rpx → 32rpx 0 16rpx
+P77-5 [热区] .go  position (无) → relative
+P77-6 [间距] .wk  padding 20rpx 0 → 24rpx 0
+P77-7 [间距] .ws  margin-top 6rpx → 8rpx
+P77-8 [遮挡] .sheet  padding 36rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)) → 40rpx 32rpx calc(32rpx + env(safe-area-inset-bottom))
+P77-9 [间距] .chips  margin-bottom 28rpx → 32rpx
+P77-10 [间距] .chip  padding 0 28rpx → 0 32rpx
+P77-11 [热区] .chip  position (无) → relative
+P77-12 [间距] .stp  margin-bottom 28rpx → 32rpx
+P77-13 [热区] .pm  position (无) → relative
+P77-14 [热区] .go2  position (无) → relative
+P77-15 [热区] .note::after  新增 content:''; position:absolute; left:0; right:0
+P77-16 [热区] .go::after  新增 content:''; position:absolute; left:-20rpx; right:-20rpx
+P77-17 [热区] .chip::after  新增 content:''; position:absolute; left:0; right:0
+P77-18 [热区] .pm::after  新增 content:''; position:absolute; left:-8rpx; right:-8rpx
+P77-19 [热区] .go2::after  新增 content:''; position:absolute; left:0; right:0
+
+## 问004 追加（压测数字节点返工，HEAD 52e8a071；列：子号｜问号｜类别｜选择器｜改动）
+说明：P72-1～42 为原清单，问号列标「原」；下面 P72-43 起是问004 新增或改写，问号列标「问004」。
+P72-43 问004 [溢出] .kv  white-space (无) → nowrap（顶部大数不断行）
+P72-44 问004 [溢出] .kcard  width 50% → flex 0 1 50%；min-width (无) → min-content；max-width (无) → 100%（长数时自己独占一行）
+P72-45 问004 [溢出] .nv  white-space (无) → nowrap
+P72-46 问004 [溢出] .nc  flex 1 → 1 1 0；min-width 0 → max-content（数格保底宽，放不下换行，不重叠）
+P72-47 问004 [溢出] .nq  display:flex → 加 flex-wrap:wrap；row-gap:8rpx（基础规则，不依赖屏宽）
+P72-48 问004 [溢出] .rcells .nc:first-child  flex 1.6 → 1.6 1 0
+P72-49 问004 [溢出] .lrow  flex-wrap (无) → wrap；row-gap (无) → 8rpx
+P72-50 问004 [溢出] .lk  flex 1 → 1 1 160rpx；min-width 0 → 120rpx（名称列保底，不再挤成一字一行）
+P72-51 问004 [其他] .lk  .kv,.lk{min-width:0;word-break:break-all} 改为 .lk{overflow-wrap:anywhere；display:-webkit-box；line-clamp:2；overflow:hidden}（两行省略；.kv 已从该组移出）
+P72-52 问004 [溢出] .rtop  flex-wrap (无) → wrap；row-gap (无) → 8rpx
+P72-53 问004 [溢出] .rtop .lk  flex 1 → 1 1 200rpx；min-width 0 → 160rpx
+P72-54 问004 [溢出] .go  white-space (无) → nowrap
+P72-55 问004 [溢出] .tg,.go  新增 flex:0 1 auto；min-width:0；max-width:100%；overflow-wrap:anywhere
+P72-56 问004 [溢出] .qact  display:flex → 加 flex-wrap:wrap；margin 40rpx 0 0 → 40rpx 0 -16rpx -24rpx（抵消按钮左边距）
+P72-57 问004 [溢出] .qbtn  flex 1 → 1 1 240rpx；min-width (无) → 0；margin 0 → 0 0 16rpx 24rpx（按钮折行不被挤成一字一行）
+P72-58 问004 [间距] .qbtn + .qbtn  margin-left 24rpx 规则删除，间距并入 P72-57（行间 16rpx、列间 24rpx）
+P72-59 问004 [溢出] @media(max-width:360px) .nq.rcells .nc 等  新增 flex:1 1 100%；border-left:0；padding-left/right:0（窄屏弹层和考试/运行状态数格一格一行）
+
+P72-60 问020 [间距] .card.rs  新增 padding 8rpx 0（运行状态/模型考试卡去掉卡边距，和行内边距不再叠成双层缩进，内框拆掉）
+P72-61 问020 [间距] .rrow  padding 24rpx 32rpx → 24rpx 40rpx（行内左缘＝卡内唯一一条线，名称、胶囊、金额、数格同对齐）
+P72-62 问020 [间距] .rtop  margin-bottom 16rpx → margin 0 0 16rpx -16rpx（抵消子项左边距，折行后胶囊/处理键与名称同一左缘）
+P72-63 问020 [间距] .rtop .lk  新增 margin-left:16rpx（配合 P72-62）
+P72-64 问020 [间距] .go  margin-left 24rpx → 16rpx（与 .tg 同 8rpx 网格列间距，折行后左缘对齐）
+P72-65 问022 [溢出] .auf  新增 overflow:hidden；text-overflow:ellipsis；white-space:nowrap（查询审计输入框长单位名单行省略号，不再切半个字）
+
+问004 对其他页的改动（每处改动一个子号，接各页原清单末号顺延；问号列：问004）：
+P65-37 问004 [溢出] .tr  flex-wrap (无) → wrap
+P65-38 问004 [溢出] .tr  row-gap (无) → 8rpx
+P65-39 问004 [溢出] .c1  flex 1 → 1 1 120rpx
+P65-40 问004 [溢出] .c1  min-width 0 → 120rpx
+P65-41 问004 [溢出] .c1  从 .c1,.jn,.t 组拆出，单独保留 word-break
+P65-42 问004 [溢出] .jn,.t  保留 min-width:0；word-break（从组中拆出）
+P69-17 问004 [溢出] .no  width 56rpx → min-width 56rpx
+P69-18 问004 [间距] .no  padding (无) → 0 16rpx
+P69-19 问004 [溢出] .no  white-space (无) → nowrap
+P69-20 问004 [其他] .no  border-radius 50% → 28rpx（宽度可撑开时仍成胶囊）
+P73-14 问004 [溢出] .nmg  flex-wrap (无) → wrap
+P73-15 问004 [溢出] .nmg  row-gap (无) → 8rpx
+P73-16 问004 [溢出] .nmg .nmc  min-width (无) → max-content（430pt 也换行，不重叠）
+P74-16 问004 [溢出] .row  flex-wrap (无) → wrap
+P74-17 问004 [溢出] .row  row-gap (无) → 8rpx
+P74-18 问004 [溢出] .rl  flex 1 → 1 1 200rpx
+P74-19 问004 [溢出] .rl  min-width 0 → 160rpx
+P76-53 问004 [溢出] .tiers  flex-wrap (无) → wrap
+P76-54 问004 [溢出] .tiers  row-gap (无) → 16rpx
+P76-55 问004 [溢出] .tier  flex 1 → 1 1 0
+P76-56 问004 [溢出] .tier  min-width 0 → min-content
+P76-57 问004 [溢出] .tpk  flex 1 → 1 1 0；display block；min-width min-content
+P76-58 问004 [溢出] .tl  overflow-wrap (无) → anywhere
+P76-59 问004 [溢出] .tv  white-space (无) → nowrap
+P77-20 问004 [溢出] .tv  width 140rpx → min-width 140rpx
+P77-21 问004 [溢出] .tv  white-space (无) → nowrap

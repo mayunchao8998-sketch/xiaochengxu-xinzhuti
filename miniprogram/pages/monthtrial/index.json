@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "月末试结",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "brandload": "/components/brandload/index",
+    "xsheet": "/components/xsheet/index"
+  }
+}

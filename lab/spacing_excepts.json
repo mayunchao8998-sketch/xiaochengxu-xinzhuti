@@ -1,0 +1,55 @@
+{
+ "frozen": [
+  "pages/stock/index.wxss",
+  "components/pg-spot/index.wxss",
+  "pages/customer/index.wxss",
+  "custom-tab-bar/index.wxss",
+  "pages/detail/docchain/index.wxss",
+  "components/nodecard/index.wxss"
+ ],
+ "safe": [
+  "components/fade-blur/index.wxss|.fb|fixed bottom:0"
+ ],
+ "tap": [
+  "pages/add/index.wxss|.page.v7 .dock .save.off|高≈32.4"
+ ],
+ "grid": [
+  "pages/pickup-tool/exportsign/index.wxss|.cu|margin-left:4rpx",
+  "app.wxss|.lever .lv|margin:-4rpx 0",
+  "app.wxss|.page.v7 .field.fplate.fp-half .v.input|margin:-22rpx 0",
+  "app.wxss|.page.v7 .field.fplate .v.input|margin:-14rpx 0",
+  "app.wxss|.page.v7 .item .f-wt .v.input|margin:-20rpx 0",
+  "app.wxss|.page.v7 .prmk .v.input|margin:-2rpx 0",
+  "pages/plan/index.wxss|.mru.cnt .mruc|margin:-2.4rpx 0",
+  "pages/plan/index.wxss|.cbdel|margin-top:-24.8rpx",
+  "pages/plan/index.wxss|.cbdel|margin-bottom:-24.8rpx",
+  "pages/plan/index.wxss|.numin|margin:-20rpx 0",
+  "pages/plan/index.wxss|.vc-v .cbin:not(.cbprov)|margin:-18.4rpx 0 !important",
+  "pages/plan/index.wxss|.v2 .vB .vc-v .cbin.cbprov,.vB .vc-v .cbin.cbprov,.vc-v .cbin.cbprov|margin:-11rpx 16rpx -11rpx 0",
+  "pages/plan/index.wxss|input.pfixw|margin:-13.6rpx 0",
+  "pages/plan/index.wxss|.addspec|margin:-5.6rpx 0 -5.6rpx !important",
+  "pages/plan/index.wxss|.dbb|margin-top:-16.8rpx",
+  "pages/plan/index.wxss|.dbb|margin-bottom:-16.8rpx",
+  "components/proxybar/index.wxss|.pbar|padding:0 12rpx 0 32rpx",
+  "pages/add-tool/sheets/proxysheet/index.wxss|.sb|padding:0 4rpx 0 32rpx",
+  "components/sheet/index.wxss|.sheet-x|margin:-14rpx !important",
+  "app.wxss|.sxh .grab,.sxh .hgrab,.sxh .shandle,.sxh .kshandle,.sxh .bd-grab|margin:0 0 0 -36rpx !important",
+  "pages/plan/index.wxss|.v2 .vc-v .cbin|margin-top:-18.4rpx !important",
+  "pages/plan/index.wxss|.v2 .vc-v .cbin|margin-bottom:-18.4rpx !important",
+  "pages/plan/index.wxss|.v2 .cbrow-top .pick|margin:-36.8rpx 0 0",
+  "pages/plan/index.wxss|.v2 .vc-card .vc-v .cbin.cbprov,.v2 .vB .vc-v .cbin.cbprov,.v2 .vc-v .cbin.cbprov,.v2 .vc-card .vc-v picker.cbprov|margin-right:-6rpx !important",
+  "pages/plan/index.wxss|.pstrip|padding:0 32rpx 0 20rpx",
+  "components/inconfirm/index.wxss|.icf-n|margin-top:4rpx",
+  "components/inconfirm/index.wxss|.icf-btns|padding-bottom:calc(34rpx + env(safe-area-inset-bottom))",
+  "components/proxybar/index.wxss|.dot|margin:0 12rpx 0 -4rpx",
+  "components/specbatch/index.wxss|.sbb|padding-top:14rpx",
+  "pages/plan/index.wxss|.g17 .ch17|margin:0 4rpx 0 16rpx",
+  "pages/plan/index.wxss|.g17 .sg17|padding:4rpx",
+  "pages/plan/index.wxss|.g17 .s17|padding:0 28rpx"
+ ],
+ "出处": {
+  "pages/plan/index.wxss|.g17 .ch17|margin:0 4rpx 0 16rpx": "问1117 已定稿预览 after.js 第 10 行（4rpx／4rpx／28rpx 是定稿设计值，审核 11-21 裁：定稿预览严格照做）",
+  "pages/plan/index.wxss|.g17 .sg17|padding:4rpx": "问1117 已定稿预览 after.js 第 15 行（4rpx／4rpx／28rpx 是定稿设计值，审核 11-21 裁：定稿预览严格照做）",
+  "pages/plan/index.wxss|.g17 .s17|padding:0 28rpx": "问1117 已定稿预览 after.js 第 16 行（4rpx／4rpx／28rpx 是定稿设计值，审核 11-21 裁：定稿预览严格照做）"
+ }
+}

@@ -1,0 +1,86 @@
+<!-- 2026-11-08 问774b：照定稿预览 问769（逐批明细／两个逐批算式半屏）、问774（两案并排／两案都亏损须领导确认）r2。数全由服务端下发，这里只排版 -->
+<view class="pk {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{vm.ok || vm.plans.length}}">
+  <block wx:if="{{vm.ok}}">
+    <view class="pk-h"><text class="pk-t">盈亏对照</text><text class="pk-tag">先进先出</text></view>
+    <view class="pk-g">
+      <view class="pk-c" wx:for="{{vm.cells}}" wx:key="k" data-k="{{item.k}}" bindtap="onCell">
+        <text class="pk-k">{{item.l}}<text class="pk-a" wx:if="{{item.tap}}"> <text class="zf"></text></text>{{item.u}}</text>
+        <text class="pk-v {{item.neg ? 'neg' : ''}}">{{item.v}}</text>
+      </view>
+    </view>
+    <view class="pk-sp" wx:for="{{vm.specs}}" wx:key="i">
+      <view class="pk-sh" data-i="{{index}}" bindtap="onFold" aria-role="button">
+        <text class="pk-sn">{{item.name}}</text>
+        <text class="pk-sq">{{item.qty}} 吨</text>
+        <text class="pk-fd">{{item.open ? '收起' : '展开'}}<text class="pk-cv {{item.open ? 'up' : ''}}"></text></text>
+      </view>
+      <block wx:if="{{item.open}}">
+        <view class="pk-r" wx:for="{{item.rows}}" wx:for-item="r" wx:key="code">
+          <view class="pk-rh"><text class="pk-code">{{r.code}}</text><text class="pk-pill {{r.tone}}">{{r.toneText}}</text></view>
+          <view class="pk-rg">
+            <view class="pk-rc"><text class="pk-k">入库日期</text><text class="pk-n">{{r.date}}</text></view>
+            <view class="pk-rc"><text class="pk-k">采购价（元/吨）</text><text class="pk-n">{{r.price}}</text></view>
+          </view>
+          <view class="pk-rg">
+            <view class="pk-rc"><text class="pk-k">吨数（吨）</text><text class="pk-n">{{r.qty}}</text></view>
+            <view class="pk-rc"><text class="pk-k">该批净盈亏（元）</text><text class="pk-n {{r.tone}}">{{r.net}}</text></view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </block>
+
+  <view class="pk-p" wx:for="{{vm.plans}}" wx:key="i">
+    <view class="pk-ph"><text class="pk-t pk-pt">出库批次方案</text><text class="pk-pn pk-pnn">{{item.name}}</text><text class="pk-pn pk-pnq">{{item.qty}} 吨</text></view>
+    <view class="pk-cds" wx:if="{{item.mode === 'cards'}}">
+      <view class="pk-cd {{c.k}} {{c.on ? 'on' : ''}}" wx:for="{{item.cards}}" wx:for-item="c" wx:key="k" data-k="{{c.k}}" bindtap="onChoose">
+        <view class="pk-cdh"><text class="pk-cdt">{{c.t}}</text><view class="pk-tags"><text class="pk-sel" wx:if="{{c.same}}">两案相同</text><text class="pk-sel" wx:if="{{c.on}}">选用</text></view></view>
+        <text class="pk-k">净盈亏（元）</text>
+        <text class="pk-cdv {{c.tone}}">{{c.net}}</text>
+        <text class="pk-k pk-k2">取批 / 吨数（吨）</text>
+        <view class="pk-cr" wx:for="{{c.rows}}" wx:for-item="r" wx:key="code"><text>{{r.code}}</text><text class="pk-crn">{{r.qty}}</text></view>
+      </view>
+    </view>
+    <block wx:elif="{{item.mode === 'loss'}}">
+      <view class="pk-ban">
+        <view class="pk-bh"><text class="pk-bt">两套方案都亏损</text><text class="pk-bs">须领导确认</text></view>
+        <view class="pk-bg">
+          <view class="pk-bc"><text class="pk-k">盈利方案净盈亏（元）</text><text class="pk-bv">{{item.banner.pn}}</text></view>
+          <view class="pk-bc"><text class="pk-k">保本方案净盈亏（元）</text><text class="pk-bv">{{item.banner.bn}}</text></view>
+        </view>
+      </view>
+      <view class="pk-t pk-t2">取批</view>
+      <view class="pk-r" wx:for="{{item.rows}}" wx:for-item="r" wx:key="code">
+        <view class="pk-rh"><text class="pk-code">{{r.code}}</text><text class="pk-pill {{r.tone}}">{{r.toneText}}</text></view>
+        <view class="pk-rg">
+          <view class="pk-rc"><text class="pk-k">入库日期</text><text class="pk-n">{{r.date}}</text></view>
+          <view class="pk-rc"><text class="pk-k">采购价（元/吨）</text><text class="pk-n">{{r.price}}</text></view>
+        </view>
+        <view class="pk-rg">
+          <view class="pk-rc"><text class="pk-k">吨数（吨）</text><text class="pk-n">{{r.qty}}</text></view>
+          <view class="pk-rc"><text class="pk-k">该批净盈亏（元）</text><text class="pk-n {{r.tone}}">{{r.net}}</text></view>
+        </view>
+      </view>
+    </block>
+    <block wx:if="{{item.kou.length}}">
+      <view class="pk-t pk-t2">两个口径</view>
+      <view class="pk-ko" wx:for="{{item.kou}}" wx:for-item="o" wx:key="t">
+        <view class="pk-kt">{{o.t}}</view>
+        <view class="pk-g pk-g3">
+          <view class="pk-c" wx:for="{{o.cells}}" wx:for-item="c" wx:key="l"><text class="pk-k">{{c.l}}</text><text class="pk-v {{c.neg ? 'neg' : (c.tone === 'profit' ? 'pos' : '')}}">{{c.v}}</text></view>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>
+
+<sheet show="{{sheetOn}}" title="" neutral="{{true}}" hasFoot="{{false}}" lite="{{lite}}" bind:close="onSheetClose">
+  <view class="pk-sht" wx:if="{{sheetD}}">
+    <view class="pk-sth"><text class="pk-stt">{{sheetD.title}}</text><text class="pk-stv {{sheetD.neg ? 'neg' : ''}}">{{sheetD.total}}</text></view>
+    <view class="pk-sr" wx:for="{{sheetD.rows}}" wx:key="code">
+      <view class="pk-srh"><text class="pk-code">{{item.code}}</text><text class="pk-srv {{item.neg ? 'neg' : ''}}">{{item.v}}</text></view>
+      <text class="pk-fm">{{item.f}}</text>
+    </view>
+    <view class="pk-srh pk-sum"><text class="pk-code">合计（元）</text><text class="pk-srv {{sheetD.neg ? 'neg' : ''}}">{{sheetD.total}}</text></view>
+  </view>
+</sheet>

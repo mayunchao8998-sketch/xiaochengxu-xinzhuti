@@ -1,0 +1,3388 @@
+{
+ "9-01-毛利-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-02-毛利率-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-02-毛利率-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-02-毛利率-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-02-毛利率-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-02-毛利率-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-03-出库吨-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-03-出库吨-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-03-出库吨-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-03-出库吨-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-03-出库吨-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-04-销售额-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-04-销售额-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-04-销售额-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-04-销售额-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-04-销售额-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-05-毛利为什么变-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-05-毛利为什么变-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-05-毛利为什么变-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-05-毛利为什么变-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-05-毛利为什么变-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-06-待核-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-06-待核-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-06-待核-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-06-待核-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-06-待核-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-07-两本账-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-07-两本账-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-07-两本账-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-07-两本账-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-07-两本账-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-08-按规格-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-08-按规格-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-08-按规格-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-08-按规格-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-08-按规格-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-09-谁卖的-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-09-谁卖的-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-09-谁卖的-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-09-谁卖的-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-09-谁卖的-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-10-在库-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-10-在库-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-10-在库-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-10-在库-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-10-在库-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-11-钱压在哪-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-11-钱压在哪-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-11-钱压在哪-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-11-钱压在哪-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-11-钱压在哪-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-12-8周走势-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-12-8周走势-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-12-8周走势-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-12-8周走势-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-12-8周走势-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-13-卡在哪-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-13-卡在哪-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-13-卡在哪-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-13-卡在哪-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-13-卡在哪-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-14-亏损风险-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-14-亏损风险-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-14-亏损风险-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-14-亏损风险-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-14-亏损风险-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-15-待我确认-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-15-待我确认-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-15-待我确认-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-15-待我确认-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-15-待我确认-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-16-实时提醒-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-16-实时提醒-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-16-实时提醒-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-16-实时提醒-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-16-实时提醒-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-17-该定的三件事-正常": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-17-该定的三件事-展开": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-17-该定的三件事-lite": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-17-该定的三件事-失败": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-17-该定的三件事-额度用尽": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-期间-上周": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-期间-本月": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "9-01-毛利-期间-自选": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "单位领导-F4-毛利半屏": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "单位领导-F5-为什么半屏": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ }
+}

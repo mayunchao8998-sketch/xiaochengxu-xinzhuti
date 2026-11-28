@@ -1,0 +1,33 @@
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="查库存" mask-close="{{false}}" confirm-close="{{done || busy}}"
+       confirm-text="关掉的话查出来的结果就没了。" bind:close="onSheetClose">
+  <block wx:if="{{!done}}">
+    <view class="lkbtns">
+      <view class="lkub" bindtap="chooseFile">
+        <view class="lkubt">选 Excel 清单</view>
+      </view>
+      <view class="lkub" bindtap="choosePic">
+        <view class="lkubt">选清单图片</view>
+      </view>
+    </view>
+    <view class="lkerr" wx:if="{{error}}">{{error}}</view>
+    <ai-note wx:if="{{error && aiTip}}" level="info" tight text="{{aiTip}}" />
+  </block>
+
+  <block wx:if="{{done}}">
+    <view class="lksf">{{fileName}}</view>
+    <view class="lksum">共 {{total}} 项，<text class="lksh">{{hit}}</text> 项有货</view>
+    <view class="lkempty" wx:if="{{!rows.length}}">清单里没认出规格</view>
+    <view class="lkrlist" wx:else>
+      <view class="lkri" wx:for="{{rows}}" wx:key="label">
+        <view class="lkrm">
+          <text class="lkrs">{{item.label}}</text>
+          <text class="lkrv {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock + ' 吨' : '无货'}}</text>
+        </view>
+        <view class="lkro" wx:if="{{item.hasOther}}">
+          同直径其他定尺：<text wx:for="{{item.others}}" wx:for-item="o" wx:key="spec" wx:for-index="oi">{{oi > 0 ? '　' : ''}}{{o.spec}} {{o.weight}} 吨</text>
+        </view>
+      </view>
+    </view>
+    <view class="lkagr"><view class="lkag" bindtap="reset">再查一份</view></view>
+  </block>
+</sheet>

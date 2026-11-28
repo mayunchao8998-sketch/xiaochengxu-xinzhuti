@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "查库存",
   "usingComponents": {
-    "ai-note": "/components/ai-note/index"
+    "ai-note": "/components/ai-note/index",
+    "emptydraw": "/components/emptydraw/index"
   }
 }

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "AI 权限",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "brandload": "/components/brandload/index"
+  }
+}

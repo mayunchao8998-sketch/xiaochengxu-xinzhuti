@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "AI 记忆开关",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index"
+  }
+}

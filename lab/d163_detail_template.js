@@ -5,6 +5,7 @@ const path = require('path'), fs = require('fs');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
 const { load, S, as, stub } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const api = load('cloudfunctions/api/index.js');
 const { mkPage } = require('./mpload');
 let bad = 0;
@@ -31,10 +32,10 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active', phoneVerified: true },
-    { _id: 'u-p', _openid: 'o-p', name: '物采甲', role: 'purchase', status: 'active', phoneVerified: true },
+    { _id: 'u-p', _openid: 'o-p', name: '物采甲', role: 'purchase', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'u-g', _openid: 'o-g', name: '张客户', role: 'guest', status: 'active', phoneVerified: true, company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-08-13', voided: false, settleStatus: 'none', items: [{ spec: 'Φ14×9000', pieces: 28, weight: 72.884 }], totalWeight: 72.884, logs: [] }];
@@ -51,7 +52,7 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   let pg = openAs('o-b', 'boss', {});
   pg.onLoad({ plan: planId }); pg.load(); await flush();
   ok(pg.data.plan && !pg.data.o && pg.data.plan.code === S.plans[0].schemeCode, '领导点计划：出计划这一版（提货计划 · 编号）');
-  ok(pg.data.stRow && pg.data.stRow.label === '待审批' && pg.data.stRow.wait === '轮到你了' && pg.data.stRow.line2 === '下一步：库管导出提货单', '② 状态行：待审批 · 轮到你了；下一步是审批之后那一环（返修 F6）');
+  ok(pg.data.stRow && pg.data.stRow.label === '待审批' && pg.data.stRow.wait === '' && pg.data.stRow.line2 === '下一步：库管导出提货单', '② 状态行：待审批（轮到自己不再写字，10-01 用户令）；下一步是审批之后那一环（返修 F6）');
   ok(pg.data.chain.length === 7 && pg.data.chain[2].s === 'now', '③ 进度从计划起步，卡在「领导审批」');
 
   await call('o-b', { action: 'reviewPlan', id: planId, pass: true });
@@ -67,7 +68,7 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   console.log('\n③ 库管：轮到他 → 主按钮「确认实发」→ 做完留在本页、状态行立即变');
   const meK = await meOf('o-k');
   pg._applyState(Object.assign({}, (await call('o-k', { action: 'qOrderDoc', id: O()._id })).data.order), meK);
-  ok(pg.data.stRow.label === '待库管确认' && pg.data.stRow.wait === '轮到你了' && pg.data.stRow.dot === 'run', '② 待库管确认 · 轮到你了（琥珀点）');
+  ok(pg.data.stRow.label === '待库管确认' && pg.data.stRow.wait === '' && pg.data.stRow.dot === 'run', '② 待库管确认（轮到自己不写字，琥珀点）');
   ok(pg.data.stPri && pg.data.stPri.label === '确认实发', '⑨ 主按钮「确认实发」（权限状态表给的）');
   const loadCalls = []; const _load = pg.load.bind(pg); pg.load = function () { loadCalls.push(1); return _load(); };
   pg.doPrimary();
@@ -76,7 +77,7 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   m.success({ confirm: true }); await flush(); await flush();
   ok(O().stCode === 'settle_pending' && loadCalls.length >= 1 && pg._navs.length === 0, '确认后：服务端到了待销售结算；本页重取，不跳走（D6）');
   pg._applyState(Object.assign({}, (await call('o-k', { action: 'qOrderDoc', id: O()._id })).data.order), meK);
-  ok(pg.data.stRow.label === '待销售结算' && pg.data.stRow.wait === '等 业务经理 物资贸易总部 · 杨晓锋' && !pg.data.stPri, '库管再看：待销售结算 · 等 业务经理 物资贸易总部 · 杨晓锋，主按钮没了（不是他）');   // 2026-09-23 待办 1.10（D13）：人员一律「单位 · 姓名」（演练台 lab/load.js:73 给没填单位的内部账号默认补「物资贸易总部」（只是演练台，线上 api 不补））
+  ok(pg.data.stRow.label === '待销售结算' && pg.data.stRow.wait === '待业务经理 贸易分公司 · 杨晓锋 处理' && !pg.data.stPri, '库管再看：待销售结算 · 待业务经理 贸易分公司 · 杨晓锋 处理，主按钮没了（不是他）');   // 2026-09-23 待办 1.10（D13）：人员一律「单位 · 姓名」（演练台 lab/load.js:73 给没填单位的内部账号默认补「物资贸易总部」（只是演练台，线上 api 不补））
   ok(pg.data.logs.some(l => /状态 待库管确认 → 待销售结算/.test(l.act)), '⑧ 操作记录里有状态变更条目');
 
   console.log('\n④ 业务经理：主按钮「开销售结算单」→ 本页半屏开单（不跳提货页）');
@@ -84,7 +85,7 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   pg = openAs('o-s', 'sales', {});
   pg.onLoad({ id: O()._id });
   pg._applyState(Object.assign({}, (await call('o-s', { action: 'qOrderDoc', id: O()._id })).data.order), meS);
-  ok(pg.data.stPri && pg.data.stPri.label === '开销售结算单' && pg.data.stRow.wait === '轮到你了', '业务经理：轮到你了、主按钮「开销售结算单」');
+  ok(pg.data.stPri && pg.data.stPri.label === '开销售结算单' && pg.data.stRow.wait === '', '业务经理：轮到自己不写字、主按钮「开销售结算单」');
   pg._items = O().items.slice(); pg.data.o = { wbDone: true, code: O().code };
   const keepRows = [{ spec: 'X', w: 1, wText: '1.000' }]; pg.data.saleRows = keepRows; pg.data.saleBusy = false;
   pg.doPrimary();
@@ -99,7 +100,7 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   const meB = await meOf('o-b');
   pg = openAs('o-b', 'boss', {});
   pg._applyState(Object.assign({}, (await call('o-b', { action: 'qOrderDoc', id: O()._id })).data.order), meB);
-  ok(!pg.data.stPri && pg.data.stRow.wait === '等 业务经理 物资贸易总部 · 杨晓锋', '领导：看到等谁（单位 · 姓名），没有主按钮');
+  ok(!pg.data.stPri && pg.data.stRow.wait === '待业务经理 贸易分公司 · 杨晓锋 处理', '领导：看到等谁（单位 · 姓名），没有主按钮');
 
   console.log('\n⑦ D5「更多」：例外动作收进半屏');
   async function openOrder(who, role, id) {
@@ -108,10 +109,18 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
     return p2;
   }
   let pk = await openOrder('o-k', 'keeper', O()._id);
-  ok(pk.data.moreBtn === '生成送货单' && pk.data.moreList.length === 1, '库管看已确认的出库单：没有例外动作，左钮照旧「生成送货单」');
+  // 2026-09-27 U5（第十一轮落实单；Codex E8；问113-A 去「·」，左钮「更多 ···」→「更多…」，b251b3d5 漏了这一行）：库管的「更多」加了转人工（例外动作），恰好这一项；生成送货单照旧排第一
+  ok(pk.data.moreList.map(x => x.key).join(',') === 'note,manual' && pk.data.moreList[0].label === '生成送货单' && pk.data.moreList[1].label === '转人工' && pk.data.moreBtn === '更多…', '库管看已确认的出库单：例外动作恰好只有「转人工」，生成送货单照旧第一项（' + pk.data.moreList.map(x => x.label).join(' / ') + '）');
+  {
+    const vo = Object.assign(JSON.parse(JSON.stringify(O())), { _id: 'ov163', code: O().code + '-V', voided: true });
+    S.orders.push(vo);
+    pk = await openOrder('o-k', 'keeper', 'ov163');
+    ok(pk.data.moreList.some(x => x.key === 'unvoid') && !pk.data.moreList.some(x => x.key === 'manual'), '库管看作废的出库单（认成作废：有「申请恢复」）：「更多」里没有转人工（' + pk.data.moreList.map(x => x.label).join(' / ') + '）');
+    S.orders = S.orders.filter(o => o._id !== 'ov163');
+  }
   pk = await openOrder('o-k', 'keeper', 'in1');
-  // 2026-09-23 第二类：核实到货成了库管的钉底主按钮（权限表 verifyOrder），「更多」里不再重复
-  ok(pk.data.stPri && pk.data.stPri.action === 'verifyOrder' && !pk.data.moreList.some(x => x.key === 'verify'), '库管看未核实入库单：主按钮「核实到货」，「更多」里不重复');
+  // 2026-09-29 审核（用户：「库管不需要再拍照核实到货」）：主按钮、「更多」里都不再有核实到货（verifyOrder 接口和权限表保留）
+  ok(!(pk.data.stPri && pk.data.stPri.action === 'verifyOrder') && !pk.data.moreList.some(x => x.key === 'verify'), '★ 库管看未核实入库单：没有「核实到货」主按钮，「更多」里也没有');
   const pb = await openOrder('o-b', 'boss', O()._id);
   const si = pb.data.moreList.findIndex(x => x.key === 'seal');
   ok(pb.data.canSeal && si >= 0, '领导：「更多」里有封账关闭');
@@ -137,7 +146,8 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   console.log('\n⑨ 列表卡「查看完整单据 ›」（§六之二，方案②）');
   for (const pgName of ['salesplan', 'planexport', 'planapprove']) {
     const navs2 = []; global.wx.navigateTo = o => navs2.push(o.url);
-    const lp = mkPage('pages/' + pgName + '/index.js', { call: async () => ({}), modal() {}, alert() {} });
+    const lp = mkPage('pages/' + pgName + (pgName === 'planapprove' ? '/logic.js' : '/index.js'),   // 问1009／1010：待批页壳化，方法在 logic.js
+       { call: async () => ({}), modal() {}, alert() {} });
     lp.openFullDoc({ currentTarget: { dataset: { id: planId } } });
     ok(navs2[0] === '/pages/detail/index?plan=' + planId + '&from=' + pgName, pgName + '：navigateTo 详情（带 plan 和来源），不是 redirect/reLaunch');
   }
@@ -169,24 +179,20 @@ async function meOf(who) { as(who); return (await api.main({ action: 'me' })).da
   ok(done.saleSettleStatus === 'settled' && done.stCode === 'completed', '服务端：销售结算已开、统一状态已完成（' + done.saleSettleStatus + '/' + done.stCode + '）');
   ok(!ps.data.sbOpen && nLoad.length >= 1 && ps._navs.length === 0, '开完：半屏收起、本页重取、不跳走（§四-5）');
 
-  console.log('\n⑪ 第二类·入库：② 等物采、⑥ 入库车、⑨ 库管核实到货就地做完');
+  console.log('\n⑪ 第二类·入库：② 等物采、⑥ 入库车（09-29 撤核实到货）');
   S.orders.find(o => o._id === 'in1').carTrucks = undefined;
   Object.assign(S.orders.find(o => o._id === 'in1'), { truck: '晋M05377', driver: '王师傅' });
   const pp = await openOrder('o-p', 'purchase', 'in1');
-  ok(pp.data.stRow && pp.data.stRow.label === '待采购结算' && pp.data.stRow.wait === '轮到你了' && !pp.data.stPri, '物采：待采购结算 · 轮到你了；表里没有物采的主按钮（结算在结算页）');
+  ok(pp.data.stRow && pp.data.stRow.label === '待采购结算' && pp.data.stRow.wait === '' && !pp.data.stPri, '物采：待采购结算（轮到自己不写字）；表里没有物采的主按钮（结算在结算页）');
   const pk2 = await openOrder('o-k', 'keeper', 'in1');
-  ok(pk2.data.stRow.wait === '等 物采' && pk2.data.stPri && pk2.data.stPri.label === '核实到货', '库管：等 物采；但入库还没核实——主按钮「核实到货」');
+  // CX-05（139568e1）：物采 pp 打开入库单即 claimSt 接手，库管再看等谁带接手人「单位 · 姓名」；cbc308f6 给 u-p 补了 orgUnit，原钉「待物采处理」不带人，现钉带人全串（更严）
+  ok(pk2.data.stRow.wait === '待物采 贸易分公司 · 物采甲 处理' && !pk2.data.stPri, '★ 库管：待物采 贸易分公司 · 物采甲 处理；入库没核实也不出「核实到货」主按钮');
   ok(pk2.data.inCars.length === 1 && pk2.data.inCars[0].truck === '晋M05377' && pk2.data.inCars[0].w === '72.884', '⑥ 入库车：晋M05377 本车 72.884 吨');
   pk2.openCar({ currentTarget: { dataset: { list: 'in', ci: 0 } } });
-  ok(pk2.data.carOpen && pk2.data.carSheet.inMode && pk2.data.carSheet.verified === false, '点车牌：半屏里「核实到货 未核实」（入库车不出库房出库单那行）');
-  global.wx.chooseMedia = o => o.success({ tempFiles: [{ tempFilePath: '/tmp/v.jpg' }] });
-  global.wx.cloud.uploadFile = async () => ({ fileID: 'cloud://verify/in1.jpg' });
-  const nL = []; const _l2 = pk2.load.bind(pk2); pk2.load = function () { nL.push(1); return _l2(); };
-  pk2.doPrimary(); await flush(); await flush(); await flush();
-  const in1 = S.orders.find(o => o._id === 'in1');
-  ok(in1.verified === true && nL.length >= 1 && pk2._navs.length === 0, '主按钮拍凭证 → 服务端已核实、本页重取、不跳走');
-  const pk3 = await openOrder('o-k', 'keeper', 'in1');
-  ok(!pk3.data.stPri && pk3.data.inCars[0].verified === true, '核实过：主按钮消失，车辆半屏显示已核实');
+  ok(pk2.data.carOpen && pk2.data.carSheet.inMode, '点车牌：入库车半屏照开（入库车不出库房出库单那行）');
+  const W0 = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.wxml'), 'utf8');
+  const W0x = W0.replace(/<!--[\s\S]*?-->/g, '');   // 2026-09-29 审核七十四：死代码那行已删，改查页面（去注释）里不再有核实到货
+  ok(!/核实到货|verifyIn/.test(W0x), '★ 车辆半屏里「核实到货」那一行不再出现');
 
   console.log('\n⑥ 页面结构');
   const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.wxml'), 'utf8');

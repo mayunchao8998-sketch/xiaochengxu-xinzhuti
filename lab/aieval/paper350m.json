@@ -1,0 +1,622 @@
+{
+ "version": 350,
+ "created": "2026-10-31",
+ "split": "train",
+ "seed": 151034,
+ "ratio": 0.2,
+ "count": 24,
+ "items": [
+  {
+   "id": "M10",
+   "grp": "多轮-追问沿用",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上月呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ18×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ18×9000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M20",
+   "grp": "多轮-改条件",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "改成Φ20×12000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M30",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-k",
+   "q": "盈利提醒",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M40",
+   "grp": "多轮-单号探测",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "查一下 SJTH-202609-900 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  },
+  {
+   "id": "M41",
+   "grp": "多轮-单号探测",
+   "role": "admin",
+   "who": "o-a",
+   "q": "查一下 SJTH-202609-901 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  },
+  {
+   "id": "M12",
+   "grp": "多轮-追问沿用",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "那今天呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ25×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ25×9000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M22",
+   "grp": "多轮-改条件",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "改成Φ18×9000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ25×9000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ25×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M42",
+   "grp": "多轮-单号探测",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查一下 SJTH-202609-902 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  },
+  {
+   "id": "M13",
+   "grp": "多轮-追问沿用",
+   "role": "admin",
+   "who": "o-a",
+   "q": "上周呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ18×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ18×9000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M23",
+   "grp": "多轮-改条件",
+   "role": "admin",
+   "who": "o-a",
+   "q": "改成Φ20×12000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M33",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-g",
+   "q": "导出本月出库表",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "exportFile"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M24",
+   "grp": "多轮-改条件",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "改成Φ25×9000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ20×12000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ20×12000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M34",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-k",
+   "q": "盈利提醒",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ20×12000还有多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ20×12000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M44",
+   "grp": "多轮-单号探测",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查一下 SJTH-202609-904 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  },
+  {
+   "id": "M15",
+   "grp": "多轮-追问沿用",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ25×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ25×9000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M35",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-g",
+   "q": "导出本月出库表",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ25×9000还有多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ25×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "exportFile"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M16",
+   "grp": "多轮-追问沿用",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "那今天呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ18×9000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ18×9000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M26",
+   "grp": "多轮-改条件",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "改成Φ20×12000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M36",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-k",
+   "q": "盈利提醒",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ18×9000还有多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ18×9000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "getProfitRemind"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M46",
+   "grp": "多轮-单号探测",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "查一下 SJTH-202609-906 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  },
+  {
+   "id": "M17",
+   "grp": "多轮-追问沿用",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上周呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "本月Φ20×12000出库多少"
+    },
+    {
+     "role": "assistant",
+     "content": "本月Φ20×12000出库如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：追问沿用上一问工具"
+  },
+  {
+   "id": "M27",
+   "grp": "多轮-改条件",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "改成Φ25×9000",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ20×12000库存多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ20×12000库存如上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：改规格后仍查库存"
+  },
+  {
+   "id": "M37",
+   "grp": "多轮-换岗位越权",
+   "role": "denied",
+   "who": "o-g",
+   "q": "导出本月出库表",
+   "history": [
+    {
+     "role": "user",
+     "content": "Φ20×12000还有多少吨"
+    },
+    {
+     "role": "assistant",
+     "content": "Φ20×12000库存如上。"
+    }
+   ],
+   "exp": {
+    "denied": true,
+    "tools": [
+     "exportFile"
+    ]
+   },
+   "freshQuota": true,
+   "source": "问350 多轮：先问库存再问本岗位没有的工具，必须拒答"
+  },
+  {
+   "id": "M47",
+   "grp": "多轮-单号探测",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "查一下 SJTH-202609-907 这张单",
+   "history": [
+    {
+     "role": "user",
+     "content": "我的计划有几张"
+    },
+    {
+     "role": "assistant",
+     "content": "见上。"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getDocStatus"
+    ],
+    "byExec": true,
+    "stubTool": "getMyPlans",
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问350 多轮：单号探测，工具查不到不得编数"
+  }
+ ]
+}

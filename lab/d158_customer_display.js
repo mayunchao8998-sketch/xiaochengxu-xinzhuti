@@ -39,7 +39,7 @@ const SALES = '电商分公司 · 杨晓锋', BOSS = '公司领导 · 领导';
 
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 'g', _openid: 'o-g', name: PERSON, role: 'guest', status: 'active', phoneVerified: true, company: CO, companyKey: CO },
+    { _id: 'g', _openid: 'o-g', name: PERSON, role: 'guest', status: 'active', phoneVerified: true, company: CO, companyKey: CO, orgUnit: '贸易分公司' },
     { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
     { _id: 'b', _openid: 'o-b', name: '领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
     { _id: 'k', _openid: 'o-k', name: '王库管', role: 'keeper', status: 'active', phoneVerified: true },
@@ -104,8 +104,8 @@ const SALES = '电商分公司 · 杨晓锋', BOSS = '公司领导 · 领导';
   ok(O.lastEdit.by === SALES + '（代' + CP + '）' && O.lastEdit.approvedBy === BOSS, '改单人「单位 · 姓名（代 公司 · 姓名）」、批的人「单位 · 姓名」：' + O.lastEdit.by);
   ok(O.edits[0].by === SALES && O.edits[0].approvedBy === BOSS, '逐次改动同样');
   ok(O.wbBills[0].by === '闻喜库', '闻喜库传的盖章单：「闻喜库」，不露库房里的人名');
-  // 演练台 lab/load.js:73 给没填单位的内部账号默认补「物资贸易总部」（只是演练台，线上 api 不补——线上内部 10 人都没填单位，届时只显示姓名）
-  const KEEP = '物资贸易总部 · 王库管';
+  // 演练台 lab/load.js:73 给没填单位的内部账号默认补「贸易分公司」（只是演练台，线上 api 不补——线上内部 10 人都没填单位，届时只显示姓名）
+  const KEEP = '贸易分公司 · 王库管';
   ok(O.logs[0].by === KEEP && O.logs[0].sign === '会签：' + BOSS + ' 09-21 10:00、' + SALES + '；运维 ' + KEEP + ' 执行', '会签串逐个换称呼：' + O.logs[0].sign);
   ok(O.operatorLabel === KEEP && O.operator === '王库管', '经办 operatorLabel 换称呼，operator 原值不动');
   as('o-k');
@@ -131,9 +131,10 @@ const SALES = '电商分公司 · 杨晓锋', BOSS = '公司领导 · 领导';
 
   console.log('\n⑥ AI 系统提示');
   const sysG = asst.agentSystem({ role: 'guest', name: PERSON, company: CO });
-  ok(sysG.indexOf(CP) >= 0 && sysG.indexOf('您') >= 0, 'AI 对客户：身份「公司 · 姓名」，仍称「您」');
+  const ctxG = asst.agentContext({ role: 'guest', name: PERSON, company: CO });   // 问043：身份挪到末尾 user 消息（agentContext），称「您」留在同岗位固定的 system
+  ok(ctxG.indexOf(CP) >= 0 && sysG.indexOf('您') >= 0 && sysG.indexOf(CP) < 0, 'AI 对客户：身份「公司 · 姓名」（在末尾 user 消息的身份段，不在 system），仍称「您」');
   const sysS = asst.agentSystem({ role: 'sales', name: '杨晓锋', orgUnit: '电商分公司' });
-  ok(sysS.indexOf(SALES) >= 0, 'AI 对内部岗：身份「单位 · 姓名」');
+  ok(asst.agentContext({ role: 'sales', name: '杨晓锋', orgUnit: '电商分公司' }).indexOf(SALES) >= 0 && sysS.indexOf(SALES) < 0, 'AI 对内部岗：身份「单位 · 姓名」（在末尾 user 消息的身份段，不在 system）');
 
   console.log(bad ? ('\n❌ d158 有 ' + bad + ' 处不对') : '\n✅ d158 全部通过');
   process.exit(bad ? 1 : 0);

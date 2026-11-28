@@ -1,0 +1,52 @@
+<!-- 2026-10-31 问162-03：对方对账单逐行对。照 162-03a/03b 定稿图：识别卡（chips＋数格＋开始逐行对）→ 结果（数格＋差异表＋状态胶囊）→ 点行出处半屏。不套卡 -->
+<view class="sc {{lite ? 'lite' : ''}} {{mo}}">
+  <block wx:if="{{!res}}">
+    <view class="sc-hd"><text class="sc-tag">这是一份对方对账单</text></view>
+    <view class="sc-ts"><text class="sc-ch">日期</text><text class="sc-ch">车号</text><text class="sc-ch">规格</text><text class="sc-ch">吨位</text><text class="sc-ch {{peek && peek.priceCol ? '' : 'gray'}}">{{peek && peek.priceCol ? '单价' : '单价列未认出'}}</text></view>
+    <view class="sc-g" wx:if="{{peek}}">
+      <view class="sc-c"><text class="sc-k">对方行数（行）</text><text class="sc-v">{{peek.stmtN}}</text></view>
+      <view class="sc-c"><text class="sc-k">日期起</text><text class="sc-v">{{peek.dateMin}}</text></view>
+      <view class="sc-c"><text class="sc-k">日期止</text><text class="sc-v">{{peek.dateMax}}</text></view>
+    </view>
+    <view class="sc-err" wx:if="{{err}}">{{err}}</view>
+    <view class="sc-go {{busy ? 'dis' : ''}}" bindtap="run" aria-role="button">{{busy ? '正在逐行对…' : '开始逐行对'}}</view>
+  </block>
+  <block wx:else>
+    <view class="sc-hd"><text class="sc-tag">{{res.party}}</text><text class="sc-per">{{res.dateMin}} 至 {{res.dateMax}}</text></view>
+    <view class="sc-g sc-wrap sc-w4"><view class="sc-c" wx:for="{{head}}" wx:key="k"><text class="sc-k">{{item.k}}</text><text class="sc-v {{item.t}}">{{item.v}}</text></view></view>
+    <view class="sc-ts" wx:if="{{res.seePrice && !res.priceCol}}"><text class="sc-ch gray">单价列未认出，价差不判</text></view>
+    <view class="sc-gs">
+      <view class="sc-grp" wx:for="{{groups}}" wx:for-item="g" wx:key="order">
+        <text class="sc-gt">{{g.order}}</text>
+        <view class="sc-blk" wx:for="{{g.rows}}" wx:key="key" data-i="{{item.i}}" bindtap="openRow" aria-role="button">
+          <view class="sc-bh"><text class="sc-bn">{{item.date}}　{{item.truck}}　{{item.spec}}</text><text class="sc-p {{item.ok ? '' : (item.bad ? 'bad' : 'warn')}}">{{item.tag}}</text></view>
+          <view class="sc-g sc-bg">
+            <view class="sc-c"><text class="sc-k">对方（吨）</text><text class="sc-v2">{{item.stmtT}}</text></view>
+            <view class="sc-c"><text class="sc-k">系统（吨）</text><text class="sc-v2">{{item.sysT}}</text></view>
+            <view class="sc-c"><text class="sc-k">吨差（吨）</text><text class="sc-v2 {{item.bad ? 'bad' : ''}}">{{item.diffT || '—'}}</text></view>
+            <view class="sc-c" wx:if="{{res.seePrice}}"><text class="sc-k">价差（元/吨）</text><text class="sc-v2">{{item.diffP}}</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="sc-sp"></view>
+    <view class="sc-bar">
+      <view wx:if="{{!inBook}}" class="sc-bt {{logged || logBusy ? 'dis' : ''}}" bindtap="logDiff" aria-role="button">{{logged ? '已记入差异' : '记入差异'}}</view>
+      <view class="sc-bt alt {{outBusy ? 'dis' : ''}}" bindtap="exportDiff" aria-role="button">导出差异</view>
+    </view>
+  </block>
+  <sheet show="{{shOn}}" title="出处" sub="{{sh.title}}" neutral="{{true}}" lite="{{lite}}" bind:close="closeSh">
+    <view class="sc-g sc-sg" wx:if="{{sh}}">
+      <view class="sc-sc"><text class="sc-k">状态</text><text class="sc-sv">{{sh.tag}}</text></view>
+      <view class="sc-sc"><text class="sc-k">系统出库单</text><text class="sc-sv">{{sh.order}}</text></view>
+      <view class="sc-sc"><text class="sc-k">闻喜库单据</text><text class="sc-sv">{{sh.billNo}}</text></view>
+      <view class="sc-sc"><text class="sc-k">单据日期</text><text class="sc-sv">{{sh.billDate}}</text></view>
+      <view class="sc-sc"><text class="sc-k">对方表行号</text><text class="sc-sv">{{sh.line}}</text></view>
+      <view class="sc-sc"><text class="sc-k">对方吨位（吨）</text><text class="sc-sv">{{sh.stmtT}}</text></view>
+      <view class="sc-sc"><text class="sc-k">系统吨位（吨）</text><text class="sc-sv">{{sh.sysT}}</text></view>
+      <view class="sc-sc"><text class="sc-k">吨差（吨）</text><text class="sc-sv">{{sh.diffT}}</text></view>
+      <view class="sc-sc" wx:if="{{sh.showP}}"><text class="sc-k">价差（元/吨）</text><text class="sc-sv">{{sh.diffP || '—'}}</text></view>
+    </view>
+    <view slot="foot" class="sc-sf"><view wx:if="{{!inBook}}" class="sc-bt {{logBusy || shLogged ? 'dis' : ''}}" bindtap="logOne" aria-role="button">{{shLogged ? '已记入差异' : '记入差异'}}</view></view>
+  </sheet>
+</view>

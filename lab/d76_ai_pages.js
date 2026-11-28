@@ -99,13 +99,14 @@ function resetAiCache(pg) { /* utils/ai.js 每次 mkPage 重新加载，缓存�
   const mcall = async (a, d) => { if (a === 'saveMillStock') { mill = d; return {}; } if (a === 'qMillStock') return { asOf: '', rows: [] }; return {}; };
   mode = 'off'; aiLog = []; stubCloud([]);
   let mp = mkPage('pages/millstock/index.js', { call: mcall });
+  mp.data.canWrite = true; // 采购岗核对路径；只读守卫另由 d1072 反证。
   mp.regroup = () => {}; mp.setAsOf = () => {};
   mp.choosePic(); await sleep(2600);
   ok(mp.data.step === 'ocrConfirm' && !mp.data.cfShow, '建龙库存（AI 关）：照常进核对，不弹层');
   mp.confirmMill(); await sleep(50);
   ok(mill && mill.rows[0].e4 === 100 && !aiLog.some(x => /^confirm:/.test(x)), '建龙库存（AI 关）：照常保存，不记比对');
   mode = 'diff'; aiLog = []; stubCloud([{ field: 'rows.0.e5', rule: 20, ai: 26 }]);
-  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.regroup = () => {}; mp.setAsOf = () => {};
+  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.data.canWrite = true; mp.regroup = () => {}; mp.setAsOf = () => {};
   mp.choosePic(); await sleep(2600);
   ok(mp.data.cfShow && mp.data.cfFields.map(f => f.key).join() === 'sheetDate,rows.0.e4,rows.0.e5,rows.0.ty,rows.1.stock', '建龙库存（有分歧）：弹层列出日期、三列库存、盘螺库存');
   mp.onCfConfirm({ detail: { values: { sheetDate: '2026-09-17', 'rows.0.e4': '100', 'rows.0.e5': '26', 'rows.0.ty': '0', 'rows.1.stock': '50' }, adopted: ['rows.0.e5'] } });
@@ -119,7 +120,7 @@ function resetAiCache(pg) { /* utils/ai.js 每次 mkPage 重新加载，缓存�
     { cat: '螺纹钢', dia: 16, len: 9000, e4: 100, e5: 26, ty: 0 },
     { cat: '盘螺', dia: 8, stock: 50 },
     { cat: '螺纹钢', dia: 25, len: 12000, e4: 9, e5: 9, ty: 9 }] };
-  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.regroup = () => {}; mp.setAsOf = () => {};
+  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.data.canWrite = true; mp.regroup = () => {}; mp.setAsOf = () => {};
   mp.choosePic(); await sleep(300);
   // 弹层出来前人自己把 太原 改成 5
   mp.onOcrNum({ currentTarget: { dataset: { i: 0, f: 'ty' } }, detail: { value: '5' } });
@@ -130,7 +131,7 @@ function resetAiCache(pg) { /* utils/ai.js 每次 mkPage 重新加载，缓存�
   AI_RAW = { sheetDate: '2026-09-17', rows: [
     { cat: '螺纹钢', dia: 16, len: 9000, e4: 100, e5: 20, ty: 0 }, { cat: '盘螺', dia: 8, stock: 50 },
     { cat: '螺纹钢', dia: 25, len: 12000, e4: 9, e5: 9, ty: 9 }] };
-  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.regroup = () => {}; mp.setAsOf = () => {};
+  mp = mkPage('pages/millstock/index.js', { call: mcall }); mp.data.canWrite = true; mp.regroup = () => {}; mp.setAsOf = () => {};
   mp.choosePic(); await sleep(2600);
   ok(!mp.data.cfShow, '建龙库存（真比对）：数全对、AI 只是多认了一行 → 不弹空层');
   // 报价：AI 多认一档（规则没有）→ 不弹

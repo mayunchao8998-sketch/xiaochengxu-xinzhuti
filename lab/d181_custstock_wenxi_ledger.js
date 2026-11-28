@@ -47,10 +47,66 @@ const ROOT = path.join(__dirname, '..');
   const zfFn = apiSrc0.slice(apiSrc0.indexOf('async function actFixCustZone'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actFixCustZone')));
   const zfLine = zfFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actFixCustZone')).split('\n').length : -1;
   const zfEnd = zfLine + zfFn.split('\n').length;
-  const bal = hits.filter(h => { const ln = Number(h.split('@')[1]); return !(/^api\/index\.js:add@/.test(h) && ln >= zfLine && ln <= zfEnd); });
-  ok(bal.length === 1 && /^api\/index\.js:add@/.test(bal[0]), '动余额的台账写入只有一处：api 确认入账里的 add（' + bal.join('；') + '）');
+  // 2026-09-24 第 3-4 批 4-4（施工单：差异处置「维持 / 补发 / 退库 / 调整都生成新流水、原单不改」）：第三处 add 只许在 actResolveDiff 里，
+  // 且紧跟 add 的必须是 kind:'diffCase' + diffId（关联一件差异事项、复核把关）——其余地方写台账照旧不许
+  // 2026-09-24 返修 15（审核 5d-15 方案 b，d181 跟着收紧）：差异处置的流水改由 diffLedgerAdd 一处写——固定 _id（差异号 + 第几次处置，冲回再加 _rev）、kind diffCase / diffCaseRev + diffId；
+  //   写不进第二次（重复 _id 回 false）。actResolveDiff / actReviewDiff 本身不再直接写台账
+  // 2026-09-27 U11（第十一轮落实单；Codex E1）：补认批次 / 运维补账 / 差异处置（带开关时）改走 ledgerAddGated——同一事务里复查开关、按固定 _id 查已有再 add。
+  //   它是唯一一处「写传进来的行」的地方：全部云函数里只在 api 定义一次、那一个 add、先按 d._id 查已有；调用只许三处，各在 diffLedgerAdd / actFixBatchUnknown / actRepairCustLedger 里，
+  //   行在调用方用字面量写死 _id + kind（下面各条按调用方核）；别处多调一次、或把它当值传出去，都红
+  const gaFn = apiSrc0.slice(apiSrc0.indexOf('async function ledgerAddGated'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function ledgerAddGated')));
+  const gaLine = gaFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function ledgerAddGated')).split('\n').length : -1;
+  const gaEnd = gaLine + gaFn.split('\n').length;
+  const inGa = h => { const ln = Number(h.split('@')[1]); return /^api\/index\.js:add@/.test(h) && ln >= gaLine && ln <= gaEnd; };
+  const gaRefs = [];
+  for (const fn of fs.readdirSync(path.join(ROOT, 'cloudfunctions'))) {
+    const dir = path.join(ROOT, 'cloudfunctions', fn);
+    if (!fs.statSync(dir).isDirectory() || fn === '_to_delete') continue;
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+      const src = fs.readFileSync(path.join(dir, f), 'utf8').replace(/\/\/[^\n]*/g, '');
+      const re = /\bledgerAddGated\b(\s*\()?/g; let m;
+      while ((m = re.exec(src)) !== null) gaRefs.push({ at: fn + '/' + f, ln: src.slice(0, m.index).split('\n').length, call: !!m[1], def: /async function\s*$/.test(src.slice(Math.max(0, m.index - 20), m.index)) });
+    }
+  }
+  const gaCalls = (lo, hi) => gaRefs.filter(r => r.at === 'api/index.js' && r.call && !r.def && r.ln >= lo && r.ln <= hi).length;
+  ok(gaRefs.filter(r => r.def).length === 1 && gaRefs.filter(r => r.def)[0].at === 'api/index.js' && hits.filter(inGa).length === 1
+    && /const has = await tx\.collection\(CUST_STOCK_LEDGER\)\.doc\(d\._id\)\.get\(\)[^\n]*\n\s*if \(has\) continue;\n\s*await tx\.collection\(CUST_STOCK_LEDGER\)\.add\(\{ data: d \}\);/.test(gaFn)
+    && gaRefs.filter(r => !r.def).length === 3 && gaRefs.every(r => r.def || r.call),
+    'ledgerAddGated 只定义一处、一个 add、先按固定 _id 查已有；全部云函数里只被调 3 次、不当值传（U11；' + gaRefs.map(r => r.at + ':' + r.ln).join('；') + '）');
+  const rdFn = apiSrc0.slice(apiSrc0.indexOf('async function diffLedgerAdd'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function diffLedgerAdd')));
+  const rdLine = rdFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function diffLedgerAdd')).split('\n').length : -1;
+  const rdEnd = rdLine + rdFn.split('\n').length;
+  // 4-12 运维补账：第四处 add 只许在 actRepairCustLedger 里，紧跟 _id 固定键 + kind:'repair' + repairKey（唯一业务键防重）
+  const rpFn = apiSrc0.slice(apiSrc0.indexOf('async function actRepairCustLedger'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actRepairCustLedger')));
+  const rpLine = rpFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actRepairCustLedger')).split('\n').length : -1;
+  const rpEnd = rpLine + rpFn.split('\n').length;
+  // 返修 27：补账被退回的冲回只许在 repairRevert 里，紧跟固定 _id（原行 + _rev）+ kind repairRev + repairKey
+  const rvFn = apiSrc0.slice(apiSrc0.indexOf('async function repairRevert'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function repairRevert')));
+  const rvLine = rvFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function repairRevert')).split('\n').length : -1;
+  const rvEnd = rvLine + rvFn.split('\n').length;
+  const inRv = h => { const ln = Number(h.split('@')[1]); return /^api\/index\.js:add@/.test(h) && ln >= rvLine && ln <= rvEnd; };
+  ok(hits.filter(inRv).length === 1 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{ _id: String\(x\._id\) \+ '_rev', kind: 'repairRev', repairKey: x\.repairKey,/.test(rvFn), '补账冲回那一处只在 repairRevert、固定 _id + kind repairRev + repairKey（返修 27；2026-09-26 57 口径：键取那条补账自己的）');
+  // 2026-09-24 第 6 批 D1（审核 #249）批次不明补认：第五处 add 只许在 actFixBatchUnknown 里，紧跟固定 _id（bfix_单_序_方向）+ kind:'batchFix' + fixOf（成对冲回 / 扣批次，规格总账不变）
+  const bfFn = apiSrc0.slice(apiSrc0.indexOf('async function actFixBatchUnknown'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actFixBatchUnknown')));
+  const bfLine = bfFn ? apiSrc0.slice(0, apiSrc0.indexOf('async function actFixBatchUnknown')).split('\n').length : -1;
+  const bfEnd = bfLine + bfFn.split('\n').length;
+  const inBf = h => { const ln = Number(h.split('@')[1]); return /^api\/index\.js:add@/.test(h) && ln >= bfLine && ln <= bfEnd; };
+  // 2026-09-27 U11：行在 bdocs 里写死 _id + kind，交 ledgerAddGated 一处写；本函数不直接写台账
+  ok(hits.filter(inBf).length === 0 && gaCalls(bfLine, bfEnd) === 1 && /ledgerAddGated\(\['custOut'\], bdocs\)/.test(bfFn) && (bfFn.match(/bdocs\.push\(/g) || []).length === 1 && !/bdocs\s*=(?!\s*\[\];)|\._id\s*=[^=]|\.kind\s*=[^=]/.test(bfFn)
+    && /bdocs\.push\(\{ _id: 'bfix_' \+ j\._id \+ '_' \+ i \+ '_' \+ side, kind: 'batchFix', fixOf: String\(j\._id\),/.test(bfFn), '补认批次那一处只在 actFixBatchUnknown、固定 _id + kind batchFix + fixOf（第 6 批 D1；U11 经 ledgerAddGated）');
+  const inRp = h => { const ln = Number(h.split('@')[1]); return (/^api\/index\.js:add@/.test(h) && ln >= rpLine && ln <= rpEnd) || inBf(h) || inRv(h); };
+  const inRd = h => { const ln = Number(h.split('@')[1]); return (/^api\/index\.js:add@/.test(h) && ln >= rdLine && ln <= rdEnd) || inRp(h); };
+  ok(hits.filter(h => inRp(h) && !inBf(h) && !inRv(h)).length === 0 && gaCalls(rpLine, rpEnd) === 1 && /ledgerAddGated\(\['repairLedger'\][^\n]*, rdocs\)/.test(rpFn) && (rpFn.match(/rdocs\.push\(/g) || []).length === 1 && !/rdocs\s*=(?!\s*\[\];)|\._id\s*=[^=]|\.kind\s*=[^=]/.test(rpFn)
+    && /rdocs\.push\(\{ _id: l\.repairKey \+ '#' \+ l\.paired, kind: 'repair', repairKey: l\.repairKey,/.test(rpFn), '运维补账那一处只在 actRepairCustLedger、固定 _id + kind repair + repairKey（第 3-4 批 4-12；2026-09-26 57 口径：_id = 业务键 + 已配对冲回笔数，审核 5bt ①）');
+  const bal = hits.filter(h => { const ln = Number(h.split('@')[1]); return !(/^api\/index\.js:add@/.test(h) && ln >= zfLine && ln <= zfEnd) && !inRd(h) && !inGa(h); });
+  const cfAt = apiSrc0.indexOf('async function actConfirmCustStock'), cfLine = apiSrc0.slice(0, cfAt).split('\n').length, cfEnd = cfLine + apiSrc0.slice(cfAt, apiSrc0.indexOf('\n}\n', cfAt)).split('\n').length;
+  ok(bal.length === 1 && /^api\/index\.js:add@/.test(bal[0]) && Number(bal[0].split('@')[1]) >= cfLine && Number(bal[0].split('@')[1]) <= cfEnd, '动余额的台账写入只有一处：api 确认入账里的 add（' + bal.join('；') + '）');
+  // 2026-09-27 U11：行先写成 const row（固定 _id + kind + diffId），带开关交 ledgerAddGated、不带照直接 add 这一行；row 不许再改
+  ok(hits.filter(inRd).length === 2 && gaCalls(rdLine, rdEnd) === 1 && /const row = \{ _id: fid, kind: kind, diffId: d\._id,/.test(rdFn) && /ledgerAddGated\(gateKeys, \[row\]\)/.test(rdFn)
+    && /CUST_STOCK_LEDGER\)\.add\(\{ data: row \}\)/.test(rdFn) && !/\brow\.\w+\s*=[^=]|\brow\s*=[^=]/.test(rdFn.replace('const row =', '')) && apiSrc0.indexOf('async function actResolveDiff') >= 0 && !/CUST_STOCK_LEDGER/.test(apiSrc0.slice(apiSrc0.indexOf('async function actResolveDiff'), apiSrc0.indexOf('\n}\n', apiSrc0.indexOf('async function actResolveDiff')))),   // 2026-10-05 终版合并期望值改：wa16 ee67d117 C21 删了 actReviewDiff，原来拿它当右界，indexOf -1 会切到文件末尾；改为切到 actResolveDiff 本函数结束
+    '差异处置那一处只在 diffLedgerAdd、紧跟固定 _id + kind + diffId；actResolveDiff 不直接写台账（返修 15）');
   // 1.11 返修三 ④（审核）：留痕行的字段必须**紧跟**在那一处 add({ data: { 后面——不能是函数里别处凑巧出现的字样
-  ok(hits.length === 2 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'zoneFix',[^}]{0,300}spec: '', pieces: 0, weight: 0,/.test(zfFn), '另一处只是改库区的留痕行（紧跟 add 的就是 kind zoneFix、spec 空、吨件 0，进不了余额）');
+  ok(hits.length === 5 && /CUST_STOCK_LEDGER\)\.add\(\{ data: \{\s*kind: 'zoneFix',[^}]{0,300}spec: '', pieces: 0, weight: 0,/.test(zfFn), '另一处只是改库区的留痕行（紧跟 add 的就是 kind zoneFix、spec 空、吨件 0，进不了余额）');
   // 用变量别名写台账（const L = CUST_STOCK_LEDGER / 'customer_stock_ledger' 另起名字）会绕过上面按名字数的检查——一处都不许有
   const alias = [];
   for (const fn of fs.readdirSync(path.join(ROOT, 'cloudfunctions'))) {
@@ -80,7 +136,8 @@ const ROOT = path.join(__dirname, '..');
   const apiSrc = fs.readFileSync(path.join(ROOT, 'cloudfunctions', 'api', 'index.js'), 'utf8');
   const confirmFn = apiSrc.slice(apiSrc.indexOf('async function actConfirmCustStock'), apiSrc.indexOf('\n}\n', apiSrc.indexOf('async function actConfirmCustStock')));
   ok(/CUST_STOCK_LEDGER\)\.add\(/.test(confirmFn), '那一处在确认入账 / 出账里（按闻喜库现场数量，事务里写）');
-  ok(!/case '(adjust|fix|set|edit|patch)Cust(?!Zone')\w*'/i.test(apiSrc), '没有「调整 / 修正客户存货」这类动作（fixCustZone 只改库区、不动余额，见上一条）');
+  // 2026-11-07 问716：问641 加的 setCustLimit／setCustMgr 是客户额度与负责人，不动存货，确切名字排除；别的 Cust 动作仍红
+  ok(!/case '(adjust|fix|set|edit|patch)Cust(?!Zone'|Limit'|Mgr')\w*'/i.test(apiSrc), '没有「调整 / 修正客户存货」这类动作（fixCustZone 只改库区、不动余额，见上一条）');
   // 运维拿各种名字试：都进不去
   for (const a of ['adjustCustStock', 'setCustBalance', 'fixCustStockLedger']) {
     const x = await call('o-a', { action: a, customerOpenid: 'o-g', spec: 'Φ14×9000', weight: 100 });

@@ -30,7 +30,8 @@ async function all(col, where) {
   var out = [], skip = 0;
   for (;;) {
     var r;
-    try { r = await db.collection(col).where(where).skip(skip).limit(100).get(); }
+    // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+    try { r = await db.collection(col).where(where).orderBy('_id', 'asc').skip(skip).limit(100).get(); }
     catch (e) { if (looksAbsent(e)) { if (MISSING.indexOf(col) < 0) MISSING.push(col); return out; } throw e; }
     out = out.concat(r.data || []);
     if (!r.data || r.data.length < 100) break;

@@ -1,0 +1,766 @@
+{
+ "问111-R-P1-亏损待确认": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P2-讲解半屏组件": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 2,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": true
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P3-审批页今日要处理": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P4-看板资金卡与KPI半屏": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "22px",
+     "50%",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 2,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 3,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 4,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 5,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 6,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "50%",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 7,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 8,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P5-预付额度与月末试结": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "4px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px",
+     "20px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "16px",
+     "22px",
+     "999px"
+    ],
+    "barFonts": [],
+    "barRadii": [],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ },
+ "问111-R-P6-审批卡": {
+  "frames": [
+   {
+    "ovl": [],
+    "idx": 0,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 1,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "22px",
+     "8px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   },
+   {
+    "ovl": [],
+    "idx": 2,
+    "cap": "",
+    "fontsPx": [
+     "12px",
+     "14px",
+     "16px"
+    ],
+    "minFont": 12,
+    "radii": [
+     "12px",
+     "16px",
+     "22px",
+     "999px"
+    ],
+    "barFonts": [
+     "11px"
+    ],
+    "barRadii": [
+     "29px",
+     "25px",
+     "22px",
+     "7px"
+    ],
+    "bad": {
+     "dot": 0,
+     "leftbar": 0,
+     "avatar": 0,
+     "tint": 0,
+     "fs": 0,
+     "rd": 0,
+     "ovf": 0,
+     "hot": 0
+    },
+    "lite": false
+   }
+  ],
+  "dotAll": false
+ }
+}

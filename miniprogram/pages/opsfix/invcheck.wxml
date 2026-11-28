@@ -1,0 +1,18 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded && !err}}">
+    <view class="card pc {{item.bad ? 'bad' : ''}}" wx:for="{{pools}}" wx:key="name">
+      <view class="ph"><view class="pt"><view class="pd rd" wx:if="{{item.bad}}"></view><text class="pn {{item.bad ? '' : 'pq'}}">{{item.name}}</text><text class="pm" wx:if="{{item.bad}}">期末对不上</text></view>
+        <view class="pa" wx:if="{{item.bad}}">{{at}}</view><view class="tg gn" wx:else>对得上</view></view>
+      <view class="grid g4"><view class="cell" wx:for="{{item.top}}" wx:for-item="c" wx:key="l"><view class="cl">{{c.l}}</view><view class="cv">{{c.v}}</view></view></view>
+      <view class="grid g2"><view class="cell" wx:for="{{item.bot}}" wx:for-item="c" wx:key="l"><view class="cl">{{c.l}}</view><view class="cv big {{c.cls}}">{{c.v}}</view></view></view>
+    </view>
+    <view class="card" wx:if="{{refs.length}}">
+      <view class="lb0">差异单号（吨）</view>
+      <view class="jr" wx:for="{{refs}}" wx:key="code">
+        <view class="jl"><view class="jn">{{item.code}} {{item.kind}}</view><view class="jp">{{item.sub}}</view></view>
+        <view class="jt"><view class="jw {{item.neg ? 'ng' : ''}}">{{item.t}}</view></view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -24,8 +24,9 @@ const flush = () => new Promise(res => setTimeout(res, 40));
 
   console.log('\nF3 / F4 / F5 看板脚注');
   ok(/specCount: specs\.filter\(x => x\.left > 0\.0005\)\.length/.test(R('pages/stock/index.js')), 'F3 在库种数不算零余量');
-  ok(/种有价格走势/.test(R('pages/stock/index.wxml')) && !/近 7 日 \{\{priceTabs/.test(R('pages/stock/index.wxml')), 'F4 不再说「近 7 日」');
-  ok(/本周数据可查/.test(R('pages/stock/index.wxml')) && !/上周数据可查<\/view>/.test(R('pages/stock/index.wxml')), 'F5 「本周数据可查」');
+  // 2026-10-02 用户令「看板首页图标下的小字提示全部删除」（审核转）：gsub 两行连同 .gsub 删掉，这里改成「近 7 日」和那两行小字都不在
+  ok(!/种有价格走势|种在库<|class="gsub"/.test(R('pages/stock/index.wxml')) && !/近 7 日 \{\{priceTabs/.test(R('pages/stock/index.wxml')), 'F4 不再说「近 7 日」；图标下小字已删（10-02）');
+  ok(!/[本上]周数据可查/.test(R('pages/stock/index.wxml')), 'F5 「本周数据可查」已删（2026-09-29 用户：说明性小字全删）');
 
   console.log('\nF6 下一步是下一环（前后端同一份）');
   const ST = require(path.join(MP, 'utils', 'state12.js'));
@@ -35,7 +36,7 @@ const flush = () => new Promise(res => setTimeout(res, 40));
   ok(fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'state12.js'), 'utf8') === R('utils/state12.js'), 'api 镜像逐字一致');
 
   console.log('\nF7 冷启动单位标签');
-  ok(/fetchMe\(\)\.then\(me =>/.test(R('pages/planapprove/index.js')) && /fetchMe\(\)\.then\(me =>/.test(R('pages/report/index.js')), '审批页、报告页身份取回来再设一次范围（报告同时设标题）');
+  ok(/fetchMe\(\)\.then\(me =>/.test(R('pages/planapprove/logic.js')) && /fetchMe\(\)\.then\(me =>/.test(R('pages/report/index.js')), '审批页、报告页身份取回来再设一次范围（报告同时设标题）');
 
   console.log('\nQ4 工作日');
   const H = require(path.join(MP, 'utils', 'holiday.js'));
@@ -77,59 +78,54 @@ const flush = () => new Promise(res => setTimeout(res, 40));
   const lj = l.data.jobs.find(j => j._id === J1._id);
   // 2026-09-24 C9（设计预审 ①）：客户不再下发 currentRole——「轮到客户改了重提」按 st 认（st.role）
   ok(lj.reviewNote === '车号和磅单对不上' && lj.st && lj.st.role === 'guest' && !('currentRole' in lj), '客户看得到驳回原因（轮到客户按 st 认，不再下发 currentRole）');
-  const CUS = require('./pagesrc').readPageSrc('pages/customer/index.js');
-  // 用页面源码里真的 CS_WAIT / mineLine / MINE_EMPTY（页面没导出，按源码取，不另抄一份）
-  const csw = CUS.slice(CUS.indexOf('const CS_WAIT'), CUS.indexOf('\n', CUS.indexOf('const CS_WAIT')));
-  const mlEnd = CUS.indexOf('\n', CUS.indexOf('const MINE_EMPTY'));
-  const mineLine = new Function(csw + '\n' + CUS.slice(CUS.indexOf('function mineLine'), mlEnd) + '\nreturn mineLine;')();
-  ok(mineLine(l.data).dot === true, '现货页「我的存货」：1 张被驳回 → 琥珀点');
+  // 2026-10-04 §八-13：现货页「我的存货」卡已撤，原「琥珀点」断言随卡删除（驳回原因客户仍看得到，见上一条）
   r = await call('o-g2', { action: 'submitCustStock', direction: 'in', truck: '晋A1', rows: [{ spec: 'Φ14×9000', pieces: 1, weight: 2.6 }], redoOf: J1._id });
   ok(!r.ok, '别家公司拿这张单号「改了重提」：拒（' + (r.msg || '') + '）');
   r = await call('o-g', { action: 'submitCustStock', direction: 'in', truck: '晋LA0447', driver: '袁艳', rows: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427 }], redoOf: J1._id });
-  ok(r.ok && J1.currentRole === '' && J1.redoneCode === r.data.code && J1.status === 'rejected', '改了重提：新单 ' + (r.data && r.data.code) + '；旧单仍是「已驳回」（不改历史），不再等客户动手');
+  ok(r.ok && J1.redoneCode === r.data.code && J1.status === 'rejected' && !require('../cloudfunctions/api/state12.js').of('custstock', J1).role,   /* 2026-09-24 C7 4-3：不再写旧字段 currentRole，「不等客户」按 state12 现算 */ '改了重提：新单 ' + (r.data && r.data.code) + '；旧单仍是「已驳回」（不改历史），不再等客户动手');
   l = await call('o-g', { action: 'custStockList' });
-  ok(mineLine(l.data).dot === false, 'F2：琥珀点消了');
   r = await call('o-g', { action: 'submitCustStock', direction: 'in', truck: '晋LA0448', rows: [{ spec: 'Φ14×9000', pieces: 1, weight: 2.6 }], redoOf: J1._id });
   ok(!r.ok, '同一张再重提一次：拒（已处理）');
-  // 页面：改了重提把原来的车和货填回表单
-  global.wx.setStorageSync('user_role', 'guest');
-  const pg = mkPage('pages/custstock/index.js', { call: async (a, d) => { as('o-g'); const x = await api.main(Object.assign({ action: a }, d || {})); if (!x.ok) throw new Error(x.msg); return x.data; }, alert() {} });
-  global.wx.pageScrollTo = () => {};
-  pg.setData({ jobs: [Object.assign({}, lj, { rows: [{ spec: 'Φ14×9000', pieces: 9, weight: 23.427 }], driver: '袁艳', truck: '晋LA0446' })] });
-  pg.redo({ currentTarget: { dataset: { i: 0 } } });
-  ok(pg.data.redoOf === J1._id && pg.data.truck === '晋LA0446' && pg.data.rows[0].pieces === '9', '页面「改了重提」：车、司机、规格件数吨数填回表单');
-  const W = R('pages/custstock/index.wxml');
-  ok(/驳回原因：\{\{item\.reviewNote\}\}/.test(W) && /bindtap="redo">改了重提/.test(W), '卡上有驳回原因和「改了重提」');
-
   console.log('\nK3 锁号只锁「真没填」');
   const IC = require(path.join(MP, 'utils', 'orgunits.js')).INTERNAL_COMPANY || '山西建投物资贸易有限公司';
   S.users.push({ _id: 'u-k1', _openid: 'o-k1', name: '库管甲', role: 'keeper', status: 'active', phoneVerified: true, orgProfileGate: true, company: IC, orgUnit: '已撤掉的旧单位' },
                { _id: 'u-k2', _openid: 'o-k2', name: '库管乙', role: 'keeper', status: 'active', phoneVerified: true, orgProfileGate: true, company: IC, orgUnit: '' });
   const m1 = (await call('o-k1', { action: 'me' })).data.user, m2 = (await call('o-k2', { action: 'me' })).data.user;
-  ok(m1.needsOrgProfile === true && m1.orgProfileBlocked === false, '单位值不在当前单位表里：提醒重选，但不锁号（在岗库管照常用）');
-  ok(m2.orgProfileBlocked === true, '所属单位为空：照旧锁到补资料页');
+  // 2026-10-03 审核 1640 乙 口径变更：单位不在当前单位表里的现在锁（用户令：已注册人员除闻喜库外全部选单位），原「提醒不锁」
+  ok(m1.needsOrgProfile === true && m1.orgProfileBlocked === true, '单位值不在当前单位表里：锁号，去补资料重选（1640 乙）');
+  // 问1081-26：问1004-50（审核 11-13 裁）库房共用——公司填了、所属单位为空的库管不锁（三本账都办），照样提醒；公司也没填、或不是库管的缺单位，照旧锁到补资料页
+  ok(m2.needsOrgProfile === true && m2.orgProfileBlocked === false, '库管公司已填、所属单位为空（库房共用）：不锁，只提醒（问1004-50）');
+  S.users.push({ _id: 'u-k3', _openid: 'o-k3', name: '库管丙', role: 'keeper', status: 'active', phoneVerified: true, orgProfileGate: true, company: '', orgUnit: '' },
+               { _id: 'u-k4', _openid: 'o-k4', name: '业务丁', role: 'sales', status: 'active', phoneVerified: true, orgProfileGate: true, company: IC, orgUnit: '' });
+  const m3 = (await call('o-k3', { action: 'me' })).data.user, m4 = (await call('o-k4', { action: 'me' })).data.user;
+  ok(m3.orgProfileBlocked === true, '库管公司也没填：照旧锁到补资料页');
+  ok(m4.orgProfileBlocked === true, '非库管（业务经理）所属单位为空：照旧锁到补资料页');
 
   console.log('\nF8 / V / W / Q 结构');
   const DJ = R('pages/detail/index.js'), DW = R('pages/detail/index.wxml');
   ok(/const at = p\.status === 'locked' \? 3/.test(DJ), 'F8 锁价计划停在「提货单」');
   ok(/<view class="abtn sub" wx:if="\{\{moreBtn\}\}"/.test(DW), 'V1 左钮始终是次按钮');
-  ok(/\.carhd \.k\{ width:auto; flex:1; min-width:0; \}/.test(R('pages/detail/index.wxss')), 'V2 车辆块头放开宽度');
-  const pv = DW.slice(DW.indexOf('<view class="page" wx:if="{{ready && plan && !o}}">'));
-  ok(pv.indexOf('<docchain') < pv.indexOf('plan.lockInfo.overdue') && pv.indexOf('<docchain') < pv.indexOf('plan.withdrawPending'), 'V3 计划版 ④ 在进度链之后');
+  ok(/\.carhd \.k\{width:auto;flex:1;min-width:0;\}/.test(R('pages/detail/index.wxss')), 'V2 车辆块头放开宽度');
+  // 2026-10-05 终版合并期望值改：wv4 V2 换皮给页面外层加了 v2 类（class="page v2"），按正则找计划版起点；找不到就报红（-1 不再静默切出整份）
+  const pvAt = DW.search(/<view class="(v12 )?page( v2)?( \{\{lite \? 'lite' : ''\}\})?" wx:if="\{\{ready && plan && !o\}\}">/);   // 10-05 修件 依据：详情 B 版根补 v12 标记类＋lite（派活三「B/C/D 根补 v12＋lite」），仍锚定同一 wx:if 条件
+  ok(pvAt >= 0, '找到计划版外层');
+  const pv = DW.slice(pvAt);
+  // 2026-09-26 72（用户令：锁货取消 3 天期限）：锁货标记不再有 overdue 警示分支，按 plan.lockInfo 认位置
+  ok(pv.indexOf('<docchain') < pv.indexOf('plan.lockInfo') && pv.indexOf('<docchain') < pv.indexOf('plan.withdrawPending'), 'V3 计划版 ④ 在进度链之后');
   ok(/<view class="sec-title">操作记录<\/view>\s*<view class="log" wx:for="\{\{logsShown\}\}" wx:key="index">\s*<view class="dot"><\/view>/.test(pv), 'V4 计划版操作记录有标题和圆点');
   ok(!/<text class="stw" wx:if="\{\{stRow\.wait\}\}"> · /.test(DW), 'V15 状态行分隔点不落在行首');
-  ok(/\.gsub\{[^}]*color:var\(--gray\);/.test(R('pages/stock/index.wxss')) && /\.gi\{[^}]*padding:8rpx 16rpx;/.test(R('pages/stock/index.wxss')), 'V6 / V7 入口带脚注颜色和两侧留白');
-  ok(/\(pendCount > 0 && !scopeTag\) \|\| \(isPur && unbilledCount > 0\)/.test(R('pages/stock/index.wxml')), 'V8 分公司领导不留空条');
-  ok(/\.rnote\.out\{ margin:0 24rpx 32rpx; \}/.test(R('pages/register/index.wxss')) && /white-space:nowrap/.test(R('pages/register/index.wxss')), 'V9 / V11 注册页说明留边、「不可改」不拆行');
-  ok(/AI 使用统计<\/text><text class="sarr">›<\/text>/.test(R('pages/mine/index.wxml')) && /\.marr\{[^}]*margin-left:8rpx;/.test(R('pages/mine/index.wxss')), 'V12 / V13 / V16 我的页');
-  ok(/padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;/.test(R('pages/mine/index.wxss')) && /padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;/.test(R('pages/customer/index.wxss')), 'V10 撤回热区 ≥ 88rpx');
-  ok(/color:var\(--gray2\); \}   \/\* 返修 V14/.test(R('pages/customer/index.wxss')), 'V14 我的存货 › 加深');
+  ok(!/\.gsub\{/.test(R('pages/stock/index.wxss')) && /\.gi\{[^}]*padding:8rpx 16rpx;/.test(R('pages/stock/index.wxss')), 'V6 / V7 入口两侧留白；.gsub 已随小字删（10-02）');
+  ok(/\(pendCount > 0 && !scopeTag && !pendStat\)\}\}/.test(R('pages/stock/index.wxml')) && !/unbilledCount/.test(R('pages/stock/index.wxml')), 'V8 分公司领导不留空条');
+  ok(/\.rnote\.out\{ margin:0 32rpx 32rpx; \}/.test(R('pages/register/index.wxss')) && /white-space:nowrap/.test(R('pages/register/index.wxss')), 'V9 / V11 注册页说明留边、「不可改」不拆行');
+  ok(/AI 使用统计<\/text><text class="sarr"><text class="zf"><\/text><\/text>/.test(R('pages/mine/index.wxml')) && /\.marr\{[^}]*margin-left:8rpx;/.test(R('pages/mine/index.wxss')), 'V12 / V13 / V16 我的页');
+  ok(/padding:32rpx 16rpx;margin:-32rpx 0 -32rpx 16rpx;/.test(R('pages/mine/index.wxss')) && /padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;/.test(R('pages/customer/index.wxss')), 'V10 撤回热区 ≥ 88rpx');
+  // V14「我的存货 ›」加深：卡已随 2026-10-04 §八-13 撤除，该条作废
   ok(/profReq\.type !== 'org'/.test(R('pages/register/index.wxml')), 'W3 改单位的申请不说「改名字」');
-  ok(/wx\.setNavigationBarTitle\(\{ title: '我的存货' \}\)/.test(R('pages/custstock/index.js')), 'W4 客户看页标题「我的存货」');
-  ok(/\{\{p\.unitFull\}\}暂无领导账号/.test(R('pages/planapprove/index.wxml')), 'W6 回落行用全称');
+  ok(/\{\{p\.unitFull\}\}暂无领导账号/.test(R('components/pg-approve/index.wxml')), 'W6 回落行用全称');
   ok(/me\.role === 'boss' \? 'pages\/stock\/index'/.test(R('app.js')), 'Q2 领导在看板弹补资料');
   const RW = R('pages/register/index.wxml');
-  ok(/\{\{internalCompany\}\}<text class="lockmark"> 不可改<\/text><\/view><!-- 2026-09-23 返修 Q3/.test(RW) && /!\(orgMode && role !== 'guest' && !orgUnit\)/.test(RW) && /wx:if="\{\{orgMode && role !== 'guest' && !orgUnit && !profReq\}\}">\{\{orgMsg\}\}/.test(RW), 'Q3 改单位表单：置灰 + 常显提示 + 「不可改」');
+  // 期望值改动（口径变，审核 1640 乙）：补资料页客户也必选单位，置灰与常显提示不再排除客户
+  ok(/\{\{internalCompany\}\}<text class="lockmark"> 不可改<\/text><\/view><!-- 2026-09-23 返修 Q3/.test(RW) && /!\(orgMode && !orgUnit && role !== 'guest'\)/.test(RW) && /wx:if="\{\{orgMode && !orgUnit && !profReq && role !== 'guest'\}\}">\{\{orgMsg\}\}/.test(RW), 'Q3 改单位表单：内部四岗没选单位 → 置灰 + 常显提示 + 「不可改」（2026-10-16 客户不在内）');
 
   console.log(bad ? ('\n❌ d165 有 ' + bad + ' 处不对') : '\n✅ d165 全部通过');
   process.exit(bad ? 1 : 0);

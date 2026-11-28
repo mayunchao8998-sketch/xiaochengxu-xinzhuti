@@ -1,0 +1,218 @@
+[
+  {
+    "item": "tool:getSummaryReport",
+    "toHash": "a4e58308395bf8c8",
+    "matrix": "lab/aieval/矩阵前后差/问1093-16-getSummaryReport-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1093-16 新增总结报告工具。离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getSummaryReport",
+    "toHash": "08480f1ea33d55c3",
+    "matrix": "lab/aieval/矩阵前后差/问1093-34-getSummaryReport-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1093-33／34：描述写明一次取全五节、不必再分别取；季度跨月用 custom 加起止。离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出。"
+  },
+  {
+    "item": "tool:exportFile",
+    "toHash": "12c7fb79b6c77b63",
+    "matrix": "lab/aieval/矩阵前后差/问1091-14-exportFile-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-14：exportFile 的 kind 参数写明每类含义（出库明细文件→flow、outbill 是逐张提货申请单、只看数用 getOutbound）。离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getSummaryReport",
+    "toHash": "631785c5ccdacfe4",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getSummaryReport-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去赘字，期间三种写法与 custom 加起止都留。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getStock",
+    "toHash": "494c4d33d3d4d5ac",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getStock-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 删「值多少钱」（getStockValue 自己写着）。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:draftPlan",
+    "toHash": "969cfa4c787fe2cb",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-draftPlan-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getShipTrend",
+    "toHash": "0229a5e49ce7cde7",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getShipTrend-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getLossJudge",
+    "toHash": "003b075286143e38",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getLossJudge-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getFunnel",
+    "toHash": "030c25f74849af40",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getFunnel-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getDocStatus",
+    "toHash": "be8125fddf360262",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getDocStatus-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getMyProfit",
+    "toHash": "539a2dc2bfda12df",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getMyProfit-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getMyProfit",
+    "toHash": "3e62234a0304639d",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getMyProfit-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t8：还原 getMyProfit「只管我自己的单」原词（d2160 锁词），不算精简。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getQuoteRoom",
+    "toHash": "39ba3113c704e841",
+    "matrix": "lab/aieval/矩阵前后差/问1091-17-getQuoteRoom-sales描述精简-展开差.json",
+    "stable": 763,
+    "stableToWrong": 0,
+    "note": "问1091-17 d2296 t7：sales 岗位说明总字数回到上限内（问748 工具描述层精简），不丢义项。 去虚字，补回 getMyProfit 还原的 1 字。 离线专考＝开发题集×岗位，改前展开着期望工具的 763 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getCoilDiff",
+    "toHash": "",
+    "matrix": "lab/aieval/矩阵前后差/问1166-03-getCoilDiff-退出工具列表-前后差.json",
+    "stable": 48,
+    "stableToWrong": 0,
+    "note": "问1166-03：磅差工具退出工具列表与选工具词表（用户 11-17：磅差不准体现）。改前 vs 只去该工具的中间版，同卷同模型同判分。（真调混元）"
+  },
+  {
+    "item": "guide",
+    "toHash": "5145ed563374ac18",
+    "matrix": "lab/aieval/矩阵前后差/问1166-03-guide-G3去待核-前后差.json",
+    "stable": 48,
+    "stableToWrong": 0,
+    "note": "问1166-03：守则 G3、skills 去「待核」（只删不加），中间版 vs 最终版，同卷同模型同判分。（真调混元）"
+  },
+  {
+    "item": "guide",
+    "toHash": "05e2f5027823d030",
+    "matrix": "lab/aieval/矩阵前后差/问1188-03-guide-G6集采账期应收如实说-前后差.json",
+    "stable": 48,
+    "stableToWrong": 0,
+    "note": "问1188-03：守则 G6 改为自营、本部不说赊销应收，集采账期应收按工具结果如实说（字数不变），改前 vs 守则版，同卷同模型同判分。（真调混元）"
+  },
+  {
+    "item": "tool:getReceivables",
+    "toHash": "21e79f2992d825cc",
+    "matrix": "lab/aieval/矩阵前后差/问1188-03-getReceivables-加book集采-前后差.json",
+    "stable": 48,
+    "stableToWrong": 0,
+    "note": "问1188-03：getReceivables 加 book 参数、说明写集采账另有账期和应收台账，守则版 vs 工具版，同卷同模型同判分。（真调混元）"
+  },
+  {
+    "item": "tool:getDaily",
+    "toHash": "951f77bc796459c5",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4-getDaily-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮回考后（问1285-01 红题分诊到工具描述层）：getDaily 描述写明「全公司、非客户级」，与客户整体情况分开。离线专考＝开发题集×岗位，改前展开着期望工具的 769 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getCustOverview",
+    "toHash": "538923d9d67cee01",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4-getCustOverview-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮回考后（问1285-01 红题分诊到工具描述层）：getCustOverview 描述补「整体情况」，客户整体情况归它。离线专考＝开发题集×岗位，改前展开着期望工具的 769 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getSummaryReport",
+    "toHash": "5e435619d62eafd2",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4-getSummaryReport-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮回考后（问1285-01 红题分诊到工具描述层）：getSummaryReport 描述写明「全公司口径、非客户级」。离线专考＝开发题集×岗位，改前展开着期望工具的 769 对，改后 0 对被挤出；未调真模型，真模型选工具矩阵待审核按钥匙串真调补一轮。"
+  },
+  {
+    "item": "tool:getCustomer",
+    "toHash": "5f10e865b03876ec",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4b-getCustomer-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮真调后（问1285 档案题领导、运维错选 getCustOverview）：getCustomer 描述写明「档案、客户资料」归它；通用词不涉具体客户名。离线专考同前；未调真模型。"
+  },
+  {
+    "item": "tool:getCustOverview",
+    "toHash": "b8e1de31d452c655",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4b-getCustOverview-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮真调后（问1285「今年一共买了多少」错选 getSales、档案题错选本工具）：getCustOverview 描述补「累计成交、一共买了多少、总共、全年」并写明只问档案归 getCustomer；通用词不涉具体客户名。离线专考同前；未调真模型。"
+  },
+  {
+    "item": "tool:getSales",
+    "toHash": "0e7edb2c8bfd8829",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4b-getSales-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 第4轮真调后（问1285「今年一共买了多少」三个角色都错选 getSales）：getSales 描述写明某客户一共买了多少、累计、总共归 getCustOverview；通用词不涉具体客户名。离线专考同前；未调真模型。"
+  },
+  {
+    "item": "tool:getCustOverview",
+    "toHash": "80aeaac3432fca06",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4b-getCustOverview-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问197 r4 v3：今天拿了多少货被挤到 getOutbound，描述点名拿货量"
+  },
+  {
+    "item": "tool:getOutbound",
+    "toHash": "25d2ed18def4224d",
+    "matrix": "lab/aieval/矩阵前后差/问197-r4b-getOutbound-描述消歧-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问1288 真调 sel-dbafd73c5a 分诊（选工具层）：真调把「点名客户问拿了多少货」选成 getOutbound 带 party；getOutbound 描述写明点名某个客户问拿货量归 getCustOverview，通用词不涉具体客户名。离线专考＝开发题集×岗位，改前展开着期望工具的 769 对，改后 0 对被挤出；未调真模型，真调由审核跑。"
+  },
+  {
+    "item": "guide",
+    "toHash": "d15537bf7e7fec0c",
+    "matrix": "lab/aieval/矩阵前后差/问1294-guide-G6按账放行回款应收-前后差.json",
+    "stable": 52,
+    "stableToWrong": 0,
+    "note": "问1294／问1295-06：守则 G6 改为山晋自营不说赊销应收、集采本部账期应收按工具结果说（字数不加），改前 vs 现版，同卷同判分。（桩空跑，非真调）"
+  },
+  {
+    "item": "tool:getReceivables",
+    "toHash": "2ded136bba150ac4",
+    "matrix": "lab/aieval/矩阵前后差/问1297-07-getReceivables-加本部-展开差.json",
+    "stable": 769,
+    "stableToWrong": 0,
+    "note": "问1297-07：getReceivables 的 book 参数说明由「集采」扩到「集采或本部」，缺省按当前账；通用词不涉客户名。离线专考＝开发题集×岗位，改前展开着期望工具的 769 对，改后 0 对被挤出；真模型矩阵待按钥匙串真调补一轮。"
+  }
+]

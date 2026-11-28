@@ -6,7 +6,6 @@
   background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
 }
 
-@keyframes charin{0%{opacity:0;transform:translateY(6rpx)}6%{opacity:1;transform:translateY(0)}40%{opacity:1;transform:translateY(0)}47%{opacity:0;transform:translateY(-6rpx)}100%{opacity:0}}
 
 .card {
   position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:40rpx;
@@ -81,12 +80,11 @@
 
 /* ===== 行情屏（Solari 候机牌）：深牌面 + 翻牌涨跌数字。全项目涨跌牌统一这一套。 ===== */
 .mboard{ position:relative; overflow:hidden; border-radius:28rpx; margin-bottom:32rpx; padding:24rpx 32rpx 8rpx;
-  background:linear-gradient(180deg,#2C2C30 0%,#1C1C20 100%);
-  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 0 0 1rpx rgba(0,0,0,.5),
+  background:linear-gradient(180deg,#464A52 0%,#3F434A 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.14), inset 0 0 0 1rpx rgba(0,0,0,.35),
     0 8rpx 22rpx rgba(30,26,22,.26), 0 2rpx 4rpx rgba(30,26,22,.18); }
 .mboard-hd{ display:flex; align-items:center; margin-bottom:16rpx; }
-.mboard-dot{ width:12rpx; height:12rpx; border-radius:50%; background:#E8B84B; margin-right:16rpx; animation:mbpulse 2s ease-in-out infinite; }
-@keyframes mbpulse{ 0%,100%{box-shadow:0 0 0 0 rgba(232,184,75,.5)} 50%{box-shadow:0 0 12rpx 3rpx rgba(232,184,75,.55)} }
+.mboard-dot{ width:12rpx; height:12rpx; border-radius:50%; background:#C9B98A; margin-right:16rpx; }
 .mboard-t{ font-size:26rpx; font-weight:600; color:#F3E7C6; }
 .mboard-as{ font-size:22rpx; color:rgba(243,231,198,.42); margin-left:auto; }
 /* 2026-09-19：撤客户侧绝对挂牌价（sub），行情条改一行式——只剩品类直径 + 涨跌幅度（主角）。
@@ -126,10 +124,6 @@
   50%{filter:drop-shadow(0 4rpx 12rpx rgba(178,74,56,.22))}
 }
 /* 需用计划入口 */
-.planentry{ display:flex; align-items:center; justify-content:space-between; }
-.pe-t{ font-size:30rpx; font-weight:600; color:var(--numink); }
-.pe-d{ font-size:24rpx; color:var(--gray2); margin-top:8rpx; }
-.pe-arrow{ font-size:34rpx; color:var(--faint); flex-shrink:0; padding-left:24rpx; }
 
 /* ===== 去框：一屏留一到两张框（详见 shanjin-ui-design 第 13 章）=====
    现货在库汇总卡与行情屏留框；需用计划入口与规格清单改为裸行。 */
@@ -139,11 +133,6 @@
 .bare .srow{ border-bottom:1rpx solid rgba(120,110,96,.16); padding:24rpx 0; }
 .bare .srow:last-of-type{ border-bottom:none; }
 /* 入口不套框 */
-.entrybare{ display:flex; align-items:center; padding:24rpx 8rpx; margin-bottom:24rpx; }
-.entrybare .pe-l{ flex:1; min-width:0; }
-.entrybare .pe-t{ font-size:30rpx; font-weight:600; color:var(--numink); }
-.entrybare .pe-d{ font-size:22rpx; color:var(--gray); margin-top:8rpx; line-height:1.5; }
-.entrybare .pe-arrow{ color:var(--faint); font-size:34rpx; margin-left:16rpx; }
 
 /* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
    按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
@@ -179,8 +168,8 @@
    翻牌板沿用全项目那一套 Solari 深牌面（.flaps/.flap 本页已有，直接复用，不重写）。 */
 .qd-board{ display:flex; align-items:center; justify-content:center; gap:16rpx;
   margin:8rpx 0 24rpx; padding:24rpx; border-radius:16rpx;
-  background:linear-gradient(180deg,#2C2C30 0%,#1C1C20 100%);
-  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.10), inset 0 0 0 1rpx rgba(0,0,0,.5),
+  background:linear-gradient(180deg,#464A52 0%,#3F434A 100%);
+  box-shadow:inset 0 1rpx 0 rgba(255,255,255,.14), inset 0 0 0 1rpx rgba(0,0,0,.35),
     0 6rpx 16rpx rgba(30,26,22,.26), 0 2rpx 4rpx rgba(30,26,22,.18); }
 .qd-arr{ font-size:26rpx; line-height:1; color:var(--gray2); }
 .qd-board.up .qd-arr, .qd-board.up .flap.sym{ color:#EDAE92; }
@@ -190,28 +179,47 @@
 /* 一句判断：L3 浅灰底 + 左侧语义竖条（色只在针尖大的点上，不给整块底色） */
 .qd-judge{ position:relative; overflow:hidden; padding:24rpx 24rpx 24rpx 28rpx; border-radius:12rpx;
   background:rgba(118,112,104,.12); font-size:26rpx; font-weight:500; line-height:1.7; color:var(--ink); }
-.qd-judge.up::before, .qd-judge.down::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx; }
-.qd-judge.up::before{ background:var(--out); }
-.qd-judge.down::before{ background:var(--in); }
 
-/* 2026-09-23 待办 0.7 S3：「我的存货」浅色卡——底用本页 .card（iOS 27 ② 内容卡片），
-   尺寸 / 外边距 / 圆角 / 按压走 .cu-plan 同一套，三张卡间距一致；字换深色（标题 --ink、副行 --gray） */
-.card.cu-mine{ display:block; box-sizing:border-box; padding:24rpx 64rpx 24rpx 32rpx; margin-bottom:32rpx; border-radius:28rpx; min-height:88rpx; }
-.card.cu-mine:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
-.cu-mine-t{ display:block; font-size:34rpx; font-weight:600; color:var(--ink); line-height:1.4; }
-.cu-mine-s{ display:flex; align-items:center; font-size:24rpx; color:var(--gray); line-height:1.6; margin-top:4rpx; }
-.cu-mine-dot{ width:12rpx; height:12rpx; border-radius:50%; margin-right:12rpx; flex-shrink:0; background:var(--warnfg); }
-.cu-mine-nav{ position:absolute; right:32rpx; top:50%; margin-top:-24rpx;   /* GRID-OK 竖直居中回撤半个行高（48/2），不是间距 */
-  font-size:34rpx; line-height:48rpx; color:var(--gray2); }   /* 返修 V14：--faint 太淡（约 1.8:1），用深色版 */
 
 /* 2026-09-23 待办 0.7 R5：补资料提示条，样式照搬 mine/index.wxss .pending-req（规格要求复用，不另造） */
 .pending-req{ position:relative; overflow:hidden; margin:0 0 16rpx; padding:20rpx 24rpx 20rpx 32rpx;
   border-radius:14rpx; background:rgba(118,112,104,.08); font-size:24rpx; line-height:1.6; color:var(--ink2); }
-.pending-req::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
-  background:var(--direct); border-radius:14rpx 0 0 14rpx; }
 .preq-cancel{ float:right; margin-left:16rpx; padding:0 16rpx; color:var(--ink2); font-weight:500;
   display:inline-block; padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;   /* 返修 V10：热区 ≥ 88rpx */
   text-decoration:underline; text-underline-offset:4rpx; }
 
 /* 2026-09-23 1.16 回补（审核：被拦时的出路 / 动作前的后果警示留）：.foot 原样取回 */
 .foot{font-size:22rpx;color:var(--gray);line-height:1.7;padding:8rpx 16rpx 0;text-align:center;}
+
+/* V2 视觉迁移（11） */
+.page{--g3b:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.38));--g3s:inset 0 2rpx 0 rgba(255,255,255,.9),inset 0 0 0 1rpx rgba(255,255,255,.45),inset 0 -2rpx 0 rgba(50,56,62,.08),0 12rpx 32rpx rgba(0,0,0,.07);--pb:linear-gradient(180deg,#5A7064,#46594E);--wr:rgba(122,101,64,.14);--ed:#B0584A}
+.page .dp,.page .cu-mine,.page .searchbar,.page .glabel,.page .bare,.page .pending-req,.page .foot,.page .tip,.page .qd-judge{--ink:#25272A;--ink2:#43464A;--ink3:#5F6368;--ink4:#80848A;--gray:#5F6368;--gray2:#80848A;--in:#3E5A4A;--out:#8F4F43;--red:#8F4F43;--warnfg:#7A6540;--numink:#25272A;--line:rgba(60,66,72,.12)}
+.page .pending-req{padding:20rpx 24rpx 20rpx 56rpx;border-radius:24rpx;background:var(--wr);color:var(--ink2)}
+.page .pending-req::before{content:'';position:absolute;left:28rpx;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:var(--warnfg)}
+.page .pending-req + .pending-req{margin-top:0}
+.page .card.dp{border-radius:36rpx;padding:32rpx;background:var(--g3b);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--g3s)}
+.page .dp-seg{border-radius:999rpx}
+.page .dp-s{border-radius:999rpx;color:var(--ink3)}
+.page .dp-s.on{background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 4rpx 12rpx rgba(0,0,0,.08),inset 0 2rpx 0 rgba(255,255,255,1)}
+.page .dp-th{color:var(--ink4);border-bottom:1rpx solid var(--line)}
+.page .dp-row{border-bottom:1rpx solid var(--line)}
+.page .dp-chg.up{color:var(--up)}
+.page .dp-chg.dn{color:var(--down)}
+.page .dp-chg.up::before{content:'▲ '}
+.page .dp-chg.dn::before{content:'▼ '}
+.page .cu-plan{border-radius:36rpx;background:var(--pb);box-shadow:inset 0 2rpx 0 rgba(255,255,255,.22),0 8rpx 20rpx rgba(40,50,45,.20)}
+.page .cu-plan-t{color:#F5F1EA}
+.page .searchbar{border-radius:999rpx;background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,.28));backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:inset 0 2rpx 0 rgba(255,255,255,.9),inset 0 0 0 1rpx rgba(255,255,255,.45),0 10rpx 28rpx rgba(0,0,0,.06)}
+.page .sclear{min-width:88rpx;box-sizing:border-box;text-align:center}
+.page .glabel{color:var(--ink4)}
+.page .bare .srow{border-bottom:1rpx solid var(--line)}
+.page .sbar-wrap{background:rgba(118,112,104,.12)}
+.page .sbar{background:linear-gradient(90deg,#6F8C7B,#3E5A4A)}
+.page .sval{font-variant-numeric:tabular-nums}
+.page .foot{color:var(--ink3)}
+.page .qd-judge{padding:24rpx 24rpx 24rpx 56rpx;border-radius:24rpx;color:var(--ink2)}
+.page .qd-judge.up{background:rgba(176,88,72,.14)}
+.page .qd-judge.down{background:rgba(62,90,74,.14)}
+.page .qd-judge::before{content:'';position:absolute;left:28rpx;top:50%;margin-top:-4px;width:8px;height:8px;border-radius:50%;background:var(--ink4)}
+.page .qd-judge.up::before{background:var(--ed)}
+.page .qd-judge.down::before{background:#6F8C7B}

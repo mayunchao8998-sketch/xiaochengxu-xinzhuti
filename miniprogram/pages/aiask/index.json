@@ -1,8 +1,20 @@
 {
   "navigationBarTitleText": "AI 助手",
   "navigationBarTextStyle": "black",
+  "navigationStyle": "custom",
   "usingComponents": {
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "fade-blur": "/components/fade-blur/index",
     "ai-tag": "/components/ai-tag/index",
-    "ai-rig": "/components/ai-rig/index"
+    "ai-rig": "/components/ai-rig/index",
+    "ai-entry": "/components/ai-entry/index",
+    "remind-strip": "/components/remind-strip/index",
+    "sheet": "/components/sheet/index",
+    "skel": "/components/skel/index",
+    "pick-list": "/pages/aiask/components/pick-list/index",
+    "report-check": "/pages/aiask/components/report-check/index"
+  },
+  "componentPlaceholder": {
+    "saleinvoice-sheet": "view"
   }
 }

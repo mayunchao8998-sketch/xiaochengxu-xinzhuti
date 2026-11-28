@@ -1,6 +1,6 @@
 /* ===== 人员注册 · 暖纸 + 印章头（对齐 browse / 看板一套）===== */
 .page{
-  min-height:100vh; box-sizing:border-box; padding:0 0 calc(80rpx + env(safe-area-inset-bottom));
+  min-height:100vh; box-sizing:border-box; padding:0 0 calc(200rpx + env(safe-area-inset-bottom));
   background:transparent;   /* 底色交给全局 .bglow（app.wxss）——写在 .page 上的光斑，页面越长摊得越淡 */
 }
 
@@ -27,7 +27,7 @@
 
 /* ===== 卡片（暖白 + 柔影，对齐 browse）===== */
 .card {
-  position:relative; border-radius:40rpx; padding:0 40rpx; margin:32rpx 24rpx 0;   /* 卡片统一 40 / 40 / 32 */
+  position:relative; border-radius:40rpx; padding:0 40rpx; margin:32rpx 32rpx 0;   /* 卡片统一 40 / 40 / 32 */
   /* iOS 27 ② 内容卡片（2026-09-17 设计交接）*/
   background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%);
   backdrop-filter:blur(30px) saturate(1.5);
@@ -52,8 +52,8 @@
 }
 .phonebtn::after{ border:none; }
 .phone-ok{ font-size:30rpx; color:#2A251C; font-weight:500; letter-spacing:.5rpx; }
-.phone-tag{ font-size:22rpx; color:var(--in); margin-left:12rpx; /* GRID-OK 胶囊内距 */
-  padding:4rpx 14rpx; border-radius:10rpx;
+.phone-tag{ font-size:22rpx; color:var(--in); margin-left:16rpx; /* GRID-OK 胶囊内距 */
+  padding:8rpx 16rpx; border-radius:10rpx;
   background:linear-gradient(180deg, rgba(255,255,255,.5) 0, rgba(242,243,245,.3) 100%);
   box-shadow:inset 0 1rpx .5rpx rgba(255,255,255,.7), inset 0 0 0 1rpx rgba(255,255,255,.5); }
 
@@ -64,7 +64,7 @@
 .radio{ width:36rpx; height:36rpx; box-sizing:border-box; border-radius:50%; flex-shrink:0; margin-left:24rpx;
   border:2rpx solid var(--faint); position:relative; }
 .radio.on{ border-color:var(--numink); background:var(--numink); }
-.radio.on::after{ content:''; position:absolute; left:50%; top:50%; width:12rpx; height:12rpx; margin:-6rpx 0 0 -6rpx;
+.radio.on::after{ content:''; position:absolute; left:50%; top:50%; width:12rpx; height:12rpx; margin:-8rpx 0 0 -8rpx;
   border-radius:50%; background:var(--ondark); }
 .r:last-child{ border-bottom:none; }
 /* 选中行：墨色左竖条 + 名称加粗。行在卡里，再铺一层白底看不出来，所以只用竖条。
@@ -97,38 +97,38 @@
 .agree{ display:flex; align-items:flex-start; padding:24rpx 32rpx; }   /* 走查 L25：整行可点 */
 .agree .cbox{
   width:34rpx; height:34rpx; border-radius:8rpx; border:1rpx solid #D8D0C2;
-  background:#FFFDF9; flex-shrink:0; margin:2rpx 16rpx 0 0;
+  background:#FFFDF9; flex-shrink:0; margin:8rpx 16rpx 0 0;
   display:flex; align-items:center; justify-content:center;
 }
 .agree .cbox.on{ background:var(--in); border-color:var(--in); }
 /* 走查 T17：CSS 画勾，不用字符 ✓ */
-.agree .cbox .tick{ width:16rpx; height:9rpx; margin-top:-4rpx;
-  border-left:3rpx solid var(--ondark); border-bottom:3rpx solid var(--ondark); transform:rotate(-45deg); }
+.agree .cbox .tick{ width:24rpx; height:24rpx; background:var(--ondark);-webkit-mask:var(--zk); }
 .agree .atext{ flex:1; font-size:24rpx; color:var(--gray); line-height:1.6; }
 .agree .alink{ color:var(--warnfg); }
 
 /* 提交按钮 */
 .submit{
-  margin:32rpx 24rpx 32rpx; height:112rpx; border-radius:28rpx; padding:0;   /* 走查 C30 */
+  margin:32rpx 24rpx 32rpx; height:112rpx; border-radius:56rpx; padding:0;
   display:flex; align-items:center; justify-content:center;
   font-size:34rpx; font-weight:600; letter-spacing:2rpx;
   /* 主操作按钮：E 档暖橄榄绿（2026-09-04 用户从五档里选的）。
      影子换成配套那套——原来那圈冷蓝暖粉的虹彩内影是另一套语言，跟绿按钮凑一起是脏的 */
-  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
-  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
+  color:var(--cel-ink); background:var(--kbp); box-shadow:var(--kshp);
 }
 .submit::after{ border:none; }
 .submit.off{ opacity:.45; }   /* 走查 C32：未勾协议时仍可点，点了在对应字段下标红（L24） */
-.submit:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.submit:active{ transform:scale(.985);transition:var(--pr); }
 
 
 /* ===== 状态卡（等待审批 / 已启用 / 被驳回）===== */
-.card.st{ text-align:center; padding:48rpx 40rpx; }
-.stt{ font-size:26rpx; font-weight:600; letter-spacing:2rpx; }
+.card.st{ text-align:left; padding:32rpx 40rpx; }
+.stt{ font-size:34rpx; font-weight:600; letter-spacing:2rpx; }
 .stt.ok{ color:var(--in); }
 .stt.wait{ color:var(--warnfg); }
 .stt.no{ color:var(--red); }
-.stn{ font-size:34rpx; color:#2A251C; font-weight:600; margin-top:16rpx; }
+.stn{ display:flex; align-items:baseline; justify-content:center; font-size:26rpx; color:var(--gray); font-weight:500; margin-top:16rpx; }
+.stnn{ flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; word-break:keep-all; }
+.stnp{ flex:0 0 auto; margin-left:16rpx; white-space:nowrap; }
 .std{ font-size:26rpx; color:var(--gray); margin-top:16rpx; line-height:1.7; }
 
 .go{
@@ -137,13 +137,11 @@
   display:flex; align-items:center; justify-content:center;
   /* 主按钮改墨色：赤陶是印章的颜色，全页只此一处用色；按钮再用一遍，色就散了。
      这一套与出入库页的提交按钮同源。 */
-  background:linear-gradient(180deg,#5E785E,#486048); color:#F5F1EA;
+  color:var(--cel-ink); text-shadow:var(--ts,0 1rpx 0 rgba(255,255,255,.6)); background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd);
   font-size:30rpx; font-weight:600;
-  /* 走查 L29：阴影同 .submit */
-  box-shadow:inset 0 1.5rpx 0 rgba(255,255,255,.26),0 6rpx 18rpx rgba(72,96,72,.28),0 1rpx 3rpx rgba(72,96,72,.20);
 }
 .go::after{ border:none; }
-.go:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.go:active{ transform:scale(.985);transition:var(--pr); }
 .go.ghost{
   background:#FFFDF9; color:var(--gray); border:1rpx solid #E3DED3; box-shadow:none;
  box-shadow: inset 0 1rpx 1rpx rgba(255,255,255,.7), inset 1.5rpx 2rpx 5rpx rgba(120,200,255,.12), inset -2rpx -1.5rpx 5rpx rgba(255,185,215,.10), inset 0 0 0 1rpx rgba(255,255,255,.3), 0 2rpx 7rpx rgba(60,50,40,.06); }
@@ -152,30 +150,35 @@
 
 /* M11 按压反馈：只给真正可点的元素（wxml 里挂了 tap 的），纯展示块不给——
    按了没反应比不按更让人疑惑；不该按的也缩一下，那是骗人。120ms，对标 Ant fast / M3 short2 */
-.r:active{ transform:scale(.985);transition:transform .12s cubic-bezier(.2,0,0,1); }
+.r:active{ transform:scale(.985);transition:var(--pr); }
 
 /* 走查 L24：字段下方的错误提示 */
 .ferr{ font-size:24rpx; color:var(--red); padding:0 0 16rpx; }
 .ferr.agreeerr{ padding:0 32rpx 8rpx; }
 /* 走查 L29：断网重试（同 welcome .neterr-b 药丸） */
 .neterr{ display:flex; flex-direction:column; align-items:center; padding:88rpx 0; }
+.neterr-art{ width:200rpx; height:200rpx; margin-bottom:32rpx; border-radius:60rpx; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.28)); backdrop-filter:blur(22px) saturate(1.7); -webkit-backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,.9), inset 0 0 0 1rpx rgba(255,255,255,.6), 0 16rpx 36rpx rgba(0,0,0,.08); }
+.neterr-doc{ position:relative; width:64rpx; height:80rpx; border:5rpx solid #3E5A4A; border-radius:10rpx; box-sizing:border-box; }
+.neterr-up{ position:absolute; left:50%; top:34rpx; width:5rpx; height:26rpx; margin-left:-8rpx; background:#3E5A4A; border-radius:3rpx; }
+.neterr-up::before{ content:''; position:absolute; left:-12rpx; top:0; width:24rpx; height:24rpx; background:#3E5A4A;-webkit-mask:var(--zd); transform:rotate(180deg); margin-top:-8rpx; }
 .neterr-t{ color:var(--ink2); font-size:30rpx; }
 .neterr-b{ margin-top:16rpx; color:var(--ink2); font-size:26rpx;
   padding:16rpx 32rpx; border-radius:32rpx;
   background:linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.34));
   box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.90), inset 0 1.2rpx .4rpx rgba(255,255,255,.96), 0 4rpx 12rpx rgba(70,60,50,.10); }
-.neterr-b:active{ transform:scale(.985); transition:transform .12s cubic-bezier(.2,0,0,1); }
+.neterr-b:active{ transform:scale(.985); transition:var(--pr); }
 /* 「还不行时找谁」：22rpx 必须 --gray（规矩 4）。它是出路，不是装饰，不能省 */
 .neterr-h{ margin-top:16rpx; font-size:22rpx; color:var(--gray); }
 
 /* 规格③C：驳回原因常显。灰底 + 左一道琥珀竖标，正文中性字（规矩 18） */
-.rejbox{ position:relative; overflow:hidden; margin:16rpx 0 8rpx; padding:20rpx 24rpx 20rpx 32rpx;
+.rejbox{ position:relative; overflow:hidden; margin:16rpx 0 8rpx; padding:24rpx 24rpx 24rpx 32rpx;
   border-radius:14rpx; background:rgba(118,112,104,.08); }
 .rejbox::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
   background:var(--warnfg); border-radius:14rpx 0 0 14rpx; }
 .rejk{ font-size:22rpx; color:var(--warnfg); font-weight:500; }
-.rejv{ margin-top:6rpx; font-size:26rpx; color:var(--ink2); line-height:1.6; word-break:break-all; overflow-wrap:anywhere; }   /* 自由文本折行防撑破 */
-.sub-on{ color:var(--gray); }
+.rejv{ margin-top:8rpx; font-size:26rpx; color:var(--ink2); line-height:1.6; word-break:break-all; overflow-wrap:anywhere; }   /* 自由文本折行防撑破 */
 
 /* 规格②：账号资料编辑态——字段下的说明、只读标记、换号按钮 */
 .lockmark{ font-size:22rpx; color:var(--gray); white-space:nowrap; }   /* 返修 V11：「不可改」不拆行 */
@@ -185,48 +188,196 @@
 
 /* 2026-09-23 待办 0.7 R8：补资料待审时就地「撤回」，样式同 mine/index.wxss .preq-cancel（不另造） */
 .rn-cancel{ float:right; margin-left:16rpx; padding:0 16rpx; color:var(--ink2); font-weight:500;
-  display:inline-block; padding:25rpx 16rpx; margin:-25rpx 0 -25rpx 16rpx;   /* 返修 V10：热区 ≥ 88rpx，视觉位置不变 */
+  display:inline-block; padding:24rpx 16rpx; margin:-24rpx 0 -24rpx 16rpx;   /* 返修 V10：热区 ≥ 88rpx，视觉位置不变 */
   text-decoration:underline; text-underline-offset:4rpx; }
 
 /* 2026-09-23 待办 1.4 K2：撞名确认层底部两颗按钮上下排、撑满（preflight【二十六】） */
 .jfoot{ display:flex; flex-direction:column; width:100%; }
 
 /* 2026-09-23 返修 V9：页面层（不在卡片里）的说明条左右留边，和卡片、按钮对齐 */
-.rnote.out{ margin:0 24rpx 32rpx; }
+.rnote.out{ margin:0 32rpx 32rpx; }
 
 
 /* ===== 2026-09-23 待办 1.13 F8 首次注册（普查定稿片段：方向稿追加段 + 定稿段）===== */
 /* ==== 普查⑨⑩⑫ 提案 ==== */
 
 .rb-badge{ position:relative; border-radius:36rpx; overflow:hidden; }
-.rb-badge::before{ content:''; position:absolute; left:50%; top:-10rpx; width:120rpx; height:24rpx; margin-left:-60rpx; border-radius:0 0 16rpx 16rpx; background:rgba(0,0,0,.18); }
+.rb-badge::before{ content:''; position:absolute; left:50%; top:-10rpx; width:120rpx; height:24rpx; margin-left:-64rpx; border-radius:0 0 16rpx 16rpx; background:rgba(0,0,0,.18); }
 .rb-top{ display:flex; align-items:center; gap:16rpx; }
-.rb-seal{ width:64rpx; border-radius:10rpx; background:#F7F1E7; padding:4rpx; box-sizing:border-box; }
-.rb-co{ font-size:28rpx; font-weight:600; color:#F7F1E7; letter-spacing:4rpx; flex:1; }
-.rb-tag{ font-size:22rpx; color:#4E3F31; background:#E7CFA0; padding:6rpx 18rpx; border-radius:999rpx; font-weight:600; }
-.rb-name{ font-weight:700; color:#F7F1E7; letter-spacing:4rpx; }
-.rb-name.ph{ color:rgba(245,238,226,.4); }
-.rb-role{ font-size:28rpx; color:#E7CFA0; margin-top:8rpx; }
-.rb-ln{ display:flex; justify-content:space-between; align-items:center; border-top:1rpx dashed rgba(255,255,255,.22); font-size:24rpx; color:rgba(245,238,226,.72); }
-.rb-chip{ font-size:20rpx; color:rgba(245,238,226,.6); }
+.rb-co{ font-size:28rpx; font-weight:600; color:#FFFEFC; letter-spacing:4rpx; flex:1; }
+.rb-tag{ font-size:22rpx; color:#FFFEFC; background:rgba(255,255,255,.22); box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.4); padding:8rpx 16rpx; border-radius:999rpx; font-weight:600; }
+.rb-name{ font-weight:700; color:#FFFEFC; letter-spacing:4rpx; }
+.rb-name.ph{ color:rgba(255,255,255,.45); }
+.rb-role{ font-size:28rpx; color:rgba(255,255,255,.78); margin-top:8rpx; }
+.rb-ln{ display:flex; justify-content:space-between; align-items:center; border-top:1rpx solid rgba(255,255,255,.18); font-size:24rpx; color:rgba(255,255,255,.82); }
+.rb-chip{ font-size:20rpx; color:rgba(255,255,255,.7); }
 .rb-r{ align-items:center; }
-.rb-ic{ width:72rpx; height:72rpx; line-height:72rpx; text-align:center; border-radius:22rpx; margin-right:20rpx; flex:0 0 auto; font-size:30rpx; font-weight:700; color:#6E5A47; background:linear-gradient(180deg,#F1E6D2,#E2D0B2); }
-.rb-r.on .rb-ic{ background:linear-gradient(160deg,#6E5A47,#4E3F31); color:#F7F1E7; }
-.rb-badge{ margin-left:24rpx; margin-right:24rpx; }
+.rb-ic{ width:72rpx; height:72rpx; line-height:72rpx; text-align:center; border-radius:22rpx; margin-right:24rpx; flex:0 0 auto; font-size:30rpx; font-weight:700; color:#4F5A52; background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.6)); box-shadow:inset 0 2rpx 0 #FFFEFC, 0 0 0 1rpx rgba(120,108,92,.12); }
+.rb-r.on .rb-ic{ color:#FFFEFC; }
+.rb-badge{ margin-left:32rpx; margin-right:32rpx; }
 
 /* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
-.rb-badge{ margin:0 24rpx 28rpx !important; padding:28rpx 32rpx 24rpx !important; }
+.rb-badge{ margin:0 32rpx 32rpx !important; padding:32rpx 32rpx 24rpx !important; }
 .rb-badge > view{ position:relative; z-index:1; }
 .rb-name{ margin-top:24rpx !important; font-size:52rpx !important; }
-.rb-ln{ margin-top:20rpx !important; padding-top:16rpx !important; }
-.rb-phone{ margin:0; padding:0 28rpx; height:60rpx; line-height:60rpx; border-radius:30rpx; font-size:26rpx; font-weight:600; color:#4E3F31;
-  background:linear-gradient(180deg,#F2DDB4,#E0C28E); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.7), 0 6rpx 14rpx -6rpx rgba(40,28,18,.5); }
-.rb-phone::after{ border:none; }
-.rb-r.on .rb-ic{ background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important; box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 1.5rpx rgba(255,240,215,.2); }
-.rb-r{ padding-top:20rpx !important; padding-bottom:20rpx !important; }
+.rb-ln{ margin-top:24rpx !important; padding-top:16rpx !important; }
+.rb-phone{ margin:0; padding:0 32rpx; height:60rpx; line-height:60rpx; border-radius:30rpx; font-size:26rpx; font-weight:600; color:#FFFEFC;
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16)); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.5), inset 0 0 0 1rpx rgba(255,255,255,.34); }
+.rb-phone::after{ content:''; position:absolute; left:0; top:50%; width:100%; height:88rpx; transform:translateY(-50%); border:none; } /* 热区 88rpx */
+.rb-r.on .rb-ic{ background:linear-gradient(155deg, rgba(104,112,120,.9) 0%, rgba(80,88,95,.86) 55%, rgba(62,68,74,.9) 100%) !important; box-shadow:inset 0 2rpx 0 rgba(255,255,255,.4), inset 0 0 0 1.5rpx rgba(255,255,255,.18); }
+.rb-r{ padding-top:24rpx !important; padding-bottom:24rpx !important; }
 .rb-badge{ position:relative; overflow:hidden; border-radius:36rpx;
-  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
-  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
-  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
+  background:linear-gradient(155deg, rgba(104,112,120,.86) 0%, rgba(80,88,95,.82) 55%, rgba(62,68,74,.86) 100%) !important;
+  backdrop-filter:blur(24px) saturate(1.7); -webkit-backdrop-filter:blur(24px) saturate(1.7);
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,.5), inset 0 0 0 2rpx rgba(255,255,255,.16), 0 0 0 1rpx rgba(40,46,52,.16), 0 24rpx 52rpx -22rpx rgba(30,36,42,.34) !important; }
 .rb-badge::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
-  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
+  background:radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.24), rgba(255,255,255,0) 62%); }
+
+/* 2026-09-24 第 1-2 批 F4：草稿恢复条（同提计划页） */
+.dbar{ display:flex; align-items:center; margin:0 0 24rpx; padding:16rpx 32rpx; border-radius:20rpx; background:rgba(120,110,100,.10); }
+.dbar-t{ flex:1; min-width:0; font-size:26rpx; color:var(--gray2, #8a8178); }
+.dbar-b{ flex-shrink:0; padding:8rpx 0 8rpx 32rpx; font-size:26rpx; font-weight:600; color:var(--ink, #3a322b); }
+
+/* 2026-09-26 审核 5bq 第 53 条：找运维绑定入口 + 绑定码面板 */
+.bindask{ margin-top:24rpx; }
+.bindcode{ text-align:center; font-size:80rpx; font-weight:700; letter-spacing:12rpx; color:var(--numink); font-variant-numeric:tabular-nums; padding:24rpx 0 8rpx; }
+.bindttl{ text-align:center; }
+.go.off{ opacity:.45; pointer-events:none; }
+
+/* .lite 降级帧：着色块实色、玻璃卡不透明、无阴影 */
+.lite .rb-badge{ background:#59616A !important; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none !important; }
+.lite .rb-badge::before{ display:none; }
+.lite .card{ background:#F6F6F4; border:1rpx solid #D2D4D4; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.lite .neterr-art{ background:#E6EAE5; border:1rpx solid #D2D4D4; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; }
+.lite .neterr-b, .lite .rb-phone{ background:#F6F6F4; color:#3E5A4A; border:1rpx solid #D2D4D4; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.lite .rb-r.on .rb-ic{ background:#59616A !important; box-shadow:none; }
+.lite .go{ color:var(--cel-ink); text-shadow:none; background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.lite .submit.off{ background:#929A94; opacity:1; }
+.lite .go.ghost{ background:#F6F6F4; border:1rpx solid #D2D4D4; box-shadow:none; }
+
+/* 2026-10-10 wp1 P067～P069（定稿 27-register-全员选单位 帧2/3）：未选单位的提示是按钮下一行红字，不是条；状态提示行去掉棕色竖边，用白玻璃行 */
+.ferr.orgmsg{ margin:0 32rpx 32rpx; padding:0; }
+.rnote::before{ display:none; }
+.rnote{ background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 1rpx rgba(255,255,255,.7); }
+
+/* ===== 2026-10-12 账号资料 · 方向 A（定稿 24-账号资料页-重新设计AB；注册、补资料、未验证手机号同一套玻璃格＋底部浮动按钮）=====
+   尺寸按预览 375 宽 px 折 rpx（×2）。预览里的噪点底纹（--noise）不带：真机上是半透明叠色，不另加图。 */
+.ap{ padding:0 32rpx 304rpx; }
+.ap.reg{ padding:0 32rpx 304rpx; }
+.ap .rnote.out{ margin:24rpx 0 0; }
+.ap .ferr.orgmsg{ margin:24rpx 8rpx 0; }
+.ap .agree{ padding:24rpx 8rpx; }
+.ap-ferr{ grid-column:1/3; padding:16rpx 0 0; }
+/* 问385-14：编辑态顶条走页边 32rpx（原先贴屏边 x=0，与卡不齐） */
+.dbar.ap-db{ margin:0 32rpx 24rpx; }
+/* 二轮补1102 项2（热区）：资料编辑页「清掉／撤销」本体撑到 88rpx（原 84×57.6），字仍贴右、上下居中，外观不变；
+   上下内边距 24rpx 撑高、负边距 16rpx 抵回（都取 8 的倍数），条高不动。只限 .ap-db 这两条。 */
+.dbar.ap-db .dbar-b{ display:flex; align-items:center; justify-content:flex-end; min-width:88rpx; min-height:88rpx; box-sizing:border-box; padding-top:24rpx; padding-bottom:24rpx; margin-top:-16rpx; margin-bottom:-16rpx; }
+.ap-sec{ padding:16rpx 8rpx 8rpx; }
+
+/* 玻璃格：半透明、顶沿高光线、折射亮边、能透出底下 */
+.ap-gx{
+  position:relative; box-sizing:border-box; overflow:hidden; border-radius:48rpx;
+  background:radial-gradient(90% 70% at 20% 0%,rgba(255,255,255,.62),rgba(255,255,255,0) 62%),linear-gradient(160deg,rgba(255,255,255,.40),rgba(255,255,255,.16));
+  backdrop-filter:blur(26px) saturate(1.8); -webkit-backdrop-filter:blur(26px) saturate(1.8);
+  border:2rpx solid rgba(255,255,255,.72);
+  box-shadow:inset 0 3rpx 0 var(--ondark),inset 2rpx 0 0 rgba(255,255,255,.6),inset 0 -2rpx 0 rgba(60,66,72,.10),0 24rpx 56rpx rgba(40,44,48,.09);
+}
+.ap-gx::after{ content:''; position:absolute; left:8%; right:8%; top:0; height:2rpx; pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),var(--ondark),rgba(255,255,255,0)); }
+.ap-lb{ display:block; font-size:22rpx; font-weight:600; color:#5F6368; letter-spacing:1rpx; }
+.ap-val{ display:block; color:#25272A; }
+
+/* 头像球：姓名首字，按岗位染色（颜色染在玻璃里，不是实心块） */
+.ap-orb{
+  position:relative; width:184rpx; height:184rpx; margin:16rpx auto 0; border-radius:50%; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; font-size:76rpx; font-weight:700; color:var(--cel-ink); background:linear-gradient(160deg,rgba(92,116,104,.30),rgba(255,255,255,.44));
+  border:2rpx solid rgba(255,255,255,.7);
+  box-shadow:inset 0 5rpx 0 rgba(255,255,255,.78),inset 0 -4rpx 0 rgba(8,12,16,.30),0 0 0 12rpx rgba(255,255,255,.32),0 0 0 14rpx rgba(255,255,255,.55),0 28rpx 60rpx rgba(40,56,52,.28);
+}
+.ap-t-w{ background:linear-gradient(158deg,rgba(176,148,92,.34),rgba(150,128,84,.17) 52%,rgba(255,255,255,.40)); }
+.ap-t-n{ background:linear-gradient(158deg,rgba(110,128,150,.34),rgba(96,110,128,.17) 52%,rgba(255,255,255,.40)); }
+.ap-t-s{ background:linear-gradient(158deg,rgba(120,130,140,.34),rgba(104,112,120,.17) 52%,rgba(255,255,255,.40)); }
+.ap-t-k{ background:linear-gradient(158deg,rgba(166,124,108,.34),rgba(142,106,92,.17) 52%,rgba(255,255,255,.40)); }
+.ap-t-p{ color:var(--cel-ink); background:linear-gradient(158deg,rgba(84,132,140,.34),rgba(58,104,114,.17) 52%,rgba(255,255,255,.40)); }
+
+/* 姓名大字格（输入框，点开改）；改了名字亮描边 */
+.ap-nm{ margin-top:40rpx; padding:16rpx 40rpx 24rpx; }
+.ap-nm .ap-val{ font-size:48rpx; font-weight:700; line-height:1.25; margin-top:8rpx; letter-spacing:2rpx; }
+.ap-in{ width:100%; height:60rpx; line-height:60rpx; min-height:60rpx; }
+.ap-in2{ width:100%; height:42rpx; line-height:42rpx; min-height:42rpx; font-size:32rpx; font-weight:600; margin-top:8rpx; }
+.ap-nm.ed{ border-color:rgba(255,255,255,.95);
+  box-shadow:inset 0 3rpx 0 var(--ondark),0 0 0 4rpx rgba(111,140,123,.55),0 0 36rpx 4rpx rgba(111,140,123,.38),0 24rpx 56rpx rgba(40,44,48,.09); }
+
+/* 手机号一条：号码＋已验证玻璃标＋换号玻璃胶囊 */
+.ap-ph{ margin-top:24rpx; display:flex; flex-wrap:wrap; align-items:center; gap:16rpx; padding:24rpx 24rpx 24rpx 32rpx; }   /* 一行放不下时按钮自动落到下一行靠右，不叠号码和已验证 */
+.ap-l{ flex:1 1 auto; min-width:0; }
+.ap-num{ display:flex; align-items:center; gap:16rpx; margin-top:8rpx; white-space:nowrap; }
+.ap-pn{ flex-shrink:0; font-size:32rpx; font-weight:700; color:#25272A; white-space:nowrap; }
+.ap-ok{ flex-shrink:0; display:inline-flex; align-items:center; height:44rpx; padding:0 16rpx; border-radius:22rpx; font-size:24rpx; font-weight:600; color:#355A45; white-space:nowrap;
+  background:linear-gradient(180deg,rgba(150,186,166,.46),rgba(111,140,123,.22));
+  box-shadow:inset 0 2rpx 0 rgba(255,255,255,.85),inset 0 0 0 2rpx rgba(255,255,255,.55),0 0 16rpx rgba(111,140,123,.28); }
+.ap-ok::before{ content:''; width:24rpx; height:24rpx; background:currentColor;-webkit-mask:var(--zk); margin-right:16rpx; }
+.ap-pill{
+  position:relative; isolation:isolate; overflow:visible; flex-shrink:0; margin:0 0 0 auto; min-width:88rpx; box-sizing:border-box; justify-content:center; padding:0 24rpx; height:68rpx; line-height:68rpx; border-radius:34rpx;
+  display:inline-flex; align-items:center; font-size:24rpx; font-weight:600; color:#3E5A4A; white-space:nowrap; text-align:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.30));
+  box-shadow:inset 0 3rpx 0 var(--ondark),inset 0 -2rpx 0 rgba(60,76,68,.16),inset 0 0 0 2rpx rgba(255,255,255,.7),0 8rpx 20rpx rgba(40,44,48,.12);
+}
+.ap-pill::before{ content:''; position:absolute; z-index:-1; left:2rpx; right:2rpx; top:2rpx; bottom:2rpx; border-radius:inherit; background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0) 50%); }
+.ap-pill::after{ content:''; position:absolute; left:0; top:50%; width:100%; height:88rpx; transform:translateY(-50%); border:none; } /* 热区 88rpx */
+
+/* 归属信息：独立玻璃格（标签上、值下）；不可改带锁，所属单位带 › */
+.ap-grid{ display:grid; grid-template-columns:1fr 1fr; gap:24rpx; margin-top:24rpx; }
+.ap-tl{ padding:24rpx 32rpx 24rpx; min-height:132rpx; }
+.ap-tl.w{ grid-column:1/3; }
+.ap-hd{ display:flex; align-items:center; justify-content:space-between; }
+.ap-tl .ap-val{ font-size:32rpx; font-weight:600; margin-top:8rpx; line-height:1.3; }
+.ap-ch{ font-size:40rpx; color:#80848A; line-height:1; }
+.ap-lock{ display:inline-flex; align-items:center; font-size:22rpx; font-weight:600; color:#5F6368; white-space:nowrap; }
+.ap-lk{ position:relative; width:18rpx; height:22rpx; margin-right:8rpx; }
+.ap-lk::before{ content:''; position:absolute; left:0; bottom:0; width:18rpx; height:13rpx; border-radius:4rpx; background:currentColor; }
+.ap-lk::after{ content:''; position:absolute; left:3.6rpx; top:0; width:10.8rpx; height:12rpx; border:3rpx solid currentColor; border-bottom:0; border-radius:6rpx 6rpx 0 0; box-sizing:border-box; }
+
+/* 为什么要改（改了姓名才出） */
+.ap-rs{ margin-top:24rpx; padding:24rpx 32rpx 16rpx; }
+.ap-ta{ display:block; width:100%; box-sizing:border-box; height:92rpx; margin-top:8rpx; font-size:30rpx; color:#25272A; }
+
+/* 注册第一步：每个职务一格玻璃 */
+.ap-rr{ display:flex; align-items:center; margin-top:16rpx; padding:24rpx 32rpx; }
+.ap-rr.on .rn{ font-weight:600; }
+.ap-rr:active{ transform:scale(.985); transition:var(--pr); }
+.bindask{ margin-left:24rpx; margin-right:24rpx; }
+
+/* 底部浮动提交：没改动时置灰 */
+/* 材质（绿玻璃、置灰、降级）沿用 app.wxss 对 .v25 .submit 的全局按钮材质，这里只管浮在底部的位置和尺寸 */
+.v25.v25 .submit.ap-sv{
+  position:fixed; z-index:21; left:32rpx; right:32rpx; width:auto; box-sizing:border-box; bottom:calc(60rpx + env(safe-area-inset-bottom)); margin:0;
+  height:108rpx; line-height:108rpx; border-radius:54rpx; font-size:34rpx; letter-spacing:4rpx;
+}
+
+/* 降级帧（.lite）：去 backdrop-filter、不透明底、无阴影、无高光层 */
+.lite .ap-gx{ background:#F6F6F4; backdrop-filter:none; -webkit-backdrop-filter:none; border:2rpx solid #D2D4D4; box-shadow:none; }
+.lite .ap-gx::after{ display:none; }
+.lite .ap-orb{ border:0; box-shadow:none; text-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+/* 降级帧头像球按岗位各用本岗位色的不透明版（取正常帧该岗位渐变两端的均值，无透明度） */
+.lite .ap-t-w{ background:#E9E0CC; }
+.lite .ap-t-n{ background:#DCE2EB; }
+.lite .ap-t-s{ background:#E1E4E8; }
+.lite .ap-t-k{ background:#EBDCD6; }
+.lite .ap-t-g{ background:#D5E8E7; }
+.lite .ap-t-p{ background:#D3E6E6; }
+.lite .ap-nm.ed{ box-shadow:0 0 0 4rpx #6F8C7B; }
+.lite .ap-ok{ background:#DCE8DF; box-shadow:inset 0 0 0 2rpx #BCCFC2; }
+.lite .ap-pill{ background:#F6F6F4; box-shadow:inset 0 0 0 2rpx #D2D4D2; color:#3E5A4A; }
+.lite .ap-pill::before{ display:none; }
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.ap-ch{position:relative;top:-1rpx;}
+
+.rb-phone{ position:relative; }
+/* 问071：弹回曲线统一 */
+.submit,.go,.r,.neterr-b,.ap-rr{transition:var(--rl)}
+
+/* 问1002 ④ 热区：姓名输入 60rpx → 92rpx、公司输入 42rpx → 90rpx（均 ≥88，取值让上下外距落在 8 的倍数上），上下外距抵回，字的中线不动，格高与字位置同改前 */
+.ap-nm .ap-in{ height:92rpx; min-height:92rpx; line-height:92rpx; margin-top:-8rpx; margin-bottom:-16rpx; }
+.ap-tl .ap-in2{ height:90rpx; min-height:90rpx; margin-top:-16rpx; margin-bottom:-24rpx; }

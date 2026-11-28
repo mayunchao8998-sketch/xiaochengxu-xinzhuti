@@ -62,13 +62,13 @@ async function openDetail(who, q) {
   const srv = await call('o-g', { action: 'qOrderDoc', id: O._id });
   ok(!srv.ok, '服务端 qOrderDoc 对客户照旧拒（' + (srv.msg || '') + '）');
   const pid = await openDetail('o-g', { id: O._id });
-  ok(pid._calls.indexOf('qOrderDoc') < 0 && !pid.data.o && !!pid.data.error, '页面：客户带 ?id= 进来不取数、给一句去哪看（' + pid.data.error + '）');
+  ok(pid._calls.indexOf('qOrderDoc') < 0 && !pid.data.o && pid.data.denied === true && !pid.data.expired && pid.data.deniedParent === '/pages/myplan/index', '页面：客户带 ?id= 落无权块（不是过期），父页我的计划，不调 qOrderDoc、没有 o');   // 2026-09-27 审核 5ha
 
   console.log('\n④ 已出单：客户 ?plan= 仍是计划版，不跳出库单');
   const pg = await openDetail('o-g', { plan: 'pA' });
   ok(pg._calls.indexOf('qOrderDoc') < 0 && pg.data.plan && !pg.data.o && pg.data.id === '', '只调 qPlanDoc，停在计划版（不跳出库单）');
   ok(pg.data.planTrucks[0].rows[0].pieces === 9 && pg.data.planTrucks[0].rows[0].act === '8', '⑥ 计划 9 件 vs 实发 8 件');
-  ok(/^等 /.test(pg.data.stRow.wait || '等 ') && INTERNAL.concat(['杨晓锋']).every(n => (pg.data.stRow.wait || '').indexOf(n) < 0), '② 等谁只写岗位（' + (pg.data.stRow.wait || '无') + '）');
+  ok((!pg.data.stRow.wait || /^待.+处理$/.test(pg.data.stRow.wait)) && INTERNAL.concat(['杨晓锋']).every(n => (pg.data.stRow.wait || '').indexOf(n) < 0), '② 等谁只写岗位（' + (pg.data.stRow.wait || '无') + '）');
   ok(pg.data.logs.length > 0 && pg.data.logs.every(l => /^状态 /.test(l.act)), '⑧ 只列状态变化');
   ok(pg.data.logs.every(l => INTERNAL.indexOf(l.by) < 0 && l.by !== '杨晓锋'), '⑧ 经办写岗位不写人名（' + pg.data.logs.map(l => l.by).join('、') + '）');
 
@@ -90,10 +90,10 @@ async function openDetail(who, q) {
   S.plans.push({ _id: 'pC', _openid: 'o-g', customerOpenid: 'o-g', status: 'customer_submitted', schemeCode: 'JH-A-3', customerName: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司',
     salesOpenid: 'o-s', salesManager: '杨晓锋', rows: [{ spec: 'Φ14×9000', pieces: 3, weight: 7.809, quotePrice: 3100 }], totalWeight: 7.809, logs: [], createTime: new Date() });
   const pb = await openDetail('o-g', { plan: 'pB' });
-  ok(pb.data.stRow.wait === '等 领导', '待审批：「等 领导」（' + pb.data.stRow.wait + '）');
+  ok(pb.data.stRow.wait === '待领导处理', '待审批：「待领导处理」（' + pb.data.stRow.wait + '）');
   ok(!/先压一压/.test(JSON.stringify(pb.data)) && pb.data.logs.every(l => l.by === '业务经理' && !l.note), '内部原因不给客户；经办写「业务经理」不写姓名');
   const pc = await openDetail('o-g', { plan: 'pC' });
-  ok(pc.data.stRow.wait === '等 业务经理', '待业务经理确认：「等 业务经理」不带姓名（' + pc.data.stRow.wait + '）');
+  ok(pc.data.stRow.wait === '待业务经理处理', '待业务经理确认：「待业务经理处理」不带姓名（' + pc.data.stRow.wait + '）');
   ok(!/3100/.test(JSON.stringify(pc.data)), '客户自己待确认时填的单价，计划版也不出');
   // 同一份 stateView：客户存货列表的 st 对客户也只到岗位
   S.customer_stock_jobs = [{ _id: 'cs1', customerOpenid: 'o-g', status: 'keeper_confirm', currentRole: 'keeper', createTime: new Date(),
@@ -120,7 +120,8 @@ async function openDetail(who, q) {
     salesOpenid: 'o-s', salesManager: '杨晓锋', truckNo: '晋LA0446', driver: '袁艳', rows: [{ spec: 'Φ14×9000', pieces: 4, weight: 10, quotePrice: 3200 }], totalWeight: 10,
     lockedTime: new Date(Date.now() - 4 * 86400000 - 3600000), logs: [], createTime: new Date() });
   const pl = await openDetail('o-g', { plan: 'pL' });
-  ok(pl.data.plan.lock && pl.data.plan.lockInfo && pl.data.plan.lockInfo.overdue && pl.data.plan.lockInfo.text === '已满 3 天，货即将自动退回现货', '客户：锁满 4 天 → 「已满 3 天，货即将自动退回现货」');
+  // 2026-09-26 用户令（审核 5cs 第 72 条）：锁货锁价取消 3 天期限——锁满 4 天只写「已锁 4 天」，不再警示
+  ok(pl.data.plan.lock && pl.data.plan.lockInfo && !pl.data.plan.lockInfo.overdue && pl.data.plan.lockInfo.text === '已锁 4 天' && !/3 天|自动退回/.test(JSON.stringify(pl.data.plan.lockInfo)), '客户：锁满 4 天 →「已锁 4 天」，不再说「满 3 天自动退回」（用户 09-26 令）');
   ok(pl.data.plan.lockInfo.fee === '' && !/库存费|18 元/.test(JSON.stringify(pl.data)), '客户：看不到库存费（钱）');
   const bm = (await (async () => { as('o-b'); return (await api.main({ action: 'me' })).data.user; })());
   const pgB = mkPage('pages/detail/index.js', { me: bm, modal() {}, alert() {},
@@ -133,7 +134,10 @@ async function openDetail(who, q) {
 
   console.log('\n⑥ 无操作区');
   const W = R('pages/detail/index.wxml');
-  const pv0 = W.slice(W.indexOf('<view class="page" wx:if="{{ready && plan && !o}}">'));
+  // 2026-10-05 终版合并期望值改：wv4 V2 换皮给页面外层加了 v2 类（class="page v2"），按正则找计划版起点；找不到就报红（-1 不再静默切出整份）
+  const pvAt = W.search(/<view class="(v12 )?page( v2)?( \{\{lite \? 'lite' : ''\}\})?" wx:if="\{\{ready && plan && !o\}\}">/);   // 10-05 修件 依据：详情 B 版根补 v12 标记类＋lite（派活三「B/C/D 根补 v12＋lite」），仍锚定同一 wx:if 条件
+  ok(pvAt >= 0, '找到计划版外层');
+  const pv0 = W.slice(pvAt);
   const pv = pv0.slice(0, pv0.indexOf('<view class="page"', 10) > 0 ? pv0.indexOf('<view class="page"', 10) : pv0.length);   // 只看计划版这一段（后面还有结算单版、客户存货版）
   // 2026-09-23 待办 C1（规格-C1 §2.2）：计划版补了钉底栏，但按钮只来自服务端 acts（planPri / planSub），没有出库单那套主按钮和「更多」
   const pvb = pv.slice(0, pv.indexOf('</view>\n\n') > 0 ? pv.indexOf('<sheet') : pv.length);

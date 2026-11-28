@@ -8,22 +8,25 @@
 @keyframes edin{ from{opacity:0} to{opacity:1} }
 
 
-/* ===== 2026-09-23 待办 1.13 F9 空态品牌图标块（普查定稿片段 listEF 的 .exb 段，搬进组件）===== */
-/* ==== 普查⑨⑩⑫ 提案 ==== */
+/* ===== 空态（问546，2026-11-04）：去掉方块图，只留文案居中；legacy 走上面 .ed/.edcv/.edt，不动 ===== */
+.exb{ display:flex; flex-direction:column; align-items:center; padding:72rpx 32rpx 56rpx; }
+.exb .ex-t{ font-size:30rpx; font-weight:600; color:var(--ink2); margin-top:0; text-align:center; }
+.exb.lite .ex-t{ animation:none; }
+@media (prefers-reduced-motion:reduce){ .exb .ex-t{ animation:none; } }
 
-.exb{ display:flex; flex-direction:column; align-items:center; padding:72rpx 0 56rpx; }
-.exb .ex-art{ width:200rpx; height:200rpx; border-radius:56rpx; display:flex; align-items:center; justify-content:center; transform:rotate(-6deg);
-  background:linear-gradient(150deg,#8A7159 0%,#4E3F31 100%); box-shadow:0 22rpx 48rpx rgba(60,44,30,.3), inset 0 2rpx 0 rgba(255,255,255,.28); }
-.exb .ex-g{ width:140rpx; height:98rpx; transform:rotate(6deg); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 90'%3E%3Cg fill='%23FFFFFF' fill-opacity='.95'%3E%3Crect x='26' y='58' width='30' height='16' rx='2'/%3E%3Crect x='60' y='58' width='30' height='16' rx='2'/%3E%3Crect x='34' y='43' width='30' height='14' rx='2'/%3E%3Crect x='68' y='43' width='22' height='14' rx='2'/%3E%3Crect x='44' y='29' width='30' height='13' rx='2'/%3E%3C/g%3E%3Crect x='14' y='75' width='102' height='3' rx='1.5' fill='%23FFFFFF' fill-opacity='.6'/%3E%3C/svg%3E") center/contain no-repeat; }
-.exb .ex-t{ font-size:30rpx; font-weight:600; color:var(--ink2); margin-top:44rpx; }
-
-/* ==== 定稿：不套卡 + 液态玻璃（设计 2026-09-23） ==== */
-.exb .ex-g{ position:relative; z-index:1; }
-.exb .ex-art{ position:relative; overflow:hidden; border-radius:56rpx;
-  background:linear-gradient(155deg, rgba(132,108,86,.88) 0%, rgba(96,77,60,.84) 55%, rgba(74,59,46,.88) 100%) !important;
-  backdrop-filter:blur(24px) saturate(1.8); -webkit-backdrop-filter:blur(24px) saturate(1.8);
-  box-shadow:inset 0 2rpx 0 rgba(255,246,230,.55), inset 0 0 0 2rpx rgba(255,240,215,.20), inset 0 -30rpx 50rpx -30rpx rgba(255,226,190,.26), 0 0 0 1rpx rgba(60,44,30,.16), 0 26rpx 56rpx -22rpx rgba(60,44,30,.40) !important; }
-.exb .ex-art::before{ content:''; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; z-index:0;
-  background:radial-gradient(120% 90% at 18% 0%, rgba(255,250,240,.26), rgba(255,250,240,0) 62%); }
-
-.exb .ex-art{ animation:edin .45s ease both; }
+/* N13 审批空状态顶部完成态：玻璃圆环描边 0.45s、对勾 0.3s、轻弹一次、文字浮入；圆环/对勾靠 data-URI SVG 内的 SMIL 动画（一次性，播完静止）。
+   .lite 与减弱动态效果用同形静态图（无动画、无模糊）。只供显式 done 调用者（审批页「待办」空态） */
+.dn{ display:flex; flex-direction:column; align-items:center; margin-top:32rpx; }
+.dn .dn-ring{ width:168rpx; height:168rpx; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.5)); backdrop-filter:blur(30px); -webkit-backdrop-filter:blur(30px);
+  box-shadow:inset 0 2rpx 0 var(--ondark,#FDFBF7), 0 0 0 1rpx rgba(120,108,92,.16), 0 20rpx 60rpx -12rpx rgba(60,50,40,.14);
+  animation:dnpop .5s ease-out .15s both; }
+.dn .dn-svg{ width:120rpx; height:120rpx; background-repeat:no-repeat; background-size:100% 100%; }
+.dn .dn-svg.an{ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2060%2060%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27rgba%2895%2C99%2C104%2C.2%29%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27%235A7064%27%20stroke-width%3D%273%27%20transform%3D%27rotate%28-90%2030%2030%29%27%20stroke-dasharray%3D%27176%27%20stroke-dashoffset%3D%270%27%3E%3Canimate%20attributeName%3D%27stroke-dashoffset%27%20from%3D%27176%27%20to%3D%270%27%20dur%3D%27.45s%27%20begin%3D%270s%27%20fill%3D%27freeze%27%2F%3E%3C%2Fcircle%3E%3Cpath%20d%3D%27M19%2031%20L27%2039%20L41%2022%27%20stroke%3D%27%2346594E%27%20stroke-width%3D%274%27%20stroke-dasharray%3D%2740%27%20stroke-dashoffset%3D%270%27%3E%3Canimate%20attributeName%3D%27stroke-dashoffset%27%20values%3D%2740%3B40%3B0%27%20keyTimes%3D%270%3B.5714%3B1%27%20dur%3D%27.7s%27%20begin%3D%270s%27%20fill%3D%27freeze%27%2F%3E%3C%2Fpath%3E%3C%2Fsvg%3E"); }
+.dn .dn-svg.st{ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2060%2060%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27rgba%2895%2C99%2C104%2C.2%29%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27%235A7064%27%20stroke-width%3D%273%27%2F%3E%3Cpath%20d%3D%27M19%2031%20L27%2039%20L41%2022%27%20stroke%3D%27%2346594E%27%20stroke-width%3D%274%27%2F%3E%3C%2Fsvg%3E"); }
+.dn .dn-tx{ margin-top:24rpx; font-size:30rpx; font-weight:600; color:var(--ink,#25272A); animation:dnfu .4s ease-out .55s both; }
+@keyframes dnpop{ 0%{ transform:scale(.86); } 60%{ transform:scale(1.06); } 100%{ transform:scale(1); } }
+@keyframes dnfu{ from{ opacity:0; transform:translateY(28rpx); } to{ opacity:1; transform:none; } }
+.dn.lite .dn-ring{ background:#FAFAF8; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; border:1rpx solid rgba(60,66,72,.22); animation:none; }
+.dn.lite .dn-tx{ animation:none; }
+@media (prefers-reduced-motion:reduce){ .dn .dn-ring, .dn .dn-tx{ animation:none; } .dn .dn-svg.an{ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2060%2060%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27rgba%2895%2C99%2C104%2C.2%29%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2730%27%20r%3D%2728%27%20stroke%3D%27%235A7064%27%20stroke-width%3D%273%27%2F%3E%3Cpath%20d%3D%27M19%2031%20L27%2039%20L41%2022%27%20stroke%3D%27%2346594E%27%20stroke-width%3D%274%27%2F%3E%3C%2Fsvg%3E"); } }

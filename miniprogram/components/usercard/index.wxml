@@ -1,12 +1,12 @@
-<!-- 工牌卡（深暖棕，页上唯一的重色块）：字标 · 岗位胶囊 / 头像 · 姓名 · 单位 / 打码手机号 · 账号资料 › -->
-<view class="wk" bindtap="onCard">
+<!-- 工牌卡（V2 深色液态玻璃，A 版）：字标 · 岗位胶囊 / 头像 · 单位（上）· 姓名（下，最大）/ 打码手机号 · 账号资料 ›；单位行已是「山晋国贸」时左上字标不出 -->
+<view class="wk {{lite ? 'lite' : ''}} {{mo}}" bindtap="onCard">
   <view class="wk-sheen"></view>
-  <view class="wk-top"><text class="wk-brand">山晋国贸</text><text class="wk-role" wx:if="{{roleText}}">{{roleText}}</text></view>
+  <view class="wk-top"><text class="wk-brand" wx:if="{{org !== '山晋国贸'}}">山晋国贸</text><text class="wk-role" wx:if="{{roleText}}">{{roleText}}</text></view>
   <view class="wk-mid">
-    <view class="wk-ava">{{initial}}</view>
-    <view class="wk-id"><view class="wk-name">{{name}}</view><view class="wk-org" wx:if="{{org}}">{{org}}</view></view>
+    <view class="wk-id"><view class="wk-org" wx:if="{{org}}">{{org}}</view><view class="wk-name">{{name}}</view></view>
   </view>
-  <view class="wk-bot"><text class="wk-ph">{{phone}}</text><text class="wk-go">账号资料 ›</text></view>
+  <view class="wk-bot"><text class="wk-ph">{{phone}}</text><text class="wk-go">账号资料 <text class="zf"></text></text></view>
+  <slot name="card"></slot>
 </view>
 <!-- 面板：衔在工牌下沿（像钱包里露出的下一张卡） -->
 <view class="wk-panel">

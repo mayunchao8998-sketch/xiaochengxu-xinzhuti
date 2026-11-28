@@ -1,10 +1,12 @@
 {
   "usingComponents": {
+    "skel": "/components/skel/index",
+    "ai-entry": "/components/ai-entry/index",
     "oksign": "/components/oksign/index",
-    "brandload": "/components/brandload/index",
     "nodecard": "/components/nodecard/index",
     "emptydraw": "/components/emptydraw/index",
     "sheet": "/components/sheet/index",
+    "price-sheet": "/components/price-sheet/index",
     "custom-tab-bar": "/custom-tab-bar/index",
     "usercard": "/components/usercard/index"
   },

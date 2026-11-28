@@ -30,7 +30,11 @@ function plan(over) {
 }
 
 let PEND = [plan()];
-let ORDERS = [];      // 入库单据，给库龄用；默认没有 → 资金成本 0
+// 问1081-26：问894-12 起库龄表里没有该规格＝「库龄未取到」、盈亏整块不出（不再按 0 天出资金成本）；
+// 所以默认库存给当天入库（库龄 0 天），资金成本仍是 0，各段金额照旧；真没库存数据另设反证（见 ①之三）
+const todayYmd = () => { const t = new Date(Date.now() + 8 * 3600000); return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + String(t.getUTCDate()).padStart(2, '0'); };
+const STOCK0 = ['Φ12×9000', 'Φ14×9000', 'Φ16×12000'].map((s, i) => ({ _id: 's' + i, mode: 'in', date: todayYmd(), voided: false, items: [{ spec: s, weight: 1000 }] }));
+let ORDERS = STOCK0;      // 入库单据，给库龄用；默认当天入库 → 库龄 0 天 → 资金成本 0
 // mpload 在加载页面时把 handlers.call 这个函数引用拷走了，之后再赋值 handlers.call 页面感觉不到，
 // 所以要换数据只能改这几个外层变量，不能换函数（2026-09-01 踩过：换了函数、库龄一直是 0）。
 const handlers = {
@@ -41,7 +45,9 @@ const handlers = {
     return {};
   }
 };
-const pg = mkPage('pages/planapprove/index.js', handlers);
+// 问1081-26：待批页已壳化（问1009／1010），logic.js 改成工厂，演练按 d192 同法把它改回 Page({…}) 载入
+handlers.srcReplace = [{ from: 'module.exports = function () { return {', to: 'Page((function () { return {' }, { from: '  onCardAction() {}\n}; };', to: '  onCardAction() {}\n}; })());' }];
+const pg = mkPage('pages/planapprove/logic.js', handlers);
 const pl = () => pg.data.list[0].pl;
 
 (async () => {
@@ -51,7 +57,7 @@ const pl = () => pg.data.list[0].pl;
   await new Promise(r => pg.load(r));
   eq('销售额 33×3160', pl().saleText, '104,280.00');
   eq('采购成本 33×(3205−103)', pl().costText, '102,366.00');
-  eq('没有库存数据时资金成本为 0', pl().capText, '0.00');
+  eq('当天入库（库龄 0 天）时资金成本为 0', pl().capText, '0.00');
   eq('毛利', pl().grossText, '1,914.00');
   eq('毛利率', pl().rateText, '1.84%');
   eq('每吨毛利', pl().perTonText, '58.00');
@@ -81,8 +87,16 @@ const pl = () => pg.data.list[0].pl;
   // 规则价也要加 0.45×库龄：(33×3122 + 270)/33
   eq('自提规则价含库龄', pl().stdText, '3130.18');
   eq('每吨差额跟着变', pl().diffText, '高 29.82 元');
-  // 换回没有单据，后面几段不受影响
+  // 换回当天入库（库龄 0 天），后面几段不受影响
+  ORDERS = STOCK0;
+
+  console.log('\n①之三 真没库存数据：库龄取不到，盈亏整块不出，绝不按 0 天编资金成本（问894-12）');
+  PEND = [plan()];
   ORDERS = [];
+  await new Promise(r => pg.load(r));
+  ok(pl().has === false && pl().miss === '库龄未取到', '没有库存数据 → 标记算不出，原因「库龄未取到」：' + pl().miss);
+  ok(pl().saleText === undefined && pl().capText === undefined && pl().grossText === undefined, '不给销售额／资金成本／毛利任何数');
+  ORDERS = STOCK0;
 
   console.log('\n② 送货：规则价要含地区运费和 15 元加价');
   PEND = [plan({ delivery: 'ship', region: '闻喜县', freight: -72,
@@ -133,15 +147,16 @@ const pl = () => pg.data.list[0].pl;
   const h2 = { call: async (a, d) => {
     if (a === 'qPlans') return (d && d.status === 'pending') ? [plan()] : [];
     if (a === 'qPrices') return withSat;
+    if (a === 'qOrders') return STOCK0;
     return {};
-  } };
-  const pg2 = mkPage('pages/planapprove/index.js', h2);
+  }, srcReplace: handlers.srcReplace };
+  const pg2 = mkPage('pages/planapprove/logic.js', h2);
   await new Promise(r => pg2.load(r));
   eq('周六那期被挡掉，成本仍按 8-27 算', pg2.data.list[0].pl.costText, '102,366.00');
 
   console.log('\n⑧ 不许另写一套取价算法');
   const fs = require('fs'), path = require('path');
-  const src = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'planapprove', 'index.js'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'planapprove', 'logic.js'), 'utf8');   // 问1081-26：壳化后逻辑真本在 logic.js
   ok(/utils\/price\.js/.test(src), '取价走公共模块 utils/price.js');
   ok(!/mill\s*-\s*103/.test(src), '没有把价差 103 写死在页面里');
 

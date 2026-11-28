@@ -15,7 +15,7 @@ ok(/target\.voided\s*=\s*!!\(o && o\.voided\b/.test(api),
 
 console.log('\n② actQPlans .field() 取 todoSealed');
 // 在取 order 的 .field() 里必须有 todoSealed: true
-const fieldBlock = api.match(/\.field\(\{[^}]*warehouseBill[^}]*\}\)/);
+const fieldBlock = api.match(/\.field\(\{[^}]*warehouseBill[^}]*wbRequired[^}]*\}\)/);   // 取 order 的那一处（带 wbRequired 的是 actQPlans 这块，前面另有只取回款字段的小块）
 ok(fieldBlock && /todoSealed:\s*true/.test(fieldBlock[0]),
    'actQPlans 的 .field() 取了 todoSealed');
 
@@ -33,7 +33,7 @@ console.log('\n⑤ 看板三个计数（缺凭证、未结算、未开票）都�
 // 三个 count 查询都在 actQBoot 里，都应该有 todoSealed: _.neq(true)
 const counts = api.match(/\.count\(\)/g) || [];
 // 找到 mode: _.neq('out') 开头的三个 count 查询
-const countBlocks = api.match(/db\.collection\(ORDERS\)\.where\(\{[^}]*mode: _\.neq\('out'\)[^}]*\}\)\.count\(\)/g) || [];
+const countBlocks = api.match(/db\.collection\(ORDERS\)\.where\((?:_\.and\(\[)?\{[^}]*mode: _\.neq\('out'\)[^}]*\}(?:, (?:nonExtQ\(\)|SA\.ownerQ\(_, ownS\))\]\))?\)\.count\(\)/g) || [];
 ok(countBlocks.length >= 3, '找到三个采购侧计数查询（找到 ' + countBlocks.length + ' 个）');
 countBlocks.forEach(function (block, i) {
   ok(/todoSealed:\s*_\.neq\(true\)/.test(block),

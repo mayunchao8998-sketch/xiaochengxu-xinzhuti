@@ -1,0 +1,20 @@
+<!-- 2026-10-19 问088 GH 组回答卡模板：数都由服务端给，这里只排版 -->
+<template name="c88lvl">
+  <view class="c88l fin">
+    <view class="c88h"><text class="c88w">来源级别</text><text class="c88s">来源</text><text class="c88p">价格（元/吨）</text></view>
+    <view class="c88r" wx:for="{{lvl.rows}}" wx:for-item="r" wx:key="k"><view class="c88w"><text class="c88t {{r.cls}}" data-id="{{id}}" bindtap="onC88Lvl" aria-role="button">{{r.lvl}}</text></view><text class="c88s">{{r.src}}</text><text class="c88p">{{r.price}}</text></view>
+  </view>
+</template>
+<template name="c88sheet">
+  <view class="scrim" bindtap="closeC88"></view>
+  <view class="sxh sheet c88sh">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="closeC88" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="sht sxt">{{sh.title}}</view>
+    <view class="c88h"><text class="c88w">来源级别</text><text class="c88s">来源</text><text class="c88p">价格（元/吨）</text><text class="c88a">取价时间</text></view>
+    <view class="c88r" wx:for="{{sh.rows}}" wx:for-item="r" wx:key="k"><view class="c88w"><text class="c88t {{r.cls}}">{{r.lvl}}</text></view><text class="c88s">{{r.src}}</text><text class="c88p">{{r.price}}</text><text class="c88a">{{r.at}}</text></view>
+  </view>
+</template>
+<template name="c88cells">
+  <view class="c88g"><view class="c88c" wx:for="{{cells}}" wx:for-item="c" wx:key="k"><text class="c88ck">{{c.k}}</text><text class="c88cv">{{c.v}}</text></view></view>
+</template>

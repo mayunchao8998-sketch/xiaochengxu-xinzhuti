@@ -35,7 +35,7 @@ async function joinAs(openid, name, role, phone, company) {
   if (!bp.ok) return { step: 'bindPhone', r: bp };
   const ev = { action: 'register', name: name, role: role, phone: phone, phoneSig: bp.data.phoneSig };
   if (company) ev.company = company;   // 客户必须填公司全称
-  if (['keeper', 'sales', 'purchase', 'boss'].indexOf(role) >= 0) ev.orgUnit = '物资贸易总部';
+  if (['keeper', 'sales', 'purchase', 'boss'].indexOf(role) >= 0) ev.orgUnit = (role === 'keeper' || role === 'boss') ? '贸易分公司' : '贸易分公司';   // 问091-1：取消科室不再可选，按岗位原身份给保留单位
   const rg = await call(openid, ev);
   return { step: 'register', r: rg, sig: bp.data.phoneSig };
 }
@@ -91,8 +91,8 @@ async function joinAs(openid, name, role, phone, company) {
   for (const [oid, nm, role] of [['o-n4', '新领导', 'boss'], ['o-n2', '新业务', 'sales'], ['o-n5', '新客户', 'guest']]) {
     as(oid);
     const c = await ai.main({ action: 'aiConfig' });
-    const want = { boss: 500, sales: 100, guest: 10 }[role];
-    ok(c.ok && c.data.myLimit && c.data.myLimit.calls === want, nm + ' 的 AI 额度是每天 ' + want + ' 次：' + JSON.stringify(c.data.myLimit));
+    const want = { boss: { calls: 500, tokens: 1500000 }, sales: { calls: 50, tokens: 150000 }, guest: { calls: 3, tokens: 5000 } }[role];   // 问966（2026-11-11 审核裁）：领导档 500 次·150 万、库管／业务经理／物采 50 次·15 万；客户 3 次·5000（calls 与 tokens 都等值）
+    ok(c.ok && c.data.myLimit && c.data.myLimit.calls === want.calls && c.data.myLimit.tokens === want.tokens, nm + ' 的 AI 额度是每天 ' + want.calls + ' 次·' + want.tokens + ' token：' + JSON.stringify(c.data.myLimit));
   }
   as('o-n6');
   const w = await ai.main({ action: 'aiConfig' });
@@ -116,7 +116,7 @@ async function joinAs(openid, name, role, phone, company) {
   // 重新申请：改成正确岗位再提交一次
   PHONE_MAP['c-o-bad2'] = '13700000099';
   const bp2 = await call('o-bad', { action: 'bindPhone', code: 'c-o-bad2' });
-  const rg2 = await call('o-bad', { action: 'register', name: '填错的', role: 'sales', orgUnit: '物资贸易总部', phone: '13700000099', phoneSig: bp2.ok ? bp2.data.phoneSig : '' });
+  const rg2 = await call('o-bad', { action: 'register', name: '填错的', role: 'sales', orgUnit: '贸易分公司', phone: '13700000099', phoneSig: bp2.ok ? bp2.data.phoneSig : '' });
   ok(rg2.ok, '被驳回之后可以改岗位重新申请（不是填错一次就永远进不来）：' + (rg2.msg || '已重新提交'));
   ok(S.users.find(u => u._openid === 'o-bad').status === 'pending', '重新申请后回到待审');
 

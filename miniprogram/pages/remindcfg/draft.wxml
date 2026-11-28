@@ -1,0 +1,12 @@
+<view class="page iv {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <block wx:if="{{!loading && !error}}">
+    <view class="iv-d dr {{sel === item.id ? 'sel' : ''}}" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">
+      <view class="iv-dh"><text class="iv-dt">规则草稿</text><text class="iv-ds">{{item.st}}</text></view>
+      <view class="iv-dn">{{item.name}}</view>
+      <view class="nmg"><view class="nmc"><text class="nmk">门槛（{{item.unit}}）</text><text class="nmv">{{item.to}}</text></view><view class="nmc"><text class="nmk">原值（{{item.unit}}）</text><text class="nmv">{{item.from}}</text></view></view>
+      <text class="dr-t" wx:if="{{item.pend}}">审后生效</text>
+    </view>
+  </block>
+  <view class="iv-ft" wx:if="{{canReview && sel}}"><view class="gcap full"><view class="iv-b gcap-b red {{busy ? 'off' : ''}}" data-d="back" bindtap="review"><text class="zx gi"></text>退回</view><view class="iv-b ce gcap-b {{busy ? 'off' : ''}}" data-d="pass" bindtap="review"><text class="zk gi"></text>通过并生效</view></view></view>
+</view>

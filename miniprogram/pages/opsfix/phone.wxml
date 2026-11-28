@@ -1,0 +1,13 @@
+<view class="vb5 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="hd"><text class="t">{{item.who}}</text><text class="tag {{item.cls}}">{{item.tag}}</text></view>
+    <view class="sub">{{item.roleName}}</view>
+    <view class="gcap mini" wx:if="{{item.can}}" data-i="{{index}}" bindtap="ask"><view class="gcap-b"><text class="lic-sh gi"></text>要求重新验证</view></view>
+  </view>
+</view>
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{open}}" title="{{cur.who}}" mask-close="{{false}}" bind:close="close">
+  <input class="in" cursor-spacing="120" placeholder="原因" value="{{reason}}" bindinput="onReason" maxlength="60" />
+  <view class="er" wx:if="{{rerr}}">{{rerr}}</view>
+  <view slot="foot" class="ft"><view class="gcap full btn {{reason ? '' : 'off'}}" bindtap="confirm"><view class="gcap-b"><text class="zk gi"></text>确定要求</view></view></view>
+</sheet>

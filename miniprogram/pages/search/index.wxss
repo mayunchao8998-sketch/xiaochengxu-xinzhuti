@@ -1,0 +1,59 @@
+/* 2026-10-05 E13 搜索页：照 docs/设计/五页预览-20261005「搜索-2搜索页」逐项（设计稿 px ×2 = rpx） */
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 0 calc(64rpx + env(safe-area-inset-bottom));background:transparent;}
+/* 顶：搜索框＋取消 */
+.sh{display:flex;align-items:center;gap:16rpx;padding:16rpx 32rpx 0;position:relative;}
+.sbar{flex:1;display:flex;align-items:center;gap:16rpx;height:80rpx;padding:0 24rpx;border-radius:999rpx;box-sizing:border-box;background:linear-gradient(180deg,rgba(255,255,255,.66),rgba(255,255,255,.42));border:2rpx solid var(--white-a9);box-shadow:var(--sh-glass),var(--sh-float);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);font-size:var(--fs-2);}
+.sbar .v{flex:1;height:80rpx;font-size:var(--fs-2);color:var(--sand-12);}
+.phd{color:var(--sand-9);}
+.mg{width:32rpx;height:32rpx;background:var(--sand-11);-webkit-mask:var(--zs);flex:none;}
+.sbar .x{width:32rpx;height:32rpx;border-radius:16rpx;background:rgba(95,99,104,.35);color:var(--sand-2);font-size:var(--fs-1);line-height:32rpx;text-align:center;flex:none;}
+.cn{color:var(--ink2);font-size:var(--fs-2);flex:none;padding:16rpx 0;}
+/* 类别切换 */
+.seg{display:flex;background:rgba(70,76,82,.10);border-radius:24rpx;padding:8rpx;margin:24rpx 32rpx 0;}
+.seg view{flex:1;text-align:center;font-size:var(--fs-2);}
+.seg view.on{font-weight:600;}
+/* 玻璃块 */
+.glass{margin:24rpx 32rpx 0;border-radius:32rpx;background:linear-gradient(180deg,rgba(255,255,255,.60),rgba(255,255,255,.30));border:2rpx solid var(--white-a9);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:var(--sh-glass),var(--sh-sheet);}
+.glass.rs{padding:8rpx 24rpx;}
+.glass.sk{padding:16rpx 24rpx;}
+.sk8{height:24rpx;border-radius:16rpx;background:rgba(95,99,104,.14);margin:24rpx 8rpx;}
+/* 结果行：类型标 · 单号 / 两格数格 / 状态 */
+.sr{display:flex;align-items:center;padding:24rpx 8rpx;border-bottom:1rpx solid var(--sand-a4);min-height:88rpx;box-sizing:border-box;}
+.sr:last-child{border-bottom:0;}
+.sr-hv{opacity:.7;}
+.sr .a{flex:1;min-width:0;}
+.t1{display:flex;align-items:center;font-size:var(--fs-2);font-weight:600;color:var(--sand-12);}
+.t1 .tt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;}
+.tp{padding:0;border-radius:0;background:transparent;display:inline-flex;font-size:var(--fs-1);color:var(--sand-11);margin-right:16rpx;font-weight:400;flex:none;}
+.hl{background:rgba(214,196,160,.55);border-radius:8rpx;padding:0 0rpx;}
+.nc{display:flex;margin-top:8rpx;}
+.nc > view{width:192rpx;flex:none;min-width:0;}
+.nc > view:first-child{width:208rpx;}
+.nc .l{display:block;font-size:var(--fs-1);color:var(--sand-9);}
+.nc .n{display:block;font-size:var(--fs-2);font-weight:600;color:var(--ink2);margin-top:0rpx;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16rpx;}
+.pill{display:inline-flex;align-items:center;font-size:var(--fs-1);color:var(--warnfg);margin-left:16rpx;flex:none;}
+.pill.g{color:var(--cel-ink);}
+.pill.n{color:var(--sand-11);}
+.pill.r{color:var(--red);}
+/* 空结果（无权与不存在同一画面） */
+.emp{text-align:center;padding-top:192rpx;}
+.emp .ic{width:128rpx;height:128rpx;margin:0 auto 32rpx;border-radius:999rpx;background:rgba(95,99,104,.10);display:flex;align-items:center;justify-content:center;}
+.emp .ic .mg{width:48rpx;height:48rpx;}
+.emp .et{font-size:var(--fs-3);font-weight:600;color:var(--ink2);}
+/* .lite 降级：实色＋1px 线，去 blur／投影（同设计「.lite 降级」帧） */
+.lite .glass,.lite .sbar{background:#FAFAF8;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:2rpx solid var(--sand-5);}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 10-17 间距：热区撑到 88rpx，不改版面 */
+.sbar .x{position:relative;}
+.sbar .x::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+.cn{position:relative;}
+.cn::after{content:'';position:absolute;left:50%;top:50%;width:88rpx;min-width:100%;height:88rpx;transform:translate(-50%,-50%);}
+/* 落地B3b 行273：*/
+.glass.rs,.lite .glass.rs{background:transparent;border:none;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;}
+.pill,.pill.g,.pill.n,.pill.r{padding:0;border-radius:0;background:transparent;}
+/* 问1044 搜索：分段去灰槽，选中项中性玻璃胶囊 88rpx */
+.seg.seg{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;border-radius:0;}
+.seg view{display:flex;align-items:center;justify-content:center;height:88rpx;padding:0;border-radius:999rpx;color:var(--cel-ink);}
+.seg view.on{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);}
+.lite .seg view.on{background:#FFFEFC;box-shadow:var(--sh-ring);}

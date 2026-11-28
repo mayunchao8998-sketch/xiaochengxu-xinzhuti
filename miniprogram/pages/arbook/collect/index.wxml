@@ -1,0 +1,44 @@
+<import src="../head.wxml" />
+<view class="ar">
+  <proxybar />
+  <template is="arhead" data="{{unit, tab, canExport}}" />
+  <view class="empty" wx:if="{{!ready}}">加载中</view>
+  <view class="empty fail" wx:elif="{{err}}" bindtap="load">{{err}}　点这里重试</view>
+  <block wx:else>
+    <view class="ng c2 r2">
+      <view class="nc" wx:for="{{bk}}" wx:key="k"><view class="nk">{{item.k}}</view><view class="nv {{item.c}}">{{item.v}}</view></view>
+    </view>
+    <view class="gt">逾期客户</view>
+    <view class="empty" wx:if="{{!rows.length}}">没有逾期客户</view>
+    <view class="row" wx:for="{{rows}}" wx:key="key" data-k="{{item.key}}" bindtap="onRow">
+      <view class="rh"><text class="rn">{{item.name}}</text><text class="tg {{item.tag}}" wx:if="{{item.tag}}">逾期 {{item.days}} 天</text></view>
+      <view class="ng c2 r2">
+        <view class="nc"><view class="nk">逾期金额（元）</view><view class="nv red">{{item.over}}</view></view>
+        <view class="nc"><view class="nk">最早到期</view><view class="nv">{{item.due || '—'}}</view></view>
+        <view class="nc"><view class="nk">最长逾期（天）</view><view class="nv">{{item.days}}</view></view>
+        <view class="nc"><view class="nk">下次跟进</view><view class="nv">{{item.next || '—'}}</view></view>
+      </view>
+      <view class="nt" wx:if="{{item.lastTxt}}">{{item.lastTxt}}</view>
+    </view>
+  </block>
+  <view class="fade"></view>
+  <view class="fbar"><view class="gcap full"><view class="gcap-b fb cel" bindtap="openSheet" aria-role="button"><text class="zp gi"></text>记一次催收</view><view class="gcap-b fb" wx:if="{{canExport}}" bindtap="onExport" aria-role="button">导出催收表</view></view></view>
+
+  <block wx:if="{{sheet}}">
+    <view class="mask" bindtap="closeSheet" catchtouchmove="noop"></view>
+    <view class="sxh sxo sheet" catchtap="noop">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeSheet" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="st sxt">记一次催收</view>
+      <view class="sxs">
+      <view class="fr"><text class="fk">客户</text><picker class="fv" range="{{names}}" value="{{ci}}" bindchange="onCust"><text>{{names[ci]}}</text><text class="ar2"> <text class="zf"></text></text></picker></view>
+      <view class="fr"><text class="fk">方式</text><view class="fv ch"><view class="chip {{way === w ? 'on' : ''}}" wx:for="{{ways}}" wx:for-item="w" wx:key="*this" data-w="{{w}}" bindtap="onWay">{{w}}</view></view></view>
+      <view class="fr"><text class="fk">备注</text><input class="fv fin" value="{{note}}" cursor-spacing="160" maxlength="500" placeholder="对方怎么说" bindinput="onNote" /></view>
+      <view class="fr"><text class="fk">下次跟进</text><picker class="fv" mode="date" value="{{nextAt}}" bindchange="onNext"><text>{{nextAt || '请选择'}}</text><text class="ar2"> <text class="zf"></text></text></picker></view>
+      <view class="fr"><text class="fk">答应付（元）</text><input class="fv fin" type="digit" cursor-spacing="160" value="{{promise}}" placeholder="0.00" bindinput="onPromise" /></view>
+      <view class="serr" wx:if="{{serr}}">{{serr}}</view>
+      <view class="sbtn {{busy ? 'off' : ''}}" bindtap="submit" aria-role="button">{{busy ? '记账中' : '记上'}}</view>
+      </view>
+    </view>
+  </block>
+</view>

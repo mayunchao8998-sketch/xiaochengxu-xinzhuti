@@ -1,0 +1,19 @@
+/* 问600 出入库单钮（染色玻璃）变量随组件走，不占主包 */
+.iob{--kibf:linear-gradient(180deg,rgba(63,96,72,.145),rgba(63,96,72,.068));--kshib:inset 0 0 0 1rpx rgba(60,40,20,.11),inset 0 0 0 2rpx rgba(255,255,255,.75),0 2rpx 8rpx rgba(60,40,20,.04);--kibink:#3F6048;}
+.iob.lite{--kibf:#E5E9E3;--kshib:inset 0 0 0 1rpx rgba(60,40,20,.11),inset 0 0 0 2rpx rgba(255,255,255,.75);}
+/* 问600 集采「出入库单」（预览 问600-1-集采-物采-回填后-375）：一块玻璃一批一段，三格数＋两颗青瓷染色玻璃钮（高 88） */
+.iob{ padding:32rpx 40rpx 8rpx; }
+.iob-b{ padding:8rpx 0 40rpx; }
+.iob-b + .iob-b{ padding-top:40rpx; border-top:1rpx solid var(--sand-a4); }
+.iob-h{ display:flex; align-items:baseline; justify-content:space-between; }
+.iob-t{ flex:1; min-width:0; font-size:var(--fs-3); font-weight:600; color:var(--numink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.iob-d{ flex-shrink:0; margin-left:16rpx; font-size:var(--fs-1); color:var(--gray); font-variant-numeric:tabular-nums; }
+.iob-n{ margin-top:24rpx; }
+.iob-v{ font-size:var(--fs-3); color:var(--numink); }
+.iob-bs{ display:flex; margin-top:32rpx; }
+.iob-btn{ flex:1; min-width:0; height:88rpx; display:flex; align-items:center; justify-content:center; gap:16rpx; border-radius:999rpx; font-size:var(--fs-3); font-weight:600; color:var(--kibink); background:var(--kibf); box-shadow:var(--kshib); transition:var(--rl); }
+.iob-btn + .iob-btn{ margin-left:24rpx; }
+.iob-btn:active{ transform:scale(.97); transition:var(--pr); }
+.lite .iob-btn{ background:var(--kibf); box-shadow:var(--kshib); }
+.iob-all{ height:88rpx; line-height:88rpx; text-align:center; font-size:var(--fs-2); color:var(--ink); border-top:1rpx solid var(--sand-a4); }
+.iob-fail{ border-top:0; }

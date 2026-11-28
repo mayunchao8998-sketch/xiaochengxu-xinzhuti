@@ -35,9 +35,9 @@ const dd = (n) => { const d = new Date(T + 'T00:00:00Z'); d.setUTCDate(d.getUTCD
   // 2. 撑几天：在库=100-42=58；近14天出库 10+20+12=42，分母=14（日历天），日均=3.0；撑=round(58/3)=19
   const o2 = [
     { mode: 'in', voided: false, date: dd(30), items: [{ spec: 'Φ12×9000', weight: 100, costPrice: 3000, costAmount: 300000 }] },
-    { mode: 'out', voided: false, date: dd(10), items: [{ spec: 'Φ12×9000', weight: 10 }] },
-    { mode: 'out', voided: false, date: dd(6),  items: [{ spec: 'Φ12×9000', weight: 20 }] },
-    { mode: 'out', voided: false, date: dd(2),  items: [{ spec: 'Φ12×9000', weight: 12 }] }
+    { mode: 'out', wbConfirmed: true, voided: false, date: dd(10), items: [{ spec: 'Φ12×9000', weight: 10 }] },
+    { mode: 'out', wbConfirmed: true, voided: false, date: dd(6),  items: [{ spec: 'Φ12×9000', weight: 20 }] },
+    { mode: 'out', wbConfirmed: true, voided: false, date: dd(2),  items: [{ spec: 'Φ12×9000', weight: 12 }] }
   ];
   const st2 = core.stockBySpec(o2, [], T)['Φ12×9000'];
   const from = core.ymdAdd(T, -14);
@@ -58,17 +58,22 @@ const dd = (n) => { const d = new Date(T + 'T00:00:00Z'); d.setUTCDate(d.getUTCD
   console.log('  · 库龄（两批加权、非取最早）：');
   cmp('    库龄 age(=15，若取最早会是20)', 15, s3.age);
 
-  // 4. 毛利：一单两规格，specA 10t 售3300 成本3000；specB 5t 售3200 无进价(暂估)成本按0。手算 gross=49000-30000=19000，noAvgW=5
+  // 2026-10-11 夹具补单号（终审 P1-X2 先进先出来源无单号即判有误、不再退回旧口径）：只给 o4 两张单补 code，手算数与判定条件不动。
+  // 4. 毛利：一单两规格，specA 10t 售3300 成本3000；specB 5t 售3200 无进价(暂估)成本按0。旧手算 gross=49000-30000=19000；V1-2 起 specB 待核移出 → 3000，noAvgW=5
   const o4 = [
-    { mode: 'in', voided: false, date: dd(25), items: [{ spec: 'Φ16×9000', weight: 100, costPrice: 3000, costAmount: 300000, settled: true }] },
-    { mode: 'out', voided: false, date: dd(5), party: 'X', channel: 'external',
+    { code: 'D103-I1', mode: 'in', voided: false, date: dd(25), items: [{ spec: 'Φ16×9000', weight: 100, costPrice: 3000, costAmount: 300000, settled: true }] },
+    { code: 'D103-O1', mode: 'out', wbConfirmed: true, voided: false, date: dd(5), party: 'X', channel: 'external',
       items: [{ spec: 'Φ16×9000', weight: 10, salePrice: 3300, saleAmount: 33000 }, { spec: 'Φ20×9000', weight: 5, salePrice: 3200, saleAmount: 16000 }] }
   ];
   const bw = core.bizWindow(o4, [], dd(31), T);
-  console.log('  · 毛利（含暂估规格成本按0）：');
+  console.log('  · 毛利（无进价规格待核，不进毛利）：');
   cmp('    销售额 sale', 49000, bw.sale);
   cmp('    成本 cost(暂估specB算0)', 30000, bw.cost);
-  cmp('    毛利 gross', 19000, bw.gross);
+  // 2026-10-03 V1-2 口径变更（报审核）：先进先出下 specB 此前无货 → 待核，5 吨和它的 16000 收入同组移出毛利，不再「成本按 0 虚增毛利」。
+  // 手算 gross = (49000 − 16000) − 30000 = 3000（原手算 19000 是旧口径：收入算进、成本按 0）；销售额 sale 仍是全额 49000。
+  cmp('    毛利 gross(specB 待核移出)', 3000, bw.gross);
+  cmp('    计毛利销售额 gSale', 33000, bw.gSale);
+  cmp('    待核收入 pendSale', 16000, bw.pendSale);
   cmp('    无进价吨 noAvgW', 5, bw.noAvgW);
 
   // 6. 装订齐不齐：有stamp+bill+head，无tail。手算 出库单本=缺(车尾)、提货单本=齐(有bill)
@@ -90,8 +95,8 @@ const dd = (n) => { const d = new Date(T + 'T00:00:00Z'); d.setUTCDate(d.getUTCD
   const o5 = [
     { mode: 'in', voided: false, date: '2026-08-20', code: 'I0', items: [{ spec: 'Φ16×9000', weight: 10, costPrice: 3000, costAmount: 30000 }] },
     { mode: 'in', voided: false, date: '2026-09-05', code: 'I1', items: [{ spec: 'Φ16×9000', weight: 5, costPrice: 3000, costAmount: 15000 }] },
-    { mode: 'out', voided: false, date: '2026-09-10', code: 'O1', items: [{ spec: 'Φ16×9000', weight: 3, salePrice: 3300, saleAmount: 9900 }] },  // 改过：现在3t
-    { mode: 'out', voided: true,  date: '2026-09-12', code: 'O2', items: [{ spec: 'Φ16×9000', weight: 2, salePrice: 3300, saleAmount: 6600 }] }   // 作废
+    { mode: 'out', wbConfirmed: true, voided: false, date: '2026-09-10', code: 'O1', items: [{ spec: 'Φ16×9000', weight: 3, salePrice: 3300, saleAmount: 9900 }] },  // 改过：现在3t
+    { mode: 'out', wbConfirmed: true, voided: true,  date: '2026-09-12', code: 'O2', items: [{ spec: 'Φ16×9000', weight: 2, salePrice: 3300, saleAmount: 6600 }] }   // 作废
   ];
   let sfcEnd = null, sfcId = null;
   try {

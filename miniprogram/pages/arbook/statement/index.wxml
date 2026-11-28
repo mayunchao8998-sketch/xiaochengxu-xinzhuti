@@ -1,0 +1,53 @@
+<import src="../head.wxml" />
+<view class="ar">
+  <proxybar />
+  <template is="arhead" data="{{unit, tab, canExport: false}}" />
+  <view class="empty" wx:if="{{!ready}}">加载中</view>
+  <view class="empty fail" wx:elif="{{err}}" bindtap="load">{{err}}　点这里重试</view>
+  <view class="empty" wx:elif="{{!st}}">还没有应收客户</view>
+  <block wx:else>
+    <view class="rh" style="margin-top:48rpx">
+      <picker class="rn" range="{{names}}" value="{{ci < 0 ? 0 : ci}}" bindchange="onCust"><text>{{ci >= 0 ? names[ci] : ''}}</text></picker>
+      <picker mode="month" value="{{month}}" bindchange="onMonth"><text class="rc" style="font-size:var(--fs-2)">{{month}} <text class="zf"></text></text></picker>
+    </view>
+    <view class="ng c2 r2">
+      <view class="nc"><view class="nk">期初（元）</view><view class="nv">{{st.open}}</view></view>
+      <view class="nc"><view class="nk">本期发货（元）</view><view class="nv">{{st.ship}}</view></view>
+      <view class="nc"><view class="nk">本期回款（元）</view><view class="nv">{{st.pay}}</view></view>
+      <view class="nc"><view class="nk">期末（元）</view><view class="nv cel">{{st.close}}</view></view>
+    </view>
+    <view class="ng c2 r2">
+      <view class="nc"><view class="nk">客户确认</view><view class="nv {{cf.tone}}">{{cf.state}}</view></view>
+      <view class="nc"><view class="nk">确认日期</view><view class="nv">{{cf.at}}</view></view>
+      <view class="nc"><view class="nk">确认人</view><view class="nv">{{cf.who}}</view></view>
+      <view class="nc"><view class="nk">确认方式</view><view class="nv">{{cf.way}}</view></view>
+    </view>
+    <view class="tb">
+      <view class="tr h"><text class="c-d">日期</text><text class="c-c">单号</text><text class="c-n">发货（元）</text><text class="c-n">回款（元）</text><text class="c-n">余额（元）</text></view>
+      <view class="tr {{item.k === 'sum' ? 'sum' : ''}}" wx:for="{{tb}}" wx:key="index">
+        <text class="c-d">{{item.date}}</text>
+        <view class="c-c"><view class="l1">{{item.code}}</view><view class="l2" wx:if="{{item.sub}}">{{item.sub}}</view></view>
+        <text class="c-n">{{item.ship}}</text><text class="c-n">{{item.pay}}</text><text class="c-n">{{item.bal}}</text>
+      </view>
+    </view>
+  </block>
+  <block wx:if="{{ready && !err && st}}">
+    <view class="fade"></view>
+    <view class="fbar"><view class="fb {{canConfirm ? '' : 'cel'}}" bindtap="onExport" aria-role="button">导出对账单</view><view class="fb cel" wx:if="{{canConfirm}}" bindtap="openSheet" aria-role="button">客户确认</view></view>
+  </block>
+  <block wx:if="{{sheet}}">
+    <view class="mask" bindtap="closeSheet" catchtouchmove="noop"></view>
+    <view class="sxh sxo sheet" catchtap="noop">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeSheet" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="st sxt">客户确认对账单</view>
+      <view class="sxs">
+      <view class="tb2"><text class="tk">客户方确认人</text><input class="tin" cursor-spacing="160" maxlength="30" value="{{contact}}" placeholder="姓名" bindinput="onContact" /></view>
+      <view class="tb2"><text class="tk">确认方式</text><view class="ch"><view class="chip {{way === w ? 'on' : ''}}" wx:for="{{ways}}" wx:for-item="w" wx:key="*this" data-w="{{w}}" bindtap="onWay">{{w}}</view></view></view>
+      <view class="tb2"><text class="tk">备注</text><input class="tin" cursor-spacing="160" maxlength="200" value="{{note}}" placeholder="选填" bindinput="onNote" /></view>
+      <view class="serr" wx:if="{{serr}}">{{serr}}</view>
+      <view class="sbtn {{busy ? 'off' : ''}}" bindtap="submit" aria-role="button">{{busy ? '记账中' : '记上'}}</view>
+      </view>
+    </view>
+  </block>
+</view>

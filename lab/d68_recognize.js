@@ -10,7 +10,7 @@ require('./clock_after_launch');   // 核销/撤销是上线后的操作：封�
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const XLSX = require('xlsx-js-style');
 const { load, S, as, stub } = require('./load');
-const KU = path.resolve(__dirname, '../..') + '/厂边库';
+const { KU, need } = require('./extdata');   // 厂边库位置可用 KU 改
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 const FILES = {};
@@ -55,7 +55,7 @@ function zipStore(list) {
   console.log('\n【d68】表格识别补测（真文件）');
 
   console.log('\n══ ① 钢厂指导价表 ══');
-  const pf = KU + '/08-钢厂指导价/2026-08/太原建筑钢材工程采购指导价-20260828-小程序导入用.xlsx';
+  const pf = need(KU + '/08-钢厂指导价/2026-08/太原建筑钢材工程采购指导价-20260828-小程序导入用.xlsx');
   let r = await st('o-s', { action: 'priceParse', fileID: put(pf) });
   ok(!r.ok, '业务经理不能导指导价：' + r.msg);
   r = await st('o-p', { action: 'priceParse', fileID: put(pf) });
@@ -69,7 +69,7 @@ function zipStore(list) {
   ok(r.ok && r.rows.every(x => x.price === x.mill - 110), '换价差 110 照算');
 
   console.log('\n══ ② 我方定价单（8 月「乙方」版 / 9 月「采购方」版）══');
-  const QD = KU + '/09-我方销售结算单/';
+  const QD = need(KU + '/09-我方销售结算单/');
   const quotes = [
     ['2026-08/我方定价单-立昂-20260831.xlsx', '山西立昂钢铁有限公司'],
     ['2026-08/我方定价单-超跃-20260830.xlsx', '山西超跃钢铁有限公司'],
@@ -91,7 +91,7 @@ function zipStore(list) {
   }
 
   console.log('\n══ ③ 税控开票数据表 ══');
-  const INV = KU + '/10-发票/2026-08/';
+  const INV = need(KU + '/10-发票/2026-08/');
   const want = { '26142000001227471676': 226971.68, '26142000001226895196': 3073178.44 };
   r = await st('o-p', { action: 'saleInvoiceParse', fileName: 'x.xlsx', fileID: put(INV + '建投物贸开票数据-20260810至20260816.xlsx') });
   ok(!r.ok, '物采不能走销项票识别：' + r.msg);
@@ -134,6 +134,41 @@ function zipStore(list) {
   } else {
     ok(!!r.needConfirm, '造的入库单与票对不平时，要求人工确认（不静默核销）：' + r.msg);
   }
+
+  console.log('\n══ ⑤ 集采分公司核销只在本单位寄存单范围内（问524；问589 d68：_csScope 经 settleRun→settleWrite 传下）══');
+  const CSU = require('../cloudfunctions/settle/orgunits.js').CS_UNIT;
+  const HQ = require('../cloudfunctions/settle/orgunits.js').CONSIGN_UNITS[1];
+  S.users.push({ _id: 'u-c', _openid: 'o-c', name: '集采物采', role: 'purchase', status: 'active', orgUnit: CSU },
+               { _id: 'u-h', _openid: 'o-h', name: '本部物采', role: 'purchase', status: 'active', orgUnit: HQ });
+  const seedCs = () => {
+    S.orders = []; S.reqs = []; n = 0;
+    lines2.slice(1).filter(x => Number(x[iQty]) > 0).forEach(x => {
+      n++;
+      const it = () => [{ spec: String(x[iSpec]).replace('Ф', 'Φ'), weight: Number(x[iQty]), settled: true, costAmount: Number(x[iInc]), costPrice: Number(x[iInc]) / Number(x[iQty]) }];
+      S.orders.push({ _id: 'cs' + n, code: 'CS' + n, mode: 'in', date: '2026-08-2' + (n % 3 + 1), voided: false, settleStatus: 'settled', stockOwner: CSU, orgUnit: CSU, items: it() });
+      S.orders.push({ _id: 'hq' + n, code: 'HQ' + n, mode: 'in', date: '2026-08-2' + (n % 3 + 1), voided: false, settleStatus: 'settled', stockOwner: HQ, orgUnit: HQ, items: it() });
+      S.orders.push({ _id: 'zy' + n, code: 'ZY' + n, mode: 'in', date: '2026-08-2' + (n % 3 + 1), voided: false, settleStatus: 'settled', items: it() });
+    });
+  };
+  const csRun = async (mod) => {
+    seedCs(); as('o-c');
+    const rr = await mod.main({ action: 'invoiceApply', fileID: zid });
+    return { r: rr, cs: S.orders.filter(o => /^cs/.test(o._id) && o.invoiceStatus === 'invoiced').length, zy: S.orders.filter(o => /^zy/.test(o._id) && o.invoiceStatus === 'invoiced').length };
+  };
+  seedCs();
+  r = await st('o-h', { action: 'invoiceApply', fileID: zid });
+  const cnt = p => S.orders.filter(o => p.test(o._id) && o.invoiceStatus === 'invoiced').length;
+  // 问753（问524／526 本部同集采）：本部物采照贸易开放核销，只核本部自己的寄存单；旧断言「本部不核发票」作废，改为严格的新口径
+  ok(r.msg !== '内部寄存货不核发票、不回填结算价', '本部物采核销：不再被「内部寄存货不核发票」闸挡（' + r.msg + '）');
+  ok(cnt(/^hq/) > 0 && cnt(/^cs/) === 0 && cnt(/^zy/) === 0, '本部核销只标本部寄存单（本部 ' + cnt(/^hq/) + '、集采 ' + cnt(/^cs/) + '、自营 ' + cnt(/^zy/) + '）：拿不到集采与自营的单');
+  let c = await csRun(settle);
+  ok(c.r.ok && !c.r.unknown, '集采物采核销不报「还没确认是否提交上」：' + JSON.stringify(c.r).slice(0, 160));
+  ok(c.cs > 0 && c.zy === 0, '集采核销只标本单位寄存单（寄存 ' + c.cs + '、自营 ' + c.zy + '）');
+  ok(cnt(/^hq/) === 0, '集采核销不碰本部寄存单（本部 ' + cnt(/^hq/) + '）');
+  // 反证：_csScope 传空值下去，集采范围用例必红
+  const settleNull = load('cloudfunctions/settle/index.js', { replace: [{ from: 'return settleWrite(act, event, _who, _role, _csScope); }', to: "return settleWrite(act, event, _who, _role, ''); }" }] });
+  c = await csRun(settleNull);
+  ok(!(c.r.ok && c.cs > 0 && c.zy === 0), '反证：_csScope 传空值时集采范围用例变红（寄存 ' + c.cs + '、自营 ' + c.zy + '）');
 
   console.log(bad === 0 ? '\n✅ d68 全部通过' : ('\n❌ d68 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

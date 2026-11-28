@@ -1,0 +1,9 @@
+.orb { position: relative; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 32% 28%, #FDFBF7 0%, #e8e4f2 38%, #cfd8e6 72%, #d9cfc2 100%); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 8rpx 24rpx rgba(110,100,140,.22), inset 0 -8rpx 16rpx rgba(120,110,160,.16); animation: breathe 3.6s ease-in-out infinite; }
+.hue { position: absolute; left: -25%; top: -25%; width: 150%; height: 150%; background: conic-gradient(from 0deg, rgba(150,190,255,.0), rgba(190,150,255,.45), rgba(255,200,150,.40), rgba(150,230,200,.40), rgba(150,190,255,.0)); opacity: .55; }
+.hl { position: absolute; left: 14%; top: 10%; width: 46%; height: 34%; border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,0)); }
+.think .hue { opacity: .95; animation: flow 1.6s linear infinite; }
+@keyframes breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes flow { to { transform: rotate(360deg); } }
+.orb.lite { background: #E6E5E0; border: 0.5px solid #D6D4CD; box-shadow: none; animation: none; }
+.lite .hue, .lite .hl { display: none; }
+@media (prefers-reduced-motion: reduce) { .orb, .think .hue { animation: none; } }

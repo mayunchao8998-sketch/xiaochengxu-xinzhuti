@@ -1,7 +1,12 @@
 {
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
     "ai-confirm": "/components/ai-confirm/index",
-    "emptydraw": "/components/emptydraw/index"
+    "ocr-entry": "/components/ocr-entry/index",
+    "ocr-bar": "/components/ocr-bar/index",
+    "ocr-tag": "/components/ocr-tag/index",
+    "emptydraw": "/components/emptydraw/index",
+    "bookbar": "/components/bookbar/index"
   },
   "navigationBarTitleText": "销项发票导入"
 }

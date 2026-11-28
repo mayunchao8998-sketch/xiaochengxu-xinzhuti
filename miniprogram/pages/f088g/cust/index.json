@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "sheet": "/components/sheet/index",
+    "fade-blur": "/components/fade-blur/index"
+  },
+  "navigationBarTitleText": "客户详情"
+}

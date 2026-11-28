@@ -29,8 +29,10 @@ function seed() {
   const kj = (r.data && (r.data.job || r.data)) || {};
   const kb = (kj.wenxiBills || [])[0] || {};
   ok(r.ok && kb.bill && kb.stamp && kb.head && kb.tail, '9-1 库管：单据、章面、车头、车尾四组都在');
+  // 2026-09-24 隔离返修单 6（D9）：公司领导直查只放行待审批入库和他审批过的——这张记他批过
+  S.customer_stock_jobs[0].reviewByOpenid = 'o-b';
   as('o-b'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
-  ok(r.ok && (((r.data.job || r.data).wenxiBills || [])[0] || {}).stamp, '9-3 领导：四组（内部）');
+  ok(r.ok && (((r.data.job || r.data).wenxiBills || [])[0] || {}).stamp, '9-3 领导（他批过的这张）：四组（内部）');
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
   const gj = (r.data && (r.data.job || r.data)) || {};
   const raw = JSON.stringify(r.data || {});
@@ -79,20 +81,21 @@ function seed() {
   J().status = 'wenxi_pending'; r = await up('v3'); ok(r.ok, '　再重传 → 第 3 版');
   const wb = J().wenxiBills || [];
   const cur = wb.filter(b => !b.superseded);
+  // 2026-09-25 审核 5f：新拍的照片由 load.js 补成本单路径 wenxi/<单号>/…，下面三条按文件名结尾比（「原样保留」的意思不变）
   ok(wb.length === 3 && cur.length === 1 && cur[0].ver === 3 && wb.slice(0, 2).every(b => b.superseded && b.supersededAt && b.supersededBy && /重传/.test(b.supersededWhy)), '★ 9-1 三版都在；前两版标作废（时间、谁、原因），只有第 3 版当前有效');
-  ok(wb[0].head[0] === 'cloud://head-v1' && wb[1].head[0] === 'cloud://head-v2', '9-2 第 1、2 版 fileID 原样保留');
+  ok(/\/head-v1$/.test(wb[0].head[0]) && /\/head-v2$/.test(wb[1].head[0]), '9-2 第 1、2 版 fileID 原样保留');
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
   const g9 = JSON.stringify(r.data || {});
   ok(r.ok && g9.indexOf('cloud://head-v3') >= 0 && g9.indexOf('head-v1') < 0 && g9.indexOf('head-v2') < 0 && g9.indexOf('tail-v2') < 0, '★ 9-3 / 9-d 客户：只有第 3 版车头车尾，作废版 fileID 从不下发');
   as('o-w'); r = await api.main({ action: 'qWenxiTasks' });
   const t9 = ((r.data || []).find(x => x._id === 'cs_cs_1') || {}).trucks || [];
-  ok(r.ok && t9[0] && t9[0].head[0] === 'cloud://head-v3' && t9[0].done === true, '9-4 闻喜库任务：第 3 版，done 按当前有效版');
+  ok(r.ok && t9[0] && /\/head-v3$/.test(t9[0].head[0]) && t9[0].done === true, '9-4 闻喜库任务：第 3 版，done 按当前有效版');
   as('o-k'); r = await api.main({ action: 'confirmCustStock', id: 'cs_1', zone: 'A1' });
   ok(r.ok && J().confirmedOnVer === 3, '9-6 库管确认记下依据的是第 ' + J().confirmedOnVer + ' 版');
   global.wx.setStorageSync('user_role', 'keeper');
   const pk9 = mkPage('pages/detail/index.js', await H('o-k'));
   pk9.onLoad({ cs: 'cs_1' }); pk9.onShow(); await flush(); await flush(); await flush();
-  ok(((pk9.data.cs || {}).photoHist || []).map(h => h.ver).join(',') === '1,2' && (pk9.data.cs.photoGroups[2].urls[0] === 'cloud://head-v3'), '9-5 库管详情：当前第 3 版四组；第 1、2 版在「历史版本」');
+  ok(((pk9.data.cs || {}).photoHist || []).map(h => h.ver).join(',') === '1,2' && (/\/head-v3$/.test(pk9.data.cs.photoGroups[2].urls[0])), '9-5 库管详情：当前第 3 版四组；第 1、2 版在「历史版本」');
   // 9-7 老数据没有标记字段：最后一条 = 当前有效
   S.customer_stock_jobs[0].wenxiBills = [BILL('old1'), BILL('old2')];
   as('o-ga'); r = await api.main({ action: 'qCustStockDoc', id: 'cs_1' });
@@ -120,6 +123,21 @@ function seed() {
   ok(!r.ok && r.msg === '无权限或不存在', '　查不存在的：同一句');
   as('o-k'); r = await api.main({ action: 'custStockList' });
   ok(r.ok && (r.data.jobs || []).length === 4, '　库管照旧看全部');
+
+  console.log('\n五、C10（部分）计划「申请作废」并进「申请撤回」；跳转栈满清栈');
+  {
+    const PJ = R('pages/plan/index.js');
+    ok(/itemList: \['申请修改', '申请撤回'\]/.test(PJ) && /PA\.applyWithdraw\(p, this\._actHost\(\)\)/.test(PJ) && !/申请作废|askVoid/.test(PJ.replace(/\/\/[^\n]*/g, '')), '★ 10-5 / 10-6 计划 ActionSheet：「申请修改」「申请撤回」，没有「申请作废」（撤回走 applyPlanWithdraw 同一个函数）');
+    const G = require('../miniprogram/utils/go.js');
+    const calls = []; const sv = { nt: global.wx.navigateTo, rt: global.wx.redirectTo };
+    global.wx.navigateTo = o2 => { calls.push('nav'); o2.fail && o2.fail({ errMsg: 'navigateTo:fail webview count limit exceed' }); };
+    global.wx.redirectTo = o2 => { calls.push('redirectTo:' + o2.url); };
+    G.go('navigateTo', '/pages/detail/index?plan=P1', { what: '单据详情', hard: true });
+    global.wx.navigateTo = sv.nt; global.wx.redirectTo = sv.rt;
+    ok(calls.join(',') === 'nav,redirectTo:/pages/detail/index?plan=P1', '页面栈满 navigateTo 失败：redirectTo 同一页（审核定，不用 reLaunch，和 R10 冲突）（' + calls.join(',') + '）');
+    const MJ = R('pages/myplan/index.js');
+    ok(!/wx\.navigateTo\(|wx\.reLaunch\(/.test(MJ.replace(/\/\/[^\n]*/g, '')), 'myplan 不再直接 navigateTo / reLaunch，一律走 go.js');
+  }
 
   console.log(bad ? ('\n❌ d232 有 ' + bad + ' 处不对') : '\n✅ d232 全部通过');
   process.exit(bad ? 1 : 0);

@@ -44,6 +44,7 @@ W.offKeyboardHeightChange = fn => { kbListeners = kbListeners.filter(x => x !== 
   pg.pickCust({ currentTarget: { dataset: { n: '山西海锐建设有限公司' } } });
   pg.onCustBlur({ detail: { value: '山西' } });
   ok(pg.data.customerName === '山西海锐建设有限公司', '★ touchstart 选中候选、随后失焦带着半截「山西」：整名不被盖回（' + pg.data.customerName + '）');
+  pg.onCustFocus({ detail: {} });   // 问091-3：选完候选后再手输，真机一定先点进输入框（选完到再点进之前，迟到的半截 input 会被封）
   pg.onCustType({ detail: { value: ' 山西海锐 ' } }); pg.onCustBlur({ detail: { value: ' 山西海锐 ' } });
   ok(pg.data.customerName === '山西海锐', '手输的失焦去首尾空格照旧');
 
@@ -81,10 +82,10 @@ W.offKeyboardHeightChange = fn => { kbListeners = kbListeners.filter(x => x !== 
   ok(/placeholder="客户单位"/.test(pw) && /cursor-spacing="260"[^>]*placeholder="客户单位"/.test(pw), '客户名称框 cursor-spacing 加大，候选整条露在键盘上面（占位字 §85-3 改成「客户单位」）');
 
   // B2 追加：输入框下方候选 / 「带入」一律 touchstart（preflight【四十】）
-  const cw = rd('pages/custstock/index.wxml'), aw = rd('pages/add/index.wxml'), ew = rd('pages/planexport/index.wxml');
+  const aw = rd('pages/add/index.wxml'), ew = rd('pages/planexport/index.wxml');
   ok(/bindtouchstart="pickCust"/.test(pw) && (pw.match(/bindtouchstart="pickDriver"/g) || []).length === 2 && /bindtouchstart="setCarCount"/.test(pw) && /bindtouchstart="useTruckHint"/.test(pw),
      'plan：客户候选、司机候选（两处）、车数、带入 都是 touchstart');
-  ok(/bindtouchstart="useTruckHint"/.test(cw) && /bindtouchstart="useTruckHint"/.test(aw) && /bindtouchstart="useLockHint"/.test(ew), 'custstock / add / planexport 的「带入」也是');
+  ok(/bindtouchstart="useTruckHint"/.test(aw) && /bindtouchstart="useLockHint"/.test(ew), 'add / planexport 的「带入」也是');
   ok(/bindtap="pickParty"/.test(aw), '（add「常用客户」是横滑胶囊、不挂在输入框下，保留 tap——touchstart 会一滑就选中）');
 
   console.log(bad ? '\n❌ d188 有 ' + bad + ' 处不对' : '\n✅ d188 全过');

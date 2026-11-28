@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('assert'),{F,row,build}=require('./d606_fifo_booking_returns');
+const os=[row('FAKE_I','in','2026-09-01',5,15000),row('FAKE_O','out','2026-09-20',8,32000),row('FAKE_ADD','in','2026-09-28',3,9000,{correctsCode:'FAKE_I'})];
+let r=build(os);assert.deepStrictEqual([r.outs[0].okMilli,r.outs[0].pendMilli],[5000,3000],'迟到正补入不得回填原待核');
+assert.strictEqual(F.fifoLeft(r)['Φ16×9000'].milli,3000);
+r=build([row('FAKE_I','in','2026-09-01',10,30000),row('FAKE_O','out','2026-09-20',8,32000),row('FAKE_SUB','in','2026-09-28',-1,undefined,{correctsCode:'FAKE_I'})]);
+assert.strictEqual(r.ready,true);assert.deepStrictEqual([r.outs[0].okCogsFen,F.fifoLeft(r)['Φ16×9000'].milli,F.fifoLeft(r)['Φ16×9000'].costFen],[2400000,1000,300000]);
+r=build([row('FAKE_I','in','2026-09-01',10,30000),row('FAKE_O','out','2026-09-20',8,32000),row('FAKE_SUB','in','2026-09-28',-3,undefined,{correctsCode:'FAKE_I'})]);
+assert.strictEqual(r.ready,false);assert(r.issues.some(x=>x.code==='CORR_USED_LAYER'));assert.strictEqual(r.outs.length,0,'不交半截');
+assert.strictEqual(F.fifoSum(r).ready,false);
+r=build([row('FAKE_I','in','2026-09-01',2,6000),row('FAKE_ADD','in','2026-09-25',3,9000,{correctsCode:'FAKE_I'}),row('FAKE_SUB','in','2026-09-28',-4,undefined,{correctsCode:'FAKE_I'})]);
+assert.strictEqual(r.ready,true,'补入和原入属于同一被订正原单');assert.strictEqual(F.fifoLeft(r)['Φ16×9000'].milli,1000);
+console.log('d607：通过 10、失败 0');

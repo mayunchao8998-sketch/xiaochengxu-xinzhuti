@@ -1,0 +1,41 @@
+{
+ "mine@640": [],
+ "mine@860": [],
+ "ask-answer@640": [],
+ "ask-answer@860": [],
+ "wnote@640": [
+  {
+   "t": "三级螺纹 25 · 12 米 在库只剩 ",
+   "cls": "wnx",
+   "wrap": true,
+   "L": 96,
+   "R": 540,
+   "out": []
+  }
+ ],
+ "wnote@860": [
+  {
+   "t": "三级螺纹 25 · 12 米 在库只剩 ",
+   "cls": "wnx",
+   "wrap": true,
+   "L": 96,
+   "R": 746,
+   "out": []
+  }
+ ],
+ "wnote-lite@640": [],
+ "wnote-lite@860": [],
+ "ask-longnum@640": [],
+ "ask-longnum@860": [],
+ "stress-mine@640": [
+  {
+   "t": "HRB400E Φ25 12m 盘螺（吨",
+   "cls": "sck",
+   "wrap": true,
+   "L": 78,
+   "R": 306,
+   "out": []
+  }
+ ],
+ "stress-mine@860": []
+}

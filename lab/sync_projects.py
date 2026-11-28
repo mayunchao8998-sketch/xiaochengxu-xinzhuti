@@ -33,8 +33,7 @@ def pick(*cands):
 
 LIVE = pick(os.path.join(HOME, 'Desktop', '小程序'),
             os.path.join(HOME, 'mnt', 'Desktop', '小程序'))
-NEXT = pick(os.path.join(HOME, 'Desktop', '小程序-新主体'),
-            os.path.join(HOME, 'mnt', 'Desktop', '小程序-新主体'))
+NEXT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # 2026-10-02 V1-0：本仓库根，从脚本位置相对找（不写死目录名）
 
 SUBS = ['miniprogram', 'cloudfunctions', 'lab']
 SKIP_NAMES = {'.DS_Store', '.ACTIVE-PROJECT', '.NOT-ACTIVE',
@@ -69,6 +68,9 @@ def walk(root):
 def main():
     if not LIVE or not NEXT:
         print('找不到两个项目目录'); return 2
+    # 2026-10-02 审核：仓库换位后 NEXT 从脚本位置找，若正好放在「在用」那份里，两边是同一处，--sync 会拿自己盖自己；直接报错退出
+    if os.path.realpath(LIVE) == os.path.realpath(NEXT):
+        print('在用和新主体是同一个目录：' + os.path.realpath(NEXT)); return 2
     do_sync = '--sync' in sys.argv
 
     print('=' * 66)

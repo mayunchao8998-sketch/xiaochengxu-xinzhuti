@@ -30,7 +30,11 @@ ok(/openSfc\s*\(\)\s*\{[\s\S]{0,700}?sfcStart:\s*start/.test(js), '打开时把�
 ok(/ym === this\.data\.thisMonth \? today\(\)/.test(js), '当月到今天为止、往月到月末——口径同 pages/sfc 的 monthRange');
 
 console.log('\n④ 导出逻辑原样搬 pages/sfc 的 exportIt，服务端一个字不改');
-ok(/exportXls\(\{\s*type:\s*'sfc'/.test(js), "调的是 export 云函数 type='sfc'（和老页同一条）");
+ok(/exportXls\(Object\.assign\(\{\s*type:\s*'sfc'[^\n]*\},\s*this\._ub\(\)\)\)/.test(js), "调的是 export 云函数 type='sfc'：只认 Object.assign({ type:'sfc' … }, this._ub()) 一种形态（多账带 unit）");
+ok(/_ub\(\)\s*\{[^}]*bookItems\.length > 1[^}]*\{ unit: it\.unit \}\s*:\s*\{\}/.test(js), '单账不带 unit：_ub 只在 bookItems.length > 1 时返回 { unit }，否则 {}');
+{ const bad1 = js.replace('this._ub())))', '{})))'), bad2 = js.replace('bookItems.length > 1', 'true');
+  ok(!/exportXls\(Object\.assign\(\{\s*type:\s*'sfc'[^\n]*\},\s*this\._ub\(\)\)\)/.test(bad1), '反证：sfc 导出不带 _ub 即红');
+  ok(!/_ub\(\)\s*\{[^}]*bookItems\.length > 1[^}]*\{ unit: it\.unit \}\s*:\s*\{\}/.test(bad2), '反证：单账也带 unit 即红'); }
 ok(/开始日期不能晚于结束日期/.test(js) && /开始日期不能晚于结束日期/.test(sj), '倒序日期那道拦截跟老页一字不差');
 ok(/sfcBusy: true/.test(js) && /if \(this\.data\.sfcBusy\) return;/.test(js), '生成中不重复点');
 ok(/closeSfc\s*\(\)\s*\{\s*if \(this\.data\.sfcBusy\) return;/.test(js), '生成中不给关（壳的 mask-close 之外再兜一道）');

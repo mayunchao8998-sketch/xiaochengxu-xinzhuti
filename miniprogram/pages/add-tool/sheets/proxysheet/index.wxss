@@ -1,0 +1,32 @@
+.sb{ position:relative; display:flex; align-items:center; height:96rpx; border-radius:999rpx; padding:0 4rpx 0 32rpx; box-sizing:border-box;
+  background:rgba(255,255,255,.9);
+  box-shadow:var(--sh-halo); }
+.sb.f{ box-shadow:var(--sh-focus); }
+.sb.lite{ background:#FFFEFC; box-shadow:var(--sh-halo); }
+.sb.lite.f{ box-shadow:var(--sh-focus); }
+.mag{ flex:none; position:relative; width:40rpx; height:40rpx; margin-right:16rpx; }
+.mag{ background:var(--sand-10);-webkit-mask:var(--zs); }
+.tx{ flex:1; min-width:0; height:96rpx; font-size:var(--fs-3); line-height:44rpx; color:var(--sand-12); }
+.ph1{ color:var(--sand-10); }
+.hot{ flex:none; display:flex; align-items:center; justify-content:center; min-width:88rpx; height:88rpx; }
+.clr{ width:40rpx; height:40rpx; border-radius:999rpx; background:rgba(80,88,95,.22); display:flex; align-items:center; justify-content:center; font-size:var(--fs-1); line-height:24rpx; color:var(--sand-1); }
+.sb.lite .clr{ background:#D5D2CC; }
+/* 问890续：组件样式隔离，app.wxss 的 .zx 进不来，清除钮的叉自带 */
+.clr .zx{ display:inline-block; width:1em; height:1em; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/100% no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/100% no-repeat; }
+.chips{ display:flex; align-items:center; margin-left:-8rpx; }
+.ch{ padding:0 8rpx; }
+.chip{ height:56rpx; line-height:56rpx; padding:0 24rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--sand-11); background:rgba(118,112,104,.12); white-space:nowrap; }
+.chip.on{ color:var(--cel-ink); font-weight:600; background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.14) 52%,rgba(255,255,255,.42) 100%);
+  box-shadow:var(--ksht); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+.chip.lite{ background:#E4E2DE; }
+.chip.on.lite{ background:#E1F0EF; box-shadow:var(--kshp); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.gap{ height:16rpx; }
+.gh{ font-size:var(--fs-1); line-height:32rpx; font-weight:600; color:var(--sand-11); padding:16rpx 0 8rpx; }
+.gh.g2{ margin-top:32rpx; }
+.pr{ display:flex; align-items:center; min-height:96rpx; border-bottom:1rpx solid var(--sand-a4); }
+.pr.last{ border-bottom:0; }
+.pr .nm{ flex:none; width:192rpx; font-size:var(--fs-3); line-height:44rpx; font-weight:600; white-space:nowrap; color:var(--sand-12); }
+.pr .rl{ flex:none; width:192rpx; font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); white-space:nowrap; }
+.pr .un{ flex:1; min-width:0; font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hlt{ color:var(--cel-11); font-weight:600; }
+.none{ height:240rpx; display:flex; align-items:center; justify-content:center; font-size:var(--fs-3); line-height:44rpx; color:var(--sand-12); }

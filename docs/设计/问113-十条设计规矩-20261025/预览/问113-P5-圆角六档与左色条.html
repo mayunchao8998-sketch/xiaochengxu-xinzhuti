@@ -1,0 +1,152 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>问113-P5 圆角六档与左色条</title><style>:root{--n1:#FDFDFC;--na1:rgba(85,85,0,0.012);--c1:#FAFEFE;--ca1:rgba(0,204,204,0.02);--n2:#F9F9F8;--na2:rgba(37,37,0,0.027);--c2:#F4FAFB;--ca2:rgba(21,149,170,0.047);--n3:#F1F0EF;--na3:rgba(32,16,0,0.063);--c3:#E3F6F7;--ca3:rgba(25,181,189,0.122);--n4:#E9E8E6;--na4:rgba(31,21,0,0.098);--c4:#D1F1F1;--ca4:rgba(25,185,185,0.2);--n5:#E2E1DE;--na5:rgba(31,24,0,0.129);--c5:#BEE7E8;--ca5:rgba(22,169,172,0.278);--n6:#DAD9D6;--na6:rgba(25,19,0,0.161);--c6:#A9DADC;--ca6:rgba(22,155,160,0.369);--n7:#CFCECA;--na7:rgba(25,20,0,0.208);--c7:#8EC9CB;--ca7:rgba(23,144,148,0.486);--n8:#BCBBB5;--na8:rgba(25,21,1,0.29);--c8:#5CAAAC;--ca8:rgba(13,129,132,0.675);--n9:#8D8D86;--na9:rgba(15,15,0,0.475);--c9:#429296;--ca9:rgba(52,138,142,0.929);--n10:#82827C;--na10:rgba(12,12,0,0.514);--c10:#307578;--ca10:rgba(37,110,113,0.949);--n11:#63635E;--na11:rgba(8,8,0,0.631);--c11:#1F5A5C;--ca11:rgb(31 90 92);--n12:#21201C;--na12:rgba(6,5,0,0.89);--c12:#1F3738;--ca12:rgba(19,44,45,0.949);--r1:#FFFCFC;--r2:#FFF7F7;--r3:#FEEBEC;--r4:#FFDBDC;--r5:#FFCDCE;--r9:#E5484D;--r11:#CE2C31;--r12:#641723;--ra3:rgba(243,0,13,0.078);--ra4:rgba(255,0,8,0.141);--ra5:rgba(255,0,6,0.196);--ra6:rgba(248,0,4,0.259);--y1:#FEFDFB;--y2:#FEFBE9;--y3:#FFF7C2;--y4:#FFEE9C;--y5:#FBE577;--y9:#FFC53D;--y11:#AB6400;--y12:#4F3422;--ya3:rgba(255,222,0,0.239);--ya4:rgba(255,212,0,0.388);--ya5:rgba(248,207,0,0.533);--ya6:rgba(234,181,0,0.549);--sh-ring:0 0 0 0.5px var(--na5);--sh-glass:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--na5),0 8px 24px -8px var(--na4);--sh-sheet:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--na5),0 -8px 32px -8px var(--na5);--sh-float:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 0.5px var(--na6),0 12px 32px -8px var(--na6);--dur:250ms;--ease:ease-out;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9E8E6}
+body{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;color:#222}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:8px 28px 0;font-size:15px;font-weight:600;position:relative;z-index:3}
+.sbar svg{fill:currentColor;vertical-align:middle;margin-left:6px}
+.phone{position:relative;width:375px;overflow:hidden;border-radius:44px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 24px 60px -12px rgba(0,0,0,.25)}
+.scr{position:relative;z-index:1}
+.blob{position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+.fill{height:132px}
+.cap{font-size:15px;font-weight:600;margin:14px 0 4px}
+
+body{padding:0}
+.stage{padding:32px 40px 40px}
+.h1{font-size:22px;font-weight:700;color:#21201c}
+.sub{font-size:14px;color:#63635e;margin-top:6px;line-height:1.6}
+.row{display:flex;align-items:flex-start;gap:0;margin-top:24px}
+.col{position:relative;padding:0 52px}
+.badge{position:absolute;width:24px;height:24px;border-radius:50%;background:#1F5A5C;color:#fff;font-size:12px;font-weight:700;line-height:24px;text-align:center;z-index:50}
+.bl{position:absolute;height:0;border-top:0.5px solid #1F5A5C;z-index:49}
+.leg{width:420px;margin-left:20px;font-size:13px;color:#21201c;line-height:1.55}
+.leg h3{font-size:15px;margin-bottom:8px}
+.leg table{border-collapse:collapse;width:100%}
+.leg td,.leg th{padding:7px 8px;text-align:left;vertical-align:top;border-bottom:0.5px solid #cfceca}
+.leg th{font-size:12px;color:#63635e;font-weight:600}
+.leg td.n{width:30px}
+.leg td.n b{display:inline-block;width:22px;height:22px;border-radius:50%;background:#1F5A5C;color:#fff;text-align:center;line-height:22px;font-size:12px}
+.capb{font-size:14px;font-weight:600;color:#21201c;text-align:center;margin-top:14px}
+.caps{font-size:12px;color:#63635e;text-align:center;margin-top:2px}
+
+.PB,.PA{background:#F6F5F2;color:#1F1E1D}
+.PB .page,.PA .page{padding:4px 16px 0}
+.pn{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.58));box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(60,50,40,.10),0 6px 16px rgba(40,30,20,.08)}
+.ttl{font-size:16px;font-weight:600;margin:12px 0 8px}
+.ttl.f{margin-top:4px}
+/* ---- 会话页 ---- */
+.um{margin:8px 0 0 auto;width:fit-content;max-width:78%;padding:12px 16px;font-size:14px;line-height:22px;background:rgba(255,255,255,.72)}
+.ab{margin-top:12px;padding:12px 16px}
+.ab .tx{font-size:14px;line-height:22px}
+.dp{margin-top:8px;padding:8px;display:flex;gap:4px}
+.dp .c{flex:1;padding:4px 8px;background:rgba(255,255,255,.7)}
+.dp .k{font-size:12px;color:#6B655C}
+.dp .v{font-size:20px;font-weight:600;margin-top:2px}
+.chips{display:flex;gap:8px;margin-top:8px}
+.chip{height:28px;padding:0 12px;display:flex;align-items:center;font-size:12px;background:rgba(66,146,150,.16);color:#1F5A5C;box-shadow:inset 0 0 0 .5px rgba(66,146,150,.4)}
+.ico{width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:rgba(66,146,150,.18)}
+.ico i{display:block;width:12px;height:12px;border:1.5px solid #1F5A5C;border-radius:50%}
+.inp{margin-top:8px;height:44px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:14px;color:#6B655C;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(60,50,40,.18)}
+.dotc{display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(66,146,150,.85);box-shadow:0 0 0 2px rgba(66,146,150,.22);flex:none}
+.dotr{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B05848;box-shadow:0 0 0 2px rgba(176,88,72,.20);flex:none}
+.rowl{display:flex;align-items:center;gap:8px}
+/* ---- 请求页本次改动 ---- */
+.sum{padding:12px 16px 4px}
+.df{display:flex;align-items:center;padding:8px 0;font-size:12px}
+.df+.df{box-shadow:0 -.5px 0 rgba(60,50,40,.14)}
+.dl{width:70px;color:#6B655C;flex:none;font-size:12px}
+.dv{flex:1;font-size:14px;font-weight:600}
+.tag{height:20px;padding:0 6px;display:inline-flex;align-items:center;font-size:12px;background:rgba(70,76,82,.10);margin-left:8px}
+.btnrow{display:flex;gap:8px;margin:12px 0 16px}
+.btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.btn.p{background:linear-gradient(180deg,rgba(92,170,172,.55),rgba(66,146,150,.35));color:#164547;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 .5px rgba(66,146,150,.5)}
+.btn.s{background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(60,50,40,.2)}
+
+.PB .um{border-radius:18px}
+.PB .um.rl,.PB .ab.rl{border-left:3px solid rgba(66,146,150,.65)}
+.PB .ab{border-radius:18px}
+.PB .dp{border-radius:14px}
+.PB .dp .c{border-radius:10px}
+.PB .chip{border-radius:999px}
+.PB .ico{border-radius:10px}
+.PB .inp{border-radius:11px}
+.PB .sum{border-radius:22px}
+.PB .df.money{padding-left:8px;margin-left:-8px;border-left:2px solid #B05848}
+.PB .df.tint{background:rgba(176,88,72,.14);border-radius:6px;padding-left:8px}
+.PB .tag{border-radius:5px}
+.PB .btn{border-radius:999px}
+
+.PA .um{border-radius:16px}
+.PA .ab{border-radius:16px}
+.PA .dp{border-radius:8px}
+.PA .dp .c{border-radius:4px}
+.PA .chip{border-radius:999px}
+.PA .ico{border-radius:8px}
+.PA .inp{border-radius:12px}
+.PA .sum{border-radius:22px}
+.PA .df.tint{background:rgba(176,88,72,.14);border-radius:8px;padding-left:8px}
+.PA .tag{border-radius:4px}
+.PA .btn{border-radius:999px}
+.PA .df.money .dv{color:#9B3F32}
+
+.phone{min-height:812px}
+.PB,.PA,.PA{background:#F6F5F2}
+
+.PB .sbar,.PA .sbar,.PA .sbar{color:#1F1E1D}
+.PB .bar,.PA .bar,.PA .bar{position:absolute;left:20px;right:20px;bottom:20px;height:58px;border-radius:29px;display:flex;z-index:20;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.50));backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 2.5px 1px -1px #fff,inset -1.5px -2.5px 1px -1px rgba(255,255,255,.85),inset 0 0 16px 2px rgba(255,255,255,.30),0 0 0 0.5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.PB .pillw,.PA .pillw,.PA .pillw{position:absolute;left:0;top:0;bottom:0;width:25%;padding:4px}
+.PB .pillg,.PA .pillg,.PA .pillg{height:100%;border-radius:25px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.08)}
+.PB .it,.PA .it,.PA .it{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.PB .it img,.PA .it img,.PA .it img{width:23px;height:23px}
+.PB .icwrap,.PA .icwrap,.PA .icwrap{position:relative;width:23px;height:23px}
+.PB .dot,.PA .dot,.PA .dot{position:absolute;top:-4px;right:-7px;min-width:8px;height:14px;padding:0 4px;box-sizing:border-box;border-radius:7px;background:linear-gradient(180deg,rgba(204,128,114,.95),rgba(165,88,74,.88));color:#fff;font-size:11px;line-height:14px;text-align:center;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,30,20,.25),0 0 0 1px rgba(255,255,255,.45)}
+.PB .tx,.PA .tx,.PA .tx{font-size:11px;line-height:1.15;color:#766F65;margin-top:3px}
+.PB .tx.on,.PA .tx.on,.PA .tx.on{color:#1F1E1D;font-weight:600}
+
+.phone{min-height:0!important;padding-bottom:110px}
+.stage{padding:28px 36px 40px}
+.row{margin-top:20px}
+.col{padding:0 40px}
+.capb{white-space:nowrap}
+.lg{margin-top:28px;font-size:13px;color:#21201c;line-height:1.55}
+.lg h3{font-size:15px;margin-bottom:8px}
+.lg table{border-collapse:collapse;width:100%}
+.lg td,.lg th{padding:6px 10px;text-align:left;vertical-align:top;border-bottom:0.5px solid #cfceca}
+.lg th{font-size:12px;color:#63635e;font-weight:600}
+.lg td.n{width:34px}
+.lg td.n b{display:inline-block;width:22px;height:22px;border-radius:50%;background:#1F5A5C;color:#fff;text-align:center;line-height:22px;font-size:12px}
+.lad{display:flex;gap:28px;margin-top:24px;align-items:flex-start}
+.lad .it{text-align:center;font-size:12px;color:#21201c;width:118px}
+.lad .sh{background:linear-gradient(180deg,#fff,#EDEBE6);box-shadow:inset 0 0 0 .5px rgba(60,50,40,.3);margin:0 auto 8px}
+.cc{display:flex;gap:40px;align-items:center;margin-top:20px}
+.cc .o{background:#EFEDE8;box-shadow:inset 0 0 0 .5px rgba(60,50,40,.35);display:flex;align-items:center;justify-content:center}
+.cc .m{background:#E2DFD8;box-shadow:inset 0 0 0 .5px rgba(60,50,40,.35);display:flex;align-items:center;justify-content:center}
+.cc .i{background:#D3CFC6;box-shadow:inset 0 0 0 .5px rgba(60,50,40,.35)}
+.cc .t{font-size:12.5px;line-height:1.6;color:#21201c}
+.ok{color:#2f6b4a}.bad{color:#9a3a30}
+</style></head><body><div class="stage"><div class="h1">问113-P5（批 D）　圆角收敛到 6 档、嵌套同心、左色条改圆点　改前｜改后</div><div class="sub">页面、卡片、底栏底色与材质照实机原样；只改圆角值和左色条。示例数据为编的示意。每处数值见下表，不进手机屏。</div><div class="row" style="display:flex"><div class="col"><div class="phone PB"><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="ttl f">会话记录</div><div class="um pn rl" data-n="1"><div class="rowl"><span>本月太原到货吨数多少</span></div></div><div class="ab pn rl" data-n="2"><div class="rowl"><div class="tx">本月到货共 31.205 吨，已核对。</div></div><div class="dp pn" data-n="3"><div class="c" data-n="4"><div class="k">到货（吨）</div><div class="v">31.205</div></div><div class="c"><div class="k">车数（辆）</div><div class="v">2</div></div></div><div class="chips"><div class="chip">查看明细</div><div class="chip">导出</div><div class="ico" data-n="5"><i></i></div></div></div><div class="inp pn" data-n="6"><span>继续提问</span></div><div style="height:60px"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">会话页　改前（实机）</div></div><div class="col"><div class="phone PA"><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="ttl f">会话记录</div><div class="um pn" data-n="1"><div class="rowl"><span class="dotc"></span><span>本月太原到货吨数多少</span></div></div><div class="ab pn" data-n="2"><div class="rowl"><span class="dotc"></span><div class="tx">本月到货共 31.205 吨，已核对。</div></div><div class="dp pn" data-n="3"><div class="c" data-n="4"><div class="k">到货（吨）</div><div class="v">31.205</div></div><div class="c"><div class="k">车数（辆）</div><div class="v">2</div></div></div><div class="chips"><div class="chip">查看明细</div><div class="chip">导出</div><div class="ico" data-n="5"><i></i></div></div></div><div class="inp pn" data-n="6"><span>继续提问</span></div><div style="height:60px"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">会话页　改后（6 档＋圆点）</div></div><div class="col"><div class="phone PB"><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="ttl f">本次改动</div><div class="sum pn" data-n="7"><div class="df"><div class="dl">吨数</div><div class="dv">12.000 → 9.000 吨</div></div><div class="df"><div class="dl">提货日期</div><div class="dv">10-27 → 10-29</div></div><div class="df money" data-n="8"><div class="dl">金额（元）</div><div class="dv">105,979.97</div></div><div class="df tint" data-n="9"><div class="dl">毛利（元）</div><div class="dv">−2,120.18</div><span class="tag" data-n="10">暂估</span></div></div><div class="btnrow"><div class="btn s">取消</div><div class="btn p">提交</div></div><div style="height:60px"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">请求页　改前（实机）</div></div><div class="col"><div class="phone PA"><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="ttl f">本次改动</div><div class="sum pn" data-n="7"><div class="df"><div class="dl">吨数</div><div class="dv">12.000 → 9.000 吨</div></div><div class="df"><div class="dl">提货日期</div><div class="dv">10-27 → 10-29</div></div><div class="df money"><div class="dl">金额（元）</div><div class="dv rowl" data-n="8"><span class="dotr"></span><span>105,979.97</span></div></div><div class="df tint" data-n="9"><div class="dl">毛利（元）</div><div class="dv">−2,120.18</div><span class="tag" data-n="10">暂估</span></div></div><div class="btnrow"><div class="btn s">取消</div><div class="btn p">提交</div></div><div style="height:60px"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">请求页　改后（6 档＋圆点）</div></div></div><div class="lg"><h3>每处的数值（屏外标注；圆标对应屏上编号）</h3><table><tr><th></th><th>位置</th><th>改前（实机）</th><th>改后</th></tr><tr><td class="n"><b>1</b></td><td>会话页　我的问句 .um</td><td>圆角 36rpx；整轮被选中时左侧 6rpx 青瓷竖线</td><td>圆角 32rpx（面板档）；竖线改为行首 16rpx 青瓷圆点，染色玻璃色 rgba(66,146,150,.85)</td></tr><tr><td class="n"><b>2</b></td><td>会话页　回答块 .ab</td><td>圆角 36rpx；左侧 6rpx 青瓷竖线（同 .rl）</td><td>圆角 32rpx；行首 16rpx 青瓷圆点，竖线去掉</td></tr><tr><td class="n"><b>3</b></td><td>会话页　数格面板</td><td>圆角 28rpx；内距 16rpx</td><td>圆角 16rpx；与外层 32 差 16rpx，同心</td></tr><tr><td class="n"><b>4</b></td><td>会话页　数格单元</td><td>圆角 20rpx</td><td>圆角 8rpx（小标签档）；外 16 减内距 8 得 8，精确</td></tr><tr><td class="n"><b>5</b></td><td>会话页　图标底</td><td>圆角 20rpx</td><td>圆角 16rpx（图标档）</td></tr><tr><td class="n"><b>6</b></td><td>会话页　输入条</td><td>圆角 22rpx</td><td>圆角 24rpx（输入档）</td></tr><tr><td class="n"><b>7</b></td><td>请求页　本次改动汇总卡</td><td>圆角 44rpx</td><td>不变（卡档）</td></tr><tr><td class="n"><b>8</b></td><td>请求页　金额行 .df.money</td><td>左侧 4rpx 红线，缩进 16rpx</td><td>去红线；行首 16rpx 红点＋金额数字红字（红色阶沿用现 --red，Radix 换色走批 F）；审批页、详情页的同类行已是红染色底，不再有线</td></tr><tr><td class="n"><b>9</b></td><td>请求页　毛利行（审批页、详情页同款红染色底）</td><td>圆角 12rpx</td><td>圆角 16rpx（图标档，取最近一档；拿不准项 3）</td></tr><tr><td class="n"><b>10</b></td><td>请求页　暂估小标签</td><td>圆角 10rpx</td><td>圆角 8rpx（小标签档）</td></tr></table></div><div class="lg"><h3>六档圆角（屏外）</h3><div class="lad"><div class="it"><div class="sh" style="width:104px;height:72px;border-radius:22px"></div><b>卡　44rpx</b><br>玻璃卡、半屏上沿</div><div class="it"><div class="sh" style="width:96px;height:64px;border-radius:16px"></div><b>面板　32rpx</b><br>卡内面板、气泡</div><div class="it"><div class="sh" style="width:96px;height:64px;border-radius:12px"></div><b>输入框　24rpx</b><br>输入、搜索条</div><div class="it"><div class="sh" style="width:96px;height:64px;border-radius:8px"></div><b>图标底　16rpx</b><br>图标方块、行内着色条</div><div class="it"><div class="sh" style="width:96px;height:64px;border-radius:4px"></div><b>小标签　8rpx</b><br>角标、徽章小方块</div><div class="it"><div class="sh" style="width:96px;height:64px;border-radius:999px"></div><b>胶囊　999rpx</b><br>按钮、芯片、分段</div></div></div><div class="lg"><h3>嵌套同心圆角（屏外）</h3><div class="cc"><div class="o" style="width:260px;height:260px;border-radius:44px"><div class="m" style="width:190px;height:190px;border-radius:32px;padding:16px"><div class="i" style="width:100%;height:100%;border-radius:16px"></div></div></div><div class="t"><b>同心公式</b>　外 ＝ 内 ＋ 间距，内圆角最小取 8rpx<br>外 44rpx → 间距 16rpx → 中 32rpx（算得 28，取档 32，差 4rpx 在容差内）<br>中 32rpx → 间距 16rpx → 内 16rpx（精确）<br>胶囊套胶囊：外 999rpx 内 999rpx，间距 8rpx，不改</div></div></div><div class="lg"><h3>不在本图、仍须处理的圆角（屏外）</h3>现有 85 种圆角收敛到 6 档，常见的并档：20、22 并 24 或 16（按用途），28、36、40 并 32 或 44（按外壳或面板），10、12 并 8 或 16，14 并 16，46、48 并 44。玻璃卡 44rpx（V2 定稿）、底栏 58 与药丸 50 的已同心关系不改；闻喜库、看板首屏、客户现货首屏不动。数值为示意，落地时逐处按用途定档。</div></div>
+<script>
+(function(){
+  var cs=document.querySelectorAll('.col');
+  cs.forEach(function(col){
+    var ph=col.querySelector('.phone'); if(!ph) return;
+    var side=col.getAttribute('data-side')||'right';
+    var pr=ph.getBoundingClientRect(), cr=col.getBoundingClientRect();
+    var els=[].slice.call(ph.querySelectorAll('[data-n]'));
+    var items=els.map(function(e){var r=e.getBoundingClientRect();return {n:e.getAttribute('data-n'),y:r.top+r.height/2-cr.top,x0:r.left-cr.left,x1:r.right-cr.left}});
+    items.sort(function(a,b){return a.y-b.y});
+    var last=-99;
+    items.forEach(function(it){
+      var y=Math.max(it.y,last+30); last=y;
+      var b=document.createElement('div'); b.className='badge'; b.textContent=it.n;
+      var bx=side==='right'?(pr.right-cr.left+20):(pr.left-cr.left-44);
+      b.style.left=bx+'px'; b.style.top=(y-12)+'px'; col.appendChild(b);
+      var ln=document.createElement('div'); ln.className='bl';
+      var x1=side==='right'?(pr.right-cr.left+4):(pr.left-cr.left-4);
+      var xa=side==='right'?(pr.right-cr.left+20):(pr.left-cr.left-20);
+      ln.style.left=Math.min(x1,xa)+'px'; ln.style.width=Math.abs(x1-xa)+'px'; ln.style.top=(y)+'px';
+      col.appendChild(ln);
+    });
+  });
+})();
+</script>
+</body></html>

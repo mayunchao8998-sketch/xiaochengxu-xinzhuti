@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {"proxybar": "/components/proxybar/index"}
+}

@@ -1,0 +1,92 @@
+/* 销项发票导入弹层 · 内容样式（2026-09-19 从 pages/saleinvoice/index.wxss 机械搬来）。
+   去掉整页 .page 容器与 .footpad（壳负责容器与底部安全区）；.foot 去掉 position:fixed，
+   改成壳 foot slot 里的普通弹性行。CSS 变量（--numink 等）从 app.wxss 级联进组件，照常生效。 */
+
+/* 裸入口：与结算页发票对账入口同一形制 */
+.iel{ flex:1; min-width:0; }
+.ien{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.iearr{ color:var(--faint); font-size:var(--fs-3); margin-left:16rpx; flex-shrink:0; }
+
+.glabel{ font-size:var(--fs-1); font-weight:400; color:var(--gray2); padding:0 8rpx 16rpx; margin-top:40rpx; }
+.bare{ padding:0 8rpx; margin-bottom:8rpx; }
+.note{ font-size:var(--fs-1); color:var(--gray2); line-height:1.7; }
+
+.card{ position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);
+}
+.sec{ font-size:var(--fs-2); color:var(--gray); font-weight:600; margin-bottom:32rpx; }
+
+.krow{ display:flex; align-items:baseline; justify-content:space-between; padding:16rpx 0; }
+.k{ font-size:var(--fs-2); color:var(--gray2); flex-shrink:0; }
+.v{ flex:1; min-width:0; word-break:break-all; font-size:var(--fs-3); color:var(--numink); text-align:right; margin-left:24rpx; }
+.v.big{ font-size:var(--fs-3); font-weight:600; letter-spacing:-1rpx; }
+
+/* 票面列表 */
+.irow{ display:flex; align-items:baseline; justify-content:space-between; padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.irow:last-child{ border-bottom:none; }
+.i1{ flex:1; min-width:0; }
+.ino{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.isub{ font-size:var(--fs-1); color:var(--gray2); margin-top:8rpx; }
+.iamt{ font-size:var(--fs-3); font-weight:600; color:var(--numink); letter-spacing:-1rpx; white-space:nowrap; margin-left:24rpx; }
+.iu{ font-size:var(--fs-1); color:var(--gray); font-weight:400; letter-spacing:0; margin-left:8rpx; }
+
+/* 出库单勾选 */
+.orow{ display:flex; align-items:center; padding:24rpx 0; border-bottom:1rpx solid var(--line); }
+.orow:last-child{ border-bottom:none; }
+.ock{ width:40rpx; height:40rpx; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:16rpx;
+  border:2rpx solid var(--faint); flex-shrink:0; margin-right:24rpx; }
+.orow.on .ock{ border-color:var(--numink); background:var(--numink); }
+.ocktick{ width:24rpx; height:24rpx; background:var(--ondark);-webkit-mask:var(--zk); }
+.o1{ flex:1; min-width:0; }
+.ocode{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.osub{ font-size:var(--fs-1); color:var(--gray2); margin-top:8rpx; }
+.osg{ margin-top:16rpx; }
+.oamt{ font-size:var(--fs-3); color:var(--numink); white-space:nowrap; margin-left:24rpx; }
+
+/* 底栏：壳的 foot slot 里的普通弹性行（不再 position:fixed，壳的 .sheet-act 负责底部与安全区） */
+.foot{ display:flex; align-items:center; width:100%; }
+.fl{ flex:1; min-width:0; }
+.fv{ font-size:var(--fs-3); color:var(--numink); font-weight:600; }
+.fd{ font-size:var(--fs-1); color:var(--gray2); margin-top:8rpx; }
+.fd.bad{ color:var(--warnfg); }
+.fb{ flex-shrink:0; padding:16rpx 40rpx; border-radius:999rpx; color:var(--ondark);
+  background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:var(--sh-glass),var(--sh-float);
+  font-size:var(--fs-3); font-weight:600; margin-left:24rpx; }
+.fb.off{ opacity:.45; pointer-events:none; }
+
+.dtitle{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.dsub{ font-size:var(--fs-1); color:var(--gray2); margin-top:16rpx; line-height:1.7; }
+.dbtn{ margin-top:40rpx; padding:24rpx 0; text-align:center; border-radius:24rpx;
+    font-size:var(--fs-3); font-weight:600;
+  color:var(--ondark); background:linear-gradient(180deg,#5E785E,#486048);
+  box-shadow:var(--sh-glass),var(--sh-float);
+}
+
+.tip{ font-size:var(--fs-1); line-height:1.7; padding:0 8rpx; margin-bottom:24rpx; }
+.tip.err{ color:var(--warnfg); }
+.backrow{ position:relative; font-size:var(--fs-2); color:var(--gray2); padding:8rpx; margin-top:16rpx; }
+.backrow::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-16rpx; right:-16rpx; }
+
+/* 入口卡：可点的东西要有框才看得出能点；同类入口合一张。必须排在 .card 之后覆盖 padding */
+.entrycard{ padding:8rpx 40rpx; }
+.erow{ display:flex; align-items:center; padding:32rpx 0; border-bottom:1rpx solid var(--line); }
+.erow:last-child{ border-bottom:none; }
+.listcard{ padding:8rpx 40rpx; }
+
+/* 按压反馈：只给真正可点的元素 */
+.backrow:active,.dbtn:active,.erow:active,.fb:active,.irow:active,.orow:active{ transform:scale(.985);transition:var(--pr); }
+
+/* 无权限说明 */
+
+/* 2026-09-23 待办 1.16 尾巴（设计清单 回补提示语样式 #7）*/
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：.lite（安卓 / 低端机）不模糊、不叠多层阴影 */
+.v4.lite .card{ background:#F6F6F4; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:var(--sh-ring); }
+
+/* ===== 10-17 热区补足（≥88rpx）：视觉不变，::after 向外撑 ===== */
+.fb{position:relative}
+.fb::after{content:"";position:absolute;left:0;right:0;top:-8rpx;bottom:-8rpx}
+/* 问071：弹回曲线统一 */
+.backrow,.dbtn,.erow,.fb,.irow,.orow{transition:var(--rl)}
+
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.fb,.dbtn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}

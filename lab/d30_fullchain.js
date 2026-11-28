@@ -19,17 +19,23 @@ const deny = async (who, ev, why) => {
 };
 
 S.users = [
-  { _id: 'u1', _openid: 'o-k', name: '张库管', role: 'keeper',   status: 'active' },
-  { _id: 'u2', _openid: 'o-s', name: '王业务', role: 'sales',    status: 'active' },
-  { _id: 'u3', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active' },
-  { _id: 'u4', _openid: 'o-b', name: '马超',   role: 'boss',     status: 'active' },
+  { _id: 'u1', _openid: 'o-k', name: '张库管', role: 'keeper',   status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u2', _openid: 'o-s', name: '王业务', role: 'sales',    status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u3', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active', orgUnit: '贸易分公司' },
+  { _id: 'u4', _openid: 'o-b', name: '马超',   role: 'boss',     status: 'active', orgUnit: '公司领导' },
   { _id: 'u5', _openid: 'o-g', name: '客户甲', role: 'guest',    status: 'active' }
 ];
 S.orders = [require('./seedstock').order()]; S.plans = []; S.prices = []; S.counters = []; S.oplogs = []; S.requests = [];
 // 指导价：采购成本要算得出来
 ['Φ14×9000', 'Φ28×12000'].forEach(function (sp) {
-  S.prices.push({ _id: 'p-' + sp, date: '2026-08-28', spec: sp, cat: '螺纹钢',
+  S.prices.push({ _id: 'p-' + sp, date: new Date(Date.now() + 8 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10), spec: sp, cat: '螺纹钢',
     dia: sp.indexOf('14') >= 0 ? 14 : 28, mill: 3125, price: 3022 });
+});
+// 问055～057：亏损闸改成「待核估不出就送领导」；上面那组老写法的价目没有 diameter／category 字段，展开价目时被丢掉，估不出成本。
+// 这里补一组带 diameter／category 的指导价（同价 3125），让待核部分估得出成本；断言不动。
+// 问1081-38：估价取价基准日是「今天」且价目过期就取不到价，日期写死会随时间变红——价目日期取今天往前 3 天，且无价层（种子入库 01-01 早于价目）仍走估价。
+['Φ14×9000', 'Φ28×12000'].forEach(function (sp) {
+  S.prices.push({ _id: 'p0-' + sp, date: new Date(Date.now() + 8 * 3600e3 - 3 * 864e5).toISOString().slice(0, 10), spread: 103, diameter: sp.indexOf('14') >= 0 ? 14 : 28, category: '螺纹钢', mill: 3125, price: 3022 });
 });
 
 (async () => {
@@ -37,7 +43,7 @@ S.orders = [require('./seedstock').order()]; S.plans = []; S.prices = []; S.coun
 
   // ───────── 采购链 ─────────
   console.log('\n══ 采购① 建龙发货表导入：物采的活 ══');
-  const inOrder = { mode: 'in', date: '2026-08-28', party: '山西建龙实业', truck: '晋M07761D',
+  const inOrder = { mode: 'in', stockOwner: '', date: '2026-08-28', party: '山西建龙实业', truck: '晋M07761D',
     items: [{ spec: 'Φ14×9000', grade: 'HRB400E', weight: 36.442, pieces: 14 }] };
   await deny('o-s', { action: 'addOrder', order: inOrder }, '业务经理建入库单');
   let r = await call('o-k', { action: 'addOrder', order: inOrder });

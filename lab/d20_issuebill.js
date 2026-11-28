@@ -27,7 +27,7 @@ function mkOrder(over) {
   seq++;
   const o = Object.assign({
     _id: 'o' + seq, code: 'SJTH-202608-00' + seq, saleCode: 'XS-202608-00' + seq,
-    mode: 'out', channel: 'external', payStatus: 'paid', voided: false,
+    mode: 'out', wxStatus: 'done', channel: 'external', payStatus: 'paid', voided: false,
     salesOpenid: 'lab-sales',   // 2026-09-23 待办 0.3：只按账号认单（0.9），样单默认归演练业务经理
     date: '2026-08-30', party: '山西超跃钢铁有限公司', projectName: '兴业项目',
     truck: '晋M95868', grade: 'HRB400E',
@@ -56,6 +56,7 @@ const find = id => S.orders.find(x => x._id === id);
 const R = (id, rows, extra) => apiFn.main(Object.assign({ action: 'issueSaleBill', id: id, rows: rows }, extra || {}));
 
 (async () => {
+  require('./lossfix').inject();   // 问055～057：亏损闸算不出即送领导，造数补一张带成本的底货，断言不动
   console.log('\n【d20】开销售结算单 = 正式结算');
 
   console.log('\n══ ① 原样开单（不改数）══');

@@ -1,0 +1,59 @@
+/* AI 质检（运维）：玻璃内容块 + 青瓷染色胶囊；不套卡；4pt 栅格；.lite 降级实色 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); }
+.hd{ padding:24rpx 0; }
+.ht{font-size:var(--fs-4); font-weight:600; color:var(--c-indigo); letter-spacing:-1rpx;}
+.g3{ border-radius:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%); border:1rpx solid var(--white-a7); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
+.lite .g3{ background:#F6F6F4; border:1rpx solid var(--sand-6); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.seg{ display:flex; padding:8rpx; margin-bottom:24rpx; }
+.seg .s{ flex:1; text-align:center; height:88rpx; line-height:88rpx; border-radius:32rpx; font-size:var(--fs-3); color:var(--sand-11); }
+.seg .s.on{ color:var(--c-indigo); font-weight:600; background:var(--c-indigo-bg); }   /* 问1143-01：选中＝靛蓝染色填充胶囊（旧：白胶囊＋sand-12 字） */
+.chips{ display:flex; flex-wrap:wrap; gap:16rpx; margin-bottom:24rpx; align-items:center; }
+.chip{ min-width:88rpx; }
+.segt{ margin-bottom:24rpx; }
+.tag{padding:0 24rpx; height:48rpx; line-height:48rpx; border-radius:24rpx; font-size:var(--fs-1); color:var(--cel-ink); background:var(--c-amber-bg);}
+.inbox{ display:flex; align-items:center; padding:16rpx 16rpx 16rpx 32rpx; margin-bottom:24rpx; }
+.inp{ flex:1; height:88rpx; font-size:var(--fs-3); color:var(--sand-12); }
+.btn{ min-width:160rpx; height:88rpx; line-height:88rpx; text-align:center; border-radius:44rpx; font-size:var(--fs-3); font-weight:600; color:var(--cel-ink); background:rgba(120,170,160,.45); border:0.5px solid var(--cel-a5); }
+.btn.dis{ opacity:.5; }
+.btn.wide{ margin-top:24rpx; }
+.lite .btn{ background:#C9DDD6; border-color:var(--cel-6); }
+.resbox,.listbox{ padding:24rpx 32rpx; margin-bottom:24rpx; }
+.nq{ display:flex; }
+.nc{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; justify-content:space-between; padding:0 24rpx; border-left:1rpx solid var(--sand-a4); }   /* 标签折行时数字仍落在同一条底线 */
+.nc:first-child{ padding-left:0; border-left:none; }
+.nl{font-size:var(--fs-1); font-weight:600; color:var(--c-ink3);}
+.nv{ margin-top:8rpx; font-size:var(--fs-4); font-weight:600; color:var(--sand-12); line-height:1.2; font-variant-numeric:tabular-nums; }
+.step{ display:flex; align-items:center; min-height:88rpx; border-bottom:1rpx solid var(--sand-a3); }
+.step:last-child{ border-bottom:none; }
+.sn{ width:48rpx; font-size:var(--fs-2); color:var(--sand-9); font-variant-numeric:tabular-nums; }
+.sk{ flex:1; font-size:var(--fs-3); color:var(--sand-12); }
+.pill{ padding:0 16rpx; height:40rpx; line-height:40rpx; border-radius:999rpx; font-size:var(--fs-1); background:rgba(120,170,160,.2); color:var(--cel-ink); }
+.pill.am{ background:rgba(214,160,60,.2); color:var(--warnfg); border:0.5px solid var(--amber-a3); }
+.lite .pill.am{ background:#F3E6CC; }
+.qrow{ display:flex; align-items:center; min-height:96rpx; border-bottom:1rpx solid var(--sand-a3); }
+.qrow:last-child{ border-bottom:none; }
+.qq{ flex:1; font-size:var(--fs-2); color:var(--sand-12); margin-right:16rpx; }
+.lrow{ display:flex; align-items:center; min-height:96rpx; border-bottom:1rpx solid var(--sand-a3); }
+.lrow:last-child{ border-bottom:none; }
+.lrow.sel{ background:rgba(120,170,160,.14);color:var(--cel-ink);}
+.lhead{ min-height:56rpx; }
+.lhead .ln{ font-size:var(--fs-1); font-weight:600; color:var(--sand-11); }
+.lk{ flex:1 1 160rpx; font-size:var(--fs-3); color:var(--sand-12); }
+.ln{ width:104rpx; text-align:right; font-size:var(--fs-3); font-weight:600; color:var(--sand-12); font-variant-numeric:tabular-nums; }
+.err{ margin-bottom:24rpx; font-size:var(--fs-2); color:var(--red); }
+.seg.g4 .s{ font-size:var(--fs-2); }
+.gap .gq{ flex:1 1 0; min-width:0; font-size:var(--fs-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gap .gr{ width:136rpx; text-align:right; font-size:var(--fs-1); color:var(--cel-10); }
+.gap .gn{ width:96rpx; }
+.gap .gd{ width:120rpx; font-size:var(--fs-2); font-weight:600; color:var(--sand-11); }
+.lhead.gap .gq,.lhead.gap .gr,.lhead.gap .gn,.lhead.gap .gd{ font-size:var(--fs-1); font-weight:600; color:var(--sand-11); }
+.lrow.gap.sel{ background:rgba(120,170,160,.2); border-radius:24rpx; margin:0 -16rpx; padding:0 16rpx;color:var(--cel-ink);}
+.nv.sm{ font-size:var(--fs-3); }
+.nc.dw{ flex:1 1 0; }
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+
+.rty{ display:flex; align-items:center; justify-content:center; min-width:176rpx; min-height:88rpx; margin:16rpx 0 0; font-size:var(--fs-2); font-weight:600; color:var(--red); }
+/* 问1143 颜色规范落地（预览 q1140-02__aiqc）：只引令牌 */
+.pill.ok{background:var(--c-green-bg);color:var(--grn-11);}
+.pill.bad{background:var(--red-a4);color:var(--red-11);}
+.chip.on,.s.on{background:var(--c-indigo-bg);color:var(--c-indigo);}

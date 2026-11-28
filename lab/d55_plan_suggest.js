@@ -14,7 +14,7 @@ const call = async (openid, ev) => { as(openid); return await api.main(ev); };
 
 Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
 S.users = [
-  { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+  { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
   { _id: 'u-g1', _openid: 'o-g1', name: '客户甲', role: 'guest', status: 'active', company: '陕西华欣创建筑材料有限公司' },
   { _id: 'u-g2', _openid: 'o-g2', name: '客户乙', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' }
 ];
@@ -39,6 +39,9 @@ S.orders = [
   { _id: 'o4', mode: 'out', party: '', createTime: 0, truck: '待补', driver: '某人' },
   // 给 ⑤ 垫库存：提计划先过库存闸，才轮得到查业务经理名字
   { _id: 'in1', mode: 'in', date: '2026-08-13', party: '山西建龙实业', createTime: 0,
+    items: [{ spec: 'Φ16×12000', grade: 'HRB400E', weight: 100, pieces: 40 }] },
+  // 客户提计划按本部账（物资贸易总部）查库存，业务经理（贸易分公司）按自营账查：两本账各垫一份（问1014 起入库单要带货主）
+  { _id: 'in2', mode: 'in', stockOwner: '物资贸易总部', date: '2026-08-13', party: '山西建龙实业', createTime: 0,
     items: [{ spec: 'Φ16×12000', grade: 'HRB400E', weight: 100, pieces: 40 }] }
 ];
 S.counters = []; S.oplogs = []; S.requests = [];

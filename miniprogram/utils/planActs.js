@@ -8,6 +8,9 @@
 //   reload(text) —— 办完就地刷新（详情：留在本页显示新状态；列表：卡就地变新状态，text 是回执）
 // 失败一律弹原话，不静默。
 const { call, dropCache, alert, askNotice, modal } = require('./api.js');
+const { submitFlow } = require('./submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
+const LG = require('./lossgate.js');   // G08 亏损单领导确认：批准遇账面亏弹「知道亏，照出」
+
 
 function w3(p) { return Number(p.w !== undefined ? p.w : (p.totalWeight || p.weight || 0)).toFixed(3); }
 function codeOf(p) { return String(p.schemeCode || p.code || ''); }
@@ -23,6 +26,12 @@ function reason(title, ph, confirmText, cb, danger) {
       cb(note);
     } });
 }
+function confirmAction(host, options, success) {
+  const opt = Object.assign({}, options || {}), done = success || opt.success;
+  delete opt.success;
+  if (host && typeof host.confirm === 'function') return host.confirm(opt, done);
+  return modal(Object.assign({}, opt, { success: done }));
+}
 
 // 领导 · 批准（规格 §2.2：确认弹窗保留，标题写「批准 单号 · 吨数？」，不写解释句——1.16）
 // p：_id / schemeCode / w|totalWeight / lockMode / mode / noQuoteN / badN / credit / amt（先货后款时弹窗写进应收多少）；opts.rows：列表卡原来会把补齐的行一起送回（详情不传，服务端用计划上的行）
@@ -35,18 +44,27 @@ function approve(p, host, opts) {
   const warn = [];
   if (p.lockMode) warn.push('锁货单：锁定货物与价格，暂不出提货申请单');
   if (p.credit && p.amt) warn.push('批准后按未回款建单，' + p.amt + ' 元进应收');   // C1 小尾巴：没有金额（缺报价）时这句不出——缺报价闸本来就拦住批准
-  modal({ title: '批准 ' + codeOf(p) + ' · ' + w3(p) + ' 吨？', content: warn.join('\n'), confirmText: '批准',
+  const gt = p.gross || (p.pl && p.pl.fifo && p.pl.grossText) || '';   // 问108-10：本单 FIFO 毛利、批准后余预付（服务端只给公司领导与运维），弹窗里直接看到
+  if (gt) warn.unshift('本单 FIFO 毛利 ' + gt + ' 元');
+  if (p.ppLeft) warn.splice(gt ? 1 : 0, 0, '批准后余预付 ' + p.ppLeft + ' 元');
+  confirmAction(host, { title: '批准 ' + codeOf(p) + '　' + w3(p) + ' 吨？', content: warn.join('\n'), confirmText: '批准',
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      const args = { id: p._id, pass: true };
+      const args = { id: p._id, pass: true, seenRev: Number(p.rev) || 0 };   // 2026-09-24 第 1-2 批 F12：回传所见版本；老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
       if (opts && opts.rows) args.rows = opts.rows;
-      askNotice().then(function () { return call('reviewPlan', args); }).then(function (d) {
-        finish(host, '已批准' + ((d && (d.code || (Array.isArray(d.codes) ? d.codes.join('、') : ''))) ? ' · ' + (d.code || d.codes.join('、')) : ''));
+      if (opts && opts.chosen) args.chosen = opts.chosen;   // 2026-11-08 问774b：领导选用的方案（profit／breakeven），服务端写 decision.chosen
+      askNotice().then(function () { return LG.lossSubmit('reviewPlan', args, { card: true, host: host, sec: codeOf(p) + (p.customerName ? '　' + p.customerName : '') + '　' + w3(p) + ' 吨', leftText: '驳回' }); }).then(function (d) {
+        if (d && d.lossCancelled) { host.busy(''); if (d.lossLeft) reject(p, host); return; }   // 确认卡左键「驳回」＝走原驳回流程（要写原因）
+        finish(host, '已批准' + ((d && (d.code || (Array.isArray(d.codes) ? d.codes.join('、') : ''))) ? '　' + (d.code || d.codes.join('、')) : ''));
       }).catch(function (err) {
         host.busy('');
         // B4：批的那一刻库存被别人扣了——弹和原来一样的「库存不够，批不了 → 退回」（规格 §2.3 第二条）
         const msg = String((err && (err.message || err.errMsg)) || err || '');
+        // 2026-09-27 第 79 条 §3.1（审核 5dx 定文案）：和别的单同时批、批后核超了——不走退回，「没批」，知道了就刷新
+        if (msg.indexOf('刷新再批') >= 0) { modal({ title: '没批', content: codeOf(p) + '｜库存超了，可能两张都退回｜刷新再批', showCancel: false, confirmText: '知道了', success: function () { dropCache(); host.reload(''); } }); return; }
+        // 79 §3.1：四项有一项证明不了，服务端已自动开运维核实件
+        if (msg.indexOf('在等运维核实') >= 0) { modal({ title: '已转运维核实', content: '审批计划｜结果未明｜等运维核实', showCancel: false, confirmText: '知道了', success: function () { dropCache(); host.reload(''); } }); return; }
         if (msg.indexOf('库存不够') >= 0 && p.mode !== 'direct') { offerReturn(p, host, msg); return; }
         alert('批准失败', err);
       });
@@ -56,7 +74,7 @@ function approve(p, host, opts) {
 // B4 退回（服务端按此刻库存重算差额写进原因；领导可补一句）
 function doReturn(p, host, extra) {
   host.busy(p._id);
-  askNotice().then(function () { return call('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim() }); })
+  askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, returnShort: true, note: String(extra || '').trim(), seenRev: Number(p.rev) || 0 }); })   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     .then(function () { finish(host, '已退回'); }).catch(failed(host, '退回失败'));
 }
 // 被拦之后：先把差多少给领导看（能反悔），再问要不要补一句（两个按钮都退回）——原 planapprove.offerReturn 原样
@@ -80,9 +98,22 @@ function returnShort(p, host) {
 // 领导 · 驳回（原因必填，原弹窗）
 function reject(p, host) {
   if (!p || host.isBusy()) return;
+  if (host && typeof host.confirm === 'function') {
+    const submit = function (note) {
+      host.busy(p._id);
+      askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, note: note, seenRev: Number(p.rev) || 0 }); })
+        .then(function () { finish(host, '已驳回'); }).catch(failed(host, '退回失败'));
+    };
+    return confirmAction(host, { title: '驳回原因', editable: true, placeholderText: '驳回原因', confirmText: '驳回', danger: true }, function (m) {
+      if (!m.confirm) return;
+      const note = String((m.content === undefined ? '' : m.content) || '').trim();
+      if (note.length < 2) { wx.showToast({ title: '要写原因', icon: 'none' }); return; }
+      submit(note);
+    });
+  }
   reason('驳回原因', '驳回原因', '驳回', function (note) {
     host.busy(p._id);
-    askNotice().then(function () { return call('reviewPlan', { id: p._id, pass: false, note: note }); })
+    askNotice().then(function () { return submitFlow('reviewPlan', { id: p._id, pass: false, note: note, seenRev: Number(p.rev) || 0 }); })   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
       .then(function () { finish(host, '已驳回'); }).catch(failed(host, '驳回失败'));
   }, true);
 }
@@ -96,14 +127,14 @@ function passWithdraw(w, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(w._id);
-      call('reviewRequest', { id: w._id, pass: true, note: '' }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));
+      submitFlow('reviewRequest', { id: w._id, pass: true, note: '', seenRev: Number(w.rev) || 0 }).then(function () { finish(host, '已同意撤回'); }).catch(failed(host, '没能批准'));   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     } });
 }
 function denyWithdraw(w, host) {
   if (!w || host.isBusy()) return;
   reason('不同意撤回', '原因', '提交', function (note) {
     host.busy(w._id);
-    call('reviewRequest', { id: w._id, pass: false, note: note }).then(function () { finish(host, '已回复不同意'); }).catch(failed(host, '没能提交'));
+    submitFlow('reviewRequest', { id: w._id, pass: false, note: note }).then(function () { finish(host, '已回复不同意'); }).catch(failed(host, '没能提交'));
   });
 }
 
@@ -131,24 +162,24 @@ function quoteMissing(r) {
 }
 function confirm(raw, host) {
   if (!raw || host.isBusy()) return;
-  modal({ title: '确认报领导 · ' + codeOf(raw) + '？', content: '', confirmText: '报领导',
+  modal({ title: '确认报领导　' + codeOf(raw) + '？', content: '', confirmText: '报领导',
     success: function (m) {
       if (!m.confirm) return;
       host.busy(raw._id);
-      askNotice().then(function () { return call('confirmPlan', confirmPayload(raw)); })
-        .then(function () { finish(host, '已提交' + (codeOf(raw) ? ' · ' + codeOf(raw) : '') + '，等领导审批'); }).catch(failed(host, '确认失败'));
+      askNotice().then(function () { return submitFlow('confirmPlan', confirmPayload(raw)); })
+        .then(function () { finish(host, '已提交' + (codeOf(raw) ? '　' + codeOf(raw) : '') + '，等领导审批'); }).catch(failed(host, '确认失败'));
     } });
 }
 function fillQuote(raw) {
   const url = '/pages/plan/index?edit=' + raw._id + '&mode=confirm&from=detail';
-  wx.navigateTo({ url: url, fail: function () { wx.showToast({ title: '没打开提计划页', icon: 'none' }); } });
+  require('./go.js').go('navigateTo', url, { what: '提计划页', hard: true });   // 2026-09-24 C13-6：走 go.js（失败两档提示、栈满 redirectTo）
 }
 // 业务经理 · 退回客户（原因必填）
 function rejectCustomer(p, host) {
   if (!p || host.isBusy()) return;
   reason('退回客户', '退回原因', '退回', function (note) {
     host.busy(p._id);
-    call('rejectCustomerPlan', { planId: p._id, note: note }).then(function () { finish(host, '已退回客户'); }).catch(failed(host, '退回失败'));
+    submitFlow('rejectCustomerPlan', { planId: p._id, note: note }).then(function () { finish(host, '已退回客户'); }).catch(failed(host, '退回失败'));
   }, true);
 }
 
@@ -159,7 +190,7 @@ function cancelMine(p, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      call('cancelMyPlan', { planId: p._id, reason: '客户撤回' }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));
+      submitFlow('cancelMyPlan', { planId: p._id, reason: '客户撤回', seenRev: Number(p.rev) || 0 }).then(function () { finish(host, '已撤回'); }).catch(failed(host, '撤回失败'));   // 2026-09-24 F12：老单没 rev 按 0 传（undefined 会被序列化丢掉，服务端当成没带版本拒）
     } });
 }
 // 客户 / 业务经理 · 申请撤回（确认之后，领导批）
@@ -167,7 +198,7 @@ function applyWithdraw(p, host) {
   if (!p || host.isBusy()) return;
   reason('申请撤回', '撤回原因', '提交申请', function (note) {
     host.busy(p._id);
-    call('applyPlanWithdraw', { planId: p._id, reason: note }).then(function () { finish(host, '已提交，等领导批'); }).catch(failed(host, '没能提交'));
+    submitFlow('applyPlanWithdraw', { planId: p._id, reason: note }).then(function () { finish(host, require('./stview.js').doneLine('已申请撤回', p.schemeCode || '', 'request', { status: 'pending' })); }).catch(failed(host, '没能提交'));   // 2026-09-24 F11 话术（设计复核 202，审核定）④
   }, true);
 }
 // 撤回「撤回申请」这条申请本身。rid：申请 id
@@ -177,27 +208,61 @@ function cancelWithdrawReq(rid, host) {
     success: function (m) {
       if (!m.confirm) return;
       host.busy(rid);
-      call('cancelRequest', { id: rid }).then(function () { finish(host, '已撤回申请'); }).catch(failed(host, '没能撤回'));
+      submitFlow('cancelRequest', { id: rid }).then(function () { finish(host, '已撤回申请'); }).catch(failed(host, '没能撤回'));
     } });
 }
 // 客户 / 业务经理 · 去提货（锁货单出提货申请单）。2026-09-23 C1 返修（审核）：叫法统一成规格用词「去提货」——
 // 详情钉底栏、我的计划卡、提计划页、提货页四处同一个名字、同一个函数、同一个确认框
 function issuePickup(p, host) {
   if (!p || host.isBusy()) return;
-  modal({ title: '去提货' + (codeOf(p) ? ' · ' + codeOf(p) : '') + '？', content: '锁的货和价原样转成提货申请单，锁的价直接带进结算', confirmText: '去提货',
+  modal({ title: '去提货' + (codeOf(p) ? '　' + codeOf(p) : '') + '？', content: '锁的货和价原样转成提货申请单，锁的价直接带进结算', confirmText: '去提货',
     success: function (m) {
       if (!m.confirm) return;
       host.busy(p._id);
-      call('issuePickup', { id: p._id }).then(function () { finish(host, '已出提货申请单'); }).catch(function (err) {
+      submitFlow('issuePickup', { id: p._id }).then(function () { finish(host, require('./stview.js').doneLine('已出提货申请单', p.schemeCode || '', 'plan', { status: 'approved', exported: false })); }).catch(function (err) {   // 2026-09-24 F11 话术（设计复核 202，审核定）④
         host.busy('');
-        modal({ title: '还不能去提货', content: String((err && (err.msg || err.message)) || err), showCancel: false });
+        alert('还不能去提货', err);   // 2026-09-24 F11：走 alert，结果未明时换「还没确认是否提交上」
       });
     } });
+}
+// 问734 · 补价：待定价的锁货单由提交人或对应业务经理补单价（半屏在宿主页：host.openPriceSheet）；提交后进「待确认价」，库存不再动
+function fillPrice(p, host) {
+  if (!p || host.isBusy()) return;
+  if (typeof host.openPriceSheet === 'function') host.openPriceSheet(p);
+}
+function submitPrice(p, prices, host) {
+  if (!p || host.isBusy()) return;
+  host.busy(p._id);
+  askNotice().then(function () { return submitFlow('fillPlanPrice', { planId: p._id, prices: prices, seenRev: Number(p.rev) || 0 }); })
+    .then(function () { finish(host, '已补价，等领导确认价'); }).catch(failed(host, '补价失败'));
+}
+// 领导 · 确认价：只确认价，不再核库存；账面亏走亏损单确认（和批准同一张确认卡）；不通过＝价清空退回待定价
+function confirmPrice(p, host) {
+  if (!p || host.isBusy()) return;
+  confirmAction(host, { title: '确认价 ' + codeOf(p) + '　' + w3(p) + ' 吨？', content: '库存已按审批核减，这里不再动', confirmText: '确认价',
+    success: function (m) {
+      if (!m.confirm) return;
+      host.busy(p._id);
+      const args = { planId: p._id, pass: true, seenRev: Number(p.rev) || 0 };
+      askNotice().then(function () { return LG.lossSubmit('confirmPlanPrice', args, { card: true, host: host, sec: codeOf(p) + (p.customerName ? '　' + p.customerName : '') + '　' + w3(p) + ' 吨', leftText: '驳回' }); }).then(function (d) {
+        if (d && d.lossCancelled) { host.busy(''); if (d.lossLeft) rejectPrice(p, host); return; }
+        finish(host, '已确认价');
+      }).catch(failed(host, '确认价失败'));
+    } });
+}
+function rejectPrice(p, host) {
+  if (!p || host.isBusy()) return;
+  confirmAction(host, { title: '驳回价 ' + codeOf(p) + '？', confirmText: '驳回', danger: true, success: function (m) {
+    if (!m.confirm) return;
+    host.busy(p._id);
+    askNotice().then(function () { return submitFlow('confirmPlanPrice', { planId: p._id, pass: false, seenRev: Number(p.rev) || 0 }); })
+      .then(function () { finish(host, '已驳回价，退回补价'); }).catch(failed(host, '驳回失败'));
+  } });
 }
 // 提交人 · 改了重提（进提计划页，改完回详情）
 function resubmit(p) {
   const url = '/pages/plan/index?edit=' + p._id + '&mode=resubmit&from=detail';
-  wx.navigateTo({ url: url, fail: function () { wx.showToast({ title: '没打开提计划页', icon: 'none' }); } });
+  require('./go.js').go('navigateTo', url, { what: '提计划页', hard: true });   // 2026-09-24 C13-6：走 go.js（失败两档提示、栈满 redirectTo）
 }
 
 // 页面给 host 的常用写法：busyId 放在 data 里、okSign 是页面方法、load 刷新
@@ -206,11 +271,13 @@ function hostOf(page, reload) {
     busy: function (id) { page.setData({ busyId: id || '' }); },
     isBusy: function () { return !!page.data.busyId; },
     ok: function (t) { if (page.okSign) page.okSign(t); else wx.showToast({ title: t, icon: 'success' }); },
-    reload: reload || function () { page.load(); }
+    reload: reload || function () { page.load(); },
+    // 2026-10-16 G08 遗留：槽内模块（pg-approve）里的确认卡宿主页 selectComponent 取不到，由模块自己（page）取
+    card: function () { try { const c = page && typeof page.selectComponent === 'function' ? page.selectComponent('#lossConfirm') : null; return c && typeof c.open === 'function' ? c : null; } catch (e) { return null; } }
   };
 }
 
 module.exports = { approve: approve, returnShort: returnShort, offerReturn: offerReturn, reject: reject,
   passWithdraw: passWithdraw, denyWithdraw: denyWithdraw, confirm: confirm, confirmPayload: confirmPayload, quoteMissing: quoteMissing,
   fillQuote: fillQuote, rejectCustomer: rejectCustomer, cancelMine: cancelMine, applyWithdraw: applyWithdraw,
-  cancelWithdrawReq: cancelWithdrawReq, issuePickup: issuePickup, resubmit: resubmit, hostOf: hostOf };
+  cancelWithdrawReq: cancelWithdrawReq, issuePickup: issuePickup, fillPrice: fillPrice, submitPrice: submitPrice, confirmPrice: confirmPrice, rejectPrice: rejectPrice, resubmit: resubmit, hostOf: hostOf };

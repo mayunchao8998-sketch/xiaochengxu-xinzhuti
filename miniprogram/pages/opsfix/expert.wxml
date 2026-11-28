@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded && !err}}">
+    <view class="gh" wx:if="{{live.length}}"><text class="a">在架</text><text class="b">{{live.length}} 条</text></view>
+    <view class="gp" wx:if="{{live.length}}">
+      <view class="it" wx:for="{{live}}" wx:key="id">
+        <view class="t">{{item.text}}</view>
+        <view class="m"><view class="ms"><text>{{item.source}}</text><text>{{item.org}}</text><text>{{item.pubText}}</text></view><view class="dn" data-g="l" data-i="{{index}}" bindtap="openOff">下架</view></view>
+        <view class="chip">还剩 {{item.left}} 天</view>
+      </view>
+    </view>
+    <view class="gh" wx:if="{{expired.length}}"><text class="a">已过期</text><text class="b">{{expired.length}} 条</text></view>
+    <view class="gp" wx:if="{{expired.length}}">
+      <view class="it" wx:for="{{expired}}" wx:key="id">
+        <view class="t">{{item.text}}</view>
+        <view class="m"><view class="ms"><text>{{item.source}}</text><text>{{item.org}}</text><text>{{item.pubText}}</text></view></view>
+        <view class="chip gy">已过期</view>
+      </view>
+    </view>
+  </block>
+  <view class="mask" wx:if="{{sheet}}" bindtap="closeOff" catchtouchmove="noop"></view>
+  <view class="sxh sh" wx:if="{{sheet}}" catchtouchmove="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="closeOff" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="tt sxt">下架这条观点</view>
+    <view class="st">{{sheet.text}}</view>
+    <view class="sm"><text>{{sheet.source}}</text><text>{{sheet.org}}</text><text>{{sheet.pubText}}</text></view>
+    <view class="row2"><view class="b sub" bindtap="closeOff">取消</view><view class="b dng {{busy ? 'off' : ''}}" bindtap="off">下架</view></view>
+  </view>
+</view>

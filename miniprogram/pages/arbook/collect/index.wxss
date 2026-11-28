@@ -1,0 +1,15 @@
+@import "../ar.wxss";
+
+/* ===== 问1044（照问1024e arcollect／arpay 右栏）：青瓷块改中性液态玻璃，标签纯字色，操作并进胶囊 ===== */
+.ah-ex{ background:var(--g1); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); color:var(--cel-ink); }
+.ah-tab{ background:none; color:var(--gray); }
+.ah-tab.on{ background:var(--g1); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); color:var(--cel-ink); font-weight:600; }
+.tg,.tg.amber,.tg.red{ background:none; padding:0; border-radius:0; }
+.chip{ background:none; color:var(--gray); box-shadow:none; }
+.chip.on{ background:var(--g1); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); color:var(--cel-ink); font-weight:600; }
+.sbtn{ background:var(--g1); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); color:var(--cel-ink); height:104rpx; line-height:104rpx; }
+.add{ width:88rpx; height:88rpx; border-radius:50%; background:var(--g1); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); color:var(--cel-ink); font-size:var(--fs-3); }
+/* 底部固定条：条本身去底，两钮并进一个 .gcap 胶囊 */
+.fbar{ height:88rpx; padding:0; background:none; border:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.gcap .fb{ flex:1; height:88rpx; line-height:1; background:none; box-shadow:none; color:var(--cel-ink); font-size:var(--fs-2); }
+.gcap .fb.cel{ background:none; box-shadow:none; color:var(--cel-ink); }

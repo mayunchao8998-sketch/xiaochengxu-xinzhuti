@@ -1,0 +1,59 @@
+/* G10 提醒门槛页：一块玻璃里排行，选中行染琥珀；.lite 实底降灰。 */
+.page{padding:24rpx 32rpx 120rpx;}
+.err{padding:64rpx 0;text-align:center;color:var(--red-11);font-size:var(--fs-2);}
+.list{padding:8rpx 16rpx;border-radius:44rpx;background:linear-gradient(180deg, rgba(255,255,255,.66), rgba(255,255,255,.36));border:2rpx solid var(--white-a9);backdrop-filter:blur(48rpx);-webkit-backdrop-filter:blur(48rpx);box-shadow:var(--sh-glass),var(--sh-sheet);}
+.row{display:flex;flex-wrap:wrap;row-gap:8rpx;align-items:center;padding:24rpx 16rpx;border-radius:32rpx;border-bottom:1rpx solid var(--sand-a3);}
+.row:last-child{border-bottom:0;}
+.row.sel + .row.sel{margin-top:8rpx;}
+.row.sel{border-bottom-color:transparent;}
+.rl{flex:1 1 200rpx;min-width:160rpx;display:flex;flex-direction:column;}
+.rn{font-size:var(--fs-3); font-weight:600; color:var(--c-ink);}
+.rs{font-size:var(--fs-1); color:var(--c-ink2); margin-top:8rpx;}
+.rv{flex:0 1 auto; max-width:50%; word-break:break-all; min-width:96rpx; text-align:center; padding:8rpx 24rpx; border-radius:999rpx; font-size:var(--fs-2); font-weight:600; color:var(--c-indigo); background:var(--c-indigo-bg); box-shadow:var(--sh-glass); font-variant-numeric:tabular-nums;}
+.ed{display:flex;align-items:center;flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;row-gap:16rpx;}
+.ei{width:104rpx;height:56rpx;text-align:center;border-radius:999rpx;background:rgba(255,255,255,.9);font-size:var(--fs-2);margin-right:8rpx;}
+.eb{height:56rpx;padding:0 24rpx;border-radius:999rpx;display:flex;align-items:center;font-size:var(--fs-1);font-weight:600;color:var(--ondark);background:linear-gradient(#5E6A78,#4B5662);margin-right:16rpx;}
+.eb.g{color:var(--ink2);background:rgba(70,76,82,.12);}
+.sw{flex-shrink:0;width:96rpx;height:56rpx;margin-left:24rpx;border-radius:999rpx;background:rgba(70,76,82,.22);position:relative;transition:background 250ms ease-out;}
+.sw.on{background:linear-gradient(#6E7F6A,#58695A);color:var(--cel-ink);}
+.kn{position:absolute;top:6rpx;left:6rpx;width:44rpx;height:44rpx;border-radius:50%;background:var(--ondark);box-shadow:var(--sh-float);transition:transform 250ms ease-out;}
+.sw.on .kn{transform:translateX(40rpx);}
+.lite .list{background:#FAFAF8;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1rpx solid var(--sand-a6);}
+.lite .rv{background:#EEEEEC;box-shadow:none;}
+.lite .sw.on{background:#43464A;}
+.lite .eb{background:#43464A;}
+.lite .eb.g{background:#EEEEEC;color:var(--ink2);}
+/* 重做-23：行首圆形线性图标（第二三批预览.png 第一、二帧；图标样式同历史会话 .hic） */
+.ric{flex:none; width:80rpx; height:80rpx; margin-right:24rpx; border-radius:50%; background-color:#FDFBF7; background-repeat:no-repeat; background-position:center; background-size:40rpx 40rpx; box-shadow:var(--sh-float); color:var(--c-indigo);}
+.ric.box{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B38A3A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l9-4.500 9 4.500v9l-9 4.500-9-4.500zM3 7.500l9 4.500 9-4.500M12 12v9'/%3E%3C/svg%3E");}
+.ric.doc{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B7DB1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3h7l4 4v14H7zM14 3v4h4'/%3E%3C/svg%3E");}
+.ric.yen{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A68B5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4l5 7 5-7M12 11v9M8 14h8M8 17h8'/%3E%3C/svg%3E");}
+.ric.chart{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B5605A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 20v-8M12 20V6M17 20v-6'/%3E%3C/svg%3E");}
+.ric.list{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C9A82' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7h11M9 12h11M9 17h11M4.500 7h.01M4.500 12h.01M4.500 17h.01'/%3E%3C/svg%3E");}
+.ric.truck{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C8A6A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7h11v9H2zM13 10h4l3 3v3h-7M6 19.500h.01M16 19.500h.01'/%3E%3C/svg%3E");}
+.ric.check{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C8A6A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7.500'/%3E%3C/svg%3E");}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.rv{position:relative;}
+.rv::after{content:'';position:absolute;left:0;right:0;top:-18rpx;bottom:-18rpx;}
+.eb{position:relative;}
+.eb::after{content:'';position:absolute;left:0;right:0;top:-16rpx;bottom:-16rpx;}
+.sw::after{content:'';position:absolute;left:0;right:0;top:-16rpx;bottom:-16rpx;}
+/* 问001 K 系列青瓷：K03-5 选中行 选中档（token 见 app.wxss；亮边走 ::before，不动热区 ::after） */
+.row.sel{position:relative;isolation:isolate;text-shadow:none;background:var(--kbs);box-shadow:var(--ksht);-webkit-backdrop-filter:var(--kbd);backdrop-filter:var(--kbd);}
+.row.sel::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:var(--kmask);mask-image:var(--kmask);}
+.lite .row.sel{background:var(--kbs);box-shadow:var(--ksht);border-color:transparent;}
+/* 问088 L437：门槛页多两个入口行（青瓷染色玻璃，≤ .45），.lite 实底 */
+.ivgo{align-items:center;border-radius:999rpx;font-size:var(--fs-2);font-weight:600;}
+/* 问1044：本页线性图标（mask，随字色，1em） */
+.lic-sp{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+.lic-ls{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7h14M5 12h14M5 17h9'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+/* 问1044：入口行、编辑钮改中性玻璃胶囊加线性图标；选中行字深灰 */
+.ivgo,.lite .ivgo{display:flex;height:88rpx;min-height:88rpx;margin-top:24rpx;padding:0 32rpx;justify-content:flex-start;gap:16rpx;color:var(--cel-ink);background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.ivgo .ivgo-t{flex:1;}
+.eb-g{margin-right:16rpx;}
+.eb-g .eb,.lite .eb-g .eb,.eb-g .eb.g,.lite .eb-g .eb.g{height:88rpx;padding:0 24rpx;margin:0;color:var(--cel-ink);background:none;box-shadow:none;font-size:var(--fs-2);}
+.row.sel,.lite .row.sel{color:var(--cel-ink);}
+.row.sel .rn,.row.sel .rs,.row.sel .rv{color:var(--cel-ink);}
+/* 问1143 颜色规范落地（预览 q1140-02__remindcfg）：只引令牌 */
+.sw.on{background:var(--grn-11);}

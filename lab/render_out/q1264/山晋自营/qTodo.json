@@ -1,0 +1,34 @@
+{
+ "ok": true,
+ "data": {
+  "role": "boss",
+  "roleName": "领导",
+  "mine": [],
+  "others": [
+   {
+    "who": "sales",
+    "whoName": "业务经理",
+    "label": "已结算，销项发票还没开",
+    "hint": "",
+    "go": "saleinvoice",
+    "chain": "sale",
+    "n": 1,
+    "weight": 10,
+    "maxDays": 42,
+    "maxHours": 1025,
+    "dateFrom": "2026-10-10",
+    "dateTo": "2026-10-10",
+    "items": [
+     {
+      "_id": "E",
+      "code": "CK1010",
+      "date": "2026-10-10",
+      "party": "太原客户甲"
+     }
+    ]
+   }
+  ],
+  "total": 0,
+  "maxDays": 0
+ }
+}

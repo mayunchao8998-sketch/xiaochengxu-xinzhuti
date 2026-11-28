@@ -38,7 +38,7 @@ const rej = buildMy({ st: 'rejected' }), pend = buildMy({ st: 'pending' });
 ok(sOf(rej)[2].indexOf('error') === 0, '被退回：第 3 环是 error');
 ok(sOf(pend)[2] === 'now', '等审批：第 3 环是 now');
 ok(sOf(rej)[2] !== sOf(pend)[2], '★ 两种态画出来不一样 —— 不用读状态标就分得出');
-ok(rej.action === '改这张单', '停住了要给出路，不是光说「已退回」（官方 2.3）');
+ok(rej.action === '修改单据', '停住了要给出路，不是光说「已退回」（官方 2.3）');
 
 console.log('\n② 三种「停住」分三个样子，不许合并');
 const exp3 = buildMy({ st: 'canceled', lockExpired: true });
@@ -59,12 +59,12 @@ const spCancel = buildSp({ status: 'canceled' });
 ok(sOf(spCancel)[1] !== 'now', '★ 撤回的单不再画成「等你确认」');
 ok(sOf(spCancel)[1].indexOf('error') === 0, '撤回：停住那一环画 error');
 ok(sOf(buildSp({ status: 'rejected' }))[2].indexOf('error') === 0, '被驳回：第 3 环 error');
-ok(buildSp({ status: 'rejected' }).action === '改这张单', '驳回给出路');
+ok(buildSp({ status: 'rejected' }).action === '修改单据', '驳回给出路');
 ok(sOf(buildSp({ status: 'canceled', lockExpired: true }))[1] === 'error soft', '到期退回也是琥珀，两页口径一致');
 
 console.log('\n⑤ 两个壳都认第四态（同一件事在两页不许画成两个样子）');
 const ncW = R('components/nodecard/index.wxml'), ncS = R('components/nodecard/index.wxss');
-const dcS = R('components/docchain/index.wxss');
+const dcS = R('pages/detail/docchain/index.wxss');
 ok(/在这一步停住了/.test(ncW), 'nodecard 的读屏文字认第四态（别让读屏的人听到「未开始」）');
 ok(/\.ncstep\.error \.ncdot/.test(ncS) && /\.ncstep\.error\.soft/.test(ncS) && /\.ncstep\.error\.mute/.test(ncS), 'nodecard 三个样子都有');
 ok(/\.dcnode\.error/.test(dcS) && /\.dcnode\.error\.soft/.test(dcS) && /\.dcnode\.error\.mute/.test(dcS), 'docchain 同步加了（单据链和计划链是同一种东西的两个壳）');
@@ -81,7 +81,7 @@ ok(/两个壳这一处\*\*故意不一样\*\*/.test(dcS), '两个壳线的差异
 
 console.log('\n⑥ 划清楚的不许动');
 ok(!/error/.test(R('pages/wxtask/index.js').match(/function buildChainWx[\s\S]{0,600}/)[0]), '闻喜库那条线没动（用户定死的特例）');
-ok(/哪天这一页开始列已驳回/.test(R('pages/planapprove/index.js')), 'planapprove 只补注释写下它的前提，不改逻辑');
+ok(/哪天这一页开始列已驳回/.test(R('pages/planapprove/logic.js')), 'planapprove 只补注释写下它的前提，不改逻辑');
 
 console.log(bad ? '\n❌ d130 有 ' + bad + ' 处不对' : '\n✅ d130 全部通过');
 process.exit(bad ? 1 : 0);

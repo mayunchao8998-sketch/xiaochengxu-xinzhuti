@@ -1,0 +1,58 @@
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(240rpx + env(safe-area-inset-bottom)); }
+.hd{ display:flex; align-items:center; padding:24rpx 8rpx; }
+.ht{ flex:1; font-size:var(--fs-num); font-weight:600; color:var(--numink); letter-spacing:-1rpx; }
+.it{ margin-bottom:24rpx; }
+.gl{ margin-bottom:0; padding:24rpx 32rpx; border-radius:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(24rpx) saturate(1.2); -webkit-backdrop-filter:blur(24rpx) saturate(1.2); box-shadow:var(--sh-glass),var(--sh-float); }
+.lite .gl{ background:#FAF8F4; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none; border:1rpx solid var(--sand-6); }
+.gt{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; }
+.gk{ font-size:var(--fs-2); color:var(--gray); }
+.gs{ margin:0rpx 0 16rpx; font-size:var(--fs-1); color:var(--gray); }
+.shs{ flex-shrink:0; margin-left:16rpx; font-size:var(--fs-1); color:var(--direct,#6E5C47); }
+.nmv.dn{ color:var(--down); }
+.ln{ display:flex; flex-wrap:wrap; align-items:baseline; padding:16rpx 0; border-top:1rpx solid var(--sand-a4); }
+.ln:first-of-type{ border-top:none; }
+.df{ padding:16rpx 0; border-top:1rpx solid var(--sand-a4); }
+.df:first-of-type{ border-top:none; }
+.lempty,.err{ padding:48rpx 0; text-align:center; font-size:var(--fs-2); color:var(--gray); }
+.err{color:var(--red-11)}
+
+.lempty.s{ padding:16rpx 0; text-align:left; }
+.note{ margin:8rpx 0 16rpx; font-size:var(--fs-1); color:var(--red); }
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 10-17 溢出：数格长金额在窄屏换行，不贴边不重叠；公共 .nmg/.nmc 的 20rpx/6rpx 页内对齐到 8 倍数网格 */
+.nmg{ flex-wrap:wrap; row-gap:16rpx; }
+.nmc{flex:1 1 0;min-width:max-content;min-height:88rpx;padding:0 24rpx;}
+/* 10-28 问150：问108-P 数格可点，热区 88 并进同一条规则，画面不变 */
+.nmc:first-child{ padding-left:0; }
+.nmv{ margin-top:8rpx; }
+/* G08 帧②：出处链接胶囊＋红玻璃条（颜色染在玻璃里，lite 降级浅灰） */
+.gsrc{ position:relative; flex-shrink:0; margin-left:16rpx; padding:8rpx 24rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--direct); background:rgba(90,110,140,.14); }
+.gsrc::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; min-width:100%; height:88rpx; transform:translate(-50%,-50%); }
+.gsrc.gsrc::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; min-width:100%; height:88rpx; transform:translate(-50%,-50%); }
+/* 2026-10-24 G08 帧②＋L366：卡与红条并列不嵌套；底栏固定、让出安全区；右主键青瓷（K 系列，与 L366 一致，晚于 G08 的金色定稿） */
+.gl.sel{ box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); }
+.lite .gl.sel{ border-color:var(--cel-a7); }
+.lnote{ display:flex; margin-top:16rpx; padding:0 32rpx; font-size:var(--fs-2); color:var(--ink); }
+.lnk{ margin-right:16rpx; color:var(--gray); }
+.lnv{ flex:1; min-width:0; }
+.bar{position:fixed;left:32rpx;right:32rpx;bottom:calc(24rpx + env(safe-area-inset-bottom));z-index:20;display:flex;}
+.ab{ flex:1; min-height:88rpx; display:flex; align-items:center; justify-content:center; box-sizing:border-box; border-radius:32rpx; font-size:var(--fs-2); font-weight:600; color:var(--ink2); background:rgba(70,76,82,.12); box-shadow:var(--sh-glass); }
+.lite .ab{ background:#EEEEEC; box-shadow:none; }
+.ab.go{ flex:2.2; position:relative; isolation:isolate; color:var(--cel-ink); background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); }
+.ab.go::before{ display:var(--af,block); content:''; position:absolute; z-index:-1; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; box-shadow:var(--kep); -webkit-mask-image:var(--kmask); mask-image:var(--kmask); }
+.lite .ab.go{ background:var(--kbp); box-shadow:var(--kshp); color:var(--cel-ink); }
+.ab.off{ opacity:.5; }
+.nmx{ color:var(--sand-11); }
+/* ===== 问1044-b2 ===== */
+.zi{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;}
+.gcap-b .zi{font-size:var(--fs-3);vertical-align:middle;}
+.zi.ed{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2020h4L19%209l-4-4L4%2016v4M13.5%206.5l4%204'/%3E%3C/svg%3E");}
+.zi.bk{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2014L4%209l5-5M4%209h10a6%206%200%200%201%200%2012h-3'/%3E%3C/svg%3E");}
+.bar,.lite .bar{padding:0;gap:0;background:none;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;}
+.bar .gcap{padding:0 8rpx;}
+.ab.gcap-b,.lite .ab.gcap-b,.ab.go.gcap-b,.lite .ab.go.gcap-b{flex:1;min-height:88rpx;height:88rpx;padding:0 16rpx;border-radius:999rpx;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;isolation:auto;color:var(--cel-ink);}
+.ab.go.gcap-b{flex:1.6;}
+.ab.gcap-b.red,.lite .ab.gcap-b.red{color:var(--red);}
+.ab.go.gcap-b::before{display:none;}
+.ab.gcap-b.off{opacity:.4;}
+.gsrc.gsrc{background:none;box-shadow:none;padding:0;border-radius:0;}

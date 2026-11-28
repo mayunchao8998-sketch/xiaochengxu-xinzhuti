@@ -1,0 +1,196 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>162-03a-对账单逐行对-样张</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;background:#fff;color:#25272A;-webkit-font-smoothing:antialiased}
+:root{--ink:#25272A;--ink2:#43464A;--gray:#5F6368;--cel:#1F5A5C}
+.sheetw{padding:48px;display:flex;gap:72px;background:#fff;width:max-content}
+.col .no{font-size:28px;font-weight:600;height:56px;line-height:56px;letter-spacing:1px}
+.ph{position:relative;width:750px;height:1624px;overflow:hidden;border-radius:72px;
+ background:
+  radial-gradient(70% 30% at 100% 52%,rgba(236,206,186,.62),rgba(236,206,186,0) 70%),
+  radial-gradient(80% 26% at 0% 3%,rgba(196,208,230,.72),rgba(196,208,230,0) 70%),
+  radial-gradient(60% 24% at 100% 3%,rgba(226,230,238,.9),rgba(226,230,238,0) 70%),
+  radial-gradient(70% 22% at 0% 96%,rgba(205,224,214,.55),rgba(205,224,214,0) 70%),
+  linear-gradient(180deg,#E3E6EC 0%,#E9E7E6 36%,#E8E2DC 60%,#E4E3E3 100%);
+ box-shadow:0 0 0 2px rgba(40,44,52,.14)}
+.ph.lite{background:#EEEDEB}
+.sb{position:absolute;left:0;right:0;top:0;height:100px;padding:52px 64px 0 86px;display:flex;justify-content:space-between;font-size:30px;font-weight:600}
+.sb .r{display:flex;align-items:center;gap:14px}
+.sig{display:flex;align-items:flex-end;gap:4px;height:22px}.sig i{width:6px;background:#25272A;border-radius:2px}
+.bat{width:58px;height:30px;border-radius:10px;background:#25272A;color:#fff;font-size:22px;text-align:center;line-height:30px}
+.nav{position:absolute;left:0;right:0;top:100px;height:72px}
+.nav .bk{position:absolute;left:36px;top:18px;width:20px;height:36px}
+.cap{position:absolute;right:12px;top:4px;width:146px;height:64px;border-radius:32px;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:space-around;font-size:30px;font-weight:700}
+svg{display:block}
+/* 经营报告页（取自 pages/report/index.wxss） */
+.pg{position:absolute;left:32px;right:32px;top:184px}
+.trow{display:flex;align-items:center;justify-content:space-between;height:88px;padding:0 8px;margin-bottom:16px}
+.ttl{font-size:56px;font-weight:600;letter-spacing:-1px;line-height:72px}
+.glassp{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.52));box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 0 0 1px rgba(60,50,40,.08),0 6px 18px rgba(60,50,40,.08);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+/* 青瓷染色液态玻璃（K 系列主：照 app.wxss --kbp/--kshp，rpx 即 px） */
+.kp{color:var(--cel);font-weight:600;
+ background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.66) 50%,transparent 62%) 150% 0/250% 100% no-repeat,
+  linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%) 2px 2px/calc(100% - 4px) 100% no-repeat,
+  radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),
+  linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);
+ box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(31,90,92,.20),inset 0 0 0 2px rgba(66,146,150,.42),0 12px 28px rgba(48,120,124,.22),0 2px 4px rgba(30,36,40,.08);
+ -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.kf{color:var(--cel);font-weight:600;
+ background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.26) 0%,rgba(66,146,150,.12) 52%,rgba(255,255,255,.42) 100%);
+ box-shadow:inset 0 3px 0 rgba(255,255,255,.7),inset 0 0 0 2px rgba(66,146,150,.30),0 6px 18px rgba(48,120,124,.12);
+ -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.lite .kp{background:#CDE5E4;box-shadow:inset 0 0 0 2px rgba(66,146,150,.42);-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .kf{background:#E1F0EF;box-shadow:inset 0 0 0 2px rgba(66,146,150,.32);-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .glassp{background:#FAFAF8;box-shadow:inset 0 0 0 2px rgba(60,50,40,.10);-webkit-backdrop-filter:none;backdrop-filter:none}
+.exp{height:88px;padding:0 32px 0 24px;border-radius:44px;display:flex;align-items:center;gap:12px;font-size:28px;white-space:nowrap}
+.seg{display:flex;border-radius:44px;padding:8px;margin:0 0 32px;background:rgba(118,112,104,.12)}
+.seg .s{flex:1;text-align:center;font-size:28px;font-weight:600;color:var(--gray);padding:16px 0;border-radius:32px}
+.seg .s.on{color:#2A251C;background:#fff;box-shadow:0 0 0 1px rgba(120,108,92,.16),0 6px 20px rgba(60,50,40,.12)}
+.stamps{display:flex;margin:0 0 24px}
+.stp{font-size:24px;color:var(--ink2);padding:8px 24px;margin-right:16px;border-radius:32px;background:rgba(255,255,255,.62);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 0 0 1px rgba(120,108,92,.16)}
+.stp.warn{color:#7A6540;font-weight:600;background:linear-gradient(158deg,rgba(196,142,58,.30),rgba(196,142,58,.14) 55%,rgba(255,255,255,.40))}
+.stp.cel{color:var(--cel);font-weight:600;background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 55%,rgba(255,255,255,.40))}
+.card{border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.54) 55%,rgba(255,255,255,.46));box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 0 0 2px rgba(255,255,255,.45),0 0 0 1px rgba(120,108,92,.16),0 -18px 48px rgba(40,44,52,.10)}
+.con{padding:32px;margin-bottom:24px;font-size:32px;font-weight:600;line-height:1.5}
+.con b{color:#3E5A4A}
+.grid{display:flex;flex-wrap:wrap;justify-content:space-between}
+.kc{width:calc(50% - 10px);padding:32px 32px 24px;margin-bottom:24px}
+.kl{font-size:24px;color:var(--gray)}
+.kv{font-size:56px;font-weight:600;letter-spacing:-1px;margin-top:8px;line-height:1.15;white-space:nowrap}
+.ku{font-size:24px;font-weight:400;color:var(--gray);margin-left:8px}
+.kd{margin-top:16px;font-size:24px;font-weight:600;color:var(--gray)}
+.kd i{display:block;font-style:normal;font-weight:400;margin-bottom:8px}
+/* 半屏：中性玻璃，不加底色（问110） */
+.scrim{position:absolute;inset:0;background:rgba(30,34,38,.30);z-index:5}
+.sh{position:absolute;left:0;right:0;bottom:0;z-index:6;border-radius:44px 44px 0 0;padding:16px 32px 0;
+ background:linear-gradient(180deg,rgba(255,255,255,.80) 0%,rgba(255,255,255,.66) 38%,rgba(250,250,248,.74) 100%);
+ -webkit-backdrop-filter:blur(30px) saturate(1.9) brightness(1.04);backdrop-filter:blur(30px) saturate(1.9) brightness(1.04);
+ box-shadow:0 -1px 0 rgba(255,255,255,.95) inset,0 1px 0 rgba(255,255,255,.55) inset,0 0 0 1px rgba(255,255,255,.38) inset,0 -18px 48px rgba(40,44,52,.16)}
+.lite .sh{background:#FAFAF8;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px rgba(60,50,40,.10)}
+.grab{width:72px;height:8px;border-radius:4px;background:rgba(60,66,72,.22);margin:0 auto 16px}
+.sht{display:flex;align-items:center;justify-content:space-between;height:88px;padding:0 8px;font-size:32px;font-weight:600}
+.shx{width:88px;height:88px;display:flex;align-items:center;justify-content:center;margin-right:-24px}
+.opt{display:flex;align-items:center;height:128px;padding:0 32px;border-radius:44px;margin-bottom:8px}
+.opt .t{flex:1;min-width:0}
+.opt .a{font-size:32px;font-weight:600;line-height:48px}
+.opt .b{font-size:28px;color:var(--gray);line-height:40px;font-variant-numeric:tabular-nums}
+.opt.plain{background:none}
+.opt.dis .a,.opt.dis .b{color:#8C9096}
+.chip{height:48px;padding:0 24px;border-radius:24px;font-size:24px;line-height:48px;font-weight:600;white-space:nowrap;color:var(--ink2);background:rgba(255,255,255,.62);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 0 0 1px rgba(120,108,92,.16)}
+.chip.warn{color:#7A6540;background:linear-gradient(158deg,rgba(196,142,58,.30),rgba(196,142,58,.14) 55%,rgba(255,255,255,.40))}
+.chip.cel{color:var(--cel);background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 55%,rgba(255,255,255,.40))}
+.tick{width:48px;height:48px;border-radius:50%;margin-left:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.7);box-shadow:inset 0 2px 0 #fff,0 0 0 1px rgba(66,146,150,.42)}
+/* 数格：标签上、数字下、列对齐、单位进标签 */
+.nums{display:flex;margin:24px 0 0}
+.nums .nc{flex:1;padding:8px 16px 8px 32px;border-left:1px solid rgba(60,66,72,.12)}
+.nums .nc:first-child{border-left:0;padding-left:8px}
+.nk{font-size:24px;color:var(--gray);line-height:32px}
+.nv{font-size:40px;font-weight:600;line-height:56px;margin-top:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nv.warn{color:#7A6540}
+.pick{display:flex;gap:16px;margin:8px 0 0}
+.pick .dbx{flex:1;height:112px;border-radius:32px;padding:16px 24px}
+.dbx .nk{line-height:32px}
+.dbx .nv{font-size:32px;line-height:48px;margin-top:0}
+.btn{height:96px;border-radius:48px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:32px;margin:24px 0 0}
+.btn.off{color:#8C9096;font-weight:600;background:rgba(118,112,104,.14);box-shadow:inset 0 0 0 1px rgba(120,108,92,.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+.safe{height:68px}
+
+.ph .tt{position:absolute;left:0;right:0;top:100px;height:72px;line-height:72px;text-align:center;font-size:32px;font-weight:600}
+.pg2{position:absolute;left:32px;right:32px;top:184px;bottom:0}
+.hd{display:flex;align-items:center;justify-content:space-between;height:88px}
+.hd .a{font-size:32px;font-weight:600}
+.cname{font-size:32px;font-weight:600;line-height:48px}
+.cmeta{font-size:24px;color:#5F6368;line-height:32px;margin-top:8px}
+.chip.bad{color:#8A4B3C;background:linear-gradient(158deg,rgba(196,98,78,.28),rgba(196,98,78,.12) 55%,rgba(255,255,255,.40))}
+.chip.mute{color:#5F6368}
+.chip.sm{height:40px;line-height:40px;padding:0 16px;border-radius:20px}
+.sc{display:inline-block;height:40px;line-height:40px;padding:0 16px;margin:0 8px 8px 0;border-radius:20px;font-size:24px;color:#2E6E70;background:rgba(66,146,150,.12);box-shadow:inset 0 0 0 1px rgba(66,146,150,.28);white-space:nowrap}
+.panel{border-radius:32px;padding:8px 32px;margin-top:16px}
+.cr{padding:24px 0;border-top:1px solid rgba(60,66,72,.12)}
+.cr:first-child{border-top:0}
+.cr .ch{display:flex;align-items:center;gap:16px;min-height:48px}
+.cr .cn{font-size:32px;font-weight:600;flex:1}
+.cr.sm{display:flex;align-items:center;gap:16px;min-height:88px;padding:0}
+.cr.sm .cn{font-size:28px;font-weight:400}
+.cr .src{margin-top:16px}
+.cr .nums{margin-top:16px}
+.nums .nv.num{font-size:32px}
+.nums .nv.dev{color:#8A4B3C}
+.nums .nc.w2{flex:2}
+.nums .nc.right,.rt .rv{text-align:right}
+.bar{position:absolute;left:0;right:0;bottom:0;padding:24px 32px 0;display:flex;gap:16px;
+ background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(250,250,248,.80));-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);
+ box-shadow:0 -1px 0 rgba(255,255,255,.9) inset,0 -12px 36px rgba(40,44,52,.10);height:188px}
+.lite .bar{background:#FAFAF8;-webkit-backdrop-filter:none;backdrop-filter:none}
+.bar .b{flex:1;height:96px;border-radius:48px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600;margin:0}
+.bar .b.g{color:#43464A;background:rgba(255,255,255,.72);box-shadow:inset 0 2px 0 #fff,0 0 0 1px rgba(120,108,92,.16)}
+.lite .bar .b.g{background:#fff}
+.bar .b2{flex:2}
+.sec{display:flex;align-items:center;justify-content:space-between;height:88px;margin-top:8px}
+.sec .a{font-size:32px;font-weight:600}
+/* 问AI页：不加头像，用户消息靠右中性玻璃，回答不套卡 */
+.um2{margin:0 0 24px auto;max-width:560px;padding:24px 32px;border-radius:32px;font-size:28px;line-height:42px;background:rgba(255,255,255,.62);box-shadow:inset 0 2px 0 #fff,0 0 0 1px rgba(120,108,92,.14)}
+.lite .um2{background:#fff}
+.fchip{display:flex;align-items:center;gap:16px;height:88px;padding:0 24px;margin-bottom:16px;border-radius:32px;font-size:24px;background:rgba(255,255,255,.7);box-shadow:inset 0 2px 0 #fff,0 0 0 1px rgba(120,108,92,.14)}
+.fchip b{font-size:28px;font-weight:600;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.concl{font-size:32px;font-weight:600;line-height:48px;margin-bottom:24px}
+.ibar{position:absolute;left:32px;right:32px;bottom:68px;height:96px;border-radius:48px;display:flex;align-items:center;padding:0 24px 0 40px;font-size:28px;color:#80848A;
+ background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.64));box-shadow:inset 0 2px 0 #fff,0 0 0 1px rgba(120,108,92,.14),0 12px 32px rgba(60,66,90,.12)}
+.ibar .p{flex:1}.ibar .go{width:72px;height:72px;border-radius:36px;background:linear-gradient(180deg,#7A8693,#5C6672);display:flex;align-items:center;justify-content:center;color:#fff;font-size:28px}
+.lite .ibar{background:#fff}
+.lk{height:88px;display:flex;align-items:center;font-size:28px;font-weight:600;color:var(--cel)}
+/* 核对表：项目｜报告写的｜系统算的｜差｜出处 */
+.tb{margin-top:16px;padding:8px 24px;border-radius:32px}
+.tr{display:flex;align-items:center;min-height:88px;border-top:1px solid rgba(60,66,72,.12);font-size:24px;font-variant-numeric:tabular-nums}
+.tr.h{border-top:0;color:#5F6368;min-height:72px}
+.cr .nums .nc,.rowk .nums .nc{padding:8px 0 8px 16px;white-space:nowrap}.cr .nums .nc:first-child,.rowk .nums .nc:first-child{padding-left:8px}
+.tr .c1{width:184px;line-height:32px;padding:8px 0}
+.tr .c2,.tr .c3{width:128px;text-align:right;font-size:24px}
+.tr .c4{width:104px;text-align:right;font-size:24px}
+.tr .c5{flex:1;text-align:right;white-space:nowrap;padding-left:16px}
+.tr.h .c2,.tr.h .c3,.tr.h .c4{font-size:24px}
+.tr .dev{color:#8A4B3C;font-weight:600}
+.tr .na{color:#8C9096}
+.tr .sc{margin:0;height:40px}
+.tr .sc.dim{color:#5F6368;background:rgba(118,112,104,.12);box-shadow:inset 0 0 0 1px rgba(120,108,92,.16)}
+/* 半屏内字段数格 */
+.kv2{display:flex;flex-wrap:wrap;margin-top:8px}
+.kv2 .f{width:50%;padding:16px 16px 16px 0}
+.kv2 .f:nth-child(even){padding-left:24px;padding-right:0;border-left:1px solid rgba(60,66,72,.12)}
+.kv2 .f .nv{font-size:28px;line-height:42px;margin-top:4px;white-space:normal}
+.sh .rowk{padding:24px 0;border-top:1px solid rgba(60,66,72,.12)}
+.sh .btn{margin-top:16px}
+.ghostp{position:absolute;left:32px;right:32px;top:184px}
+.frow{height:96px;border-radius:32px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;font-size:28px}
+/* 对账差异表 */
+.dh{display:flex;gap:16px;font-size:24px;color:#5F6368;height:88px;align-items:flex-end;padding:0 0 8px}
+.dh .x1{flex:1}
+.dh .y{width:116px;text-align:right;line-height:32px}.dh .y:last-child,.dr .l3 .y:last-child{width:128px}
+.dr{padding:16px 0;border-top:1px solid rgba(60,66,72,.12)}
+.dr:first-child{border-top:0}
+.dr .l1{display:flex;align-items:center;gap:16px;min-height:48px}
+.dr .l1 b{font-size:28px;font-weight:600;flex:1;font-variant-numeric:tabular-nums}
+.dr .l2{font-size:24px;color:#5F6368;line-height:32px;margin-top:4px}
+.dr .l3{display:flex;gap:16px;margin-top:8px;font-size:28px;font-variant-numeric:tabular-nums}
+.dr .l3 .x1{flex:1;font-size:24px;color:#5F6368}
+.dr .l3 .y{width:116px;text-align:right}
+.dr .y.dev{color:#8A4B3C;font-weight:600}
+.dr .y.na{color:#8C9096}
+.grp{font-size:24px;font-weight:600;color:#43464A;height:56px;display:flex;align-items:center;margin-top:8px}
+.kind2{border-radius:32px;padding:24px 32px;margin-top:16px}
+.kind2 .kt{font-size:32px;font-weight:600;line-height:48px}
+.mapr{display:flex;flex-wrap:wrap;margin-top:16px}
+.btn.kp{margin-top:24px}
+</style></head><body><div class=sheetw><div class=col><div class=no>162-03a-1　导入页　认出对方对账单</div><div class="ph"><div class=sb><span>09:15</span><div class=r><div class=sig><i style="height:8px"></i><i style="height:12px"></i><i style="height:17px"></i><i style="height:22px"></i></div><span style="font-size:26px">&#9679;</span><div class=bat>99</div></div></div>
+<div class=nav><div class=bk><svg width="20" height="36" viewBox="0 0 20 36" fill="none" stroke="#25272A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4L4 18l12 14"/></svg></div><div class=cap><span>&middot;&middot;&middot;</span><span>&#9678;</span></div></div><div class=tt>一键导入</div><div class=pg2><div class="fchip glassp" style="margin-top:0"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F5A5C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><b>晋阳建工对账单-10月.xlsx</b><span class="chip cel sm">样张</span></div>
+<div class="kind2 glassp"><div class=kt>这是一份对方对账单</div>
+<div class=mapr><span class=sc>日期</span><span class=sc>车号</span><span class=sc>规格</span><span class=sc>吨位</span><span class=sc>单价</span></div>
+<div class=nums style="margin-top:8px"><div class=nc><div class=nk>对方行数（行）</div><div class="nv ">42</div></div><div class=nc><div class=nk>日期起</div><div class="nv ">10-01</div></div><div class=nc><div class=nk>日期止</div><div class="nv ">10-28</div></div></div><div class="btn kp">开始逐行对</div></div></div></div></div><div class=col><div class=no>162-03a-2　差异汇总与前四行</div><div class="ph"><div class=sb><span>09:15</span><div class=r><div class=sig><i style="height:8px"></i><i style="height:12px"></i><i style="height:17px"></i><i style="height:22px"></i></div><span style="font-size:26px">&#9679;</span><div class=bat>99</div></div></div>
+<div class=nav><div class=bk><svg width="20" height="36" viewBox="0 0 20 36" fill="none" stroke="#25272A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4L4 18l12 14"/></svg></div><div class=cap><span>&middot;&middot;&middot;</span><span>&#9678;</span></div></div><div class=tt>一键导入</div><div class=pg2><div class=sec><span class=a>晋阳建工（样张）　10-01 至 10-28</span></div><div class=nums style="margin-top:8px"><div class=nc><div class=nk>对方行数（行）</div><div class="nv ">42</div></div><div class=nc><div class=nk>系统出库（行）</div><div class="nv ">41</div></div><div class=nc><div class=nk>一致（行）</div><div class="nv ">36</div></div></div><div class=nums style="margin-top:8px"><div class=nc><div class=nk>对方多（行）</div><div class="nv warn">2</div></div><div class=nc><div class=nk>对方少（行）</div><div class="nv warn">1</div></div><div class=nc><div class=nk>吨差（行）</div><div class="nv warn">3</div></div></div><div class=nums style="margin-top:8px"><div class=nc><div class=nk>差异合计（行）</div><div class="nv ">7</div></div><div class=nc><div class=nk>吨差合计（吨）</div><div class="nv ">+31.860</div></div><div class=nc><div class=nk>价差（行）</div><div class="nv ">1</div></div></div><div class="panel glassp" style="padding:16px 24px"><div class=dh><span class=x1></span><span class=y>对方<br>（吨）</span><span class=y>系统<br>（吨）</span><span class=y>吨差<br>（吨）</span><span class=y>价差<br>（元/吨）</span></div><div class=dr><div class=l1><b>无出库单</b><span class="chip warn sm">对方多</span></div><div class=l2>10-12　晋A12345　螺纹钢 Φ25</div>
+<div class=l3><span class=x1></span><span class=y>33.260</span><span class=y>—</span><span class="y dev">+33.260</span><span class="y na">—</span></div></div><div class=dr><div class=l1><b>无出库单</b><span class="chip warn sm">对方多</span></div><div class=l2>10-19　晋A67890　盘螺 Φ8</div>
+<div class=l3><span class=x1></span><span class=y>29.870</span><span class=y>—</span><span class="y dev">+29.870</span><span class="y na">—</span></div></div><div class=dr><div class=l1><b>CK-2026-1015-02</b><span class="chip warn sm">对方少</span></div><div class=l2>10-15　晋D2K318　螺纹钢 Φ20</div>
+<div class=l3><span class=x1></span><span class=y>—</span><span class=y>31.520</span><span class="y dev">-31.520</span><span class="y na">—</span></div></div><div class=dr><div class=l1><b>CK-2026-1008-05</b><span class="chip bad sm">吨差</span></div><div class=l2>10-08　晋A5T202　螺纹钢 Φ25</div>
+<div class=l3><span class=x1></span><span class=y>32.440</span><span class=y>32.180</span><span class="y dev">+0.260</span><span class="y dev">0.00</span></div></div></div></div></div></div><div class=col><div class=no>162-03a-3　后三行与底部条</div><div class="ph"><div class=sb><span>09:15</span><div class=r><div class=sig><i style="height:8px"></i><i style="height:12px"></i><i style="height:17px"></i><i style="height:22px"></i></div><span style="font-size:26px">&#9679;</span><div class=bat>99</div></div></div>
+<div class=nav><div class=bk><svg width="20" height="36" viewBox="0 0 20 36" fill="none" stroke="#25272A" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4L4 18l12 14"/></svg></div><div class=cap><span>&middot;&middot;&middot;</span><span>&#9678;</span></div></div><div class=tt>一键导入</div><div class=pg2><div class="panel glassp" style="padding:16px 24px;margin-top:0"><div class=dh><span class=x1></span><span class=y>对方<br>（吨）</span><span class=y>系统<br>（吨）</span><span class=y>吨差<br>（吨）</span><span class=y>价差<br>（元/吨）</span></div><div class=dr><div class=l1><b>CK-2026-1020-01</b><span class="chip bad sm">吨差</span></div><div class=l2>10-20　晋A9Q417　螺纹钢 Φ22</div>
+<div class=l3><span class=x1></span><span class=y>30.750</span><span class=y>30.520</span><span class="y dev">+0.230</span><span class="y dev">0.00</span></div></div><div class=dr><div class=l1><b>CK-2026-1022-03</b><span class="chip bad sm">吨差</span></div><div class=l2>10-22　晋A3M806　盘螺 Φ10</div>
+<div class=l3><span class=x1></span><span class=y>28.100</span><span class=y>28.340</span><span class="y dev">-0.240</span><span class="y dev">0.00</span></div></div><div class=dr><div class=l1><b>CK-2026-1024-04</b><span class="chip bad sm">价差</span></div><div class=l2>10-24　晋A7C550　螺纹钢 Φ25</div>
+<div class=l3><span class=x1></span><span class=y>31.000</span><span class=y>31.000</span><span class="y na">0.000</span><span class="y dev">+12.80</span></div></div></div></div><div class=bar><div class="b g">记入差异</div><div class="b kp b2">导出差异表</div></div></div></div></div></body></html>

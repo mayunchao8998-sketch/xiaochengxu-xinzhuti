@@ -1,0 +1,24 @@
+<view class="ob {{state}} {{inner ? 'in' : ''}} {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="ob-main">
+    <view class="ob-th" wx:if="{{thumb}}" bindtap="onThumb" aria-role="button" aria-label="查看原图">
+      <image class="ob-img" src="{{thumb}}" mode="aspectFill" />
+    </view>
+    <view class="ob-gl" wx:else><view class="ob-doc"></view></view>
+    <view class="ob-bd">
+      <view class="ob-t">{{title || (state === 'run' ? '识别中' : (state === 'done' ? '已回填' : '没认出来'))}}</view>
+      <view class="ob-bar" wx:if="{{state === 'run'}}"><view class="ob-fill"></view></view>
+      <view class="ob-pl" wx:if="{{state === 'done'}}">
+        <view class="ob-p ai" wx:if="{{cnt.ai}}">已识别 {{cnt.ai}}</view>
+        <view class="ob-p low" wx:if="{{cnt.low}}">待核对 {{cnt.low}}</view>
+        <view class="ob-p edit" wx:if="{{cnt.edit}}">已改 {{cnt.edit}}</view>
+        <view class="ob-p miss" wx:if="{{cnt.miss}}">未识别 {{cnt.miss}}</view>
+      </view>
+    </view>
+    <view class="ob-x" wx:if="{{state === 'run'}}" bindtap="onCancel" aria-role="button">取消</view>
+    <view class="ob-x" wx:if="{{state === 'done'}}" bindtap="onRetake" aria-role="button">重拍</view>
+  </view>
+  <view class="ob-acts" wx:if="{{state === 'fail'}}">
+    <view class="ob-bt" bindtap="onRetake" aria-role="button">重拍</view>
+    <view class="ob-bt" bindtap="onManual" aria-role="button">手工填写</view>
+  </view>
+</view>

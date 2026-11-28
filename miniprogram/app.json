@@ -1,42 +1,335 @@
 {
   "pages": [
     "pages/welcome/index",
-    "pages/browse/index",
-    "pages/agreement/index",
     "pages/stock/index",
-    "pages/inventory/index",
-    "pages/prices/index",
-    "pages/profit/index",
-    "pages/climit/index",
-    "pages/import/index",
-    "pages/outimport/index",
-    "pages/lookup/index",
     "pages/add/index",
     "pages/list/index",
-    "pages/settle/index",
-    "pages/invoice/index",
-    "pages/saleinvoice/index",
     "pages/mine/index",
-    "pages/detail/index",
-    "pages/vehicle/index",
-    "pages/dayin/index",
-    "pages/register/index",
     "pages/customer/index",
-    "pages/custstock/index",
     "pages/myplan/index",
-    "pages/market/index",
-    "pages/report/index",
-    "pages/request/index",
-    "pages/approve/index",
     "pages/plan/index",
     "pages/planapprove/index",
     "pages/planexport/index",
     "pages/salesplan/index",
-    "pages/wxtask/index",
-    "pages/aistats/index",
-    "pages/aiask/index",
-    "pages/sfc/index",
-    "pages/binder/index"
+    "pages/wxtask/index"
+  ],
+  "plugins": {
+    "WechatSI": { "version": "0.3.5", "provider": "wx069ba97219f66d99" }
+  },
+  "subpackages": [
+    { "root": "pages/unitstock", "pages": ["index"] },
+    { "root": "pages/settle", "pages": ["index"] },
+    {
+      "root": "pages/arbook",
+      "pages": [
+        "ledger/index",
+        "pay/index",
+        "terms/index",
+        "statement/index",
+        "collect/index"
+      ]
+    },
+    {
+      "root": "pages/taskcenter",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/approve",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/detail",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/browse",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/register",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/inventory",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/prices",
+      "pages": [
+        "index",
+        "news"
+      ]
+    },
+    {
+      "root": "pages/aioutcome",
+      "pages": ["index", "detail"]
+    },
+    {
+      "root": "pages/aiexam",
+      "pages": ["wrong", "detail"]
+    },
+    {
+      "root": "pages/monthtrial",
+      "pages": ["index", "diff"]
+    },
+    {
+      "root": "pages/climit",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/custbook",
+      "pages": ["index", "one"]
+    },
+    {
+      "root": "pages/planimp",
+      "pages": ["index"]
+    },
+    {
+      "root": "pages/import",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/outimport",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/lookup",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/invoice",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/f088g",
+      "pages": ["cust/index", "contract/index", "talk/index"]
+    },
+    {
+      "root": "pages/saleinvoice",
+      "pages": [
+        "index",
+        "draft/index"
+      ]
+    },
+    {
+      "root": "pages/dayin",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/market",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/aistats",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/aiqc",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/aiask",
+      "pages": [
+        "index",
+        "hist/index",
+        "hist/sess/index",
+        "snap/index"
+      ]
+    },
+    {
+      "root": "pages/aiprio",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/losspending",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/remindcfg",
+      "pages": [
+        "index", "interview", "draft"
+      ]
+    },
+    {
+      "root": "pages/aimem",
+      "pages": [
+        "index",
+        "remind",
+        "perm",
+        "gate",
+        "pref",
+        "toolset",
+        "moretools"
+      ]
+    },
+    {
+      "root": "pages/aigrant",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/recap",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/ledgerdraft",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/docedit",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/opsfix",
+      "pages": [
+        "plan",
+        "merge",
+        "transfer",
+        "recent",
+        "phone",
+        "health", "invcheck", "usage", "patrol", "plancols", "expert"
+      ]
+    },
+    {
+      "root": "pages/aitrade",
+      "pages": [
+        "list",
+        "detail",
+        "settings",
+        "remind"
+      ]
+    },
+    {
+      "root": "pages/sfc",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/binder",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/add-tool",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/pickup-tool",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/list-tool",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/notices",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/reqverify",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/report",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/agreement",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/vehicle",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/profit",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/request",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/search",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/marketref",
+      "pages": [
+        "index"
+      ]
+    },
+    {
+      "root": "pages/plandraft",
+      "pages": [
+        "index"
+      ]
+    }
   ],
   "window": {
     "backgroundColor": "#F2F0EC",
@@ -86,5 +379,13 @@
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2",
+  "preloadRule": {
+    "pages/welcome/index": { "network": "all", "packages": ["pages/settle"] },
+    "pages/add/index": { "network": "all", "packages": ["pages/detail", "pages/approve", "pages/add-tool"] },
+    "pages/list/index": { "network": "all", "packages": ["pages/detail", "pages/inventory", "pages/list-tool"] },
+    "pages/planexport/index": { "network": "all", "packages": ["pages/detail", "pages/approve", "pages/pickup-tool"] },
+    "pages/planapprove/index": { "network": "all", "packages": ["pages/detail", "pages/approve"] },
+    "pages/mine/index": { "network": "all", "packages": ["pages/approve", "pages/taskcenter", "pages/arbook", "pages/detail", "pages/add-tool", "pages/register"] }
+  },
   "lazyCodeLoading": "requiredComponents"
 }

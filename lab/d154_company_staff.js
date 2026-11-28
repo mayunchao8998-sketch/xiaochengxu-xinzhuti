@@ -5,6 +5,7 @@ const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
 const { load, S, as, stub } = require('./load');
+if (!S.__newGate) S.__newGate = 'on';   // 2026-09-27 第 54 条（审核 09-26 ⑤）：桩没记录默认按关，本演练钉的是开闸行为，显式开（offrun 那一遍已写 'off' 的照关）
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -16,6 +17,7 @@ stub.openapi = new Proxy({}, { get(_t, ns) {
   if (ns === 'phonenumber') return { getPhoneNumber: async (arg) => { const p = PHONE_MAP[arg.code]; if (!p) throw new Error('invalid'); return { phoneInfo: { purePhoneNumber: p, countryCode: '86' } }; } };
   return new Proxy({}, { get() { return async (arg) => { (S.__sent = S.__sent || []).push({ api: String(ns), arg: arg }); return { errCode: 0 }; }; } });
 } });
+// 2026-10-03 乙：新开公司注册必须带所属单位（主账号自选）；本演练测员工加入流程，新开公司的两处补 orgUnit 即可，闸不动
 async function reg(openid, phone, company, extra) {
   PHONE_MAP['c-' + openid] = phone;
   const bp = await call(openid, { action: 'bindPhone', code: 'c-' + openid });
@@ -53,7 +55,7 @@ async function reg(openid, phone, company, extra) {
   ok(r.ok && !r.data.some(u => u._id === st1._id), '领导的待审注册名单里没有员工加入');
   r = await call('o-b', { action: 'reviewUser', id: st1._id, pass: true });
   ok(!r.ok && /主账号/.test(r.msg), '领导批不了员工加入：' + r.msg);
-  r = await reg('o-new', '18600000012', '山西全新贸易有限公司');
+  r = await reg('o-new', '18600000012', '山西全新贸易有限公司', { orgUnit: '物资贸易总部' });
   ok(r.ok && !r.data.companyExists && U('o-new').companyRole === 'owner' && U('o-new').status === 'pending', '新开一家公司：主账号，照旧等领导批');
   r = await reg('o-st9', '18600000019', '山西全新贸易有限公司');
   if (!OFF) ok(r.ok && r.data.companyExists && r.data.companyPending === true, '这家公司主账号还在等领导批：companyPending=true，照样能申请');
@@ -79,7 +81,7 @@ async function reg(openid, phone, company, extra) {
   await reg('o-st3', '18600000014', CO, { join: true });
   r = await call('o-st3', { action: 'cancelJoin' });
   ok(r.ok && U('o-st3').status === 'canceled', '申请人自己撤回加入申请');
-  r = await reg('o-st3', '18600000014', '山西另一家有限公司');
+  r = await reg('o-st3', '18600000014', '山西另一家有限公司', { orgUnit: '物资贸易总部' });
   ok(r.ok && U('o-st3').status === 'pending' && U('o-st3').companyRole === 'owner', '撤回后能改公司名重填');
 
   console.log('\n③ 员工看得到本公司、看不到别家');
@@ -103,6 +105,11 @@ async function reg(openid, phone, company, extra) {
   ok(!r.ok, '员工移不了自己也移不了别人');
   r = await call('o-own', { action: 'removeCompanyStaff', id: 'own' });
   ok(!r.ok && /不能移除自己/.test(r.msg), '主账号不能移除自己');
+  // 2026-09-24 审核插件（§3.0 0-5）：员工名下还有在办的出库申请、待确认的计划——先拒；办完（这里直接置成已完成 / 已取消）再移除
+  r = await call('o-own', { action: 'removeCompanyStaff', id: U('o-st1')._id });
+  ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg) && U('o-st1').status === 'active', '★ 员工名下有在途单：移除被拒（' + r.msg + '）');
+  S.customer_stock_jobs.filter(j => j.customerOpenid === 'o-st1').forEach(j => { j.status = 'completed'; });
+  S.plans.filter(p => p._openid === 'o-st1').forEach(p => { p.status = 'canceled'; });
   r = await call('o-own', { action: 'removeCompanyStaff', id: U('o-st1')._id });
   ok(r.ok && U('o-st1').status === 'removed', '主账号移除员工');
   r = await call('o-st1', { action: 'myPlans' });

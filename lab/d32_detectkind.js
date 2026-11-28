@@ -25,7 +25,8 @@ function kindOfFile(p) {
   return settle.detectKind(raw);
 }
 
-const D = require('path').resolve(__dirname, '../..') + '/厂边库/';
+const { KU, need } = require('./extdata');   // 厂边库位置可用 KU 改
+const D = need(KU) + '/';
 console.log('\n══ ① 真件：认成什么 ══');
 eq('华欣创提货计划表（生产厂家写着「建龙」）',
    kindOfFile(D + '09-我方销售结算单/2026-08/提货计划单-华欣创-20260831.xlsx'), 'plan');

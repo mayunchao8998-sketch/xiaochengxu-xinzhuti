@@ -20,7 +20,7 @@ const NAME = { keeper: '张库管', purchase: '李物采', sales: '王业务', b
 function login(role) {
   const oid = 'lab-' + role;
   if (!S.users.some(u => u._openid === oid)) {
-    S.users.push({ _id: 'u-' + oid, _openid: oid, name: NAME[role], role: role, status: 'active' });
+    S.users.push(Object.assign({ _id: 'u-' + oid, _openid: oid, name: NAME[role], role: role, status: 'active' }, ['sales','keeper','purchase'].indexOf(role) >= 0 ? { orgUnit: '贸易分公司' } : (['boss','admin'].indexOf(role) >= 0 ? { orgUnit: '公司领导' } : {})));
   }
   sdk.__setOpenid(oid);
 }

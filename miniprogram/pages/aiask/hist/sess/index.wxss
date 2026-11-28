@@ -1,0 +1,109 @@
+/* 2026-10-19 问088 历史会话内页：照定稿 L381／L383／L384／L385（编号预览-20261019-问088，出图源码 _src/mE_common.py、mE_l38x.py）。
+   青瓷染色玻璃（不纯色、不套卡）；.lite 降级＝实色浅染、无模糊；胶囊、行热区 ≥88rpx；底部输入栏让出安全区 */
+/* 问788：渐变原先画在 page 上、只撑一屏（min-height:100vh），往下滑到一屏处渐变重头再来＝横向色缝；改为固定在视口的独立底层，滚动长度不影响，颜色、渐变值不变 */
+page{ background:#EDEAE8; }
+.pgbg{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none; background:linear-gradient(160deg,#DCE0EA 0%,#EDEAE8 38%,#EDE9E3 70%,#DCE4DC 100%); }
+.sp{ padding:16rpx 0 64rpx; }
+.sp.ask{ padding-bottom:calc(256rpx + env(safe-area-inset-bottom)); }
+.gl{ border-radius:44rpx; background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.5)); box-shadow:inset 0 2rpx 0 #FDFBF7, inset 0 0 0 2rpx rgba(255,255,255,.7), 0 16rpx 44rpx rgba(60,66,90,.12); backdrop-filter:blur(20px) saturate(1.4); -webkit-backdrop-filter:blur(20px) saturate(1.4); }
+/* 胶囊：普通白玻璃／青瓷染色；热区 88rpx */
+.pc{ position:relative; display:inline-flex; align-items:center; justify-content:center; height:88rpx; padding:0 32rpx; border-radius:44rpx; box-sizing:border-box; font-size:28rpx; color:#3E5A4A; white-space:nowrap; flex-shrink:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.56)); box-shadow:inset 0 4rpx 0 rgba(255,255,255,.95), inset 0 -2rpx 0 rgba(60,76,68,.16), inset 0 0 0 2rpx rgba(255,255,255,.7), 0 12rpx 28rpx rgba(30,36,40,.10); }
+.pc.cel{ color:#1F5A5C; font-weight:500; background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); box-shadow:inset 0 4rpx 0 rgba(255,255,255,.6), inset 0 -2rpx 0 rgba(31,90,92,.2), inset 0 0 0 2rpx rgba(66,146,150,.42), 0 12rpx 28rpx rgba(48,120,124,.2); }
+.pc.dim{ opacity:.45; }
+.sfrom{ margin:16rpx 32rpx 0; }
+/* 自己的问句 */
+.um{ margin:32rpx 32rpx 0 auto; width:fit-content; max-width:75%; padding:24rpx 32rpx; border-radius:32rpx; font-size:28rpx; line-height:44rpx; color:#25272A; background:rgba(255,255,255,.62); box-shadow:inset 0 2rpx 0 #FDFBF7, 0 4rpx 16rpx rgba(60,66,90,.07); }
+.um.hl, .ab.hl{ box-shadow:0 0 0 4rpx rgba(66,146,150,.45); }
+/* L386-1 长按某一轮：整轮左侧青瓷竖线（定稿 border-left:3px → 6rpx） */
+.um.rl, .ab.rl{ position:relative; }
+.um.rl::before, .ab.rl::before{ content:''; position:absolute; left:8rpx; top:40rpx; width:16rpx; height:16rpx; border-radius:999rpx; background:rgba(66,146,150,.85); }
+.um, .ab{ transition:box-shadow .2s; }
+/* L381 编辑态 */
+.sedt{ margin:32rpx 32rpx 0 112rpx; padding:24rpx 32rpx; }
+.seta{ width:100%; min-height:96rpx; font-size:32rpx; line-height:48rpx; color:#25272A; }
+.sebn{ display:flex; justify-content:flex-end; gap:24rpx; margin-top:16rpx; }
+/* L381 分支切换：‹ 数格（当前分支／共） › */
+.sbr{ display:flex; justify-content:flex-end; align-items:center; height:88rpx; margin:8rpx 32rpx 0 auto; }
+.ar3{ width:88rpx; height:88rpx; display:flex; align-items:center; justify-content:center; color:#43464A; font-size:40rpx; }
+.ar3.off{ opacity:.3; }
+.g2{ display:flex; border-radius:24rpx; background:rgba(255,255,255,.6); box-shadow:inset 0 2rpx 0 #FDFBF7, 0 0 0 0.5px rgba(60,50,40,.1); }
+.g2 > view{ padding:8rpx 24rpx; text-align:center; }
+.g2 > view + view{ border-left:0.5px solid rgba(60,66,72,.16); }
+.g2 .k{ font-size:24rpx; color:#5F6368; }
+.g2 .v{ font-size:32rpx; font-weight:500; color:#25272A; font-variant-numeric:tabular-nums; }
+/* 回答 */
+.sa{ display:flex; align-items:flex-start; gap:16rpx; margin:32rpx 32rpx 0; }
+.ab{ flex:1; min-width:0; padding:24rpx 32rpx; }
+.scp{ display:flex; align-items:center; font-size:24rpx; color:#5F6368; margin-bottom:8rpx; }
+.scp i{ width:10rpx; height:10rpx; border-radius:50%; background:#4C9A82; margin-right:16rpx; }
+.sbk{ font-size:28rpx; line-height:44rpx; color:#25272A; }
+.sbk .b{ font-weight:500; } .sbk .h{ font-weight:500; }
+.sbk .nw{ white-space:nowrap; }   /* 问412：日期整块不拆行 */
+.gr3{ display:flex; margin-top:8rpx; }
+.gr3 > view{ flex:1; min-width:0; text-align:center; padding:16rpx 0; }
+.gr3 > view + view{ border-left:0.5px solid rgba(60,66,72,.16); }
+.gr3 .k{ font-size:24rpx; color:#5F6368; white-space:nowrap; }
+.gr3 .v{ font-size:40rpx; font-weight:500; margin-top:8rpx; color:#25272A; white-space:nowrap; font-variant-numeric:tabular-nums; }
+/* L383／L384 分隔线：细线＋青瓷胶囊 */
+.sdv{ display:flex; align-items:center; gap:24rpx; margin:32rpx 32rpx 0; }
+.sdv i{ flex:1; height:1px; background:rgba(60,60,67,.18); }   /* 问395 125/136：压缩分隔改灰细线 */
+.sdv .pc.cel{ background:none; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; color:var(--ink3,#6B6F75); font-size:24rpx; padding:0; }
+.srm{ margin:32rpx 32rpx 0; }
+.gr3.one{ width:240rpx; } .gr3.one > view{ text-align:left; padding:8rpx 0; } .gr3.one .v{ font-size:40rpx; margin-top:0; }
+.swt{ display:flex; gap:16rpx; margin:32rpx 0 0 112rpx; }
+.swt i{ width:12rpx; height:12rpx; border-radius:50%; background:#8A8F96; opacity:.6; }
+.snone{ text-align:center; margin-top:240rpx; font-size:32rpx; color:#5F6368; }
+/* 底部输入栏：空框不写字＋内容由AI生成，让出安全区 */
+.sib{ position:fixed; left:0; right:0; bottom:0; z-index:20; padding:0 32rpx calc(16rpx + env(safe-area-inset-bottom)); }
+.sbar{ display:flex; align-items:center; gap:16rpx; min-height:96rpx; padding:4rpx 16rpx; box-sizing:border-box; border-radius:48rpx;   /* 问377：改回单行细条（高 96、拍单据／输入／发送同一行），推翻问316 两行式 */
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.6)); box-shadow:inset 0 2rpx 0 #FDFBF7, 0 16rpx 44rpx rgba(60,66,90,.14); backdrop-filter:blur(24px) saturate(1.5); -webkit-backdrop-filter:blur(24px) saturate(1.5); }
+.snap{ flex:none; width:88rpx; height:88rpx; border-radius:50%; background:linear-gradient(160deg,#FDFBF7,#E8ECF6); box-shadow:0 4rpx 16rpx rgba(80,90,140,.2);
+  background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2343464A' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:center; background-size:40rpx 40rpx; }
+.stx{ flex:1; min-width:0; height:88rpx; font-size:32rpx; color:#25272A; padding:0 8rpx; }
+.sph{ color:#80848A; }
+.ssd{ flex:none; width:88rpx; height:88rpx; border-radius:50%; background-color:#5A5F66; background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:center; background-size:40rpx 40rpx; }
+.ssd.dim{ opacity:.45; }
+.sft{ text-align:center; font-size:24rpx; line-height:40rpx; color:#9A9EA3; margin-top:8rpx; }
+/* 底部半屏（L383 回退菜单、L384 已压缩的内容） */
+.sc3{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:800; background:transparent; }
+.shd{ position:fixed; left:0; right:0; bottom:0; z-index:801; padding:24rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); border-radius:44rpx 44rpx 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(246,246,244,.82)); box-shadow:inset 0 2rpx 0 #FDFBF7; backdrop-filter:blur(28px); -webkit-backdrop-filter:blur(28px); }
+.grab{ width:72rpx; height:8rpx; border-radius:8rpx; background:rgba(60,66,72,.25); margin:0 auto 24rpx; }
+.sht{ font-size:32rpx; font-weight:500; color:#25272A; margin-bottom:16rpx; }
+.opr{ display:flex; align-items:center; gap:24rpx; min-height:112rpx; padding:0 32rpx; border-radius:32rpx; margin-top:16rpx; font-size:32rpx; font-weight:500; color:#25272A; box-sizing:border-box;
+  background:rgba(255,255,255,.62); box-shadow:inset 0 2rpx 0 #FDFBF7, 0 0 0 0.5px rgba(60,50,40,.1); }
+.opr.on{ color:#1F5A5C; background:linear-gradient(158deg,rgba(92,170,172,.26) 0%,rgba(66,146,150,.12) 52%,rgba(255,255,255,.42) 100%); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.7), inset 0 0 0 2rpx rgba(66,146,150,.42); }
+.gr3.two{ width:100%; } .gr3.two > view{ text-align:left; padding-left:0; } .gr3.two > view + view{ padding-left:24rpx; }
+.pkr{ display:flex; align-items:center; justify-content:space-between; min-height:88rpx; padding:16rpx 0; border-top:0.5px solid rgba(0,0,0,.06); }
+.pkq{ font-size:28rpx; color:#25272A; line-height:48rpx; } .pkt{ font-size:24rpx; color:#8A8E93; }
+/* .lite 降级帧 */
+.lite .gl, .lite.sib .sbar{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); backdrop-filter:none; -webkit-backdrop-filter:none; }
+.lite .pc{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.lite .pc.cel{ background:#CDE5E4; border:0; box-shadow:inset 0 0 0 2rpx rgba(66,146,150,.42); }
+.lite .um{ background:#FDFBF7; box-shadow:none; border:0.5px solid rgba(60,66,72,.16); }
+.lite .um.hl, .lite .ab.hl{ box-shadow:0 0 0 4rpx rgba(66,146,150,.45); }
+.lite .um.rl::before, .lite .ab.rl::before{ background:#429296; }
+.lite .g2{ background:#FDFBF7; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.shd.lite{ background:#FDFBF7; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-top:0.5px solid #D9D5CC; }
+.shd.lite .opr{ background:#EFEFEC; box-shadow:none; }
+.shd.lite .opr.on{ background:#E1F0EF; box-shadow:inset 0 0 0 2rpx rgba(24,88,92,.32); }
+@media (prefers-reduced-motion:reduce){ .um, .ab{ transition:none; } }
+
+/* 问088补 L386／L343：「同一轮」标签、压缩前补重点的输入框与按钮行 */
+.opt{ margin-left:auto; height:48rpx; padding:0 16rpx; line-height:48rpx; border-radius:24rpx; font-size:24rpx; font-weight:500; color:#1F5A5C; background:linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.14) 100%); box-shadow:inset 0 0 0 2rpx rgba(66,146,150,.38); }
+.sfi{ margin-top:16rpx; height:96rpx; padding:0 32rpx; border-radius:32rpx; box-sizing:border-box; font-size:32rpx; color:#25272A; background:linear-gradient(158deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.30) 100%); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.7), inset 0 0 0 2rpx rgba(66,146,150,.30); }
+.sfb{ display:flex; justify-content:flex-end; gap:24rpx; margin-top:24rpx; }
+.shd.lite .opt{ background:#CDE5E4; box-shadow:none; }
+.shd.lite .sfi{ background:#EFEFEC; box-shadow:inset 0 0 0 2rpx rgba(24,88,92,.32); }
+
+/* 问088补 L326 提问跳转条（qc-）：顶部吸附，上一条｜提问 当前｜共（条）｜下一条 */
+.qc-jmp{ position:sticky; top:0; z-index:10; display:flex; justify-content:flex-end; align-items:center; height:88rpx; margin:0 32rpx; }
+.qc-ar{ width:88rpx; height:88rpx; display:flex; align-items:center; justify-content:center; color:#43464A; font-size:36rpx; }
+.qc-ar.off{ opacity:.3; }
+.qc-g2{ display:flex; border-radius:24rpx; background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.52)); box-shadow:inset 0 2rpx 0 #FDFBF7, 0 0 0 0.5px rgba(60,50,40,.1); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
+.qc-g2 > view{ padding:8rpx 24rpx; text-align:center; }
+.qc-g2 > view + view{ border-left:0.5px solid rgba(60,66,72,.16); }
+.qc-g2 .k{ font-size:24rpx; color:#5F6368; }
+.qc-g2 .v{ font-size:30rpx; font-weight:500; color:#25272A; font-variant-numeric:tabular-nums; }
+.lite .qc-g2{ background:#FDFBF7; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); backdrop-filter:none; -webkit-backdrop-filter:none; }

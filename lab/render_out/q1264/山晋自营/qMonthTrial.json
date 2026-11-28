@@ -1,0 +1,118 @@
+{
+ "ok": true,
+ "data": {
+  "month": "2026-10",
+  "lock": false,
+  "table": [
+   {
+    "name": "销售收入",
+    "occ": 35000,
+    "recv": 30000,
+    "adj": 35000
+   },
+   {
+    "name": "采购成本",
+    "occ": 82000,
+    "recv": 0,
+    "adj": 82000
+   },
+   {
+    "name": "运费",
+    "occ": 500,
+    "recv": 500,
+    "adj": 500
+   }
+  ],
+  "head": {
+   "count": 4,
+   "amount": 87000,
+   "lateInvoices": 0
+  },
+  "diffs": [
+   {
+    "tag": "采购入库",
+    "kind": "buy",
+    "doc": "C",
+    "orderId": "C",
+    "occ": "2026-10-12",
+    "recv": "",
+    "adjMonth": "2026-10",
+    "amount": 6000
+   },
+   {
+    "tag": "采购入库",
+    "kind": "buy",
+    "doc": "D",
+    "orderId": "D",
+    "occ": "2026-10-20",
+    "recv": "",
+    "adjMonth": "2026-10",
+    "amount": 16000
+   },
+   {
+    "tag": "跨月结算",
+    "kind": "buy",
+    "doc": "FP-0928",
+    "orderId": "A",
+    "occ": "2026-10-28",
+    "recv": "2026-11-09",
+    "adjMonth": "2026-10",
+    "amount": 60000
+   },
+   {
+    "tag": "销售出库",
+    "kind": "sale",
+    "doc": "F",
+    "orderId": "F",
+    "occ": "2026-10-30",
+    "recv": "",
+    "adjMonth": "2026-10",
+    "amount": 5000
+   }
+  ],
+  "foot": {
+   "amount": 87000,
+   "lateInvoices": 0,
+   "missing": 3
+  },
+  "orders3": {
+   "best": [],
+   "worst": []
+  },
+  "trend": {
+   "months": [
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10"
+   ],
+   "outMilli": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "grossFen": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "invFen": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    8200000
+   ],
+   "basis": "先进先出"
+  }
+ }
+}

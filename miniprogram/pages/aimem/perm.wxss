@@ -1,0 +1,23 @@
+.page{padding:24rpx 0 120rpx;}
+.err{padding:64rpx 32rpx;font-size:var(--fs-2);color:var(--sand-9);text-align:center;}
+.page .sf-card{margin:24rpx 32rpx 0;padding:8rpx 0;}
+.sf-chip{display:inline-flex;align-items:center;height:44rpx;padding:0 16rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;white-space:nowrap;}
+.sf-card{margin:24rpx 0 0 0;padding:24rpx 32rpx;border-radius:32rpx;background:linear-gradient(158deg,rgba(255,255,255,.62),rgba(255,255,255,.34));box-shadow:var(--sh-glass),var(--sh-ring);}
+.sf-seg{margin:8rpx 32rpx;}
+.sf-row{display:flex;align-items:center;justify-content:space-between;min-height:112rpx;padding:0 32rpx;font-size:var(--fs-3);color:var(--sand-12);}
+.sf-sw{position:relative;width:96rpx;height:56rpx;border-radius:999rpx;flex-shrink:0;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),linear-gradient(158deg,rgba(92,170,172,.55),rgba(66,146,150,.38));box-shadow:var(--sh-glass),var(--sh-ring);color:var(--cel-ink);}
+.sf-sw::before{content:'';position:absolute;right:6rpx;top:6rpx;width:44rpx;height:44rpx;border-radius:50%;background:#FFFEFB;box-shadow:var(--sh-float);}
+.sf-sw.off{background:rgba(120,126,132,.22);box-shadow:var(--sh-ring);}
+.sf-sw.off::before{right:auto;left:6rpx;}
+.sf-sw::after{content:'';position:absolute;top:-16rpx;bottom:-16rpx;left:-16rpx;right:-16rpx;}
+.lite .sf-card{background:#FAFAF8;box-shadow:none;border:0.5px solid var(--sand-7);}
+.lite .sf-sw{background:#5CAAAC;box-shadow:none;color:var(--cel-ink);}
+.lite .sf-sw.off{background:#D6D4CD;}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+.rty{display:flex;align-items:center;justify-content:center;min-width:176rpx;min-height:88rpx;margin:16rpx auto 0;font-size:var(--fs-2);font-weight:600;color:var(--direct,#6E5C47);}
+/* ===== 问1044-b2 ===== */
+.zi{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask-size:100% 100%;-webkit-mask-repeat:no-repeat;}
+.gcap-b .zi{font-size:var(--fs-3);vertical-align:middle;}
+.zi.rf{-webkit-mask-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M20%2012a8%208%200%201%201-2.3-5.6M20%204v4.5h-4.5'/%3E%3C/svg%3E");}
+.sf-cg,.lite .sf-cg{background:none;box-shadow:none;padding:0;height:auto;font-weight:400;color:var(--sand-11);}
+.rty.gcap{display:flex;width:-webkit-fit-content;width:fit-content;min-width:0;margin:24rpx auto 0;padding:0 8rpx;color:var(--cel-ink);background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}

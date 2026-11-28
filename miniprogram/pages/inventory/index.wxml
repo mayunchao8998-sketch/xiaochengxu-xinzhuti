@@ -1,26 +1,58 @@
-<view class="page">
+<view class="v14 page {{lite ? 'lite' : ''}} {{mo}} {{staleAt ? 'stale' : ''}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
   <!-- 画现货图用的离屏画布，挪到屏外不占版面 -->
   <canvas type="2d" id="stockCv" class="stockcv"></canvas>
-  <view class="exprow"><view class="expbtn" bindtap="exportCard"><text class="expi"></text>导出现货图</view></view>
 
+  <bookbar bind:change="onBookChange" /><skel show="{{loading}}" />   <!-- 问1186-01：三家切换条（只有一本账的人整条不画）；与骨架同一行，不挪下面各行的行号 -->
+  <view class="err" wx:if="{{error}}"><view class="edot"></view><text>{{error}}</text></view>
+  <block wx:if="{{error}}"><view class="skb sk1"></view><view class="skb sk2"></view></block>   <!-- 10-04 待办 T07（23 inventory 退回）：读取失败骨架占位，不写数字 -->
 
-  <view class="err" wx:if="{{error}}">{{error}}</view>
-
+  <view class="stbar" wx:if="{{staleAt && !loading && !error}}"><view class="stdot"></view><text class="stt">数据截至 {{staleAt}}</text><view class="stbtn" bindtap="refreshStale">刷新</view></view><!-- 2026-10-04 夜 规格 23 旧数据帧 -->
   <block wx:if="{{!loading && !error}}">
 
     <view class="hero">
-      <view class="ht">{{filtered ? '筛选结果合计' : '在库合计'}}</view>
+      <view class="ht glx"><text>{{filtered ? '筛选结果合计' : '在库合计'}}<text class="sttag" wx:if="{{nowTag}}">当前库存</text></text><view class="xbtn xo" aria-role="button" aria-label="导出" catchtap="exportListX" data-k="inventory"><text class="zdl"></text></view></view><!-- 2026-10-09 领导库存核查 I：带截止日进来时标明这页是当前库存 -->
       <view class="hv">{{total.weight}}<text class="hu">吨</text></view>
-      <view class="hsub">库存占用 ¥{{total.amount}}<text wx:if="{{kinds}}"> · {{kinds}} 个规格</text></view>
+      <view class="hgrid"><view class="hgc" wx:if="{{n19On && !n19P && !total.overWeight}}"><text class="hgk cd cd-occ">占用（吨）</text><text class="hgv">{{n19.occ}}</text></view><view class="hgc" wx:if="{{n19On && !n19P && !total.overWeight}}"><text class="hgk cd cd-stock">可卖（吨）</text><text class="hgv {{n19.sellNeg ? 'neg' : 'okc'}}">{{n19.sellNeg ? '−' : ''}}{{n19.sell}}</text></view><view class="hgc" wx:if="{{n19L && n19.worthWan && !total.overWeight}}"><text class="hgk cd cd-worth">货值（万元）</text><text class="hgv">{{n19.worthWan}}</text></view><view class="hgc" wx:if="{{n19P && !total.overWeight}}"><text class="hgk">缺货规格（个）</text><text class="hgv {{n19.shortN ? 'neg' : ''}}">{{n19.shortN}}</text></view><!-- 2026-10-16 N19：业务经理、领导 占用／可卖（领导另有货值，问108-22）；物采 缺货规格／缺口 --><view class="hgc" wx:if="{{seeMoney && !n19On}}"><text class="hgk">库存占用（元）</text><text class="hgv">{{total.amount === '—' ? '' : total.amount}}</text><text class="sttag sq" wx:if="{{ucSeal}}">{{ucSeal}}</text></view><view class="hgc" wx:if="{{kinds}}"><text class="hgk cd cd-stock">规格</text><text class="hgv">{{kinds}} 个</text></view><view class="hgc" wx:if="{{n19P && !total.overWeight}}"><text class="hgk">缺口（吨）</text><text class="hgv {{n19.shortN ? 'neg' : ''}}">{{n19.shortW}}</text></view><view class="hgc" wx:if="{{total.overWeight}}"><text class="hgk">正库存（吨）</text><text class="hgv">{{total.posWeight}}</text></view><view class="hgc" wx:if="{{total.overWeight}}"><text class="hgk">超卖（吨）</text><text class="hgv">{{total.overWeight}}</text></view><view class="hgc" wx:if="{{seeMoney && total.unpricedW}}"><text class="hgk">未计价（吨）</text><text class="hgv">{{total.unpricedW}}</text></view><view class="hgc" wx:if="{{seeMoney && total.estBatch > 0}}"><text class="hgk cd cd-occ">暂估（批）</text><text class="hgv">{{total.estBatch}}</text></view></view><!-- 2026-10-09 K 路 2/4：在库合计＝账面净结存，有超卖时另列正库存、超卖；未计价按正本有效无价吨 --><!-- 10-04 待办 T07（23 inventory）：数格，不用「·」串 -->
       <!-- 2026-09-23 待办 4.9（L6）：客户存货也占着库，货权是客户的——只提示，不进公司库存和资金 -->
       <view class="hsub" wx:if="{{!filtered && custHeldW}}">仓库实际占用 {{occW}} 吨（含客户存货 {{custHeldW}} 吨）</view>
-      <view class="hnote" wx:if="{{total.noPrice > 0}}">
-        {{total.noPrice}} 批缺少发货当日指导价，占用金额偏低
+    </view>
+    <!-- 2026-10-25 问141-04～06：领导 AI 页内条（库龄压货／滞销／挂牌低于成本），紧贴在库合计 -->
+    <remind-strip wx:if="{{!kw && leadStrips.length}}" items="{{leadStrips}}" lite="{{lite}}" bind:act="onLeadAct" />
+    <!-- 2026-10-17 N23：AI 说明卡紧贴在库合计卡下面（库龄分档、搜规格之前） -->
+    <block wx:if="{{!kw && n23Cards.length}}">
+<view class="n23c n23-{{c.id}}" wx:for="{{n23Cards}}" wx:for-item="c" wx:for-index="ci" wx:key="id">
+  <view class="n23t"><text class="n23b">!</text><text class="n23g">{{c.tag}}</text><text class="n23ai">提示</text></view>
+  <view class="n23q">{{c.title}}</view>
+  <view class="n23cells" wx:if="{{c.cells.length}}"><view class="n23cell" wx:for="{{c.cells}}" wx:for-item="x" wx:key="l"><text class="n23l {{x.cd ? 'cd cd-' + x.cd : ''}}">{{x.l}}</text><text class="n23v {{x.cls}}">{{x.n}}<text class="n23u" wx:if="{{x.u}}">{{x.u}}</text></text></view></view>
+  <view class="n23o" wx:if="{{c.opts.length}}"><view class="n23p" wx:for="{{c.opts}}" wx:for-item="o" wx:for-index="oj" wx:key="t" data-i="{{ci}}" data-j="{{oj}}" bindtap="n23Act" aria-role="button">{{o.t}}</view></view>
+</view>
+    </block>
+    <view class="err" wx:if="{{custHeldErr}}"><view class="edot"></view><text>客户存货读取失败</text></view><!-- 2026-10-09 领导库存核查 G：读不到不再静默藏 -->
+
+    <!-- 2026-10-16 N19：库龄分档（业务经理、公司领导；领导带货值）。数格不用「·」串 -->
+    <view class="n19card" wx:if="{{ages.length && !filtered}}">
+      <view class="n19t">库龄分档</view>
+      <view class="n19g">在库吨数（吨）</view>
+      <view class="agrid">
+        <view class="agc" wx:for="{{ages}}" wx:key="k"><text class="agk cd cd-age{{index + 1}}">{{item.k}}</text><text class="agv">{{item.w}}</text></view>
       </view>
-      <view class="hest" wx:if="{{total.estBatch > 0}}">
-        其中 {{total.estBatch}} 批还没结算
+      <view class="n19g n19g2" wx:if="{{n19L}}">货值（万元）</view>
+      <view class="agrid" wx:if="{{n19L}}">
+        <view class="agc" wx:for="{{ages}}" wx:key="k"><text class="agk cd cd-age{{index + 1}}">{{item.k}}</text><text class="agv">{{item.v || '0.000'}}</text></view>
+      </view>
+    </view>
+    <!-- 2026-10-16 N19：物采缺货提示（占用大于在库的规格） -->
+    <view class="shortblk" wx:if="{{n19P && shorts.length && !filtered}}">
+      <view class="sbh"><view class="sbd"></view><text class="sbt">缺货提示</text><text class="sbn">{{shorts.length}} 个规格</text></view>
+      <view class="sbr" wx:for="{{shorts}}" wx:key="spec">
+        <view class="sbs">{{item.spec}}</view>
+        <view class="agrid">
+          <view class="agc"><text class="agk">在库</text><text class="agv">{{item.bal}}<text class="agu">吨</text></text></view>
+          <view class="agc"><text class="agk">占用</text><text class="agv">{{item.occ}}<text class="agu">吨</text></text></view>
+          <view class="agc"><text class="agk">缺口</text><text class="agv neg">{{item.gap}}<text class="agu">吨</text></text></view>
+        </view>
       </view>
     </view>
 
@@ -30,7 +62,7 @@
         <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
         <input cursor-spacing="100" class="sinput" value="{{kw}}" bindinput="onSearch"
                placeholder="搜规格" placeholder-class="sph" confirm-type="search" />
-        <text class="sclear" wx:if="{{kw}}" bindtap="clearKw" aria-role="button" aria-label="清空搜索">✕</text><!-- 走查 A3 -->
+        <text class="sclear" wx:if="{{kw}}" bindtap="clearKw" aria-role="button" aria-label="清空搜索"><text class="zx"></text></text><!-- 走查 A3 -->
       </view>
       <!-- ★施工图：`lookup`（传一张清单比对结存）改成本页弹层。它没有自己的数据，全靠这一页的结存；
            传完看完唯一的动作就是回来 —— 是本页的一个工具，不是一页。
@@ -39,66 +71,70 @@
            因素」→ 所以比对清单这个工具就地展开、不把人带离库存页。（「轻操作走半屏弹层」是行业通行惯例，
            未能对实物核验。）本来就没有 `›`，不用删。
            2026-09-20 代码已落 js：入口改 openLookup，不再跳 pages/lookup 整页（整页保留备回退）。 -->
-      <view class="lookuplite" wx:if="{{!kw}}" bindtap="openLookup">对清单批量查</view>
+    </view>
+    <view class="btnrow gcap full">
+      <view class="gcap-b lookuplite" wx:if="{{!kw}}" bindtap="openLookup"><text class="zs gi"></text>对清单批量查</view>
+      <view class="gcap-b expbtn" bindtap="exportCard"><text class="zdl gi"></text>导出现货图</view>
     </view>
 
-    <view class="cap {{cap.over ? 'over' : (cap.warn ? 'warn' : '')}}" wx:if="{{!kw}}">
-      <view class="caprow">
-        <view class="capl">
-          <view class="capt">可用额度</view>
-          <view class="capv {{cap.leftNeg ? 'neg' : ''}}">{{cap.leftWan}}<text class="capu">万元</text></view>
-        </view>
-        <view class="capr">
-          <view class="cappct">{{cap.pctText}}</view>
-          <view class="capsub">已使用</view>
-        </view>
-      </view>
-      <view class="bar"><view class="barin" style="width:{{cap.barPct}}%"></view></view>
-      <view class="capfoot">
-        <text>已预付 {{cap.limitWan}} 万元 · 已用 {{cap.usedWan}} 万元</text>
-      </view>
-      <view class="capfoot">
-        <text>存货占用 ¥{{cap.stock}}</text>
-      </view>
-      <view class="capfoot" wx:if="{{cap.hasDirect}}">
-        <text>直发未回款 ¥{{cap.direct}}</text>
-      </view>
-      <view class="capstate">{{cap.state}}</view>
-    </view>
 
+    <block wx:if="{{!kw && cap}}">
+      <view class="cap {{cap.over ? 'over' : (cap.warn ? 'warn' : '')}}">
+        <view class="caprow">
+          <view class="capl">
+            <view class="capt">可用额度<text wx:if="{{!cap.unavailable}}">（万元）</text></view>
+            <view class="capv {{cap.leftNeg ? 'neg' : ''}}">{{cap.leftWan}}</view><!-- 2026-09-26 规格-76b -->
+          </view>
+          <view class="capr">
+            <view class="capsub">已使用</view>
+            <view class="cappct">{{cap.pctText}}</view>
+          </view>
+        </view>
+        <view class="capstate" wx:if="{{cap.warn || cap.over}}"><view class="capdot"></view><text>{{cap.state}}</text></view>
+      </view>
+      <!-- P053（E13d wp7）：23-inventory 定稿——额度卡只留两格（可用额度｜已使用），存货占用／直发未回款是卡外一行数格（问808：已预付、已用并入卡内「可用额度」「已使用」，额度只留一处），进度条定稿无 -->
+      <view class="cgrid cgout">
+        <view class="cgc"><text class="cgk">存货占用（万元）</text><text class="cgv">{{cap.stockWan}}</text></view>
+        <view class="cgc" wx:if="{{cap.hasDirect}}"><text class="cgk">直发未回款（万元）</text><text class="cgv">{{cap.directWan}}</text></view>
+      </view>
+    </block>
+
+    <view class="sortrow" wx:if="{{n19On && houses.length}}"><text class="sortk">排序</text><view class="sortseg segt"><view class="scap segi {{sortAge ? '' : 'on'}}" data-m="def" bindtap="setSort">默认</view><view class="scap segi {{sortAge ? 'on' : ''}}" data-m="age" bindtap="setSort">库龄 ↓</view></view></view>
+    <view class="hlabel" wx:if="{{houses.length}}">库房</view>
     <view class="house" wx:for="{{houses}}" wx:key="name" wx:for-index="hi">
       <view class="hhead" data-i="{{hi}}" bindtap="toggleHouse">
         <view class="hn">{{item.name}}</view>
         <view class="hr">
-          <text class="hw">{{item.weight}} 吨</text>
-          <text class="ha">¥{{item.amount}}</text>
+          <view class="hcells"><view class="hcell"><text class="hck">在库（吨）</text><text class="hcv">{{item.weight}}</text></view><view class="hcell" wx:if="{{seeMoney}}"><text class="hck">货值（元）</text><text class="hcv">{{item.amount}}</text></view></view>
           <text class="hc">{{item.open ? '收起' : '展开'}}</text>
         </view>
       </view>
 
       <view class="rows" wx:if="{{item.open}}">
         <block wx:for="{{item.specs}}" wx:key="spec" wx:for-item="sp" wx:for-index="si">
-          <view class="r" wx:if="{{showZero || sp.balNum > 0 || sp.isOver}}"
-                data-h="{{hi}}" data-s="{{si}}" bindtap="openBatch">
+          <view class="r {{n19On && sp.short ? 'tint-red' : (n19On && sp.ageTone ? 'tint-' + sp.ageTone : '')}} {{hl && sp.spec === hl ? 'g2hl' : ''}}" wx:if="{{showZero || sp.balNum > 0 || sp.isOver}}"
+                data-h="{{hi}}" data-s="{{si}}" bindtap="{{ucView ? 'noop' : 'openBatch'}}"><!-- 2026-10-02 待办 1.7 A2：分公司/科室领导不挂批次入口 -->
             <view class="rl">
-              <view class="rs">{{sp.spec}}<text wx:if="{{sp.isOver}}" class="overtag">超卖</text><text wx:if="{{sp.crossWh}}" class="whtag">跨 {{sp.crossWh}} 个库房</text></view>
-              <view class="rsub">
-                <text wx:if="{{sp.isOver}}" class="warn">出库比入库多 {{sp.over}} 吨，账实不符请核对</text>
-                <text wx:if="{{!sp.isOver && sp.avg}}">均价 {{sp.avg}}</text>
-                <text wx:if="{{!sp.isOver && sp.avg && sp.est}}" class="estflag">估价</text>
-                <text wx:if="{{!sp.isOver && sp.pieces}}" class="dot">·</text>
-                <text wx:if="{{!sp.isOver && sp.pieces}}">约 {{sp.pieces}} 件</text>
-                <text wx:if="{{!sp.isOver && sp.unpriced}}" class="warn">· {{sp.unpriced}} 批未计价</text>
-                <text wx:if="{{!sp.isOver && sp.amt}}" class="dot">·</text>
-                <text wx:if="{{!sp.isOver && sp.amt}}">¥{{sp.amt}}</text>
+              <view class="rs">{{sp.spec}}<text wx:if="{{sp.isOver}}" class="overtag">超卖</text><text wx:if="{{sp.crossWh}}" class="whtag">跨 {{sp.crossWh}} 个库房</text><text wx:if="{{n19On && sp.short}}" class="shorttag">缺货</text><text wx:elif="{{n19On && sp.hasAge}}" class="agetag">库龄 {{sp.ageNum}} 天</text></view>
+              <view class="rgrid rgrid3" wx:if="{{sp.isOver}}"><view class="rgc"><text class="rgk">入库（吨）</text><text class="rgv">{{sp.inQ}}</text></view><view class="rgc"><text class="rgk">出库（吨）</text><text class="rgv">{{sp.outQ}}</text></view><view class="rgc"><text class="rgk">超卖（吨）</text><text class="rgv neg">{{sp.over}}</text></view></view>
+              <view class="rgrid rgrid3" wx:else>
+                <view class="rgc"><text class="rgk">在库（吨）</text><text class="rgv">{{sp.bal}}</text></view>
+                <view class="rgc" wx:if="{{n19On && (!n19L || n19S)}}"><text class="rgk">占用（吨）</text><text class="rgv">{{sp.occ}}</text></view>
+                <view class="rgc" wx:if="{{n19On && (!n19L || n19S)}}"><text class="rgk">可卖（吨）</text><text class="rgv {{sp.sellNeg ? 'neg' : 'okc'}}">{{sp.sellNeg ? '−' : ''}}{{sp.sell}}</text></view>
+                <view class="rgc" wx:if="{{n19L && sp.hasAge}}"><text class="rgk">最老库龄（天）</text><text class="rgv">{{sp.ageNum}}</text></view>
+                <view class="rgc" wx:if="{{n19L && sp.worthWan}}"><text class="rgk">货值（万元）</text><text class="rgv">{{sp.worthWan}}</text></view><!-- 2026-10-16 N19：业务经理 占用／可卖，领导 最老库龄／货值 -->
+                <view class="rgc" wx:if="{{seeMoney && sp.avg}}"><text class="rgk">进价（元/吨）</text><text class="rgv">{{sp.avg}}</text><text class="sttag sq" wx:if="{{ucSeal && !sp.remMiss}}">{{ucSeal}}</text><text wx:if="{{sp.est && !sp.remMiss}}" class="estflag">暂估</text></view>
+                <view class="rgc" wx:if="{{sp.pieces}}"><text class="rgk">约（件）</text><text class="rgv">{{sp.pieces}}</text></view>
+                <view class="rgc" wx:if="{{seeMoney && sp.amt && (!n19L || n19S)}}"><text class="rgk">金额（元）</text><text class="rgv">{{sp.amt}}</text><text class="sttag sq" wx:if="{{ucSeal && !sp.remMiss}}">{{ucSeal}}</text></view>
+                <view class="rgc" wx:if="{{seeMoney && sp.estCount}}"><text class="rgk">暂估（批）</text><text class="rgv">{{sp.estCount}}</text></view>
+                <view class="rgc warn" wx:if="{{seeMoney && sp.unpriced}}"><text class="rgk">未计价（批）</text><text class="rgv">{{sp.unpriced}}</text></view>
+                <view class="rgc warn" wx:if="{{seeMoney && sp.unpricedW}}"><text class="rgk">未计价（吨）</text><text class="rgv">{{sp.unpricedW}}</text></view>
+                <!-- 2026-10-09 K 路 4：正本 corrPendW、dayAssumedW 透传 --><!-- 2026-10-09 领导库存核查 B：暂估、未计价分开，未计价吨走数格 -->
               </view>
-            </view>
-            <view class="rr">
-              <view class="rw {{sp.isOver ? 'neg' : ''}}">{{sp.isOver ? '−' + sp.over : sp.bal}}<text class="ru">吨</text></view>
             </view>
           </view>
         </block>
-        <view class="empty" wx:if="{{!showZero && item.nonZero === 0}}">该库房暂无在库货物</view>
+        <emptydraw v2="{{true}}" lite="{{lite}}" wx:if="{{!showZero && item.nonZero === 0}}" show="{{true}}" text="该库房暂无在库货物" />
       </view>
     </view>
 
@@ -106,73 +142,51 @@
       {{showZero ? '隐藏零结存规格' : '显示零结存规格'}}
     </view>
 
-    <view class="empty2" wx:if="{{houses.length === 0 && kw}}">
-      没找到「{{kw}}」的库存
-    </view>
-    <view class="empty2" wx:elif="{{houses.length === 0}}">
-      暂无库存
-    </view>
+    <emptydraw v2="{{true}}" lite="{{lite}}" wx:if="{{houses.length === 0 && kw}}" show="{{true}}" text="没找到「{{kw}}」的库存" />
+    <emptydraw v2="{{true}}" lite="{{lite}}" wx:elif="{{houses.length === 0}}" show="{{true}}" text="暂无库存" />
 
   </block>
 
   <!-- 批次弹层 -->
   <view class="mask" wx:if="{{batchOpen}}" bindtap="closeBatch" catchtouchmove="noop"><!-- 走查 V3 -->
-    <view class="sheet" catchtap="noop">
-      <view class="stt">{{batchTitle}}</view>
+    <view class="sxh sheet" catchtap="noop">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="closeBatch" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="stt sxt">{{batchTitle}}</view>
 
-      <view class="saleask">
-        <text class="salk">按售价荐批</text>
+      <view class="saleask" wx:if="{{seeMoney}}">
+        <text class="salk">售价（元/吨）</text>
         <input cursor-spacing="100" class="salin" type="digit" value="{{salePrice}}" bindinput="onSalePrice"
-               placeholder="售价" placeholder-class="salph" />
-        <text class="salu">元/吨</text>
+               placeholder="" placeholder-class="salph" />
       </view>
 
       <scroll-view scroll-y class="slist">
         <view class="b" wx:for="{{batches}}" wx:key="bkey">
           <view class="btop">
-            <text class="bcode">{{item.code || item.ticketNo}}</text>
-            <text class="btag {{item.settled ? 'ok' : 'est'}}">
-              {{item.settled ? '已结算' : '估价'}}
-            </text>
+            <text class="bdate">入库日　{{item.date}}</text>
+            <text class="btag {{item.settled ? 'ok' : 'est'}}" wx:if="{{seeMoney}}">{{item.settled ? '已结算' : (item.price ? '暂估' : '待计价')}}</text>
           </view>
-          <view class="bmid">
-            入库 {{item.date}} · 库龄
-            <text class="{{item.age >= ageWarnDays ? 'old' : ''}}">{{item.age}} 天</text>
-          </view>
-          <view class="bbot">
-            <text>原 {{item.orig}} 吨 · 剩 <text class="bstrong">{{item.remain}}</text> 吨</text>
-          </view>
-          <view class="bprice" wx:if="{{item.price}}">
-            {{item.settled ? '结算价' : '估价'}} {{item.price}} 元/吨
-          </view>
-          <view class="bprice no" wx:else>缺少发货当日指导价，未计价</view>
-          <view class="bcost" wx:if="{{item.costRemain}}">
-            在库成本 ¥{{item.costRemain}}<text class="bcsub">（剩 {{item.remain}} 吨 × 单价）</text>
-          </view>
-          <view class="bmargin" wx:if="{{item.hasM}}">
-            <text class="mlab">出库毛利</text>
-            <text class="mval {{item.marginNeg ? 'neg' : 'pos'}}">{{item.marginNeg ? '' : '+'}}{{item.margin}} 元/吨</text>
-            <text class="mrec {{recLoss ? 'loss' : ''}}" wx:if="{{item.recommend}}">{{recLoss ? '这批亏得最少 · 都不赚钱' : '不亏且库龄最老 · 推荐先出这批'}}</text>
-            <text class="mloss" wx:if="{{item.marginNeg}}">亏本</text>
-          </view>
-          <view class="bmargin no" wx:elif="{{salePrice}}">未计价，无法测算毛利</view>
-          <view class="bact">
-            <view class="bbtn ghost" data-id="{{item.orderId}}" catchtap="goDetail">查看单据</view>
-            <view class="bbtn" wx:if="{{!item.verified && canVerify}}"
-                  data-id="{{item.orderId}}" data-code="{{item.code}}" catchtap="verify">
-              上传凭证核实
-            </view>
-            <view class="bbtn out" wx:if="{{!item.settled && canSettle}}"
+          <view class="bface">
+            <view class="brow"><text class="brk">库龄（天）</text><text class="brv {{item.age >= ageWarnDays ? 'old' : ''}}">{{item.age}}</text></view>
+            <view class="brow"><text class="brk">原（吨）</text><text class="brv">{{item.orig}}</text></view>
+            <view class="brow"><text class="brk">剩（吨）</text><text class="brv bstrong">{{item.remain}}</text></view>
+            <block wx:if="{{seeMoney}}">
+              <view class="brow" wx:if="{{item.price}}"><text class="brk">{{item.settled ? '进货价（元/吨）' : '进货价（元/吨，暂估）'}}</text><text class="brv">{{item.price}}</text></view>
+              <view class="brow" wx:if="{{item.costRemain}}"><text class="brk">成本层测算金额（元）</text><text class="brv">{{item.costRemain}}</text></view>
+              <view class="brow" wx:if="{{item.hasM}}"><text class="brk">出库毛利（元/吨）</text><text class="brv {{item.marginNeg ? 'neg' : 'pos'}}">{{item.marginNeg ? '' : '+'}}{{item.margin}}</text></view>
+            </block>
+            <view class="x88lk brow" wx:else><view class="x88li"></view><text class="x88lt" wx:for="{{lockWho}}" wx:key="*this">{{item}}</text></view>
+            <view class="brow blink" data-id="{{item.orderId}}" catchtap="goDetail"><text class="blt">查看单据</text><text class="bch">›</text></view>
+            <view class="brow blink" wx:if="{{!item.settled && canSettle}}"
                   data-id="{{item.orderId}}" data-idx="{{item.idx}}"
                   data-code="{{item.code || item.ticketNo}}"
                   data-spec="{{batchSpec}}" data-orig="{{item.orig}}"
                   catchtap="manualSettle">
-              人工结算
+              <text class="blt">人工结算</text><text class="bch">›</text>
             </view>
           </view>
         </view>
       </scroll-view>
-      <view class="sclose" bindtap="closeBatch">关闭</view>
     </view>
   </view>
 
@@ -192,7 +206,7 @@
       Regardless of whether people use a dismiss gesture or a button, if closing the view could result in
       the loss of user-generated content, be sure to explain the situation and give people ways to resolve it.」
      （aa审核 2026-09-20 用浏览器实取原文；**它说的是"不管手势还是按钮"**，遮罩这条先关掉。） -->
-<sheet show="{{lkOpen}}" title="对清单批量查" sub="{{lkDone ? lkFileName : ''}}"
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{lkOpen}}" title="对清单批量查" sub="{{lkDone ? lkFileName : ''}}"
        has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!lkFileName}}" bind:close="closeLookup">
   <view class="lk">
     <block wx:if="{{!lkDone}}">
@@ -204,21 +218,35 @@
           <view class="ubt">选清单图片</view>
         </view>
       </view>
+      <view class="n23c n23-lk" wx:if="{{lkCard}}">
+        <view class="n23t"><text class="n23b">!</text><text class="n23g">{{lkCard.tag}}</text><text class="n23ai">提示</text></view>
+        <view class="n23q">{{lkCard.title}}</view>
+        <view class="n23cells" wx:if="{{lkCard.cells.length}}"><view class="n23cell" wx:for="{{lkCard.cells}}" wx:for-item="x" wx:key="l"><text class="n23l">{{x.l}}</text><text class="n23v {{x.cls}}">{{x.n}}<text class="n23u" wx:if="{{x.u}}">{{x.u}}</text></text></view></view>
+        <view class="n23o" wx:if="{{lkCard.opts.length}}"><view class="n23p" wx:for="{{lkCard.opts}}" wx:for-item="o" wx:key="t" bindtap="lkReset" aria-role="button">{{o.t}}</view></view>
+      </view>
       <view class="lk-err" wx:if="{{lkError}}">{{lkError}}</view>
       <ai-note wx:if="{{lkError && lkAiTip}}" level="info" tight text="{{lkAiTip}}" />
     </block>
 
     <block wx:if="{{lkDone}}">
+      <view class="n23c n23-lk" wx:if="{{lkCard}}">
+        <view class="n23t"><text class="n23b">!</text><text class="n23g">{{lkCard.tag}}</text><text class="n23ai">提示</text></view>
+        <view class="n23q">{{lkCard.title}}</view>
+        <view class="n23cells" wx:if="{{lkCard.cells.length}}"><view class="n23cell" wx:for="{{lkCard.cells}}" wx:for-item="x" wx:key="l"><text class="n23l">{{x.l}}</text><text class="n23v {{x.cls}}">{{x.n}}<text class="n23u" wx:if="{{x.u}}">{{x.u}}</text></text></view></view>
+        <view class="n23o" wx:if="{{lkCard.opts.length}}"><view class="n23p" wx:for="{{lkCard.opts}}" wx:for-item="o" wx:key="t" bindtap="lkReset" aria-role="button">{{o.t}}</view></view>
+      </view>
       <view class="sum">共 {{lkTotal}} 项，<text class="sh">{{lkHit}}</text> 项有货</view>
       <view class="lk-empty" wx:if="{{!lkRows.length}}">清单里没认出规格</view>
       <view class="rlist" wx:else>
-        <view class="ritem" wx:for="{{lkRows}}" wx:key="label">
+        <view class="ritem" wx:for="{{lkRows}}" wx:key="k">
           <view class="rmain">
-            <text class="rspec">{{item.label}}</text>
-            <text class="rstock {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock + ' 吨' : '无货'}}</text>
+            <text class="rspec {{item.unk || item.qty ? 'unkspec' : ''}}">{{item.label}}</text>
+            <text class="rnote" wx:if="{{item.unk}}">{{item.note}}</text>
+            <text class="rnote" wx:elif="{{item.qty}}">清单 {{item.qty}} 吨</text>
+            <text class="rstock {{item.unk ? 'unk' : (item.has ? 'yes' : 'no')}}">{{item.unk ? '没认出' : (item.has ? '结存 ' + item.stock : '无货')}}</text>
           </view>
           <view class="rother" wx:if="{{item.hasOther}}">
-            同直径其他定尺：<text wx:for="{{item.others}}" wx:for-item="o" wx:key="spec" wx:for-index="oi">{{oi > 0 ? ' · ' : ''}}{{o.spec}} {{o.weight}} 吨</text>
+            同直径其他定尺：<text class="oth" wx:for="{{item.others}}" wx:for-item="o" wx:key="spec">{{o.spec}} {{o.weight}} 吨</text>
           </view>
         </view>
       </view>
@@ -228,6 +256,3 @@
 </sheet>
 </view>
 
-<!-- ⑥ 取数时整页空白 —— 铺品牌 loading：「山晋国贸」四个字的骨架线 + 一道走过去的光。
-     字一直在、只有光在动；比系统那个灰转圈说得清「这是谁家的东西、在等什么」。 -->
-<brandload show="{{loading}}" tip="正在载入库存…" />

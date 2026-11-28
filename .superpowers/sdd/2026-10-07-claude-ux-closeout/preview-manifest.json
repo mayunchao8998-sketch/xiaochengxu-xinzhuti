@@ -1,0 +1,2107 @@
+{
+  "note": "文件数不是页面/状态帧数；PNG与HTML、总图与分图可能重复，不能相加报完成率。",
+  "counts": {
+    "候选定稿，须核批准及替代关系": 160,
+    "对照或备选，须核最终选择": 6,
+    "素材或作废，非落实计数": 94,
+    "用户明确不上本版": 2
+  },
+  "entries": [
+    {
+      "source": "docs/设计/开屏-大白塔-20261004/欢迎印章abc.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/开屏-大白塔-20261004/欢迎印章abc.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/开屏-大白塔-20261004/用户通过-开屏-大白塔.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/_cmp.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/_cmp2.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/_mask.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/动态预览-九幕.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/去水印.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/预览/方案A-起中止与lite.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/乔家大院原图/预览/方案B-起中止与lite.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/预览/动态预览.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/预览/平遥对照乔家.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/预览/平遥驼队五帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/预览/总览-四幕.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/首屏山西古建-20261004/预览/S1-平遥古城市楼.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/我的页业务工具重做-20261006/预览.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "仅方向C通过",
+      "evidence": "待用户定总单§八53：10-06方向三两列账格；A/B不实施",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/我的页业务工具重做-20261006/总览.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "仅方向C通过",
+      "evidence": "待用户定总单§八53：10-06方向三两列账格；A/B不实施",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/_src/board_now.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/_src/c_entry.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/_src/c_main.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/4-1-退给业务经理.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/4-1-退给业务经理.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/本版不上-客户额度查询页.html",
+      "kind": "用户明确不上本版",
+      "approved": "排除或待选择",
+      "evidence": "用户明确不上本版",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/本版不上-客户额度查询页.png",
+      "kind": "用户明确不上本版",
+      "approved": "排除或待选择",
+      "evidence": "用户明确不上本版",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/各岗首屏化.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/各岗首屏化.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/客户存货页去向.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/客户存货页去向.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/库管页签5收4.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/库管页签5收4.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/流水-录入时间与最近录入.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/流水-录入时间与最近录入.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/审批-改为客户-所属单位.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/审批-改为客户-所属单位.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/送用户-库管出入库A.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/送用户-库管出入库A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/搜索-1入口.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/搜索-1入口.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/搜索-2搜索页.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/搜索-2搜索页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/通知-1列表.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/通知-1列表.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/通知-2入口角标.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/通知-2入口角标.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-1入口.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-1入口.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-2修计划状态.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-2修计划状态.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-3客户名合并.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-3客户名合并.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-4转交归属.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-4转交归属.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-5我的最近操作.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-5我的最近操作.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-6手机号重新验证.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/运维乙档-6手机号重新验证.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/exportsign-现在改后.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/exportsign-现在改后.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/settle跨岗一致.html",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/settle跨岗一致.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/tab图标/inout-on.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/五页预览-20261005/tab图标/inout.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_作废/13-看板页.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/01-领导审批页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/02-客户提计划页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/03-闻喜库现场作业页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/04-流水与台账页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/05-单据详情页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/06-审批页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/07-结算对账页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/08-销售计划页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/09-客户我的计划页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/11-客户现货一览页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/12-我的页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/13-看板页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/14-入库录入页-lite.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/14-入库录入页.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/16-我的页身份卡-新旧两版.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/17-胶囊按钮材质.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/18-领导周报-经营报告.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/19-全站数串标准排法.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/20-单位寄存货.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/20-寄存补核数量.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/20-寄存差异处理.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/20-寄存提议补拍.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/20-寄存提议关闭.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/21-额度页超额退款.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/21-额度页冲减与待核.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易列表.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易六岗入口.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易设置.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易详情-岗位.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易详情-状态.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易暂缓与拒绝.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/22-AI贸易执行结果.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/23-aiask.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/23-import.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/23-inventory.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/23-profit.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/24-lookup.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/24-outimport.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/24-saleinvoice-只读与状态.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/24-saleinvoice.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/25-market.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/25-millstock-分图.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/25-millstock.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/25-prices-分图.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/25-prices.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-aistats-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-aistats-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-aistats.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-dayin.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-invoice.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/26-sfc.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-补帧.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-binder-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-binder-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-binder-分图C.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-binder-分图D.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-binder.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-register-全员选单位.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-register-状态与资料.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-register.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-request-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-request-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-request-分图C.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-request-分图D.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-request.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-reqverify-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-reqverify-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-reqverify-分图C.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-reqverify-分图D.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-reqverify.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-vehicle.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/27-welcome.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-补帧.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-add-tool.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-agreement.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-browse.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-pickup-tool-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-pickup-tool-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-pickup-tool.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-planexport-分图A.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-planexport-分图B.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/28-planexport.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/29-本单位销售收款对账入口.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/ai-rig/ai-arm.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/ai-rig/ai-head.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/ai-rig/ai-torso.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/cmp_all.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/cmp_hl.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/img/cust_real.png",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/_src/p15.html",
+      "kind": "素材或作废，非落实计数",
+      "approved": "排除或待选择",
+      "evidence": "素材或作废，非落实计数",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/01-领导审批页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/02-客户提计划页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/03-闻喜库现场作业页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/04-流水与台账页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/05-单据详情页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/05-结算单-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/05-详情-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/05-详情-提货计划-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/06-审批-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/06-审批页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/07-结算对账页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "逐页规格00：10-02七页逐图用户通过；仍须核后续替代帧",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/08-计划池-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/08-销售计划页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/09-客户我的计划页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/11-客户现货一览页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/12-我的页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/14-入库录入页-lite.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/14-入库录入页.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/14-直发录入-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/15-圆点徽章动效关键帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/16-我的页身份卡-新旧两版.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/17-胶囊按钮材质.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/18-第5帧-批次明细FIFO改.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/18-第6帧-分公司汇总.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/18-领导周报-经营报告.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/18-批次明细-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/19-全站数串标准排法.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-出库申请-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-更正流水-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-入口-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-入库申请-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-闻喜库任务-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-闻喜库上传凭证-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-详情-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货-主页-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-单位寄存货.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-寄存补核数量.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-寄存差异处理.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-寄存提议补拍.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/20-寄存提议关闭.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-超额退款-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-待核-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-调批次-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-更正-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-批次与流水-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-退款-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页-选原批-单帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页超额退款.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/21-额度页冲减与待核.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易列表.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易六岗入口.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易设置.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易详情-岗位.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易详情-状态.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易暂缓与拒绝.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/22-AI贸易执行结果.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/23-aiask.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/23-import.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/23-inventory.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/23-profit.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/24-lookup.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/24-outimport.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/24-saleinvoice-只读与状态.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/24-saleinvoice.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/25-market.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/25-millstock-分图.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/25-millstock.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/25-prices-分图.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/25-prices.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-aistats-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-aistats-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-aistats.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-dayin.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-invoice.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/26-sfc.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-补帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-binder-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-binder-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-binder-分图C.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-binder-分图D.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-binder.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-register-全员选单位.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-register-状态与资料.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-register.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-request-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-request-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-request-分图C.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-request-分图D.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-request.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-reqverify-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-reqverify-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-reqverify-分图C.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-reqverify-分图D.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-reqverify.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-vehicle.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/27-welcome.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-补帧.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-add-tool.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-agreement.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-browse.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-pickup-tool-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-pickup-tool-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-pickup-tool.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-planexport-分图A.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-planexport-分图B.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/28-planexport.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "已有通过记录",
+      "evidence": "待用户定总单§八32：10-05用户原话24到28通过；§八59否认记录与原话冲突，不据此取消批准",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/29-本单位销售收款对账入口.png",
+      "kind": "候选定稿，须核批准及替代关系",
+      "approved": "未逐件核定",
+      "evidence": "须对照对应确认记录及最新替代图",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/对照-胶囊高光-新旧.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    },
+    {
+      "source": "docs/设计/逐页规格-20261002/预览/对照-全胶囊-新旧-4倍.png",
+      "kind": "对照或备选，须核最终选择",
+      "approved": "排除或待选择",
+      "evidence": "对照或备选，须核最终选择",
+      "implementation": "未逐帧核定",
+      "deviceVerification": "未验"
+    }
+  ]
+}

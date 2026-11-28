@@ -1,0 +1,34 @@
+/* 2026-10-19 问088 L419 往来摘要组件 */
+/* 2026-10-19 问088 L419／L424／L409：玻璃卡、数格、胶囊；.lite 降级实色 */
+.g3{border-radius:32rpx;background:linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.18) 100%);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-float);}
+.lite .g3{background:#FDFBF7;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring);}
+.cells{display:flex;}
+.ce{flex:1;min-width:0;text-align:center;padding:8rpx 0;}
+.ce + .ce{border-left:1rpx solid var(--sand-a4);}
+.ck{font-size:var(--fs-1);color:var(--sand-11);}
+.cv{font-weight:600;color:var(--sand-12);margin-top:8rpx;font-variant-numeric:tabular-nums;}
+.cer{display:inline-flex;align-items:center;height:48rpx;padding:0 24rpx;border-radius:24rpx;font-size:var(--fs-1);font-weight:600;color:var(--cel-ink);white-space:nowrap;background:linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.15) 52%,rgba(255,255,255,.42) 100%);box-shadow:var(--sh-glass),var(--sh-ring);}
+.lite .cer{background:#E1F0EF;box-shadow:var(--sh-ring);}
+.cbtn{display:flex;align-items:center;justify-content:center;font-size:var(--fs-3);font-weight:600;white-space:nowrap;}
+.cbtn.off{opacity:.48;pointer-events:none;}
+.lite .cbtn{background:#CDE5E4;box-shadow:var(--sh-ring);text-shadow:none;}
+._unused{display:flex;align-items:center;padding:24rpx 32rpx;margin-bottom:24rpx;border-radius:24rpx;font-size:var(--fs-2);line-height:1.5;color:var(--red);background:rgba(176,88,72,.20);}
+.dg{position:relative;margin-bottom:24rpx;padding:32rpx 0 24rpx;}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:0 32rpx 16rpx;}
+.dt{font-size:var(--fs-3);font-weight:600;color:var(--sand-12);}
+.sl{font-size:var(--fs-2);font-weight:600;color:var(--ink2);padding:16rpx 32rpx;}
+.cv{font-size:var(--fs-3);}
+.sbtn{display:inline-flex;align-items:center;justify-content:center;min-height:88rpx;min-width:144rpx;margin-top:8rpx;border-radius:44rpx;font-size:var(--fs-1);font-weight:600;color:var(--direct);background:rgba(120,140,190,.2);}
+.td{display:flex;align-items:center;justify-content:space-between;min-height:96rpx;margin:0 32rpx;border-top:1rpx solid var(--sand-a4);}
+.tw{font-size:var(--fs-2);font-weight:600;color:var(--sand-12);}
+.tp{display:inline-flex;align-items:center;height:56rpx;padding:0 24rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--warnfg);background:rgba(214,168,72,.28);}
+.so{padding:0 32rpx 24rpx;}
+.sx{font-size:var(--fs-2);line-height:1.7;color:var(--sand-12);padding:24rpx;border-radius:24rpx;background:rgba(255,255,255,.7);box-shadow:var(--sh-ring);}
+.pr{margin:24rpx 0;}
+.cv.s{font-size:var(--fs-3);}
+.vf{margin-top:8rpx;}
+.vf.bad{color:var(--red);background:rgba(176,88,72,.2);}
+.dg.lite{background:#FDFBF7;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:var(--sh-ring);}
+.dg.lite .cer{background:#E1F0EF;}
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.cbtn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}

@@ -11,11 +11,11 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'g', _openid: 'o-g', name: '立昂采购', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' },
-    { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+    { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
-    { _id: 'b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' },
+    { _id: 'b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', orgUnit: '公司领导' },
     { _id: 'w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
-    { _id: 'p', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active' }
+    { _id: 'p', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active', orgUnit: '贸易分公司' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-08-13', voided: false,
     items: [{ spec: 'Φ14×9000', pieces: 10, weight: 26.03 }], totalWeight: 26.03, logs: [] }];

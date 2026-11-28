@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "收发存报表",
   "navigationBarTextStyle": "black",
-  "usingComponents": {}
+  "usingComponents": {
+    "bookbar": "/components/bookbar/index","fade-blur": "/components/fade-blur/index", "unitseg": "/components/unitseg/index"}
 }

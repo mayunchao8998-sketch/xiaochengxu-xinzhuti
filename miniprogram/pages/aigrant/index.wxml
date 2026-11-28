@@ -1,0 +1,39 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="seg segt">
+    <view class="segi {{tab === 'on' ? 'on' : ''}}" data-t="on" bindtap="pickTab">已放行</view>
+    <view class="segi {{tab === 'hist' ? 'on' : ''}}" data-t="hist" bindtap="pickTab">放行历史</view>
+  </view>
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}<view class="rty" bindtap="retry">重试</view></view>
+  <block wx:elif="{{!loading && tab === 'on'}}">
+    <view class="err" wx:if="{{!on.length}}">没有已放行的类别</view>
+    <view class="gl list" wx:else>
+      <view class="arow" wx:for="{{on}}" wx:key="cat">
+        <view class="ah"><view class="an">{{item.cat}}</view><view class="pc" data-cat="{{item.cat}}" bindtap="askRevoke"><text class="zu gi"></text>撤销</view></view>
+        <view class="c3x"><view class="c3" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="ck">{{c.k}}</view><view class="cv">{{c.v}}</view></view></view>
+      </view>
+    </view>
+  </block>
+  <block wx:elif="{{!loading}}">
+    <view class="err" wx:if="{{!hist.length}}">没有放行记录</view>
+    <view class="gl list" wx:else>
+      <view class="hrow" wx:for="{{hist}}" wx:key="index">
+        <view class="ht"><view class="an">{{item.cat}}</view><view class="hs">{{item.at}}</view></view>
+        <view class="tag3 {{item.act === '撤销' ? 'gy' : ''}}">{{item.act}}</view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:if="{{rvCat}}">
+    <view class="sc3" bindtap="cancelRevoke"></view>
+    <view class="sxh sxo shd">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="cancelRevoke" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt sxc">撤销放行「{{rvCat}}」</view>
+      <view class="sxs">
+      <view class="opr cn rd {{busy ? 'dm' : ''}}" bindtap="doRevoke">撤销</view>
+      <view class="opr cn" bindtap="cancelRevoke">取消</view>
+      </view>
+    </view>
+  </block>
+</view>

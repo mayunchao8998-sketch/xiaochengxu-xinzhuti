@@ -56,4 +56,5 @@ const bad = () => [
   console.log('调用 ' + n + ' 次，服务端没接住 ' + errs.length + ' 次');
   const seen = new Set();
   errs.forEach(e => { const k = e.replace(/^\S+ /, '').replace(/#\d+/, ''); if (seen.has(k)) return; seen.add(k); console.log('✗ ' + e); });
+  process.exitCode = errs.length ? 1 : 0;   // 2026-09-26 审核 X19 第 81 条：没接住非零退出（runall 聚合退出码）
 })();

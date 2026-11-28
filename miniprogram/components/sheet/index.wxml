@@ -2,12 +2,14 @@
 <!-- 通用半屏弹层壳（2026-09-19）：三页工具（saleinvoice/settle/invoice）弹层化复用同一个壳，交互一致（微信官方设计指南 四·统一稳定）。
      照 wxtask 上传弹层的现成做法（mask 防穿透 catchtouchmove、sheet 吸顶标题、内部 scroll、底部按钮 + 安全区），别另造。
      壳只管容器/滚动/键盘避让/关闭；内容与逻辑在宿主页（default slot 放内容、foot slot 放按钮，宿主 setData 喂状态）。 -->
-<view class="sheet-mask" wx:if="{{show}}" bindtap="onMask" catchtouchmove="noop"></view>
-<view class="sheet {{show ? 'in' : ''}}" wx:if="{{show}}" catchtouchmove="noop">
-  <view class="sheet-band"><view class="sheet-grab"></view>
+<!-- V2 丙 07（设计 a23b3d6）：vis 管挂不挂，out＝收起中（320ms 后摘掉）；lite 直接出现、直接消失 -->
+<view class="sheet-mask {{out ? 'out' : ''}} {{lite ? 'lite' : ''}} {{tall ? 'tall' : ''}}" wx:if="{{vis}}" bindtap="onMask" catchtouchmove="noop"></view>
+<view class="sheet {{neutral ? 'neutral' : ''}} {{show ? 'in' : ''}} {{out ? 'out' : ''}} {{lite ? 'lite' : ''}} {{pull ? 'pull' : ''}} {{tall ? 'tall' : ''}}{{tone ? ' tone-' + tone : ''}}" wx:if="{{vis}}" catchtouchmove="noop">
+  <view class="sheet-band" bindtouchstart="pStart" bindtouchend="pEnd"><view class="sheet-grab"></view>
   <view class="sheet-hd">
     <text class="sheet-t">{{title}}</text>
-    <view class="sheet-x" catchtap="onClose" aria-role="button" aria-label="关闭">✕</view>
+    <view class="sheet-hr"><slot name="hdr"></slot></view>
+    <view class="sheet-x" catchtap="onClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
   </view>
   <view class="sheet-sub" wx:if="{{sub}}">{{sub}}</view></view>
   <scroll-view scroll-y class="sheet-sc"><slot></slot></scroll-view>

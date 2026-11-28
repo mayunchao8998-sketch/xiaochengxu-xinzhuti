@@ -1,0 +1,36 @@
+/* 问1269-03（5 经营报告 v4）：照预览源取值（.page.v26 → .v26.v26；.bh .ic+text → .ic+text；预览基底的示例 alert 删除是预览数据处理，不落） */
+.v26.v26 .ic{display:inline-block;flex:none;width:32rpx;height:32rpx;margin-right:16rpx;background-size:contain;background-repeat:no-repeat;background-position:center;}
+.v26.v26 .ic.i0{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Crect%20x%3D'3.5'%20y%3D'4'%20width%3D'17'%20height%3D'16'%20rx%3D'3'%2F%3E%3Cpath%20d%3D'M3.5%209.5h17M9.5%209.5V20'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i1{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Ccircle%20cx%3D'12'%20cy%3D'8.5'%20r%3D'3.5'%2F%3E%3Cpath%20d%3D'M5%2020c.8-3.6%203.6-5.5%207-5.5s6.2%201.9%207%205.5'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i2{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203.5l8%204.3v8.4l-8%204.3-8-4.3V7.8z'%2F%3E%3Cpath%20d%3D'M4.4%208l7.6%204.2L19.6%208M12%2012.2V20'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i3{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M3.5%2017l5-5.5%204%203.5%208-9'%2F%3E%3Cpath%20d%3D'M15.5%206h5v5'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i4{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M6%203.5v17'%2F%3E%3Cpath%20d%3D'M6%204.5h11l-2.5%204%202.5%204H6'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i5{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%204l9%2015.5H3z'%2F%3E%3Cpath%20d%3D'M12%2010v4.5M12%2017.2v.1'%2F%3E%3C%2Fsvg%3E");}
+.v26.v26 .ic.i6{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'%234A4F4E'%20stroke-width%3D'1.6'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M6%203.5h8.5L19%208v12.5H6z'%2F%3E%3Cpath%20d%3D'M14%203.5V8.5h5M9%2013h6M9%2016.5h6'%2F%3E%3C%2Fsvg%3E");}
+/* v4：外层玻璃块照改前；只去 本周变了什么 青染色、卡里套卡、染色胶囊 */
+.v26.v26 .bh{display:flex;align-items:center;justify-content:flex-start;margin-top:48rpx;padding:0 0 16rpx;font-size:var(--fs-3);font-weight:600;color:var(--numink);}
+.v26.v26 .bh .ic+text{flex:1;}
+.v26.v26 .bh .bhr,.v26.v26 .bh .ch{margin-left:auto;font-size:var(--fs-1);font-weight:400;color:var(--gray);}
+.v26.v26 .tr.tot .c0,.v26.v26 .tr.tot .c{color:var(--numink);font-weight:600;}
+.v26.v26 .con{padding:32rpx;}
+.v26.v26 .conl .conl2{font-weight:600;}
+.v26.v26 .kd .kdv{font-weight:600;}
+.v26.v26 .kc .kv{font-weight:700;}
+/* 本周变了什么：青染色换成与其他块一致的中性玻璃 */
+.v26.v26 .cgc{background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.54) 55%,rgba(255,255,255,.46) 100%);border:0;box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);border-radius:32rpx;}
+.v26.v26 .fh,.v26.v26 .aih{font-size:var(--fs-3);font-weight:600;color:var(--numink);}
+/* 去卡里套卡 */
+.v26.v26 .aic{background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;}
+.v26.v26 .aic::before,.v26.v26 .aic::after{display:none;}
+.v26.v26 .aic{padding:0!important;margin:0!important}
+.v26.v26 .aic .cells{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:16rpx;margin-top:24rpx;}
+.v26.v26 .aic .cell{align-items:flex-start;border-right:0;}
+.v26.v26 .aih{margin:48rpx 0 16rpx;}
+.v26.v26 .aict{margin-top:16rpx;}
+.v26.v26 .stk{background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;}
+.v26.v26 .lod.red{background:none;box-shadow:none;border-radius:0;}
+.v26.v26 .lod .cv.dn{color:var(--numink);}
+/* 去染色胶囊 */
+.v26.v26 .cgt,.v26.v26 .tdn,.v26.v26 .fqg,.v26.v26 .apl,.v26.v26 .apill,.v26.v26 .stp,.v26.v26 .stp.warn,.v26.v26 .pill{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+.v26.v26 .dot,.v26.v26 .adot{box-shadow:none;background:#9A968D;}
+.v26.v26 .dot.rd{background:#B24A38;}

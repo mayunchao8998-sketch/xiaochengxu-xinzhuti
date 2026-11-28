@@ -1,0 +1,40 @@
+== 改动文件 3 个（22:30）
+M pages/custstock/index.js
+M pages/custstock/index.wxml
+M pages/custstock/index.wxss
+== 逐像素（冻结帧必须 0）
+[冻结] f1 flow91-复核C2第3块.js g1 customer#a :: f1_b vs f1_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f10 flow91-复核C2第3块.js k1 stock#k :: f10_b vs f10_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f101 flow80-复核第二批.js w wxtask :: f101_b vs f101_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[改动] f107 flow85-复核第三批.js b custstock#k :: f107_b vs f107_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[改动] f108 flow85-复核第三批.js c custstock#g :: f108_b vs f108_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[改动] f109 flow85-复核第三批.js c custstock#s :: f109_b vs f109_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f11 flow91-复核C2第3块.js k1 stock#k6 :: f11_b vs f11_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f110 flow89-复核第四批.js w wxtask#p :: f110_b vs f110_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f111 flow89-复核第四批.js w wxtask#d :: f111_b vs f111_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f112 flow89-复核第四批.js w wxtask#0 :: f112_b vs f112_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f12 flow9.js x stock#l :: f12_b vs f12_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f13 flow9.js x stock#e :: f13_b vs f13_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f2 flow91-复核C2第3块.js g1 stock#a :: f2_b vs f2_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f22 flow9.js x customer#l :: f22_b vs f22_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f23 flow9.js x customer#e :: f23_b vs f23_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f3 flow91-复核C2第3块.js g2 customer#p :: f3_b vs f3_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f34 flow9.js x wxtask#l :: f34_b vs f34_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f35 flow9.js x wxtask#e :: f35_b vs f35_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f4 flow91-复核C2第3块.js g2 stock#p :: f4_b vs f4_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f5 flow91-复核C2第3块.js g4 customer#s1 :: f5_b vs f5_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f6 flow91-复核C2第3块.js g4 stock#s1 :: f6_b vs f6_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f7 flow91-复核C2第3块.js g4 customer#s2 :: f7_b vs f7_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f8 flow91-复核C2第3块.js g4 stock#s2 :: f8_b vs f8_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[改动] f89 flow80-复核第二批.js z custstock :: f89_b vs f89_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+[冻结] f9 flow91-复核C2第3块.js g3 stock#r :: f9_b vs f9_a size 426x898 426x898 diffpx 0 box 426,898,-1,-1
+== 新加的字（看有没有说明性灰字）
+pages/custstock/index.js:      truckHint: null,   // 2026-09-23 待办 5.3：输车号带出
+pages/custstock/index.js:    _draftEdit() {   // 草稿那几项一变 → 停 1 秒自动存
+pages/custstock/index.js:  || this.data.redoOf) return;   // 改了重提那张是从被驳回的单填回来的，不是手填草稿
+pages/custstock/index.js: , undoBar: false   // 2026-09-24 第 1-2 批 F4
+pages/custstock/index.js: );   // 2026-09-24 第 1-2 批 F4：客户存货申请接草稿（切出去再回来，填过的别丢）
+pages/custstock/index.js: ); if (this._dt) { clearTimeout(this._dt); this._dt = null; } DB.saved(this);   // 2026-09-24 第 1-2 批 F4：交上了，草稿没用了
+pages/custstock/index.wxml: 清掉
+pages/custstock/index.wxml: 已清掉
+== 标题 / 返回 / 跳转（新加或改的行）

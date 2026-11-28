@@ -1,0 +1,26 @@
+/* 问111 半屏液态玻璃共用材质（三套预览 106／094／108 统一引用，不许各自另写）
+   三层：①背景折射层（强模糊＋提饱和，透出底下页面的颜色）②玻璃体（低不透明白，无任何品牌色底）
+   ③光学层（顶沿高光线、边缘折射环、内侧上亮下暗渐变、外投影）。半屏不铺底色、不加色带。 */
+/* --sh-sheet：与 miniprogram/app.wxss 同值（px 对 rpx 一比一），问113-G 守卫逐字比 */
+.gs{--sh-sheet:0 -1px 0 rgba(255,255,255,.95) inset,0 1px 0 rgba(255,255,255,.55) inset,0 0 0 1px rgba(255,255,255,.38) inset,0 -18px 48px rgba(40,44,52,.16);position:relative;border-radius:40px 40px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.44) 38%,rgba(255,255,255,.52) 100%);
+  -webkit-backdrop-filter:blur(30px) saturate(1.9) brightness(1.04);backdrop-filter:blur(30px) saturate(1.9) brightness(1.04);
+  box-shadow:0 -1px 0 rgba(255,255,255,.95) inset,0 1px 0 rgba(255,255,255,.55) inset,
+             0 0 0 1px rgba(255,255,255,.38) inset,0 -18px 48px rgba(40,44,52,.16);
+  isolation:isolate;overflow:hidden}
+/* 折射环：边缘一圈亮、往里渐隐，模拟玻璃厚度 */
+.gs::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  padding:1.5px;background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.15) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.5));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+/* 顶部高光带：斜向一道柔光，液态感来源 */
+.gs::after{content:"";position:absolute;left:-10%;right:-10%;top:-40px;height:140px;pointer-events:none;z-index:0;
+  background:radial-gradient(60% 100% at 30% 0%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%)}
+.gs>*{position:relative;z-index:1}
+/* 段内小玻璃块（数格组、公式条、图形区）：同材质更薄一层，不着色 */
+.gs-pane{border-radius:24px;background:rgba(255,255,255,.38);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(255,255,255,.45) inset,0 6px 18px rgba(40,44,52,.06);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4)}
+/* 降级帧（减弱透明度）：.98 近白，无模糊无高光 */
+.gs.lite{background:rgba(252,251,249,.98);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -12px 32px rgba(40,44,52,.12)}
+.gs.lite::before,.gs.lite::after{display:none}
+.gs.lite .gs-pane{background:#F4F3F0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}

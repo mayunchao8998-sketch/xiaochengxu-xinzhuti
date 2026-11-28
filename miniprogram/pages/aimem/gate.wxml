@@ -1,0 +1,10 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}<view class="rty" bindtap="retry">重试</view></view>
+  <view class="mg" wx:if="{{!loading && !error}}">
+    <view class="sr" wx:for="{{items}}" wx:key="k">
+      <view class="sa">{{item.name}}</view>
+      <view class="sw {{item.on ? 'on' : ''}}" data-k="{{item.k}}" bindtap="toggle"><view class="kn"></view></view>
+    </view>
+  </view>
+</view>

@@ -137,9 +137,9 @@ async function runAll(label, extra) {
   r = await exFn.main({ type: 'sfc', start: '2026-08-01', end: '2026-09-30' });
   const wb = XLSX.read(readBuf(r), { type: 'buffer' });
   const ws = wb.Sheets[wb.SheetNames[0]];
-  ok(ws.O4 && ws.O4.v === '入库日期', '收发存：O 列表头一字未改（样表印的就是「入库日期」）');
-  const o5 = ws.O5 ? String(ws.O5.v) : '';
-  ok(!o5 || /^\d{4}-\d{2}-\d{2}( 至 \d{4}-\d{2}-\d{2})?$/.test(o5), '收发存：O 列下面是出库日期或区间：' + o5);
+  ok(ws.M4 && ws.M4.v === '入库日期', '收发存：M 列（新样表出库段第一列）表头一字未改（样表印的就是「入库日期」）');
+  const o5 = ws.M5 ? String(ws.M5.v) : '';
+  ok(!o5 || /^\d{4}-\d{2}-\d{2}( 至 \d{4}-\d{2}-\d{2})?$/.test(o5), '收发存：M 列下面是出库日期或区间：' + o5);
 
   // 改过日期列取北京日、不是 UTC（2026-09-19：凌晨 0-8 点 UTC 会差一天，凭据表里错一天会被存下发出）
   const _t = exFn._t;

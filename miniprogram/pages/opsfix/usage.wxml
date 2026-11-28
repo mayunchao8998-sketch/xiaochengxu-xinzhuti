@@ -1,0 +1,35 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="seg"><view class="sg {{tab === item.k ? 'on' : ''}}" wx:for="{{tabs}}" wx:key="k" data-k="{{item.k}}" bindtap="pick">{{item.t}}</view></view>
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded && !err}}">
+    <view class="card">
+      <view class="lb0">每周活跃人数</view>
+      <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi t4">
+      <view class="tr th"><view class="c1">岗位</view><view class="cn">在册</view><view class="cn">{{labels[0]}}活跃</view><view class="cn">{{labels[1]}}活跃</view></view>
+      <view class="tr" wx:for="{{roster}}" wx:key="name"><view class="c1">{{item.name}}</view><view class="cn">{{item.reg}}</view><view class="cn">{{item.cur}}</view><view class="cn">{{item.prev}}</view></view></view></scroll-view>
+    </view>
+    <view class="card">
+      <view class="lb0">高频动作</view>
+      <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi t4">
+      <view class="tr th"><view class="c1">岗位 动作</view><view class="cn">步数</view><view class="cn">秒数</view><view class="cn">次数</view></view>
+      <view class="tr" wx:for="{{top}}" wx:key="k"><view class="c1">{{item.who}}</view><view class="cn">{{item.steps}}</view><view class="cn">{{item.secs}}</view><view class="cn">{{item.n}}</view></view></view></scroll-view>
+      <view class="empty" wx:if="{{!top.length}}">这段时间还没有记录</view>
+    </view>
+    <view class="card">
+      <view class="lb0">AI 建议</view>
+      <view class="grid"><view class="cell" wx:for="{{aiCells}}" wx:key="l"><view class="cl">{{item.l}}</view><view class="cv big {{item.cls}}">{{item.v}}</view></view></view>
+    </view>
+    <view class="card" wx:if="{{aiRows.length}}">
+      <view class="lb0">按岗位</view>
+      <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi t4">
+      <view class="tr th"><view class="c1">岗位</view><view class="cn">给出</view><view class="cn">采纳</view><view class="cn">采纳率</view></view>
+      <view class="tr" wx:for="{{aiRows}}" wx:key="name"><view class="c1">{{item.name}}</view><view class="cn">{{item.given}}</view><view class="cn">{{item.adopted}}</view><view class="cn">{{item.rate}}</view></view></view></scroll-view>
+    </view>
+    <view class="card">
+      <view class="lb0">客户与闻喜库</view>
+      <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi t3">
+      <view class="tr th"><view class="c1"></view><view class="cn">{{labels[0]}}</view><view class="cn">{{labels[1]}}</view></view>
+      <view class="tr" wx:for="{{opens}}" wx:key="name"><view class="c1">{{item.name}}</view><view class="cn">{{item.cur}}</view><view class="cn">{{item.prev}}</view></view></view></scroll-view>
+    </view>
+  </block>
+</view>

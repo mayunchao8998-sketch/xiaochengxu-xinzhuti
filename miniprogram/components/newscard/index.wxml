@@ -1,0 +1,16 @@
+<!-- 问1253：热点、政策新闻大卡片（半屏浮卡，染色液态玻璃；热点＝赭红、政策＝靛蓝）。图区只在有真图地址时出，没有就整块不出、不放占位图 -->
+<view class="nc-mask" bindtap="onClose" catchtouchmove="noop"></view>
+<view class="nc nc-{{item.cat === '政策' ? 'pol' : 'hot'}}{{lite ? ' lite' : ''}}" catchtouchmove="noop">
+  <view class="nc-band" bindtouchstart="pStart" bindtouchend="pEnd"><view class="nc-grab"></view></view>
+  <image class="nc-img" wx:if="{{item.img}}" src="{{item.img}}" mode="aspectFill" binderror="onImgErr" />
+  <view class="nc-body">
+    <view class="nc-src{{item.img ? ' nc-src-i' : ''}}"><text class="nc-sn">{{item.src}}</text><text class="nc-no" wx:if="{{item.no}}">{{item.no}}</text></view>
+    <view class="nc-t">{{item.title}}</view>
+    <view class="nc-g" wx:if="{{item.gist}}">{{item.gist}}</view>
+    <view class="nc-m" wx:if="{{item.meta}}">{{item.meta}}</view>
+    <view class="nc-act">
+      <view class="nc-b nc-b1" bindtap="onCopy" aria-role="button">复制链接</view>
+      <view class="nc-b nc-b2" bindtap="onMore" aria-role="button">查看详情</view>
+    </view>
+  </view>
+</view>

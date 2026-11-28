@@ -1,0 +1,21 @@
+{
+  "navigationBarTitleText": "提货",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "ocr-entry": "/components/ocr-entry/index",
+    "ocr-bar": "/components/ocr-bar/index",
+    "ocr-tag": "/components/ocr-tag/index",
+    "ai-entry": "/components/ai-entry/index",
+    "exportsign": "/pages/pickup-tool/exportsign/index",
+    "oksign": "/components/oksign/index",
+    "emptydraw": "/components/emptydraw/index",
+    "skel": "/components/skel/index",
+    "todobar": "/components/todobar/index",
+    "todaycard": "/components/todaycard/index",
+    "remind-strip": "/components/remind-strip/index",
+    "bookbar": "/components/bookbar/index"
+  },
+  "componentPlaceholder": {
+    "exportsign": "view"
+  }
+}

@@ -1,0 +1,58 @@
+/* 问1124：本组件样式隔离，app.wxss 进不来——图标表与问806 关闭钮整套数在组件内再给一份（同一份数值） */
+@import "../../styles/icons.wxss";
+/* G10～G14 提醒条：琥珀染进玻璃，不外包白卡；.lite 实底、无模糊、彩色降灰。 */
+.rsc{ position:relative;overflow:hidden;margin:24rpx 0;padding:24rpx 32rpx 24rpx;border-radius:44rpx;color:var(--sand-12);
+  background:linear-gradient(165deg, rgba(244,226,182,.70), rgba(255,255,255,.40) 62%);border:2rpx solid var(--white-a9);
+  backdrop-filter:blur(48rpx);-webkit-backdrop-filter:blur(48rpx);box-shadow:var(--sh-glass),var(--sh-sheet); }
+.rsc::before{ content:'';position:absolute;left:-20%;top:-70%;width:140%;height:100%;pointer-events:none;background:radial-gradient(60% 60% at 30% 40%, rgba(255,255,255,.55), transparent 70%); }
+.rs-t{ display:flex;align-items:center; }
+.rs-i{ width:36rpx;height:36rpx;line-height:36rpx;text-align:center;border-radius:50%;font-size:var(--fs-1);font-weight:600;color:var(--warnfg);background:rgba(214,172,92,.42);margin-right:16rpx;flex-shrink:0; }
+.rs-tt{ font-size:var(--fs-2);font-weight:600;min-width:0; }
+.rs-cells{ display:flex;margin:16rpx 0 8rpx; }
+.rs-ce{ flex:1;display:flex;flex-direction:column;align-items:center;padding:8rpx 0;border-right:1rpx solid var(--sand-a4); }
+.rs-ce:last-child{ border-right:0; }
+.rs-l{ font-size:var(--fs-1);color:var(--sand-11); }
+.rs-n{ font-size:var(--fs-3);font-weight:600;margin-top:8rpx;font-variant-numeric:tabular-nums;color:var(--sand-12);white-space:nowrap; }
+.c4 .rs-n{ font-size:var(--fs-3); }
+.rs-n.neg, .rs-n.warn{ color:var(--warnfg); }
+.rs-n.neg{color:var(--red-11)}
+
+.rs-f{ display:flex;align-items:center;justify-content:space-between;margin-top:8rpx; }
+.rs-src{ font-size:var(--fs-1);color:var(--sand-11);min-width:0;flex:1; }
+.rs-btn{ flex-shrink:0;margin-left:16rpx;height:64rpx;padding:0 32rpx;border-radius:999rpx;display:flex;align-items:center;justify-content:center;font-size:var(--fs-2);font-weight:600;color:var(--cel-ink);text-shadow:none;position:relative;isolation:isolate;
+  background:var(--kbp);box-shadow:var(--kshp);-webkit-backdrop-filter:var(--kbd);backdrop-filter:var(--kbd); }   /* 问001 K04-3 主档青瓷 */
+.rsc.lite::before{ display:none; }
+.rsc.lite{ background:#F0F0EE;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:1rpx solid var(--sand-a6); }
+.lite .rs-i{ background:#DADAD7;color:var(--ink2); }
+.lite .rs-n, .lite .rs-n.neg, .lite .rs-n.warn{ color:var(--sand-12); }
+.lite .rs-n.neg{color:var(--red-11)}
+.lite .rs-n.warn{color:var(--amber-11)}
+
+.lite .rs-btn{ background:var(--kbp);box-shadow:var(--kshp); }
+
+/* 问001 K 系列青瓷：K04-3 去办 主档，亮边走 ::before */
+.rs-btn::after{ content:'';position:absolute;top:-12rpx;bottom:-12rpx;left:-8rpx;right:-8rpx; }   /* 问1021-01 热区 88rpx */
+.rs-btn::before{ display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:var(--kmask);mask-image:var(--kmask); }
+
+/* 问138 AI 主动介入：圆点＋右侧 AI 胶囊；.rd 红调（缺价／超在库／预付不足），其余琥珀。染在玻璃里，不做实心块 */
+.rs-dot{ width:16rpx;height:16rpx;border-radius:50%;margin:0 16rpx 0 8rpx;flex-shrink:0;background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.9), rgba(176,136,58,.55) 60%, rgba(176,136,58,.3));box-shadow:var(--sh-float); }
+.rs-ai{ margin-left:auto;padding:0 16rpx;height:40rpx;line-height:40rpx;border-radius:999rpx;flex-shrink:0;font-size:var(--fs-1);font-weight:600;color:var(--warnfg);background:rgba(122,101,64,.18); }
+.rsc.rd{ background:linear-gradient(165deg, rgba(176,84,76,.26), rgba(255,255,255,.34) 62%);box-shadow:var(--sh-glass),var(--sh-sheet); }
+.rsc.rd .rs-dot{ background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.9), rgba(168,72,63,.55) 60%, rgba(168,72,63,.3));box-shadow:var(--sh-float); }
+.rsc.rd .rs-ai{ color:var(--red);background:rgba(168,72,63,.16); }
+.rsc.rd .rs-ce{ border-right-color:var(--sand-a6); }
+.rsc.rd .rs-l{ color:var(--sand-11); }
+.rsc.rd .rs-n{ color:var(--red); }
+.lite .rs-dot, .lite.rd .rs-dot{ background:#80848A;box-shadow:none; }
+.lite .rs-ai, .lite.rd .rs-ai{ background:#EEEEEC;color:var(--sand-11); }
+.rsc.rd.lite{ background:#F0F0EE;box-shadow:none; }
+.rsc.rd.lite .rs-l{ color:var(--sand-11); }
+.rsc.rd.lite .rs-n{ color:var(--sand-12); }
+
+/* 问141-05／06：四格。标签守 24rpx 字号地板（问113-C），每格约 155rpx 放不下 8 字，标签固定两行高、底对齐，数字仍同一行对齐 */
+.rsc.tight .rs-l{ font-size:var(--fs-1);line-height:32rpx;min-height:64rpx;display:flex;align-items:flex-end;justify-content:center;text-align:center;padding:0 8rpx; }
+.rsc.tight .rs-n{ font-size:var(--fs-3);white-space:nowrap; }
+.rs-n.am{ color:var(--warnfg); }
+
+/* 问1044：按钮统一中性液态玻璃胶囊 */
+.rs-btn.rs-btn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;}

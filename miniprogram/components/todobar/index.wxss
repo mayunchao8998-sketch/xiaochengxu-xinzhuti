@@ -1,19 +1,21 @@
 /* 吸顶来源条：跟着列表滚，但滚到顶就钉住不被滚走（唯一出口「看全部」不能丢）。
    底近乎不透明的暖白 + 轻玻璃，避免下面的卡滚过来透出来看不清字。 */
-.todobar{ position:sticky; top:0; z-index:10;
-  display:flex; align-items:center; justify-content:space-between;
-  margin:0 0 16rpx; padding:16rpx 24rpx 16rpx 30rpx; border-radius:12rpx; overflow:hidden;
-  background:rgba(245,243,238,.95); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-  box-shadow:0 1rpx 0 rgba(60,50,40,.06); }
+.todobar{ position:sticky;top:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  margin:0 0 16rpx;padding:16rpx 24rpx 16rpx 32rpx;border-radius:16rpx;overflow:hidden;
+  background:rgba(245,243,238,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:var(--sh-ring); }
 /* 左 6rpx --direct 竖条：定位/流程中，中性蓝灰、非告警 */
-.todobar::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:6rpx;
-  background:var(--direct); border-radius:12rpx 0 0 12rpx; }
+.todobar::before{ content:'';position:absolute;left:0;top:0;bottom:0;width:6rpx;
+  background:var(--direct);border-radius:16rpx 0 0 16rpx; }
 /* note 型：不吸顶（没有「看全部」退路要留住，随内容滚走即可，不占顶、也不逼用户点「知道了」）。
    position:relative 保留是给左 ::before 竖条一个定位上下文；文案可换行（label 可能长） */
-.todobar.note{ position:relative; align-items:flex-start; }
+.todobar.note{ position:relative;align-items:flex-start; }
 .todobar.note .todobar-t{ line-height:1.5; }
-.todobar-t{ font-size:24rpx; color:var(--ink2); }
-.todobar-all{ position:relative; font-size:24rpx; color:var(--ink2); font-weight:500;
-  text-decoration:underline; text-underline-offset:2rpx; }
+.todobar-t{ font-size:var(--fs-1);color:var(--ink2); }
+.todobar-all{ position:relative;font-size:var(--fs-1);color:var(--ink2);font-weight:600;
+  text-decoration:underline;text-underline-offset:2rpx; }
 /* 热区放大到 ≥88rpx（走查 ④）：只向上下左扩，不盖左边文字 */
-.todobar-all::after{ content:''; position:absolute; top:-24rpx; bottom:-24rpx; left:-24rpx; right:0; }
+.todobar-all::after{ content:'';position:absolute;top:-24rpx;bottom:-24rpx;left:-24rpx;right:0; }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：.lite（安卓 / 低端机）不模糊、不叠多层阴影 */
+.todobar.lite{ backdrop-filter:none;-webkit-backdrop-filter:none;background:#F3F3F1; }

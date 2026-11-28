@@ -1,0 +1,25 @@
+process.env.FIXED_NOW = "2026-10-12T02:00:00Z";
+const path = require("path");
+process.env.NODE_PATH = [path.join(__dirname, "node_modules"), path.join(__dirname, "vendor/node_modules")].join(path.delimiter);
+require("module").Module._initPaths();
+require("./clock_fixed");
+const F = require("./g22_fixture");
+const RT = require("../cloudfunctions/ai/remind_trend.js");
+let bad = 0, n = 0;
+const ok = (c, m) => { n++; console.log((c ? "  ✅ " : "  ❌ ") + m); if (!c) bad++; };
+const clone = x => JSON.parse(JSON.stringify(x));
+const run = (doc, o) => RT.serve(doc, Object.assign({ orders: F.orders(), today: "2026-10-12", credit: null, hour: 10, sentToday: 0 }, o || {}));
+const end = () => { console.log("\n" + (n - bad) + "/" + n + " 通过" + (bad ? "（有失败）" : "")); process.exit(bad ? 1 : 0); };
+// d2004 · 主动提醒排程：每人每天最多 3 条（和 aitrade 外发共用已发条数）、22～7 点不推、优先序 G25 G23 G29 G26 G24
+const doc = F.sealed(); const cr = [{ name: "甲客户", prepaidFen: 1000000, occupiedFen: 900000, state: "ok" }];
+let r = run(doc, { credit: cr });
+ok(r.proactive.cards.map(c => c.id).join() === "G25,G23,G29" && r.proactive.held === 2 && r.proactive.why === "CAP", "1 四张候选只发 3 条，按 G25 G23 G29 排，G24 压住（实得 " + r.proactive.cards.map(c => c.id) + "）");
+r = run(doc, { credit: cr, sentToday: 2 });
+ok(r.proactive.cards.length === 1 && r.proactive.cards[0].id === "G25", "2 外发已用 2 条：只剩 1 条额度");
+r = run(doc, { credit: cr, sentToday: 3 });
+ok(r.proactive.cards.length === 0, "2b 已用满 3 条：一条不出");
+[22, 23, 0, 3, 6].forEach(h => { r = run(doc, { credit: cr, hour: h }); ok(r.proactive.cards.length === 0 && r.proactive.why === "QUIET", "3 " + h + " 点免打扰：不推"); });
+[7, 12, 21].forEach(h => { r = run(doc, { credit: cr, hour: h }); ok(r.proactive.cards.length === 3, "3b " + h + " 点可推"); });
+r = run(doc, { credit: cr, cfg: { g22_perDayMax: 1 } });
+ok(r.proactive.cards.length === 1, "4 领导把每天条数调到 1：只出 1 条");
+end();

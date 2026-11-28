@@ -1,0 +1,36 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="off" wx:if="{{wDone && !wOn}}">提醒暂未开放</view>
+  <block wx:if="{{wOn}}">
+    <view class="grp">
+      <view class="row">
+        <view class="wic g"><text><text class="zk"></text></text></view>
+        <view class="wk"><text class="wt">待批提醒</text><text class="ws">等待超过 {{apwHours}} 小时</text></view>
+        <view class="swt" catchtap="onPendingTap"><switch checked="{{pendingOn}}" color="#46594E" /></view></view>
+      <view class="row">
+        <view class="wic cube"></view>
+        <view class="wk"><text class="wt">压库超过天数</text><text class="ws">超过 {{agedDays}} 天</text></view>
+        <view class="swt" catchtap="onAgedTap"><switch checked="{{agedOn}}" color="#46594E" /></view></view>
+      <view class="row" wx:for="{{rules}}" wx:key="specKey" bindtap="openRule" data-k="{{item.specKey}}">
+        <view class="wic"><text>✦</text></view>
+        <view class="wk"><text class="wt">这个规格低于 {{item.belowTon}} 吨告诉我</text><text class="ws">{{item.name}}</text>
+          <view class="qc-wg" wx:if="{{wvw[item.specKey] && !wvw[item.specKey].ended}}"><view><view class="k">低于（吨）</view><view class="v">{{item.belowTon}}</view></view><view class="{{wvw[item.specKey].soon ? 'soon' : ''}}"><view class="k">剩余（小时）</view><view class="v">{{wvw[item.specKey].left}}</view></view></view>
+          <view class="qc-end" wx:if="{{wvw[item.specKey].ended}}"><text class="qc-tag">已结束</text><text class="qc-re" data-k="{{item.specKey}}" catchtap="renewWatch" aria-role="button">重新盯</text></view>
+          <view class="qc-end" wx:elif="{{wvw[item.specKey].soon}}"><text class="qc-re" data-k="{{item.specKey}}" catchtap="renewWatch" aria-role="button">续盯</text></view></view>
+        <view class="swt" catchtap="onWatchOff" data-k="{{item.specKey}}"><switch checked="{{true}}" color="#46594E" /></view></view>
+      <view class="row" wx:if="{{!rules.length}}" bindtap="openSheet">
+        <view class="wic"><text>✦</text></view>
+        <view class="wk"><text class="wt">还没有提醒</text></view>
+        <view class="swt"><switch checked="{{false}}" color="#46594E" /></view></view>
+    </view>
+    <view class="msg" wx:if="{{msg}}">{{msg}}</view>
+  </block>
+  <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="sxh sheet" wx:if="{{sheet}}">
+    <view class="sxb" bindtap="closeSheet" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">规格低于多少吨告诉我</view>
+    <scroll-view scroll-x class="chips"><view class="chip {{item.specKey === pick ? 'on' : ''}}" wx:for="{{specs}}" wx:key="specKey" bindtap="pickSpec" data-k="{{item.specKey}}">{{item.name}}</view></scroll-view>
+    <view class="stp"><text class="k">低于（吨）</text>
+      <view class="stg"><view class="pm" bindtap="stepTon" data-d="-5">−</view><text class="tv">{{ton}}</text><view class="pm" bindtap="stepTon" data-d="5">+</view></view></view>
+    <view class="bigbtn go2" bindtap="saveWatch">保存</view>
+  </view>
+</view>

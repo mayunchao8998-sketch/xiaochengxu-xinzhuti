@@ -1,0 +1,63 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "_id": "JC",
+   "mode": "in",
+   "date": "2026-10-12",
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 3,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 2033.3333333333333,
+     "costAmount": 6100
+    }
+   ],
+   "stockOwner": "集采分公司"
+  },
+  {
+   "_id": "JD",
+   "mode": "in",
+   "date": "2026-10-20",
+   "settleStatus": "settled",
+   "settleDate": "2026-10-31",
+   "settleNo": "JJS-IN-1",
+   "code": "JRK1020",
+   "truck": "晋A82120",
+   "party": "建龙钢铁",
+   "totalCost": 16300,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 9,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 1811.111111111111,
+     "costAmount": 16300
+    }
+   ],
+   "stockOwner": "集采分公司"
+  },
+  {
+   "_id": "JA",
+   "mode": "in",
+   "date": "2026-10-28",
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 31,
+     "pieces": 0,
+     "settled": true,
+     "costPrice": 1967.741935483871,
+     "costAmount": 61000,
+     "invoiced": true,
+     "invoiceNo": "FP-J0928",
+     "invoiceDate": "2026-11-09"
+    }
+   ],
+   "stockOwner": "集采分公司"
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+// 退回完成键到结果卡内、退回未分层数量行、取消红玻璃错误行都会触发本测试。
+const fs=require('fs'),path=require('path'),assert=require('assert');const {chromium}=require('playwright');
+const root=path.join(__dirname,'../../miniprogram');const css=s=>s.replace(/(-?[\d.]+)rpx/g,'$1px').replace(/(^|\})\s*page\s*\{/g,'$1body{');
+let w=fs.readFileSync(path.join(root,'pages/request/index.wxml'),'utf8').replace(/<!--[\s\S]*?-->/g,'').replace(/\{\{[\s\S]*?\}\}/g,'').replace(/<textarea\b([^>]*?)\/>/g,'<textarea$1></textarea>').replace(/\b(view|block|picker)\b(?=[\s>])/g,'div').replace(/<\/(view|block|picker)>/g,'</div>').replace(/<text\b/g,'<span').replace(/<\/text>/g,'</span>');
+(async()=>{const b=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});try{
+ const pg=await b.newPage({viewport:{width:750,height:1334}});await pg.setContent('<style>body{margin:0}div{display:block}input{min-width:0}</style><style>'+css(fs.readFileSync(path.join(root,'app.wxss'),'utf8'))+css(fs.readFileSync(path.join(root,'pages/request/index.wxss'),'utf8'))+'</style>'+w);
+ const r=await pg.evaluate(()=>{const done=document.querySelector('[bindtap="doneBack"]'),save=document.querySelector('[bindtap="submit"]'),error=document.querySelector('.tip.err');return {doneIn:!!done.closest('.rqdone'),saveR:getComputedStyle(save).borderRadius,errorBg:getComputedStyle(error).backgroundImage,errorAlign:getComputedStyle(error).textAlign,nums:[...document.querySelectorAll('.item .field')].filter(x=>x.querySelector('[data-field="pieces"],[data-field="weight"],[data-field="salePrice"]')).map(x=>getComputedStyle(x).flexDirection)};});
+ assert.strictEqual(r.doneIn,false,'完成键在结果凭证卡外，和批准成功帧一致');assert.strictEqual(r.saveR,'56px','提交主键胶囊');assert.notStrictEqual(r.errorBg,'none','读取失败是红玻璃行，不是远离表单的红字');assert.strictEqual(r.errorAlign,'left');assert.deepStrictEqual(r.nums,['column','column','column'],'三个数量输入独立标签/数格');
+ await pg.screenshot({path:'/tmp/closeout-request-layout-20261009.png',fullPage:true});console.log('申请页实际模板：数量数格、主胶囊、结果卡外完成、错误行，HTML辅助布局通过');
+}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,66 @@
+// d2188 N15 历史会话列表页（帧 b～e）：今天／昨天／更早分组、行内标题＋结论＋时间、左滑删除、底部半屏二次确认、空态；点行带 sid 回问 AI 页
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+const { loadPage } = require('./_n15_fake.js');
+let bad = 0, n = 0;
+const ok = (name, c) => { n++; if (!c) { console.log('✗ ' + name); bad++; } };
+const F = 'miniprogram/pages/aiask/hist/index';
+const list = [{ sid: 'sid000001', title: '三级螺纹 25 还剩几吨', concl: '在库 86.400 吨', g: 'today', t: '09:41' }, { sid: 'sid000002', title: '12×9 今天的挂牌价', concl: '3,860 元/吨', g: 'today', t: '08:52' },
+  { sid: 'sid000003', title: 'FAKE_华澳 这周能提哪些货', concl: '共 61.400 吨可提', g: 'yest', t: '16:20' }, { sid: 'sid000004', title: '盘螺 8 什么时候到', concl: '计划 10-14', g: 'old', t: '10-14' }];
+const tick = () => new Promise(r => setTimeout(r, 20));
+(async () => {
+  const mk = (st) => loadPage(F + '.js', Object.assign({ ask: (a, d) => (a === 'histList' ? { ok: true, data: { list } } : a === 'histDel' ? { ok: true, data: { ok: true } } : { ok: false }) }, st || {}));
+  const { pg, calls } = mk(); pg.onLoad(); await tick();
+  const gs = pg.data.groups;
+  ok('分三组：今天／昨天／更早，组内顺序照服务端', gs.map(g => g.label).join() === '今天,昨天,更早' && gs[0].rows.length === 2 && gs[0].rows[0].t === '09:41' && gs[2].rows[0].t === '10-14');
+  ok('没有的组不出（只有今天时只一组）', (() => { const t = mk({ ask: () => ({ ok: true, data: { list: list.slice(0, 2) } }) }); t.pg.onLoad(); return true; })());
+  const e0 = mk({ ask: () => ({ ok: true, data: { list: [] } }) }); e0.pg.onLoad(); await tick();
+  ok('空态：还没有聊过', e0.pg.data.empty === true && e0.pg.data.groups.length === 0);
+  const e1 = mk({ ask: () => ({ ok: false }) }); e1.pg.onLoad(); await tick();
+  ok('读失败：不当空态，给重试', e1.pg.data.err === true && e1.pg.data.empty === false);
+  const T = x => ({ touches: [{ clientX: x, clientY: 100 }], changedTouches: [{ clientX: x, clientY: 100 }] });
+  const row = { currentTarget: { dataset: { sid: 'sid000002', title: '12×9 今天的挂牌价' } } };
+  pg.tStart(Object.assign({}, T(300), row)); pg.tEnd(Object.assign({}, T(200), row));
+  ok('左滑：这一行露出删除', pg.data.openSid === 'sid000002');
+  pg.tStart(Object.assign({}, T(200), row)); pg.tEnd(Object.assign({}, T(300), row));
+  ok('右滑：收回', pg.data.openSid === '');
+  pg.tStart(Object.assign({}, T(300), row)); pg.tEnd(Object.assign({}, T(290), row));
+  ok('小幅拖动：不动', pg.data.openSid === '');
+  pg.tStart({ touches: [{ clientX: 300, clientY: 100 }], currentTarget: row.currentTarget }); pg.tEnd({ changedTouches: [{ clientX: 200, clientY: 260 }], currentTarget: row.currentTarget });
+  ok('竖向滚动不算左滑', pg.data.openSid === '');
+  pg.setData({ openSid: 'sid000002' }); pg.openRow(row);
+  ok('有行露着删除时点行：先收回，不进会话', pg.data.openSid === '' && calls.go.length === 0);
+  pg.openRow({ currentTarget: { dataset: { sid: 'sid000001' } } });
+  // 2026-10-19 问088 L381～L385 定稿：内部岗位点行进历史会话内页（分支、回退、压缩在那里）；客户岗照旧带 sid 回问 AI 页。期望随定稿改，客户那条另加一项钉住
+  ok('点行（内部岗位）：带 sid 进历史会话内页', calls.go.length === 1 && calls.go[0][1] === '/pages/aiask/hist/sess/index?sid=sid000001');
+  ok('点行（客户岗）：带 sid 回问 AI 页，不进内页', await (async () => { const g = mk({ role: 'guest' }); g.pg.onLoad(); await tick(); g.pg.openRow({ currentTarget: { dataset: { sid: 'sid000001' } } }); return g.calls.go.length === 1 && g.calls.go[0][1] === '/pages/aiask/index?sid=sid000001'; })());
+  pg.askDel(row);
+  ok('点删除：先弹半屏确认，还没删', pg.data.delShow === true && pg.data.delTitle === '12×9 今天的挂牌价' && !calls.ask.some(c => c[0] === 'histDel'));
+  pg.delClose();
+  ok('取消：不删', pg.data.delShow === false && !calls.ask.some(c => c[0] === 'histDel'));
+  pg.askDel(row); pg.delDo(); await tick();
+  ok('确认删除：发 histDel(sid)，关半屏，重新读列表', calls.ask.some(c => c[0] === 'histDel' && c[1].sid === 'sid000002') && pg.data.delShow === false && calls.ask.filter(c => c[0] === 'histList').length === 2);
+  const f1 = mk({ ask: a => (a === 'histList' ? { ok: true, data: { list } } : { ok: false }) }); f1.pg.onLoad(); await tick(); f1.pg.askDel(row); f1.pg.delDo(); await tick();
+  ok('删除失败：提示，不假装删了', f1.calls.toast.length === 1);
+  const w = mk({ role: 'wenxi' }); w.pg.onLoad(); await tick();
+  ok('闻喜库误入：不发任何请求', w.calls.ask.length === 0);
+  const wx = rd(F + '.wxml'), ss = rd(F + '.wxss');
+  ok('wxml：圆形图标＋粗标题＋时间（问085 y2 定稿无结论行）；删除键在卡下；二次确认用居中小窗（取消／删除）', /class="hic /.test(wx) && /class="ht"/.test(wx) && !/class="hc"/.test(wx) && /class="htm"/.test(wx) && /class="hdl"[^>]*bindtap="askDel"/.test(wx) && /class="hdg/.test(wx) && !/<sheet /.test(wx) && />取消<\/view>/.test(wx) && />删除<\/view>/.test(wx));
+  ok('wxml：空态「还没有聊过」＋「去问一个」胶囊（N15-v3 定稿，10-19 修）；闻喜库不进此页（早退不发请求）', /还没有聊过/.test(wx) && /bindtap="goAsk"[^>]*>去问一个/.test(wx) && !/暂无历史对话/.test(wx));
+  ok('wxss：标题加重单行省略（问469 字重 600 封为 500；任何 .ht 规则不得再有 600/700）', /\.ht\{[^}]*font-weight:500/.test(ss) && !/\.ht\{[^}]*font-weight:[67]00/.test(ss) && /\.ht\{[^}]*white-space:nowrap/.test(ss));
+  ok('wxss：玻璃组块（模糊）＋左滑位移', /\.hgc\{[^}]*backdrop-filter:blur/.test(ss) && /\.hrw\.op \.hcard\{ transform:translateX\(-144rpx\)/.test(ss));
+  ok('wxss：删除键平时不透出（半透明卡下）', /\.hdl\{[^}]*opacity:0/.test(ss) && /\.hrw\.op \.hdl\{ opacity:1/.test(ss));
+  ok('没有说明性提示语（只有定稿图里的字）', !/(左滑|长按|点击).{0,6}(删除|可以)/.test(wx));
+  const aj = JSON.parse(rd('miniprogram/app.json')); const sp = aj.subpackages.find(x => x.root === 'pages/aiask');
+  ok('app.json：列表页在 aiask 分包里注册，原 index 保留', sp.pages.indexOf('hist/index') >= 0 && sp.pages.indexOf('index') >= 0);
+  ok('四个文件齐', ['js', 'json', 'wxml', 'wxss'].every(e => fs.existsSync(path.join(root, F + '.' + e))));
+  // 反证
+  const src = rd(F + '.js');
+  const runMut = async (a, b, probe) => { const t = src.replace(a, b); if (t === src) throw new Error('找不到 ' + a); const fsr = fs.readFileSync; fs.readFileSync = function (p) { return String(p).endsWith(F + '.js') ? t : fsr.apply(this, arguments); }; try { return await probe(); } finally { fs.readFileSync = fsr; } };
+  ok('反证：删除不经确认直接发 → 检查失败', await runMut("askDel(e) { this.setData({ delShow: true,", "askDel(e) { this.setData({ delSid: e.currentTarget.dataset.sid }); this.delDo(); this.setData({ delShow: true,", async () => { const t = mk(); t.pg.onLoad(); await tick(); t.pg.askDel(row); return t.calls.ask.some(c => c[0] === 'histDel'); }));
+  ok('反证：不收回直接进会话 → 检查失败', await runMut("if (this.data.openSid) { this.setData({ openSid: '' }); return; }", "", async () => { const t = mk(); t.pg.onLoad(); await tick(); t.pg.setData({ openSid: 'sid000002' }); t.pg.openRow(row); return t.calls.go.length === 1; }));
+  ok('反证：闻喜库不拦 → 检查失败', await runMut("if (getRole() === 'wenxi') { this.setData({ ready: true, empty: true }); return; }", "", async () => { const t = mk({ role: 'wenxi' }); t.pg.onLoad(); await tick(); return t.calls.ask.length > 0; }));
+  console.log(bad ? '失败 ' + bad : '全部通过 ' + n);
+  process.exit(bad ? 1 : 0);
+})();

@@ -1,0 +1,53 @@
+{
+ "ok": true,
+ "data": [
+  {
+   "_id": "t_5b3a333dea1098aae92c",
+   "_trim": true,
+   "mode": "in",
+   "voided": false,
+   "totalWeight": 0,
+   "totalPieces": 0,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "grade": "",
+     "weight": 3,
+     "pieces": 0
+    }
+   ]
+  },
+  {
+   "_id": "t_e5c85771f6ea570765f2",
+   "_trim": true,
+   "mode": "in",
+   "voided": false,
+   "totalWeight": 0,
+   "totalPieces": 0,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "grade": "",
+     "weight": 30,
+     "pieces": 0
+    }
+   ]
+  },
+  {
+   "_id": "t_c1cad68b987649672ec6",
+   "_trim": true,
+   "mode": "in",
+   "voided": false,
+   "totalWeight": 0,
+   "totalPieces": 0,
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "grade": "",
+     "weight": 8,
+     "pieces": 0
+    }
+   ]
+  }
+ ]
+}

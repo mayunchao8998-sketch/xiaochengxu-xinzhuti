@@ -10,7 +10,7 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' }
   ];
   S.orders = [

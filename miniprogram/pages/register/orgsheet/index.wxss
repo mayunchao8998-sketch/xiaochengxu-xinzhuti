@@ -1,0 +1,15 @@
+/* 问092-7 R10 定稿预览：行 88rpx、选中行青绿染色玻璃、提交钮暖棕染色玻璃（96rpx，热区够）；降级帧去模糊 */
+.os-r{ display:flex; align-items:center; justify-content:space-between; min-height:88rpx; font-size:32rpx; color:#1F1E1D; border-bottom:2rpx solid #EBE6DD; }
+.os-r.on{ color:#3E5A4A; font-weight:600; border-radius:24rpx; border-bottom:0; padding:0 24rpx; margin:8rpx -24rpx;
+  background:linear-gradient(180deg,rgba(150,186,166,.46),rgba(111,140,123,.22)); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.85), inset 0 0 0 2rpx rgba(255,255,255,.55); }
+.os-n{ flex:1; min-width:0; }
+.os-ck{ width:40rpx; height:40rpx; background:currentColor;-webkit-mask:var(--zk); flex:0 0 auto; }
+.os-foot{ width:100%; }
+.os-sub{ height:96rpx; border-radius:48rpx; display:flex; align-items:center; justify-content:center; font-size:32rpx; font-weight:600; color:#FDFBF7; text-shadow:0 2rpx 8rpx rgba(40,28,18,.45); overflow:hidden;
+  background:radial-gradient(90% 80% at 22% 0%,rgba(255,246,230,.38),rgba(255,246,230,0) 64%),linear-gradient(160deg,rgba(132,108,86,.78),rgba(86,68,52,.72));
+  backdrop-filter:blur(18px) saturate(1.8); -webkit-backdrop-filter:blur(18px) saturate(1.8); border:2rpx solid rgba(255,240,215,.55);
+  box-shadow:inset 0 3rpx 0 rgba(255,246,230,.75), inset 0 -2rpx 0 rgba(40,28,18,.25), 0 24rpx 48rpx rgba(60,44,30,.22); }
+.os-sub.off{ opacity:.38; }
+.os-sub.busy{ opacity:.6; }
+.os-r.on.lite{ background:#DCE7E0; box-shadow:none; }
+.os-sub.lite{ background:rgba(86,68,52,.96); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:inset 0 2rpx 0 rgba(255,246,230,.5); text-shadow:none; }

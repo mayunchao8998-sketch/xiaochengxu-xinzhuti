@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "历史记录",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "ai-orb": "/pages/aiask/components/ai-orb/index"
+  }
+}

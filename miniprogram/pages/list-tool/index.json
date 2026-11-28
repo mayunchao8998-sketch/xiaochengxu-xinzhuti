@@ -1,0 +1,12 @@
+{
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "emptydraw": "/components/emptydraw/index",
+    "oksign": "/components/oksign/index",
+    "xplain": "/components/xplain/index",
+    "unitseg": "/components/unitseg/index"
+  },
+  "componentPlaceholder": {},
+  "navigationBarTitleText": "",
+  "enablePullDownRefresh": true
+}

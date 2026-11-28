@@ -42,7 +42,7 @@
   <view class="wt-empty" wx:if="{{tab !== 'stock' && error}}" bindtap="retry">没加载出来，点此重试</view>
 
   <!-- 一张单一张卡；卡内按车列 -->
-  <view class="wt-card {{t.isNew ? 'wt-new' : ''}}" wx:for="{{list}}" wx:for-item="t" wx:key="_id">
+  <view class="wt-card {{t.isNew ? 'wt-new' : ''}} {{hl && hl === t._id ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:for-item="t" wx:key="_id">
     <view class="wt-newrib" wx:if="{{t.isNew}}">新任务</view>
     <view class="wt-head">
       <text class="wt-code nb">{{t.code}}</text>
@@ -52,6 +52,7 @@
     <view class="wt-meta" wx:if="{{t.taskLabel}}">{{t.taskLabel}} · 客户货权</view>
     <view class="wt-party">{{t.party}}</view>
     <view class="wt-meta" wx:if="{{t.projectName || t.projectAddress}}">{{t.projectName}}<text wx:if="{{t.projectAddress}}"> · {{t.projectAddress}}</text></view>
+    <view class="wt-meta wt-ship" wx:if="{{t.shipUnit}}">出货单位 <text class="wt-dot {{t.shipDot}}">●</text>{{t.shipUnit}}</view>
     <view class="wt-meta">提货日期 {{t.date}}<text wx:if="{{t.exportText}}"> · 发库房 {{t.exportText}}</text></view>
     <nodecard steps="{{t.chain}}" action="{{t.action}}" bind:action="onCardAction" />
 
@@ -95,6 +96,7 @@
             <view class="wt-need" wx:if="{{tr.retake && tr.retake.status === 'refused'}}">库管未同意重传：{{tr.retake.note}}</view>
           </block>
         </block>
+        <view class="wt-lockrow" wx:elif="{{t.stopped}}"><text class="wt-donetag">{{t.lockText}}</text></view>
         <view class="wt-btn" wx:else data-oid="{{t._id}}" data-truck="{{tr.truck}}" bindtap="openTruck">上传凭证</view>
       </view>
     </view>
@@ -116,14 +118,17 @@
     <!-- 规格②：库管撤销确认后重传时，卡上已写「库管要求重拍：车尾照片」，
          这里若还写「四组照片缺一不可」，两句话就打架了。重传时只说补哪组。 -->
     <view class="wt-sheet-sub">{{cur.party}} · {{cur.retakeNote ? '库管要求重拍：' + cur.retakeNote + ' · 其余不用动' : '四组照片缺一不可'}}</view>
+    <view class="wt-sheet-sub" wx:if="{{cur.shipUnit}}">出货单位 <text class="wt-dot {{cur.shipDot}}">●</text>{{cur.shipUnit}}</view>
     <view class="wt-sheet-sub">装车以库房实数为准，页面上的库存随出入库实时变。</view>
 
     <!-- 实发件数：按盖章出库单逐规格填，吨数自动算；与计划不符转库管核实（2026-09-06） -->
     <view class="wt-acts">
-      <view class="wt-actrow" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="spec">
+      <!-- 2026-09-24 待办 D23：盘螺行加 class coil（只这一行的样式变） -->
+      <view class="wt-actrow {{r.coil ? 'coil' : ''}}" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="spec">
         <text class="wt-spec">{{r.disp}}</text>
-        <text class="wt-plan">{{r.byTon ? '按吨计' : '计划 ' + r.planPieces + ' 件'}}</text>
-        <input wx:if="{{!r.byTon}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="number" cursor-spacing="120" placeholder="实发件数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActPieces" />
+        <text class="wt-plan">{{r.coil ? '计划 ' + r.planW + ' 吨' : (r.byTon ? '按吨计' : '计划 ' + r.planPieces + ' 件')}}</text>
+        <input wx:if="{{r.coil}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="digit" cursor-spacing="120" placeholder="过磅吨数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActWeight" /><!-- 2026-09-24 待办 D23（用户原话：盘螺是过磅，按吨核对） -->
+        <input wx:elif="{{!r.byTon}}" class="wt-actin {{r.diff ? 'diff' : ''}}" type="number" cursor-spacing="120" placeholder="实发件数" placeholder-class="wt-actph" value="{{r.actText}}" data-i="{{index}}" bindinput="onActPieces" />
         <text wx:else class="wt-actin fixed">不用填</text>
         <text class="wt-actw">{{r.actW ? r.actW + ' 吨' : '—'}}</text>
       </view>
@@ -140,6 +145,10 @@
         </view>
         <view class="wt-add" data-k="{{g.key}}" bindtap="pick" aria-role="button" aria-label="添加照片">＋</view>
       </view>
+    </view>
+    <!-- 2026-09-24 第 1-2 批 D10（已批例外）：只客户存货任务多一栏「异常说明」，选填；出库单弹层没有 -->
+    <view class="wt-grp" wx:if="{{cur.isCs}}">
+      <input class="wt-note" maxlength="60" cursor-spacing="120" placeholder="异常说明" placeholder-class="wt-actph" value="{{cur.note}}" bindinput="onNote" />
     </view>
     </scroll-view>
     <view class="wt-sheet-act">

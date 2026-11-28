@@ -1,0 +1,45 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{err && !segs.length}}">{{err}}</view>
+  <view class="top" wx:if="{{segs.length}}">
+    <text class="ttl">{{title}}</text>
+    <view class="gcap"><view class="gcap-b vchip" bindtap="openVer">{{ver}}</view></view>
+  </view>
+  <view class="seg {{item.hit ? 'hit' : ''}} {{item.sel ? 'sel' : ''}}" wx:for="{{segs}}" wx:key="id" data-id="{{item.id}}" bindtap="pick">
+    <text class="no" wx:if="{{item.no}}">{{item.no}}</text>
+    <view class="row" wx:if="{{item.kind === 'row'}}">
+      <text class="c1">{{item.name}}</text><text class="c2">{{item.tonsText}}</text><text class="c2">{{item.priceText}}</text><text class="c2">{{item.amtText}}</text>
+    </view>
+    <view class="txt" wx:else>{{item.text}}</view>
+  </view>
+  <view class="tot" wx:if="{{segs.length}}">
+    <view class="tc"><text class="tk">合计（吨）</text><text class="tv">{{totTons}}</text></view>
+    <view class="tc"><text class="tk">合计（元）</text><text class="tv">{{totYuan}}</text></view>
+  </view>
+  <view class="tot" wx:if="{{nApplied || nPending}}">
+    <view class="tc"><text class="tk">已改（处）</text><text class="tv">{{nApplied}}</text></view>
+    <view class="tc"><text class="tk">待确认（处）</text><text class="tv">{{nPending}}</text></view>
+  </view>
+  <view class="dock" wx:if="{{segs.length}}">
+    <input class="cmd" cursor-spacing="120" wx:if="{{sel}}" value="{{cmd}}" bindinput="onCmd" confirm-type="send" bindconfirm="apply" placeholder="{{mode === 'note' ? '留一条批注' : '怎么改'}}" />
+    <view class="btns"><view class="gcap">
+      <view class="gcap-b b" wx:if="{{!sel && canBack}}" bindtap="undo"><text class="zb gi"></text>撤销</view>
+      <view class="gcap-b b" wx:if="{{!sel}}" bindtap="toggleMode"><text class="zp gi"></text>{{mode === 'note' ? '直接改' : '批注'}}</view>
+      <view class="gcap-b b" wx:if="{{notes.length}}" bindtap="openNotes">批注（条）{{notes.length}}<text class="zf go"></text></view>
+      <view class="gcap-b b" wx:if="{{nPending}}" bindtap="confirmMoney"><text class="zk gi"></text>确认钱数</view>
+      <view class="gcap-b b ok" wx:if="{{sel}}" bindtap="apply"><text class="zk gi"></text>{{mode === 'note' ? '留批注' : '改这段'}}</view>
+    </view></view>
+  </view>
+  <view class="mask" wx:if="{{noteSheet || verSheet}}" catchtap="closeNotes" catchtouchmove="noop"></view>
+  <view class="sxh sheet" wx:if="{{noteSheet}}">
+    <view class="sxb" bindtap="closeNotes" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">批注</view>
+    <view class="nrow" wx:for="{{notes}}" wx:key="n"><text class="nn">{{item.n}}</text><text class="nc">{{item.cmd}}</text><text class="tag {{item.money ? 'm' : ''}}">{{item.money ? '涉金额' : '仅文字'}}</text></view>
+    <view class="btns"><view class="gcap"><view class="gcap-b b" bindtap="closeNotes"><text class="zp gi"></text>继续批注</view><view class="gcap-b b ok" bindtap="sendNotes"><text class="zk gi"></text>一起发给 AI</view></view></view>
+  </view>
+  <view class="sxh sheet" wx:if="{{verSheet}}">
+    <view class="sxb" bindtap="closeVer" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">版本记录</view>
+    <view class="nrow" wx:for="{{vers}}" wx:key="v"><text class="nn">V{{item.v}}</text><text class="nc">{{item.at}}　{{item.label}}</text><text class="tag" wx:if="{{item.cur}}">当前</text><text class="tag m" wx:else data-v="{{item.v}}" bindtap="goVer">回到此版</text></view>
+    <view class="btns"><view class="gcap"><view class="gcap-b b" bindtap="closeVer"><text class="zk gi"></text>完成</view></view></view>
+  </view>
+</view>

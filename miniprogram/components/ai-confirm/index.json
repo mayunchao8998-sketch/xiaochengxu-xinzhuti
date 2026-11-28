@@ -1,4 +1,4 @@
 {
   "component": true,
-  "usingComponents": { "ai-tag": "/components/ai-tag/index" }
+  "usingComponents": { "ai-tag": "/components/ai-tag/index", "ocr-tag": "/components/ocr-tag/index" }
 }

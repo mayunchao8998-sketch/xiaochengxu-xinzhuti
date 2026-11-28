@@ -1,0 +1,59 @@
+<view class="v11 page one {{canEdit ? 'hasbar' : ''}} {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <skel show="{{loading}}" />
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+  <block wx:if="{{!loading && !error}}">
+    <view class="card top">
+      <view class="cnm"><text class="cnt">{{name}}</text><text class="ftag {{flag}}" wx:if="{{tag}}">{{tag}}</text></view>
+      <view class="bkr" wx:for="{{books}}" wx:for-item="b" wx:key="t">
+        <text class="bkt">{{b.t}}</text>
+        <view class="nmg"><view class="nmc"><text class="nmk">{{b.k1}}</text><text class="nmv">{{b.v1}}</text></view><view class="nmc"><text class="nmk">{{b.k2}}</text><text class="nmv">{{b.v2}}</text></view><view class="nmc"><text class="nmk">可用</text><text class="nmv {{b.f}}">{{b.v3}}</text></view></view>
+      </view>
+    </view>
+
+    <block wx:if="{{pays.length}}">
+      <view class="sec0"><text>打款批次</text><text>万元</text></view>
+      <view class="card lst">
+        <view class="prow" wx:for="{{pays}}" wx:key="id">
+          <text class="pno">第 {{item.n}} 批</text>
+          <view class="pc"><text class="nmk">打款日</text><text class="nmv">{{item.date}}</text></view>
+          <view class="pc w"><text class="nmk">金额（万元）</text><text class="nmv">{{item.amt}}</text></view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:if="{{items.length}}">
+      <view class="sec0"><text>占用明细</text></view>
+      <view class="card lst">
+        <view class="irow" wx:for="{{items}}" wx:key="id">
+          <view class="il"><text class="icd">{{item.code}}</text><view class="ipl" wx:if="{{!item.other}}"><text class="pill {{item.bk}}">{{item.book}}</text><text class="pill {{item.sk}}">{{item.st}}</text></view></view>
+          <view class="pc" wx:if="{{!item.other}}"><text class="nmk">吨</text><text class="nmv {{item.gone ? 'del' : ''}}">{{item.w}}</text></view>
+          <view class="pc w"><text class="nmk">金额（万元）</text><text class="nmv {{item.gone ? 'del' : ''}}">{{item.amt}}</text></view>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <view class="obar" wx:if="{{!loading && !error && canEdit}}"><view class="gcap full">
+    <view class="gcap-b ob sub" bindtap="openLim" aria-role="button"><text class="lic-ed gi"></text>设赊销额度</view>
+    <view class="gcap-b ob save" bindtap="openPay" aria-role="button"><text class="zp gi"></text>记打款</view>
+  </view></view>
+
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{!!lim}}" title="设赊销额度" mask-close="{{false}}" bind:close="closeLim">
+    <view class="shn">{{name}}</view>
+    <view class="hstats"><view class="hs1"><view class="hk">当前额度（万元）</view><view class="hn">{{lim.cur}}</view></view><view class="hs1"><view class="hk">已占用<text class="zp"></text>应收（万元）</view><view class="hn">{{lim.occ}}</view></view></view>
+    <view class="frow"><text class="fk">新额度（万元）</text><input cursor-spacing="100" class="fv" type="digit" value="{{lim.v}}" bindinput="onLim" placeholder="新额度" placeholder-class="ph" /></view>
+    <view class="hstats" wx:if="{{lim.after}}"><view class="hs1"><view class="hk">调整后可用（万元）</view><view class="hn {{lim.neg ? 'over' : ''}}">{{lim.after}}</view></view></view>
+    <view slot="foot" class="cff"><view class="cfx" bindtap="closeLim">取消</view><view class="save cfo {{saving || !lim.v ? 'off' : ''}}" bindtap="saveLim">保存</view></view>
+  </sheet>
+
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{!!pay}}" title="记打款" mask-close="{{false}}" bind:close="closePay">
+    <view class="shn">{{name}}</view>
+    <view class="frow"><text class="fk">金额（元）</text><input cursor-spacing="100" class="fv" type="digit" value="{{pay.amt}}" bindinput="onPayAmt" bindblur="onPayAmtBlur" placeholder="金额" placeholder-class="ph" /></view>
+    <view class="frow"><text class="fk">打款日期</text><picker class="fpk" mode="date" value="{{pay.date}}" bindchange="onPayDate"><view class="fv">{{pay.date}} <text class="zf"></text></view></picker></view>
+    <view class="frow"><text class="fk">凭证号</text><input cursor-spacing="100" class="fv" value="{{pay.vno}}" bindinput="onPayVno" placeholder="凭证号" placeholder-class="ph" /></view>
+    <view class="hstats" wx:if="{{pay.paid}}"><view class="hs1"><view class="hk">打款后已打款（万元）</view><view class="hn">{{pay.paid}}</view></view><view class="hs1"><view class="hk">打款后可用（万元）</view><view class="hn">{{pay.avail}}</view></view></view>
+    <view slot="foot" class="cff"><view class="cfx" bindtap="closePay">取消</view><view class="save cfo {{saving || !pay.amt ? 'off' : ''}}" bindtap="savePay">保存</view></view>
+  </sheet>
+  <oksign id="ok" />
+</view>

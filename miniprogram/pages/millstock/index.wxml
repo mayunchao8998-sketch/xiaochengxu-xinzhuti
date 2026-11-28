@@ -1,6 +1,6 @@
 <view class="page">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
-  <view class="stalebar" wx:if="{{stale}}">未获取到最新厂库存，以下为存档数据，仅供参考</view>
+  <view class="stalebar" wx:if="{{stale}}">未获取到最新厂库存，以下为存档数据</view><!-- 2026-09-24 灰字复扫 #220：删「，仅供参考」 -->
 
   <view class="hero">
     <view class="htop">

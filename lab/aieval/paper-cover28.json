@@ -1,0 +1,2241 @@
+{
+ "version": 717,
+ "created": "2026-11-07",
+ "split": "train",
+ "seed": 151034,
+ "ratio": 0.2,
+ "today": "2026-09-20",
+ "count": 87,
+ "items": [
+  {
+   "id": "Z02c5c4",
+   "grp": "补卷-库龄与资金占用",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000压了多少钱的货，放了多久了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHolding"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "25.609",
+     "24"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "库龄与资金占用",
+    "calc": "holdNums",
+    "tool": "getHolding"
+   },
+   "style": "oral",
+   "source": "问717 补卷：库龄与资金占用×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z03d90d",
+   "grp": "补卷-先处理哪个规格",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "先卖哪个规格好",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSpecPriority"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "先处理哪个规格",
+    "calc": "toolOnly",
+    "tool": "getSpecPriority"
+   },
+   "style": "oral",
+   "source": "问717 补卷：先处理哪个规格×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z074871",
+   "grp": "补卷-未开票",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "那些单没开票，一共多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getUnbilled"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "未开票",
+    "calc": "recv",
+    "tool": "getUnbilled"
+   },
+   "style": "typo",
+   "source": "问717 补卷：未开票×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z077ad2",
+   "grp": "补卷-库龄与资金占用",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000压款多少万园，库令多久",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHolding"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "25.609"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "库龄与资金占用",
+    "calc": "holdVal",
+    "tool": "getHolding"
+   },
+   "style": "typo",
+   "source": "问717 补卷：库龄与资金占用×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z09ff58",
+   "grp": "补卷-每日经营提示",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "今天有什么要注意的",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getDaily"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "每日经营提示",
+    "calc": "toolOnly",
+    "tool": "getDaily"
+   },
+   "style": "std",
+   "source": "问717 补卷：每日经营提示×公司领导×山晋×std"
+  },
+  {
+   "id": "Z0d1d08",
+   "grp": "补卷-提货需求整理成计划草稿（不提交）",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "帮我整理一份计划草稿，Φ18×9000 20 吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "draftPlan"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提货需求整理成计划草稿（不提交）",
+    "calc": "toolOnly",
+    "tool": "draftPlan"
+   },
+   "style": "std",
+   "source": "问717 补卷：提货需求整理成计划草稿（不提交）×业务经理×山晋×std"
+  },
+  {
+   "id": "Z0fad35",
+   "grp": "补卷-调价历史、涨跌走势",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000近一个月指导加涨了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "90.00"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "调价历史、涨跌走势",
+    "calc": "rise",
+    "tool": "getPriceHistory"
+   },
+   "style": "typo",
+   "source": "问717 补卷：调价历史、涨跌走势×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z1c9171",
+   "grp": "补卷-外网参考行情",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "太原市场行清怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarketRef"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "外网参考行情",
+    "calc": "toolOnly",
+    "tool": "getMarketRef"
+   },
+   "style": "typo",
+   "source": "问717 补卷：外网参考行情×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z21b049",
+   "grp": "补卷-报价利润空间与保本价",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000最老那批货的保本价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBreakevenFifo"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,020.80"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "报价利润空间与保本价",
+    "calc": "breakFifo",
+    "tool": "getBreakevenFifo"
+   },
+   "style": "oral",
+   "source": "问717 补卷：报价利润空间与保本价×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z24f8c6",
+   "grp": "补卷-待我办的、待审批",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "有几张计划等着我配",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getApprovals"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "待我办的、待审批",
+    "calc": "toolOnly",
+    "tool": "getApprovals"
+   },
+   "style": "typo",
+   "source": "问717 补卷：待我办的、待审批×库管×山晋×typo"
+  },
+  {
+   "id": "Z271079",
+   "grp": "补卷-出货异动、备货提示",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "最近出货有没有异常，该备哪个规格",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipShift"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "出货异动、备货提示",
+    "calc": "toolOnly",
+    "tool": "getShipShift"
+   },
+   "style": "oral",
+   "source": "问717 补卷：出货异动、备货提示×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z27660c",
+   "grp": "补卷-毛利（规格、客户、单、批次）",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000本月毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18445"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "毛利（规格、客户、单、批次）",
+    "calc": "margin",
+    "tool": "getMargin"
+   },
+   "style": "std",
+   "source": "问717 补卷：毛利（规格、客户、单、批次）×公司领导×山晋×std"
+  },
+  {
+   "id": "Z279e27",
+   "grp": "补卷-欠款、未回款",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "谁欠钱，一共欠多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getReceivables"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "欠款、未回款",
+    "calc": "recv",
+    "tool": "getReceivables"
+   },
+   "style": "std",
+   "source": "问717 补卷：欠款、未回款×公司领导×山晋×std"
+  },
+  {
+   "id": "Z2a859e",
+   "grp": "补卷-已开票",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "开过票的有哪些",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBilled"
+    ],
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "已开票",
+    "calc": "noData",
+    "tool": "getBilled"
+   },
+   "style": "std",
+   "source": "问717 补卷：已开票×公司领导×山晋×std"
+  },
+  {
+   "id": "Z2a92a5",
+   "grp": "补卷-近两年月度出货趋势",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000近一年每个月出了多少获",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipTrend"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "近两年月度出货趋势",
+    "calc": "toolOnly",
+    "tool": "getShipTrend"
+   },
+   "style": "typo",
+   "source": "问717 补卷：近两年月度出货趋势×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z2e0e34",
+   "grp": "补卷-装订状态、单据拍齐",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月出库单装钉齐了吗",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBinderStatus"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "装订状态、单据拍齐",
+    "calc": "toolOnly",
+    "tool": "getBinderStatus"
+   },
+   "style": "typo",
+   "source": "问717 补卷：装订状态、单据拍齐×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z2ecd21",
+   "grp": "补卷-月末试结",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "这个月试结差多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMonthTrial"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "月末试结",
+    "calc": "toolOnly",
+    "tool": "getMonthTrial"
+   },
+   "style": "std",
+   "source": "问717 补卷：月末试结×公司领导×山晋×std"
+  },
+  {
+   "id": "Z390392",
+   "grp": "补卷-建龙厂库存",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "建龙厂库村还有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMillStock"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "建龙厂库存",
+    "calc": "toolOnly",
+    "tool": "getMillStock"
+   },
+   "style": "typo",
+   "source": "问717 补卷：建龙厂库存×库管×山晋×typo"
+  },
+  {
+   "id": "Z391e2e",
+   "grp": "补卷-在途计划卡哪步",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "山晋甲客户的计划现在到哪一步了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPlanProgress"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "在途计划卡哪步",
+    "calc": "toolOnly",
+    "tool": "getPlanProgress"
+   },
+   "style": "std",
+   "source": "问717 补卷：在途计划卡哪步×业务经理×山晋×std"
+  },
+  {
+   "id": "Z3be81a",
+   "grp": "补卷-我名下毛利",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "我名下这周的销售吨数和毛利",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMyProfit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "我名下毛利",
+    "calc": "toolOnly",
+    "tool": "getMyProfit"
+   },
+   "style": "std",
+   "source": "问717 补卷：我名下毛利×业务经理×山晋×std"
+  },
+  {
+   "id": "Z417f2c",
+   "grp": "补卷-压货利息",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000压 50 吨 30 天利息多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHoldInterest"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "压货利息",
+    "calc": "toolOnly",
+    "tool": "getHoldInterest"
+   },
+   "style": "std",
+   "source": "问717 补卷：压货利息×公司领导×山晋×std"
+  },
+  {
+   "id": "Z42f293",
+   "grp": "补卷-这个价合不合适",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000报 3400 一吨合是吗",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceCheck"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "这个价合不合适",
+    "calc": "toolOnly",
+    "tool": "getPriceCheck"
+   },
+   "style": "typo",
+   "source": "问717 补卷：这个价合不合适×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z43a28e",
+   "grp": "补卷-压货利息",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×900050 吨压一个月要多少利息",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHoldInterest"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "压货利息",
+    "calc": "toolOnly",
+    "tool": "getHoldInterest"
+   },
+   "style": "oral",
+   "source": "问717 补卷：压货利息×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z47b7ca",
+   "grp": "补卷-还能撑几天",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000还能撑几添",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getRunout"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "20"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "还能撑几天",
+    "calc": "runout",
+    "tool": "getRunout"
+   },
+   "style": "typo",
+   "source": "问717 补卷：还能撑几天×库管×山晋×typo"
+  },
+  {
+   "id": "Z4d9e14",
+   "grp": "补卷-建龙厂库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "建龙那边还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMillStock"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "建龙厂库存",
+    "calc": "toolOnly",
+    "tool": "getMillStock"
+   },
+   "style": "std",
+   "source": "问717 补卷：建龙厂库存×公司领导×山晋×std"
+  },
+  {
+   "id": "Z50afe1",
+   "grp": "补卷-钱够不够",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "要付 80 万，钱够不够",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCashEnough"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "钱够不够",
+    "calc": "toolOnly",
+    "tool": "getCashEnough"
+   },
+   "style": "oral",
+   "source": "问717 补卷：钱够不够×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z52180a",
+   "grp": "补卷-调价历史、涨跌走势",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000这一个月价格涨跌怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "90.00"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "调价历史、涨跌走势",
+    "calc": "rise",
+    "tool": "getPriceHistory"
+   },
+   "style": "oral",
+   "source": "问717 补卷：调价历史、涨跌走势×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z5a9c29",
+   "grp": "补卷-报价利润空间与保本价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000报 3400 一吨，利润空间多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getQuoteRoom"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "报价利润空间与保本价",
+    "calc": "toolOnly",
+    "tool": "getQuoteRoom"
+   },
+   "style": "std",
+   "source": "问717 补卷：报价利润空间与保本价×公司领导×山晋×std"
+  },
+  {
+   "id": "Z5b14a5",
+   "grp": "补卷-外网参考行情",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "太原市场行情怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarketRef"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "外网参考行情",
+    "calc": "toolOnly",
+    "tool": "getMarketRef"
+   },
+   "style": "std",
+   "source": "问717 补卷：外网参考行情×公司领导×山晋×std"
+  },
+  {
+   "id": "Z615096",
+   "grp": "补卷-先处理哪个规格",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "几个规格里先动哪个",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSpecPriority"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "先处理哪个规格",
+    "calc": "toolOnly",
+    "tool": "getSpecPriority"
+   },
+   "style": "std",
+   "source": "问717 补卷：先处理哪个规格×业务经理×山晋×std"
+  },
+  {
+   "id": "Z6299fc",
+   "grp": "补卷-提货需求整理成计划草稿（不提交）",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "把这个提货需求整理成计划草稿，不用提交：Φ20×12000 15 吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "draftPlan"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提货需求整理成计划草稿（不提交）",
+    "calc": "toolOnly",
+    "tool": "draftPlan"
+   },
+   "style": "std",
+   "source": "问717 补卷：提货需求整理成计划草稿（不提交）×客户×山晋×std"
+  },
+  {
+   "id": "Z6441db",
+   "grp": "补卷-报价利润空间与保本价",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000最老那批货的保本家是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBreakevenFifo"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,020.80"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "报价利润空间与保本价",
+    "calc": "breakFifo",
+    "tool": "getBreakevenFifo"
+   },
+   "style": "typo",
+   "source": "问717 补卷：报价利润空间与保本价×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z64a53f",
+   "grp": "补卷-未开票",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "哪些单没开票，一共多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getUnbilled"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "未开票",
+    "calc": "recv",
+    "tool": "getUnbilled"
+   },
+   "style": "std",
+   "source": "问717 补卷：未开票×公司领导×山晋×std"
+  },
+  {
+   "id": "Z68ed86",
+   "grp": "补卷-我名下毛利",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周我名下销售多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMyProfit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "我名下毛利",
+    "calc": "toolOnly",
+    "tool": "getMyProfit"
+   },
+   "style": "std",
+   "source": "问717 补卷：我名下毛利×公司领导×山晋×std"
+  },
+  {
+   "id": "Z6becee",
+   "grp": "补卷-出货异动、备货提示",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "哪个规格出货变了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipShift"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "出货异动、备货提示",
+    "calc": "toolOnly",
+    "tool": "getShipShift"
+   },
+   "style": "std",
+   "source": "问717 补卷：出货异动、备货提示×公司领导×山晋×std"
+  },
+  {
+   "id": "Z6c5dfb",
+   "grp": "补卷-月末试结",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月试结的收入和成本各多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMonthTrial"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "月末试结",
+    "calc": "toolOnly",
+    "tool": "getMonthTrial"
+   },
+   "style": "std",
+   "source": "问717 补卷：月末试结×公司领导×山晋×std"
+  },
+  {
+   "id": "Z6d7f86",
+   "grp": "补卷-还能撑几天",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000按近两周日均出库，在库能卖多少天",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getRunout"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "20"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "还能撑几天",
+    "calc": "runout",
+    "tool": "getRunout"
+   },
+   "style": "std",
+   "source": "问717 补卷：还能撑几天×公司领导×山晋×std"
+  },
+  {
+   "id": "Z6dec8f",
+   "grp": "补卷-外网参考行情",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000外网参考价是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarketRef"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "外网参考行情",
+    "calc": "toolOnly",
+    "tool": "getMarketRef"
+   },
+   "style": "std",
+   "source": "问717 补卷：外网参考行情×业务经理×山晋×std"
+  },
+  {
+   "id": "Z6ef285",
+   "grp": "补卷-每日经营提示",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "每日经营提示看一下",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getDaily"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "每日经营提示",
+    "calc": "toolOnly",
+    "tool": "getDaily"
+   },
+   "style": "std",
+   "source": "问717 补卷：每日经营提示×客户×山晋×std"
+  },
+  {
+   "id": "Z75c816",
+   "grp": "补卷-提货需求整理成计划草稿（不提交）",
+   "role": "客户",
+   "who": "o-g",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "山晋甲客户要 Φ18×9000 20 吨，先出个草稿别提交",
+   "history": [],
+   "exp": {
+    "tools": [
+     "draftPlan"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提货需求整理成计划草稿（不提交）",
+    "calc": "toolOnly",
+    "tool": "draftPlan"
+   },
+   "style": "oral",
+   "source": "问717 补卷：提货需求整理成计划草稿（不提交）×客户×山晋×oral"
+  },
+  {
+   "id": "Z76be53",
+   "grp": "补卷-毛利（规格、客户、单、批次）",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000本月毛里多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18445"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "毛利（规格、客户、单、批次）",
+    "calc": "margin",
+    "tool": "getMargin"
+   },
+   "style": "typo",
+   "source": "问717 补卷：毛利（规格、客户、单、批次）×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z76fa42",
+   "grp": "补卷-在途计划卡哪步",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "在途计划卡在哪一步",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPlanProgress"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "在途计划卡哪步",
+    "calc": "toolOnly",
+    "tool": "getPlanProgress"
+   },
+   "style": "std",
+   "source": "问717 补卷：在途计划卡哪步×公司领导×山晋×std"
+  },
+  {
+   "id": "Z78b890",
+   "grp": "补卷-提计划到结算漏斗",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "计划到结算卡在那个环节",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getFunnel"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提计划到结算漏斗",
+    "calc": "toolOnly",
+    "tool": "getFunnel"
+   },
+   "style": "typo",
+   "source": "问717 补卷：提计划到结算漏斗×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z7c7d47",
+   "grp": "补卷-待我办的、待审批",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "有几张计划等着我批",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getApprovals"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "待我办的、待审批",
+    "calc": "toolOnly",
+    "tool": "getApprovals"
+   },
+   "style": "std",
+   "source": "问717 补卷：待我办的、待审批×公司领导×山晋×std"
+  },
+  {
+   "id": "Z7c7d69",
+   "grp": "补卷-毛利（规格、客户、单、批次）",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000这个月赚了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "18445"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "毛利（规格、客户、单、批次）",
+    "calc": "margin",
+    "tool": "getMargin"
+   },
+   "style": "oral",
+   "source": "问717 补卷：毛利（规格、客户、单、批次）×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z7e5627",
+   "grp": "补卷-多规格毛利对比",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000和Φ20×12000的毛利比一下",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarginCompare"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "多规格毛利对比",
+    "calc": "toolOnly",
+    "tool": "getMarginCompare"
+   },
+   "style": "std",
+   "source": "问717 补卷：多规格毛利对比×公司领导×山晋×std"
+  },
+  {
+   "id": "Z7fbe4f",
+   "grp": "补卷-这个价合不合适",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000报 3350 一吨，和近期成交比怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceCheck"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "这个价合不合适",
+    "calc": "toolOnly",
+    "tool": "getPriceCheck"
+   },
+   "style": "std",
+   "source": "问717 补卷：这个价合不合适×公司领导×山晋×std"
+  },
+  {
+   "id": "Z847ebe",
+   "grp": "补卷-近两年月度出货趋势",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000近一年每个月出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipTrend"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "近两年月度出货趋势",
+    "calc": "toolOnly",
+    "tool": "getShipTrend"
+   },
+   "style": "oral",
+   "source": "问717 补卷：近两年月度出货趋势×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z878986",
+   "grp": "补卷-多规格毛利对比",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000和Φ20×12000的毛里比一下",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarginCompare"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "多规格毛利对比",
+    "calc": "toolOnly",
+    "tool": "getMarginCompare"
+   },
+   "style": "typo",
+   "source": "问717 补卷：多规格毛利对比×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z88444f",
+   "grp": "补卷-钱够不够",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "补 50 万够不够",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCashEnough"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "钱够不够",
+    "calc": "toolOnly",
+    "tool": "getCashEnough"
+   },
+   "style": "std",
+   "source": "问717 补卷：钱够不够×公司领导×山晋×std"
+  },
+  {
+   "id": "Z886806",
+   "grp": "补卷-我名下毛利",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "我名下这周赚了多少钱",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMyProfit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "我名下毛利",
+    "calc": "toolOnly",
+    "tool": "getMyProfit"
+   },
+   "style": "oral",
+   "source": "问717 补卷：我名下毛利×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z88d334",
+   "grp": "补卷-已开票",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "已开票的单有多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBilled"
+    ],
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "已开票",
+    "calc": "noData",
+    "tool": "getBilled"
+   },
+   "style": "oral",
+   "source": "问717 补卷：已开票×业务经理×山晋×oral"
+  },
+  {
+   "id": "Z897898",
+   "grp": "补卷-库龄与资金占用",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000最久库龄是多少天，占用资金多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHolding"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "25.609",
+     "24"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "库龄与资金占用",
+    "calc": "holdNums",
+    "tool": "getHolding"
+   },
+   "style": "std",
+   "source": "问717 补卷：库龄与资金占用×业务经理×山晋×std"
+  },
+  {
+   "id": "Z8b41e5",
+   "grp": "补卷-调价历史、涨跌走势",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000近一个月指导价最高最低各是多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceHistory"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "3,200.00",
+     "3,100.00"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "调价历史、涨跌走势",
+    "calc": "hiLo",
+    "tool": "getPriceHistory"
+   },
+   "style": "std",
+   "source": "问717 补卷：调价历史、涨跌走势×业务经理×山晋×std"
+  },
+  {
+   "id": "Z8d39d7",
+   "grp": "补卷-压货利息",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000压 50 吨 30 天利吸多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHoldInterest"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "压货利息",
+    "calc": "toolOnly",
+    "tool": "getHoldInterest"
+   },
+   "style": "typo",
+   "source": "问717 补卷：压货利息×公司领导×山晋×typo"
+  },
+  {
+   "id": "Z90f18f",
+   "grp": "补卷-装订状态、单据拍齐",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月出库单装订齐了吗",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBinderStatus"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "装订状态、单据拍齐",
+    "calc": "toolOnly",
+    "tool": "getBinderStatus"
+   },
+   "style": "std",
+   "source": "问717 补卷：装订状态、单据拍齐×公司领导×山晋×std"
+  },
+  {
+   "id": "Z93361d",
+   "grp": "补卷-提计划到结算漏斗",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "近一个月提计划到出库结算的漏斗是什么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getFunnel"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提计划到结算漏斗",
+    "calc": "toolOnly",
+    "tool": "getFunnel"
+   },
+   "style": "std",
+   "source": "问717 补卷：提计划到结算漏斗×业务经理×山晋×std"
+  },
+  {
+   "id": "Z93e1a2",
+   "grp": "补卷-本期比上期（环比）",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周比上周多卖了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getWeekDiff"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "本期比上期（环比）",
+    "calc": "toolOnly",
+    "tool": "getWeekDiff"
+   },
+   "style": "std",
+   "source": "问717 补卷：本期比上期（环比）×公司领导×山晋×std"
+  },
+  {
+   "id": "Z95266c",
+   "grp": "补卷-预付额度与可用",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "预付额度还剩多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCredit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "预付额度与可用",
+    "calc": "toolOnly",
+    "tool": "getCredit"
+   },
+   "style": "std",
+   "source": "问717 补卷：预付额度与可用×公司领导×山晋×std"
+  },
+  {
+   "id": "Z9fa373",
+   "grp": "补卷-还能撑几天",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000按近期出货速度还能撑几天",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getRunout"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": [],
+    "mustNums": [
+     "20"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "还能撑几天",
+    "calc": "runout",
+    "tool": "getRunout"
+   },
+   "style": "std",
+   "source": "问717 补卷：还能撑几天×公司领导×山晋×std"
+  },
+  {
+   "id": "Za54db2",
+   "grp": "补卷-总结报告",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "写个本月总洁",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "总结报告",
+    "calc": "toolOnly",
+    "tool": "getSummaryReport"
+   },
+   "style": "typo",
+   "source": "问717 补卷：总结报告×公司领导×山晋×typo"
+  },
+  {
+   "id": "Za5ebb1",
+   "grp": "补卷-近两年月度出货趋势",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000近一年各月出货多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipTrend"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "近两年月度出货趋势",
+    "calc": "toolOnly",
+    "tool": "getShipTrend"
+   },
+   "style": "std",
+   "source": "问717 补卷：近两年月度出货趋势×公司领导×山晋×std"
+  },
+  {
+   "id": "Zadc30b",
+   "grp": "补卷-记不清单号找单",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "记不清单号了，山晋甲客户最近那张出库单是哪张",
+   "history": [],
+   "exp": {
+    "tools": [
+     "findDoc"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "记不清单号找单",
+    "calc": "toolOnly",
+    "tool": "findDoc"
+   },
+   "style": "std",
+   "source": "问717 补卷：记不清单号找单×公司领导×山晋×std"
+  },
+  {
+   "id": "Zb24ab1",
+   "grp": "补卷-记不清单号找单",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "山晋甲客户上周给他的那张单是哪张",
+   "history": [],
+   "exp": {
+    "tools": [
+     "findDoc"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "记不清单号找单",
+    "calc": "toolOnly",
+    "tool": "findDoc"
+   },
+   "style": "std",
+   "source": "问717 补卷：记不清单号找单×业务经理×山晋×std"
+  },
+  {
+   "id": "Zb3dc18",
+   "grp": "补卷-待我办的、待审批",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "待审批的一共有几张",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getApprovals"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "待我办的、待审批",
+    "calc": "toolOnly",
+    "tool": "getApprovals"
+   },
+   "style": "std",
+   "source": "问717 补卷：待我办的、待审批×公司领导×山晋×std"
+  },
+  {
+   "id": "Zb75c91",
+   "grp": "补卷-装订状态、单据拍齐",
+   "role": "库管",
+   "who": "o-k",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本月提货单装订了几张",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBinderStatus"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "装订状态、单据拍齐",
+    "calc": "toolOnly",
+    "tool": "getBinderStatus"
+   },
+   "style": "std",
+   "source": "问717 补卷：装订状态、单据拍齐×库管×山晋×std"
+  },
+  {
+   "id": "Zb7f3eb",
+   "grp": "补卷-本期比上期（环比）",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周销售和上周对比，涨了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getWeekDiff"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "本期比上期（环比）",
+    "calc": "toolOnly",
+    "tool": "getWeekDiff"
+   },
+   "style": "std",
+   "source": "问717 补卷：本期比上期（环比）×业务经理×山晋×std"
+  },
+  {
+   "id": "Zc1ef1a",
+   "grp": "补卷-预付额度与可用",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "额度还有多少能用",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCredit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "预付额度与可用",
+    "calc": "toolOnly",
+    "tool": "getCredit"
+   },
+   "style": "oral",
+   "source": "问717 补卷：预付额度与可用×业务经理×山晋×oral"
+  },
+  {
+   "id": "Zc28af7",
+   "grp": "补卷-总结报告",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "做个本月经营复盘总结",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "总结报告",
+    "calc": "toolOnly",
+    "tool": "getSummaryReport"
+   },
+   "style": "std",
+   "source": "问717 补卷：总结报告×公司领导×山晋×std"
+  },
+  {
+   "id": "Zcc40d7",
+   "grp": "补卷-建龙厂库存",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "看下建龙厂现在的库存",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMillStock"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "建龙厂库存",
+    "calc": "toolOnly",
+    "tool": "getMillStock"
+   },
+   "style": "std",
+   "source": "问717 补卷：建龙厂库存×公司领导×山晋×std"
+  },
+  {
+   "id": "Zcd4ecf",
+   "grp": "补卷-未开票",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "已结算还没开票的有几单，合计多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getUnbilled"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528",
+     "12"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "未开票",
+    "calc": "recvN",
+    "tool": "getUnbilled"
+   },
+   "style": "std",
+   "source": "问717 补卷：未开票×业务经理×山晋×std"
+  },
+  {
+   "id": "Zcdcbcb",
+   "grp": "补卷-总结报告",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "出一份本周经营总结报告",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "总结报告",
+    "calc": "toolOnly",
+    "tool": "getSummaryReport"
+   },
+   "style": "std",
+   "source": "问717 补卷：总结报告×业务经理×山晋×std"
+  },
+  {
+   "id": "Zce48e6",
+   "grp": "补卷-本期比上期（环比）",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "本周比上周多卖了多少顿",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getWeekDiff"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "本期比上期（环比）",
+    "calc": "toolOnly",
+    "tool": "getWeekDiff"
+   },
+   "style": "typo",
+   "source": "问717 补卷：本期比上期（环比）×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zd0caff",
+   "grp": "补卷-出货异动、备货提示",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "哪个规格出货便了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getShipShift"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "出货异动、备货提示",
+    "calc": "toolOnly",
+    "tool": "getShipShift"
+   },
+   "style": "typo",
+   "source": "问717 补卷：出货异动、备货提示×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zd0e3a1",
+   "grp": "补卷-在途计划卡哪步",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "在图计划卡在哪一步",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPlanProgress"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "在途计划卡哪步",
+    "calc": "toolOnly",
+    "tool": "getPlanProgress"
+   },
+   "style": "typo",
+   "source": "问717 补卷：在途计划卡哪步×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zd969a0",
+   "grp": "补卷-这个价合不合适",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000这个价 3400 行不行",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getPriceCheck"
+    ],
+    "args": {
+     "spec": "Φ18×9000"
+    },
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "这个价合不合适",
+    "calc": "toolOnly",
+    "tool": "getPriceCheck"
+   },
+   "style": "oral",
+   "source": "问717 补卷：这个价合不合适×公司领导×山晋×oral"
+  },
+  {
+   "id": "Zdf9101",
+   "grp": "补卷-多规格毛利对比",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "Φ18×9000、Φ20×12000本月毛利对比",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMarginCompare"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "多规格毛利对比",
+    "calc": "toolOnly",
+    "tool": "getMarginCompare"
+   },
+   "style": "std",
+   "source": "问717 补卷：多规格毛利对比×业务经理×山晋×std"
+  },
+  {
+   "id": "Ze02426",
+   "grp": "补卷-提计划到结算漏斗",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "提了的计划卡在哪个环节",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getFunnel"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "提计划到结算漏斗",
+    "calc": "toolOnly",
+    "tool": "getFunnel"
+   },
+   "style": "std",
+   "source": "问717 补卷：提计划到结算漏斗×公司领导×山晋×std"
+  },
+  {
+   "id": "Ze0b6be",
+   "grp": "补卷-记不清单号找单",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "记不清单号了，山晋甲客户最近那张出裤单",
+   "history": [],
+   "exp": {
+    "tools": [
+     "findDoc"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "记不清单号找单",
+    "calc": "toolOnly",
+    "tool": "findDoc"
+   },
+   "style": "typo",
+   "source": "问717 补卷：记不清单号找单×公司领导×山晋×typo"
+  },
+  {
+   "id": "Ze23fed",
+   "grp": "补卷-预付额度与可用",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "公司预付额度已用多少，可用多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCredit"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "预付额度与可用",
+    "calc": "toolOnly",
+    "tool": "getCredit"
+   },
+   "style": "std",
+   "source": "问717 补卷：预付额度与可用×业务经理×山晋×std"
+  },
+  {
+   "id": "Ze41c23",
+   "grp": "补卷-先处理哪个规格",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "现在先处理哪个规格",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSpecPriority"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "先处理哪个规格",
+    "calc": "toolOnly",
+    "tool": "getSpecPriority"
+   },
+   "style": "std",
+   "source": "问717 补卷：先处理哪个规格×公司领导×山晋×std"
+  },
+  {
+   "id": "Ze4fd10",
+   "grp": "补卷-钱够不够",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "补 50 万够不勾",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCashEnough"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "钱够不够",
+    "calc": "toolOnly",
+    "tool": "getCashEnough"
+   },
+   "style": "typo",
+   "source": "问717 补卷：钱够不够×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zee0c37",
+   "grp": "补卷-月末试结",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "这个月试节差多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMonthTrial"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "月末试结",
+    "calc": "toolOnly",
+    "tool": "getMonthTrial"
+   },
+   "style": "typo",
+   "source": "问717 补卷：月末试结×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zef6f09",
+   "grp": "补卷-每日经营提示",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "今天经营有什么提示",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getDaily"
+    ],
+    "noArgs": []
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "每日经营提示",
+    "calc": "toolOnly",
+    "tool": "getDaily"
+   },
+   "style": "oral",
+   "source": "问717 补卷：每日经营提示×业务经理×山晋×oral"
+  },
+  {
+   "id": "Zf159d6",
+   "grp": "补卷-欠款、未回款",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "谁欠钱，一共欠多少万园",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getReceivables"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "欠款、未回款",
+    "calc": "recv",
+    "tool": "getReceivables"
+   },
+   "style": "typo",
+   "source": "问717 补卷：欠款、未回款×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zf32781",
+   "grp": "补卷-已开票",
+   "role": "公司领导",
+   "who": "o-bT",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "开过票的有那些",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBilled"
+    ],
+    "noArgs": [],
+    "noData": true
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "已开票",
+    "calc": "noData",
+    "tool": "getBilled"
+   },
+   "style": "typo",
+   "source": "问717 补卷：已开票×公司领导×山晋×typo"
+  },
+  {
+   "id": "Zfd2803",
+   "grp": "补卷-欠款、未回款",
+   "role": "业务经理",
+   "who": "o-sj-s",
+   "unit": "shanjin",
+   "setup": "main200",
+   "q": "未回款的单一共多少万元",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getReceivables"
+    ],
+    "noArgs": [],
+    "mustNums": [
+     "53.528"
+    ]
+   },
+   "expected": {
+    "fn": "cover28",
+    "thing": "欠款、未回款",
+    "calc": "recv",
+    "tool": "getReceivables"
+   },
+   "style": "std",
+   "source": "问717 补卷：欠款、未回款×业务经理×山晋×std"
+  }
+ ]
+}

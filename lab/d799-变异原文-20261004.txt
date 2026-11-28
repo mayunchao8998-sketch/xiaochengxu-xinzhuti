@@ -1,0 +1,58 @@
+d799 变异总跑　2026-11-23 14:58
+✅ d780_cbk_same_price_not_gap.py
+   原件末行：✅ d780 全部通过（9 项）
+   变异：sync_prices_from_mp.py 里 'if d in seen:\n            continue' → 'if False:\n            continue'（原文出现 1 处）
+   变异末行：❌ d780 2 项不过
+✅ d781_cbk_dup_photo_no_redownload.py
+   原件末行：✅ d781 全部通过（7 项）
+   变异：fetch_cloud_exports.py 里 'todo = [(f, p) for f, p in plan if not os.path.exists(os.path.join(BASE, p))]' → 'todo = [(f, p) for f, p in plan]'（原文出现 1 处）
+   变异末行：❌ d781 3 项不过
+✅ d782_cbk_ctl_records_sha.py
+   原件末行：✅ d782 全部通过（8 项）
+   变异：ctl.py 里 "record_shas(A.step, hide_src=(A.step == '1换入' and IS_REAL))" → 'pass'（原文出现 1 处）
+   变异末行：❌ d782 中途出错（FileNotFoundError：[Errno 2] No such file or directory: '/private/var/folders/yd/_wrb5rh11pj98xt06r468lsc0000gn/T/cbk_drill_ba45a_9l/记录/state.json'），前面 5 项里 4 项不过
+✅ d783_cbk_swap_second_confirm.py
+   原件末行：✅ d783 全部通过（12 项）
+   变异：ctl.py 里 'if b != SFF_NEW[:8]:' → 'if False:'（原文出现 1 处）
+   变异末行：❌ d783 中途出错（FileNotFoundError：[Errno 2] No such file or directory: '/private/var/folders/yd/_wrb5rh11pj98xt06r468lsc0000gn/T/cbk_drill_g2vvogta/o4/换入前旧版/sync_from_flow.py'），前面 9 项里 6 项不过
+✅ d784_cbk_clean_sandbox.py
+   原件末行：✅ d784 全部通过（13 项）
+   变异：ctl.py 里 'got = [lab for (pat, lab) in RULES[:4] if pat.search(txt)]' → 'got = []'（原文出现 1 处）
+   变异末行：❌ d784 2 项不过
+✅ d785_cbk_count_real_periods.py
+   原件末行：✅ d785 全部通过（5 项）
+   变异：sync_prices_from_mp.py 里 'seen.add(d)' → 'pass'（原文出现 1 处）
+   变异末行：❌ d785 3 项不过
+✅ d786_cbk_flow_compare_answer.py
+   原件末行：✅ d786 全部通过（16 项）
+   变异：sync_from_flow.py 里 "cand = by_cs_ledger.get((x['code'], norm_spec(x['spec'])))" → 'cand = None'（原文出现 1 处）
+   变异末行：❌ d786 6 项不过
+✅ d787_cbk_batch_mapping.py
+   原件末行：✅ d787 全部通过（9 项）
+   变异：batch_sync.py 里 "if f.get('path') != d + str(f.get('name')):" → 'if False:'（原文出现 1 处）
+   变异末行：❌ d787 1 项不过
+✅ d788_cbk_batch_watermark.py
+   原件末行：✅ d788 全部通过（7 项）
+   变异：batch_sync.py 里 'return [latest], alerts' → 'return ok, alerts'（原文出现 1 处）
+   变异末行：❌ d788 4 项不过
+✅ d789_cbk_batch_idempotent.py
+   原件末行：✅ d789 全部通过（7 项）
+   变异：batch_sync.py 里 "if os.path.exists(dest) and sha256_file(dest) == f['sha256']:" → 'if False:'（原文出现 1 处）
+   变异末行：❌ d789 4 项不过
+✅ d790_cbk_batch_reconcile.py
+   原件末行：✅ d790 全部通过（10 项）
+   变异：batch_sync.py 里 "elif sha256(b) != f.get('sha256'):" → 'elif False:'（原文出现 1 处）
+   变异末行：❌ d790 7 项不过
+✅ d791_cbk_batch_alerts.py
+   原件末行：✅ d791 全部通过（7 项）
+   变异：batch_sync.py 里 "if newest_any and newest_any.get('status') != 'ok':" → 'if False:'（原文出现 1 处）
+   变异末行：❌ d791 1 项不过
+✅ d792_cbk_batch_rollback.py
+   原件末行：✅ d792 全部通过（8 项）
+   变异：batch_sync.py 里 "if sha256_file(r['local']) != r['sha256']:" → 'if False:'（原文出现 1 处）
+   变异末行：❌ d792 3 项不过
+✅ d793_cbk_shadow_gate.py
+   原件末行：✅ d793 全部通过（7 项）
+   变异：batch_sync.py 里 'if s <= today < e_:' → 'if False:'（原文出现 1 处）
+   变异末行：❌ d793 1 项不过
+✅ d799 全部通过（14 条演练，原件全绿、变异全红）

@@ -2,6 +2,10 @@
 const cloud = require('wx-server-sdk');
 // 2026-09-24 隔离审查（审核定）：日报邮件出了公司就收不回——这里所有出表的备注 / note 一律 maskText，司机电话、证件号一律打码（邮件没有「库管全号」这一支）
 const PIIX = require('./pii.js');
+const { specKey } = require('./speckey.js');   // 2026-10-10 F2 A1：台账的规格分桶键与 App 同一个 specKey
+const money2 = require('./price.js').r2;   // 2026-09-24 定价技术修正 29（Y03）：金额到分用镜像正本 r2，原先 toFixed 两位遇浮点尾巴会少一分
+// 2026-09-24 r89 d181：客户存货台账集合名只许以这一个常量出现（只读，同 api 的写法；字面量散写会被当成别名绕过写入检查）
+const CUST_STOCK_LEDGER = 'customer_stock_ledger';
 const PII = PIIX;
 function expTxt(s) { return PII.maskText(String(s || '')); }   // 和 export/index.js 同名同义——sheetSaleBill 等几段要和 export 一字不差（d36）
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
@@ -10,7 +14,8 @@ const XLSX = require('xlsx-js-style');
 const db = cloud.database();
 const _ = db.command;
 
-const ORG = '山西建投物资贸易有限公司';
+const MB = require('./mailbook.js');
+function orgName() { return MB.get().org; }
 const WH = '闻喜库';
 const MODE_TEXT = { in: '入库', out: '出库', direct: '直发' };
 const STATUS_TEXT = { ok: '已匹配', diff: '数量不符', missing: '未登记', extra: '我方多出',
@@ -65,50 +70,36 @@ function full(d) {
     + ' ' + pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes());
 }
 
-function n3(v) { return Number(Number(v || 0).toFixed(3)); }
+function n3(v) { const x = Number(v); return (v === null || v === undefined || v === '' || !isFinite(x)) ? '' : Number(x.toFixed(3)); }   // 问894/问941：显示格没数不当 0，空着不显示
+function n3v(v) { const x = Number(v); return isFinite(x) ? Number(x.toFixed(3)) : 0; }   // 问941：运算用，没数按 0 参与加减乘/Math.min/.toFixed（显示格用 n3，空串不能进运算）
+// 2026-10-16 X02（D23 原文：用户 09-24「盘螺 6 闻喜库核对时，要用吨，不是件。盘螺是过磅」；落地见 docs/改动文件清单-20260918.md §117「导出各表盘螺那行件数格留空」）：
+// 各表判盘螺只走这一个口子，口径同 api isCoilRow：有 cat 看 cat，没有再看规格名。
+function isCoilRow(it) {
+  if (!it) return false;
+  return it.cat ? String(it.cat) === '盘螺' : String(it.spec || '').indexOf('盘螺') >= 0;
+}
+// 2026-10-16 X12：导出时间精确到分钟（北京时间）
+function exportTime() { return full(new Date()); }
+// 2026-10-16 X09：给"自己拼版式"的表加性补样式（只写 s / z / 列宽，不动合并、行列位置）。
+// opt.hr：表头行（0 起）；opt.fit：true 才按内容重算列宽（模板表不要）；opt.maxW：列宽上限
+const XF = require('./exportfmt.js');   // 问957：版式、重量格、流水结算状态文案两份导出共用一份（正本 shared/exportfmt.js）
+function decorate(ws, opt) { return XF.decorate(XLSX, ws, opt); }
 // 合计格：公式要留（人在 Excel 里增删行能自动跟着变），但缓存值必须写真数。
 // 原来一律写 v:0 —— 桌面 Excel/WPS 打开会重算所以看不出来，可微信内置的文件预览
 // 只渲染缓存值，库房收到的提货申请单合计就是 0。两个都写，哪种阅读器都对。
 function sumCell(ws, addr, from, to, col, val) {
   ws[addr] = { t: 'n', v: Number(Number(val || 0).toFixed(3)), f: 'SUM(' + col + from + ':' + col + to + ')' };
 }
-function n2(v) { return Number(Number(v || 0).toFixed(2)); }
+function n2(v) { return money2(Number(v || 0)); }
 
-// 取价：与小程序前端完全一致——就近沿用（生效日≤发货日的最近一期）+ 周六周日归当周周五
+// 取价：就近沿用（生效日≤发货日的最近一期），非工作日归前一个工作日——算法在取价正本（见下）
 function diaOf(s) { const m = String(s || '').match(/(\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; }
 // 「线材」是高线在发票/报价单上的常见写法，settle 那边已经认了；这里不认的话
 // 同一批货在两侧被归成两个品类、取两个价（差约 100 元/吨）。三份 catOf 必须一致。
 function catOf(s) { s = String(s || ''); if (s.indexOf('盘螺') >= 0) return '盘螺'; if (s.indexOf('高线') >= 0 || s.indexOf('线材') >= 0) return '高线'; return '螺纹钢'; }
-function toCeil(d) { const t = new Date(d + 'T00:00:00Z'); if (isNaN(t.getTime())) return d; const w = t.getUTCDay(); if (w === 6) t.setUTCDate(t.getUTCDate() - 1); else if (w === 0) t.setUTCDate(t.getUTCDate() - 2); return t.toISOString().slice(0, 10); }
-function isWeekend(ymd) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
-  if (!m) return false;
-  const w = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
-  return w === 0 || w === 6;
-}
-function priceOf(prices, spec, date) {
-  const dia = diaOf(spec), cat = catOf(spec), d0 = String(date || '');
-  if (!d0) return 0;
-  const d = toCeil(d0);
-  const ctOf = x => { const t = x ? new Date(x).getTime() : 0; return isNaN(t) ? 0 : t; };
-  let best = null;
-  for (const p of (prices || [])) {
-    if (Number(p.diameter) !== dia) continue;
-    if (String(p.category || '') !== cat) continue;
-    const pd = String(p.date || '');
-    if (!pd || pd > d) continue;
-    // 和 miniprogram/utils/price.js 同一道硬规则：生效日期落在周六周日的报价一律不认。
-    // 把发货日归到周五只挡住了周末当天；到了周一，那条周六的价就成了「日期最晚的一期」，
-    // 从此一直沿用。这份副本原来漏了，导出的采购金额会和小程序长期差一截。
-    if (isWeekend(pd)) continue;
-    // 同一生效日多条时取写入时间更晚的那条（防同日残留旧记录被误用）
-    const ct = ctOf(p.createTime);
-    if (!best || pd > best.pd || (pd === best.pd && ct > best.ct)) {
-      best = { pd: pd, ct: ct, v: Number(p.mill || 0) - Number(p.spread || 0) };
-    }
-  }
-  return best && best.v > 0 ? best.v : 0;
-}
+// 2026-10-04 R6 P1（全计算台账）：原来这里自带一份 toCeil / isWeekend / priceOf，只认周六周日、不认法定节假日和补班日
+//   （09-20 补班周日、09-27、国庆后取价与正本不同）。照 export/index.js（定价技术修正 17）改成转调取价正本 price.js（镜像，自带节假日日历）
+function priceOf(prices, spec, date) { return require('./price.js').priceOf(prices, spec, date); }
 // 全部报价期取回来（服务端一次可取 100 条），展开成扁平价目
 async function loadPrices() {
   const docs = [];
@@ -145,80 +136,47 @@ function normSpecX(s) {
     .toUpperCase();
 }
 // 在库结存与成本：与 miniprogram/utils/price.js 的 stockRemain 同一口径（全系统唯一）——
-// 加权平均，结存 × 该规格全历史加权进价。导出台账的「在库均价／货值」靠它和小程序
+// 先进先出（2026-10-11 起），剩余入库层吨 × 该层进价。导出台账的「在库均价／货值」靠它和小程序
 // 台账页、看板、库存页、经营报告对上同一个数。
 // 2026-08-28 由 FIFO 批次成本改回加权平均：出库成本一直按加权均价结转，在库这头按 FIFO
 // 留批次会让「采购总额 − 出库成本 = 在库货值」对不平，涨价期系统性虚高占用。
 // 取价同 lineCost：已结算行用实际结算价(costPrice，缺则金额÷吨兜底)，未结算按发货当日指导价暂估。
-function stockRemainX(orders, prices) {
-  const map = {};
-  (orders || []).forEach(o => {
-    if (o.voided === true) return;
-    if (o.mode !== 'in' && o.mode !== 'out') return;   // 直发不进库
-    (o.items || []).forEach(it => {
-      const w = Number(it.weight || 0);
-      if (!(w > 0)) return;
-      const k = normSpecX(it.spec);
-      if (!map[k]) map[k] = { inW: 0, inAmt: 0, pricedInW: 0, outW: 0 };
-      if (o.mode === 'in') {
-        // 与 miniprogram/utils/price.js 的 lineCost 同一套兜底：单价与含税金额是结算单上
-        // 两个独立的列，缺哪一列都出现过。只落了金额没落单价时，这里若只读 costPrice
-        // 就把整批货当成「取不到价」，Excel 台账的在库均价和货值会空掉，
-        // 而小程序库存页(金额÷吨兜底)是有数的 —— 两边对不上。
-        const unitP = it.settled === true
-          ? (Number(it.costPrice || 0) > 0
-              ? Number(it.costPrice || 0)
-              : (w > 0 && Number(it.costAmount || 0) > 0 ? Number(it.costAmount) / w : 0))
-          : priceOf(prices, normSpecX(it.spec), o.date);
-        map[k].inW += w;
-        // 金额口径同小程序 lineCost：已结算行优先用结算单上的含税金额，没有才 吨×单价。
-        // 原来一律 吨×单价，而结算单价与含税金额常不相等（不含税/含税、磅差尾差），
-        // Excel 台账与邮件里的在库均价就跟小程序台账、看板差一截（2026-09-17 d66 抓到）。
-        const amt = (it.settled === true && Number(it.costAmount || 0) > 0) ? Number(it.costAmount) : w * unitP;
-        // 分母只算真取到价的吨，否则均价被无价的吨稀释
-        if (unitP > 0) { map[k].inAmt += amt; map[k].pricedInW += w; }
-      } else {
-        map[k].outW += w;
-      }
-    });
-  });
-  const res = {};
-  Object.keys(map).forEach(k => {
-    const g = map[k];
-    const avg = g.pricedInW > 0 ? g.inAmt / g.pricedInW : 0;
-    const left = g.inW - g.outW;
-    // 出库既按 avg 结转，就从「有价的那部分」扣，恒等式才对得平
-    const pricedW = Math.max(0, g.pricedInW - g.outW);
-    res[k] = {
-      weight: Math.max(0, left),
-      cost: Math.max(0, pricedW * avg),   // 金额夹 0：超卖不占资金
-      pricedW: pricedW
-    };
-  });
-  return res;
-}
+// 2026-10-03 V1-1 A2-1（Codex 任务书 §2 A2-1，审核 10-03）：原来本文件自己抄了一份——日报这份用 w > 0 跳过负吨订正、
+//   导出这份算进负吨但已结算负行取不到价（w > 0 才拿金额÷吨），两份都和小程序 price.js 的 stockRemain/lineCost 不同数。
+//   改成直接调 price.js 正本（逐字镜像，preflight【十二】查）：负吨订正、voided、已结算负行单价取正/冲突进待核、无价吨不进均价分母，全同一份。
+//   口径变化：日报邮件的在库吨/均价把负吨订正算进来；在库均价按正本到分取整后再除；取价走正本 priceOf（与小程序同一份节假日归一）。
+function stockRemainX(orders, prices) { return require('./price.js').stockRemain(orders, prices); }
 
 // 一行的采购单价：结算过用实际结算价，没结算用发货当日指导价暂估（建龙价−103）
+// 2026-10-04 R6 B1（全计算台账）：已结算行的单价照取价正本 lineCost 已结算分支取（负数订正行单价取正、只有金额按 |金额|÷|吨|），
+//   原来只认 w > 0 且金额 > 0，负数订正行退回了指导价；两列都没有的已结算行照旧退回指导价暂估
 function purchasePrice(it, date, prices) {
   if (it.settled === true) {
-    if (Number(it.costPrice) > 0) return Number(it.costPrice);
-    // 只落了金额没落单价的已结算行：按 金额÷吨 兜底，与 price.js 的 lineCost 同口径。
-    // 以前这里退回指导价，财务对账表拿到的是暂估价不是结算价（2026-09-02 通篇查抓到）
-    const w = Number(it.weight || 0), a = Number(it.costAmount || 0);
-    if (w > 0 && a > 0) return Number((a / w).toFixed(2));
+    const lc = require('./price.js').lineCost(it, date, prices);
+    if (Number(lc.price) > 0) return Number(lc.price);
   }
   return priceOf(prices, normSpecX(it.spec), date);
 }
+// 一行的采购金额（台账本期采购额）：已结算行照取价正本 lineCost（负数订正行取负金额；金额与单价冲突的记 0、进待核，不静默取其中一列），
+//   与看板 / 报告 / 额度 / qUnitCost 同一个数。原来只认 costAmount > 0，负数订正行和冲突行都按 吨 × 单价 重算。
+//   两列都没有的已结算行、未结算行照旧按 吨 × purchasePrice 暂估
+function purchaseAmount(it, date, prices) {
+  if (it.settled === true) {
+    const lc = require('./price.js').lineCost(it, date, prices);
+    if (lc.priced || lc.priceConflict) return Number(lc.amount || 0);
+  }
+  return money2(Number(it.weight || 0) * purchasePrice(it, date, prices));
+}
 
 // 把二维数组做成一张表，第一行大标题、第二行副信息
-function build(title, sub, header, rows, widths) {
-  const aoa = [[title], [sub], [], header].concat(rows);
+function build(title, sub, header, rows, widths, sub2) {   // 问869-14：sub2 有就占原来的空行位，台账抬头第二行（FIFO 口径＋数据截至）
+  const aoa = [[title], [sub], sub2 ? [String(sub2)] : [], header].concat(rows);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   const last = header.length - 1;
   ws['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: last } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: last } }
-  ];
+  ].concat(sub2 ? [{ s: { r: 2, c: 0 }, e: { r: 2, c: last } }] : []);
   ws['!cols'] = (widths || header.map(() => 14)).map(w => ({ wch: w }));
   return ws;
 }
@@ -263,7 +221,7 @@ function sheetSettle(data, operator) {
   rows.push(['合计', '', '', '', '', '', '', '', '', n3(qSum), n3(ourSum), n3(dSum), '', n2(aSum), n2(tSum), '']);
 
   return build(
-    ORG + '　' + WH + '　结算对账表',
+    orgName() + '　' + WH + '　结算对账表',
     '制表人：' + (operator || '') + '　制表日期：' + stamp() + '　结算单行数：' + (data.result || []).length,
     ['序号', '对账状态', '单据编号', '车牌号', '发货日期', '项目单位', '所在地', '规格', '牌号',
      '结算数量(吨)', '登记数量(吨)', '数量差异(吨)', '含税单价(元/吨)', '含税金额(元)', '税额(元)', '备注'],
@@ -276,9 +234,24 @@ function sheetSettle(data, operator) {
 const CN = require('./custname.js');   // 2026-09-23 待办 1.8：与小程序 utils/custname.js 逐字镜像
 // 2026-09-23 待办 1.10（D13）：经办、业务经理、改单人一律「单位 · 姓名」/「公司 · 姓名」——单据上只存了姓名，导出时按账号名录补（同 api loadPeople）
 let PEOPLE = {};
+// 2026-10-03 A2-4：按 _id 游标读全（不用 skip，中途有人改不漏不重）；读满 200 页（二十万条）再探一条，还有就照抛——不拿部分当全量
+async function readById(coll, where, field) {
+  const out = [];
+  let last = '';
+  const q = function (n) { let c = db.collection(coll).where(last ? (where ? _.and([where, { _id: _.gt(last) }]) : { _id: _.gt(last) }) : (where || {})); if (field) c = c.field(field); return c.orderBy('_id', 'asc').limit(n).get(); };
+  for (let pg = 0; pg < 200; pg++) {
+    const d = ((await q(1000)) || {}).data || [];
+    out.push.apply(out, d);
+    if (d.length < 1000) return out;
+    last = String(d[d.length - 1]._id);
+  }
+  if ((((await q(1)) || {}).data || []).length) { const err = new Error(coll + ' 超过二十万条没读全'); err.tooMany = true; throw err; }
+  return out;
+}
 async function loadPeople() {
   try {
-    const r = await db.collection('users').field({ name: true, role: true, orgUnit: true, company: true }).limit(1000).get();
+    // 2026-10-03 A2-4：名录分页读全（原 limit 1000，过千人后面的人显示成光名字）；到二十万条还没读完按读失败（同原来 catch：不带单位）
+    const r = { data: await readById('users', null, { _id: true, name: true, role: true, orgUnit: true, company: true }) };
     PEOPLE = CN.buildPeople(r.data || []);
   } catch (err) { PEOPLE = {}; }
 }
@@ -288,6 +261,19 @@ function pn(v, co) {
   if (m) return pn(m[1], co) + '（代' + CN.nameLabel(m[2], PEOPLE) + '）';
   return CN.opLabel(s, co, '', PEOPLE);
 }
+// 2026-09-25 审核 5ab 51c：出库单「资料待补：缺项」（同 export 的 sfxNote / sfxLack，装订清单、流水表、对账表同一句）；salesFix 是库里读的订单自带
+function sfxNote(o) {
+  // 2026-09-25 审核 5an 51e：关键缺项已转异常的写「异常：资料缺失（缺：车号）」，缺项按名称表从 excFields 转，不印 excNote 原文
+  if (o && o.exception === true && o.excType === '资料缺失' && Array.isArray(o.excFields) && o.excFields.length) {
+    const L0 = { driver: '司机', driverPhone: '司机电话', driverIdNo: '证件号', truck: '车号' }, f0 = o.excFields.map(function (k) { return L0[k]; }).filter(Boolean);
+    if (f0.length) return '异常：资料缺失（缺：' + f0.join('、') + '）';
+  }
+  const fx = o && o.salesFix;
+  if (!fx || (fx.status !== 'pending' && fx.status !== 'cannot')) return '';
+  const L = { driver: '司机', driverPhone: '司机电话', driverIdNo: '证件号', truck: '车号' };
+  const f = (Array.isArray(fx.fields) ? fx.fields : []).map(function (k) { return L[k]; }).filter(Boolean);
+  return '资料待补' + (f.length ? '：' + f.join('、') : '');
+}
 async function sheetFlow(start, end, operator) {
   // 分页拉全，避免超过 1000 单被静默截断、流水少行
   const where = { voided: _.neq(true), date: _.gte(start).and(_.lte(end)) };
@@ -295,15 +281,21 @@ async function sheetFlow(start, end, operator) {
   for (;;) {
     const r = await db.collection('orders').where(where)
       .orderBy('date', 'asc').orderBy('createTime', 'asc')
-      .skip(skip).limit(1000).get();
+      // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+      .orderBy('_id', 'asc').skip(skip).limit(1000).get();
     orders = orders.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
     skip += 1000;
   }
+  // 2026-10-16 审核裁定：经营金额只算公司自营，寄存货（stockOwner 非空）的入库、出库不进采购额、销售额与台账结存（寄存数量账另有单位寄存货数量表）
+  orders = orders.filter(MB.owned);   // 问1203：账本显式＝自营('')
 
   const prices = await loadPrices();
   const rows = [];
-  let i = 0, wSum = 0, pSum = 0, cSum = 0, sSum = 0;
+  let i = 0;
+  const byM = {};   // 问869-13（与 export/index.js 同）：按入库／出库／直发各记一份，合计分类型出，不混加
+  // 2026-09-24 同步线 S6 3-1 / 3-2（规格-S3S4S6 §九）：末尾隐藏列要的回款依据——方案上真实存在的付款凭证（只认云存储里还在的文件）
+  const hid = await flowHiddenCtx(orders);
 
   orders.forEach(o => {
     (o.items || []).forEach((it, k) => {
@@ -320,19 +312,20 @@ async function sheetFlow(start, end, operator) {
       // 未结算才按 重量×暂估单价 计
       const cAmt = !isBuy ? 0
         : (settledOk ? Number(it.costAmount || 0)
-                     : Number((Number(it.weight || 0) * cPrice).toFixed(2)));
+                     : money2(Number(it.weight || 0) * cPrice));
       const est = isBuy && !settledOk && cPrice > 0;
       // 采购单价列：已结算行显示含税单价(=含税金额÷重量)，保证「单价×吨=金额」逐行对得上；
       // 否则会出现 costPrice(不含税)×吨 ≠ costAmount(含税) 的对不上
       const cPriceShow = (settledOk && Number(it.weight) > 0)
-        ? Number((Number(it.costAmount) / Number(it.weight)).toFixed(2)) : cPrice;
-      wSum += Number(it.weight || 0);
-      pSum += Number(it.pieces || 0);
-      cSum += cAmt;
+        ? money2(Number(it.costAmount) / Number(it.weight)) : cPrice;
+      const bm = byM[o.mode] || (byM[o.mode] = { w: 0, p: 0, c: 0, s: 0 });
+      bm.w += Number(it.weight || 0);
+      if (!isCoilRow(it)) bm.p += Number(it.pieces || 0);   // 2026-10-16 X01：盘螺件数格是空的（D23），合计也不加
+      bm.c += cAmt;
       // 销售额口径（已定）：出库 + 直发全算，不分对内保供还是对外销售。
       // 与经营报告一致。原来这里只加对外，导致同一个月报表 65 万、这张表 20 万。
       const isSale = (o.mode !== 'in');
-      sSum += isSale ? Number(it.saleAmount || 0) : 0;
+      bm.s += isSale ? Number(it.saleAmount || 0) : 0;
       rows.push([
         i, showCode(o), MODE_TEXT[o.mode] || '',
         o.channel === 'internal' ? '对内保供' : (o.channel === 'external' ? '对外销售' : ''),
@@ -340,8 +333,10 @@ async function sheetFlow(start, end, operator) {
         o.date || '', o.opTime || '', it.truck || o.truck || '', it.driver || o.driver || '',
         o.party || '', o.ticketNo || '',
         it.spec || '', it.grade || '', it.heat || '',
-        Number(it.pieces || 0), n3(it.weight),
-        isBuy ? n2(cPriceShow) : '', isBuy ? n2(cAmt) : '',
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (isCoilRow(it) ? '' : Number(it.pieces || 0)), n3(it.weight),
+        // 2026-10-09 K 路 5：取不到价（未结算且当日没指导价、结算单两列都没有）的进货行印「待核」，不印 0
+        isBuy ? (Number(cPriceShow) > 0 || settledOk ? n2(cPriceShow) : '—') : '', isBuy ? (Number(cPriceShow) > 0 || settledOk ? n2(cAmt) : '—') : '',
         isSale ? n2(it.salePrice) : '', isSale ? n2(it.saleAmount) : '',
         // 凭证：入库看照片；销售出库的凭证是库房盖章出库单（按车一张，新老结构都认），
         // 以前只看 photos，出库单这一列恒为「缺」
@@ -349,31 +344,205 @@ async function sheetFlow(start, end, operator) {
         // 结算状态必须按**这一行**判，不能用整单的 settleStatus：
         // 部分结算的单会出现「这行是真金实价却印未结算」，或更糟——
         // 「这行是按指导价暂估的，却盖章说已结算」，拿去跟钢厂核就是错账。
-        (it.settled === true) ? '已结算' : (est ? '未结算(暂估)' : '未结算'),
+        XF.flowSettleText(o, it, est),   // 问358：内部寄存入库不结算，状态列留空；出库单看销售结算（问957）
         pn(o.operator, o.party), full(o.createTime),   // 2026-09-23 待办 1.8（D11）：经办客户只印公司名
         k === 0 ? require('./pii.js').maskText(o.remark || '') : ''   // 2026-09-24 个人信息出口 #36：邮件出了公司就收不回，备注里的号码打码
-      ]);
+      ].concat(flowHiddenCols(o, it, hid, false), [k === 0 ? sfxNote(o) : '', flowPayStatus(o)], flowTailCols(o, hid)));   // 2026-09-28 V5（用户定：本版改导出）：最末一列「回款状态」   // 2026-09-25 审核 5ab 51c：隐藏列之后再加一列「资料待补」（可见），前面列位一格不动
     });
   });
 
   rows.push([]);
-  rows.push(['合计', '', '', '', '', '', '', '', '', '', '', '', '',
-    pSum, n3(wSum), '', n2(cSum), '', n2(sSum), '', '', '', '', '']);
+  ['in', 'out', 'direct'].forEach(function (m) {   // 问869-13：合计按入库／出库／直发各出一行（列位不变；S6：合计行补空格，保持列位）
+    const t = byM[m]; if (!t) return;
+    rows.push(['合计（' + MODE_TEXT[m] + '）', '', '', '', '', '', '', '', '', '', '', '', '',
+      t.p, n3(t.w), '', n2(t.c), '', n2(t.s), '', '', '', '', ''].concat(FLOW_HIDDEN.map(() => ''), ['', ''], FLOW_TAIL.map(() => '')));
+  });
+  // S3 墓碑：小程序里删掉的行附在合计之后（不进合计），隐藏列 deleted=true；Mac 端按它把总表那一行标「已删 · 待核」，不自动删
+  orders.forEach(o => (o.lineTombs || []).forEach(t => {
+    rows.push(['', showCode(o), MODE_TEXT[o.mode] || '', '', o.date || '', '', t.truck || o.truck || '', '', o.party || '', o.ticketNo || '',
+      t.spec || '', '', '', '', '', '', '', '', '', '', '', '', '', '（已删）'].concat(flowHiddenCols(o, t, hid, true), ['', ''], flowTailCols(o, hid)));
+  }));
 
-  return build(
-    ORG + '　' + WH + '　出入库流水表',
+  const ws = build(
+    orgName() + '　' + WH + '　出入库流水表',
     '统计期间：' + start + ' 至 ' + end + '　制表人：' + (operator || '') + '　制表日期：' + stamp(),
     ['序号', '单据编号', '类型', '结算方式', '业务日期', '装卸时间', '车牌号', '司机',
      '供货/收货单位', '提货通知单号', '规格', '牌号', '炉批号',
      '件数', '理论重量(吨)', '采购单价(元/吨)', '采购金额(元)', '销售单价(元/吨)', '销售金额(元)',
-     '凭证', '结算状态', '登记人', '登记时间', '备注'],
+     '凭证', '结算状态', '登记人', '登记时间', '备注'].concat(FLOW_HIDDEN, ['资料待补', PAY_COL], FLOW_TAIL),
     rows,
-    [6, 16, 8, 10, 12, 10, 12, 10, 18, 16, 16, 10, 14, 8, 13, 15, 14, 15, 14, 7, 10, 10, 17, 18]
+    [6, 16, 8, 10, 12, 10, 12, 10, 18, 16, 16, 10, 14, 8, 13, 15, 14, 15, 14, 7, 10, 10, 17, 18].concat(FLOW_HIDDEN.map(() => 0), [18, 10], FLOW_TAIL.map(() => 0))
   );
+  // 隐藏列：列宽 0 + hidden，不改前面任何一列的顺序和名字（Mac 端 recon_tables 按列位读）；标题合并只到可见列
+  ws['!cols'] = ws['!cols'].map((c, ci) => (ci >= 24 && ci < 24 + FLOW_HIDDEN.length) || ci >= 26 + FLOW_HIDDEN.length ? { wch: 0, hidden: true } : c);   // 2026-09-28 V5 ⑥：末尾 FLOW_TAIL 两列也隐藏   // 2026-09-25 51c：最后一列「资料待补」可见
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 23 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: 23 } }];
+  return ws;
+}
+// 2026-09-24 同步线 S6 3-5（规格-S5S7 §八、演练断言 5-1 / 5-5 / 5-8）：客户存货表——按货主公司（单据固定的 companyKey）× 规格，
+// 五列 balance（账面）/ available（可用）/ reserved（待执行占用）/ inTransit（已导出在途）/ frozen（冻结差异），同一截至时刻 cutoffAt；
+// 算法调 custstock.availOf（和 api 页面、提交校验同一份，preflight【十二】逐字核）。只有客户货权，不出我方经营库存、成本、资金
+async function buildCustStockBook(cutoffAt) {
+  const CUST = require('./custstock.js');
+  // 2026-09-24 r89 d181：pull 收集合对象（不收集合名），台账那处只以 collection(CUST_STOCK_LEDGER) 出现，d181 的别名检查才认得出是只读
+  // 2026-09-26 审核 5co 并进 57：读失败照实抛（原来按空算，台账读不出来会出一张「全是 0」的客户存货表）；调用处接住、这次不出这张表、写进批次说明
+  // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+  const pull = async (c, where) => { let out = [], skip = 0; for (;;) { const r = await c.where(where).orderBy('_id', 'asc').skip(skip).limit(1000).get(); out = out.concat(r.data || []); if (!r.data || r.data.length < 1000) break; skip += 1000; } return out; };
+  const led = await pull(db.collection(CUST_STOCK_LEDGER), { spec: _.exists(true) });
+  const jobs = await pull(db.collection('customer_stock_jobs'), { direction: 'out', status: _.in(['keeper_export', 'wenxi_pending', 'keeper_confirm', 'exception']) });
+  const diffs = await pull(db.collection('diff_cases'), { status: 'open' });
+  // 2026-09-27 57b（规格-57b §2 末行）：未核清的规格可用那格写「核对中」，不出数——按这家已办完的单现算 holdOf（和出库闸同一份）；读失败照实抛，这次不出表
+  const done = await pull(db.collection('customer_stock_jobs'), { status: 'completed' });
+  const keyOf = x => String((x && (x.companyKey || x.company || x.customerOpenid)) || '');
+  const groups = {};
+  const g = k => groups[k] || (groups[k] = { name: '', led: [], jobs: [], diffs: [], done: [] });
+  led.forEach(x => { const G = g(keyOf(x)); G.led.push(x); if (!G.name && x.company) G.name = String(x.company); });
+  jobs.forEach(x => g(keyOf(x)).jobs.push(x));
+  // 2026-09-27 T1 返修 ③（审核 5gf）：差异归到哪家和出库闸同一把键（coDocWhere：公司键对上，或 openid 对上），不按公司名兜底；
+  // 公司键、openid 都空的（归属不明）不归哪家，下面每家算未核清时都带上（按它涉及的规格，CUST.orphanDiffHold）
+  const coOf = {}, oidOf = {};
+  Object.keys(groups).forEach(k => { groups[k].led.concat(groups[k].jobs).forEach(x => { if (x.companyKey) (coOf[String(x.companyKey)] = coOf[String(x.companyKey)] || {})[k] = 1; if (x.customerOpenid) (oidOf[String(x.customerOpenid)] = oidOf[String(x.customerOpenid)] || {})[k] = 1; }); });
+  const orphans = [];
+  diffs.forEach(x => {
+    const ck = String((x && x.companyKey) || ''), oid = String((x && x.customerOpenid) || '');
+    if (!ck && !oid) { orphans.push(x); return; }
+    Object.keys(Object.assign({}, ck && coOf[ck], oid && oidOf[oid])).forEach(k => groups[k].diffs.push(x));
+  });
+  const ledByJob = {};
+  led.forEach(x => { if (x.jobId !== undefined && x.jobId !== null) (ledByJob[String(x.jobId)] = ledByJob[String(x.jobId)] || []).push(x); });
+  done.forEach(x => { if (groups[keyOf(x)]) groups[keyOf(x)].done.push(x); });
+  const orphanJobs = done.concat(jobs);
+  const aoa = [['客户存货（货主 × 规格）'], ['截至 ' + cutoffAt], ['公司', 'companyKey', '规格', 'balance', 'available', 'reserved', 'inTransit', 'frozen', 'cutoffAt']];
+  let n = 0;
+  Object.keys(groups).sort().forEach(k => {
+    const G = groups[k], seen = {}, hr = [];
+    G.led.concat(...G.done.map(j => ledByJob[String(j._id)] || [])).forEach(x => { if (!seen[String(x._id)]) { seen[String(x._id)] = 1; hr.push(x); } });
+    const av = CUST.availOf(G.led, G.jobs, G.diffs, CUST.orphanDiffHold(CUST.holdOf(G.done, hr, G.diffs), orphans, orphanJobs));
+    Object.keys(av).sort().forEach(sp => {
+      const x = av[sp];
+      if (!x.book && !x.reserved && !x.inTransit && !x.frozen) return;
+      aoa.push([G.name || k, k, sp, x.book, x.held ? '核对中' : x.avail, x.reserved, x.inTransit, x.frozen, cutoffAt]); n++;
+    });
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [24, 24, 16, 12, 12, 12, 12, 12, 26].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '客户存货');
+  return { buf: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), count: n };
+}
+// 2026-10-04 A16（整体任务书定稿 ⑩-10；寄存货第八版 §2.5 第 7 条、§6.2 E1）：单位寄存货数量表——单位 × 规格，同一截至时刻，只数量不带金额；
+// 结存只读 unit_stock_bal；在办出库单读 unit_stock_jobs，_id 游标分页 limit(100)、不用 skip，按 jobId 去重；
+// 在办单合计和 bal 的已批占用、在途对不上时，只在该规格标「导出时点不一致，次日复核」（X2）。不开差异、不写 heldBy、不写任何集合；读失败照实抛
+const UNIT_STOCK_BAL = 'unit_stock_bal', UNIT_STOCK_JOBS = 'unit_stock_jobs';
+async function buildUnitStockBook(cutoffAt, unitOk) {
+  const keepU = typeof unitOk === 'function' ? unitOk : function () { return true; };   // 问1305-07：只出本账本单位的行
+  const cursor = async (c, where) => {
+    let out = [], last = null;
+    for (;;) {
+      const w = Object.assign({}, where); if (last !== null) w._id = _.gt(last);
+      const r = await c.where(w).orderBy('_id', 'asc').limit(100).get();
+      const d = r.data || []; out = out.concat(d);
+      if (d.length < 100) break; last = d[d.length - 1]._id;
+    }
+    return out;
+  };
+  const bal = (await cursor(db.collection(UNIT_STOCK_BAL), { unit: _.exists(true) })).filter(function (b) { return keepU(b.unit); });
+  const jc = db.collection(UNIT_STOCK_JOBS);
+  const seen = {}, jobs = [];
+  (await cursor(jc, { direction: 'out', status: 'keeper_export' })).concat(await cursor(jc, { direction: 'out', exported: true }))
+    .forEach(j => { const k = String(j._id); if (!seen[k] && keepU(j.unit)) { seen[k] = 1; jobs.push(j); } });
+  const mil = v => Math.round(Number(v || 0) * 1000);
+  const want = {};
+  const add = (j, rows, f) => (rows || []).forEach(r => { const k = String(j.unit) + '|' + String(r.specKey); const w = want[k] || (want[k] = { rp: 0, rm: 0, tp: 0, tm: 0 }); w[f + 'p'] += Number(r.pieces || 0); w[f + 'm'] += mil(r.weight); });
+  jobs.forEach(j => {
+    if (j.status === 'canceled') return;
+    if (j.exported === true) add(j, j.residualRows || j.approvedRows, 't');
+    else if (j.status === 'keeper_export') add(j, j.approvedRows, 'r');
+  });
+  const t3 = m => m / 1000;
+  const aoa = [['单位寄存货（单位 × 规格）'], ['截至 ' + cutoffAt],
+    ['单位', '规格', '账面（件）', '账面（吨）', '已批占用（件）', '已批占用（吨）', '在途（件）', '在途（吨）', '冻结（件）', '冻结（吨）', '可用（件）', '可用（吨）', '备注', '截至']];
+  let n = 0;
+  bal.slice().sort((a, b) => (String(a.unit) + '|' + String(a.spec)).localeCompare(String(b.unit) + '|' + String(b.spec))).forEach(b => {
+    const bp = Number(b.bookPieces || 0), rp = Number(b.reservedPieces || 0), tp = Number(b.inTransitPieces || 0), fp = Number(b.frozenPieces || 0);
+    const bm = mil(b.book), rm = mil(b.reserved), tm = mil(b.inTransit), fm = mil(b.frozen);
+    if (!bp && !bm && !rp && !rm && !tp && !tm && !fp && !fm) return;
+    const held = Array.isArray(b.heldBy) && b.heldBy.length > 0;
+    const w = want[String(b.unit) + '|' + String(b.specKey)] || { rp: 0, rm: 0, tp: 0, tm: 0 };
+    const off = w.rp !== rp || w.rm !== rm || w.tp !== tp || w.tm !== tm;
+    aoa.push([String(b.unit || ''), String(b.spec || ''), bp, t3(bm), rp, t3(rm), tp, t3(tm), fp, t3(fm),
+      held ? '核对中' : Math.max(0, bp - rp - tp - fp), held ? '核对中' : t3(Math.max(0, bm - rm - tm - fm)),
+      off ? '导出时点不一致，次日复核' : '', cutoffAt]);
+    n++;
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [20, 16, 11, 11, 13, 13, 11, 11, 11, 11, 11, 11, 24, 26].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '单位寄存货');
+  return { buf: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }), count: n };
+}
+// 2026-09-24 同步线 S6 3-1（规格-S3S4S6 §九）：流水表末尾的隐藏列，表头原文就是字段名
+const FLOW_HIDDEN = ['orderId', 'lineId', 'vehicleId', 'deleted', 'rev', 'payEvidence', 'payProofIds', 'receiptId', 'docStatus', 'docStatusText', 'voided', 'companyKey', 'sfn', 'lineHash'];
+// 回款依据只说凭证在不在（**不等于已回款**，Codex 第五轮）：方案上有、且云存储里真实存在的付款凭证 → 「已有付款凭证」，否则「待财务核对」。
+// 云端 payStatus / payMode 在这几列里不读不改（payStatus 原值另起一列「回款状态（系统记载）」，见 flowPayStatus）；receiptId（核实过的到账记录）现在系统里还没有，这一列全空
+async function flowHiddenCtx(orders) {
+  const pids = Array.from(new Set(orders.map(o => String(o.planId || '')).filter(Boolean)));
+  const proofOf = {}, proofErr = {};
+  for (let k = 0; k < pids.length; k += 50) {
+    // 2026-09-27 71：付款凭证读失败——这几张计划名下的行回款依据写「没读出来」（原来当没凭证，全写「待财务核对」）
+    const r = await db.collection('plans').where({ _id: _.in(pids.slice(k, k + 50)) }).field({ payProof: true }).get().catch(() => null);
+    if (!r) { pids.slice(k, k + 50).forEach(id => { proofErr[id] = true; }); continue; }
+    (r.data || []).forEach(p => { proofOf[String(p._id)] = (Array.isArray(p.payProof) ? p.payProof : []).map(String).filter(Boolean).slice(0, 9); });
+  }
+  const all = Array.from(new Set([].concat.apply([], Object.keys(proofOf).map(k => proofOf[k]))));
+  const alive = {};
+  for (let k = 0; k < all.length; k += 50) {
+    const r = await cloud.getTempFileURL({ fileList: all.slice(k, k + 50) }).catch(() => null);
+    ((r && r.fileList) || []).forEach(f => { if (f && Number(f.status) === 0) alive[String(f.fileID)] = true; });
+  }
+  // 2026-09-28 V5 ⑥ 审核（Codex 讨论稿 :39 第 4 条「没有撤单/改单/差异标记」）：本批单有没有未结差异（diff_cases bizType=order、open；2026-10-04 C21 删复核，旧 review 按已结案），读失败记「没读出来」
+  const oids = Array.from(new Set(orders.map(o => String(o._id || '')).filter(Boolean)));
+  const diffOf = {}, diffErr = {};
+  for (let k = 0; k < oids.length; k += 50) {
+    const r = await db.collection('diff_cases').where({ bizType: 'order', bizId: _.in(oids.slice(k, k + 50)), status: 'open' }).field({ bizId: true }).limit(1000).get().catch(() => null);
+    if (!r) { oids.slice(k, k + 50).forEach(id => { diffErr[id] = true; }); continue; }
+    (r.data || []).forEach(d => { diffOf[String(d.bizId)] = true; });
+  }
+  return { proofOf: proofOf, alive: alive, proofErr: proofErr, diffOf: diffOf, diffErr: diffErr };
+}
+// 2026-09-28 V5 ⑥ 审核：「回款状态」之后再追加的隐藏列，前面列位一格不挪。editCount 取 orders.editCount（改单审批通过才加一，api 改单批准处），
+// diffOpen：有未结差异 true、没有 false、读失败「没读出来」。Mac 端 sync_from_flow 只认 editCount==0、diffOpen==false 为绿灯
+// 2026-09-28 V5 ⑨ 审核：运维订正（api actFixOrderRows）不加 editCount，再追加隐藏列 fixCount——数 logs 里这三种 act（logOf 字段 act，api:738），历史订正也算
+const FIX_ACTS = ['按凭证订正单据', '订正单号', '订正复位：撤销销售结算'];
+const FLOW_TAIL = ['editCount', 'diffOpen', 'fixCount'];
+function flowTailCols(o, hid) {
+  const id = String(o._id || '');
+  return [Number(o.editCount || 0), (hid.diffErr || {})[id] ? '没读出来' : ((hid.diffOf || {})[id] ? 'true' : 'false'),
+    (o.logs || []).filter(l => l && FIX_ACTS.indexOf(l.act) >= 0).length];
+}
+// 2026-09-28 V5（用户定：本版改导出）：取 orders.payStatus 原值，入库行留空。只进每日内部邮件和云存储 exports/，不进小程序里各岗能导的流水表（export/index.js）
+// 2026-09-28 rel-0929（Codex 20b6899 意见，审核转）：paid 多是建单时按对外先款后货直接置的（api actAddOrderBody、actReviewPlan），不是到账核实——
+//   列名改「回款状态（系统记载）」，值只说系统里记的是什么：paid 系统记载已付、unpaid 系统记载未付、空或没字段 系统未记载、别的值原样带出
+const PAY_COL = '回款状态（系统记载）';
+function flowPayStatus(o) {
+  if (o.mode === 'in') return '';
+  const v = o.payStatus;
+  if (v === 'paid') return '系统记载已付';
+  if (v === 'unpaid') return '系统记载未付';
+  if (v === undefined || v === null || v === '') return '系统未记载';
+  return '系统记载未知·' + String(v);
+}
+function flowHiddenCols(o, it, hid, tomb) {
+  const ST = require('./state12.js');
+  const st = ST.of('order', o) || {};
+  const pf = ((hid.proofOf || {})[String(o.planId || '')] || []).filter(f => (hid.alive || {})[f]);
+  const lh = require('crypto').createHash('sha1').update([it.truck || o.truck || '', it.spec || '', String(Math.round(Number(it.pieces) || 0)), Number(it.weight || 0).toFixed(3), Number(it.salePrice || 0)].join('|')).digest('hex').slice(0, 8);
+  return [String(o._id || ''), String(it.lineId || ''), String(o.vehicleId || ''), tomb ? 'true' : '', Number(o.rev || 0),
+    (hid.proofErr || {})[String(o.planId || '')] ? '没读出来' : (pf.length ? '已有付款凭证' : '待财务核对'), pf.join(','), '', String(st.code || ''), String(st.label || ''), o.voided === true ? 'true' : 'false',
+    typeof o.companyKey === 'string' ? o.companyKey : '', o.mode === 'in' ? String(o.ticketNo || '') : '', tomb ? '' : lh];
 }
 
 // ---------- 库存台账 ----------
 async function sheetLedger(start, end, operator) {
+  // 2026-10-10 用户令「未来单不算在库」：台账结存（期初、期末、在库均价）只计业务日 ≤ 今天北京日的单；期间终点在今天之后的，按今天截止。
+  const cap = require('./bjday.js').bjDay(Date.now()), endQ = end > cap ? cap : end;
   const grp = {
     _id: '$items.spec',
     inW: _.aggregate.sum(_.aggregate.cond({ if: _.aggregate.eq(['$mode', 'in']), then: '$items.weight', else: 0 })),
@@ -384,17 +553,20 @@ async function sheetLedger(start, end, operator) {
   };
 
   const pre = await db.collection('orders').aggregate()
-    .match({ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.lt(start) })
+    .match(_.and([{ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.lt(start).and(_.lte(cap)) }, MB.ownerWhere(_)]))
     .unwind('$items').group(grp).limit(1000).end();
 
   const cur = await db.collection('orders').aggregate()
-    .match({ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.gte(start).and(_.lte(end)) })
+    .match(_.and([{ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.gte(start).and(_.lte(endQ)) }, MB.ownerWhere(_)]))
     .unwind('$items').group(grp).limit(1000).end();
+  // 2026-10-03 A2-4：聚合只回前 1000 组，到 1000 组按没读全明确失败（同 ai/stockagg GROUP_MAX），不拿截掉的规格出台账
+  if ((pre.list || []).length >= 1000 || (cur.list || []).length >= 1000) { const err = new Error('台账按规格超过 1000 组没读全'); err.tooMany = true; throw err; }
 
   // 本期采购金额按暂估口径（结算过用实际、没结算按当日指导价暂估），与流水表/APP台账一致；
   // 不再用聚合里的 costAmount（未结算恒 0）导致导出台账金额偏小、和另两处对不上
   const prices = await loadPrices();
-  const buyWhere = { voided: _.neq(true), mode: 'in', date: _.gte(start).and(_.lte(end)) };
+  // 2026-10-16 审核裁定：经营金额只算公司自营，寄存货（stockOwner 非空）的入库、出库不进采购额、销售额与台账结存（寄存数量账另有单位寄存货数量表）
+  const buyWhere = _.and([{ voided: _.neq(true), mode: 'in', date: _.gte(start).and(_.lte(endQ)) }, MB.ownerWhere(_)]);
   let buys = [], bskip = 0;
   for (;;) {
     const br = await db.collection('orders').where(buyWhere).orderBy('_id', 'asc').skip(bskip).limit(1000).get();
@@ -404,65 +576,92 @@ async function sheetLedger(start, end, operator) {
   }
   const estAmt = {};
   buys.forEach(o => (o.items || []).forEach(it => {
-    const cp = purchasePrice(it, o.date, prices);
-    // 已结算判定与流水表/小程序 lineCost 统一：只看 settled + 有含税金额，不再卡 costPrice>0
-    // （结算单缺不含税单价列时 costPrice 可能为0但 costAmount>0，不能因此回退暂估）
-    const settledOk = it.settled === true && Number(it.costAmount) > 0;
-    const a = settledOk ? Number(it.costAmount || 0) : Number((Number(it.weight || 0) * cp).toFixed(2));
-    estAmt[it.spec] = (estAmt[it.spec] || 0) + a;
+    // 2026-10-04 R6 B1：行金额走 purchaseAmount（已结算行同取价正本 lineCost，含负数订正行、金额与单价冲突行）
+    const a = purchaseAmount(it, o.date, prices);
+    const ek = specKey(it.spec);   // 2026-10-04 R6 B2：照 export/index.js（定价技术修正 20 / Y27）按 normSpec 归一分组，原来按原规格串分组
+    estAmt[ek] = n2((estAmt[ek] || 0) + a);
   }));
+
+  // 2026-10-04 R6 B2：聚合按原文规格出来的，这里再按 normSpec 合并；显示用头一个见到的写法（同 export/index.js）
+  const shown = {};
+  const mergeN = function (list) {
+    const m = {};
+    (list || []).forEach(function (r) {
+      const k = specKey(r._id);
+      if (!shown[k]) shown[k] = r._id;
+      const x = m[k] || (m[k] = { _id: k, inW: 0, outW: 0 });
+      x.inW += Number(r.inW || 0); x.outW += Number(r.outW || 0);
+    });
+    return Object.keys(m).map(function (k) { return m[k]; });
+  };
+  pre.list = mergeN(pre.list); cur.list = mergeN(cur.list);
 
   const begin = {};
   pre.list.forEach(r => { begin[r._id] = (r.inW || 0) - (r.outW || 0); });
 
-  // 在库均价：与小程序台账页同一加权平均口径（在库成本 ÷ 取到价的在库吨）。
-  // 2026-08-28 起全系统由 FIFO 改回加权平均，见上面 stockRemainX 的注释。
+  // 在库均价：与小程序台账页同一先进先出口径（2026-10-11 起）（在库成本 ÷ 取到价的在库吨）。
+  // 2026-10-11 起全系统在库改先进先出，见上面 stockRemainX 的注释。
   // 需要截至期末的全量 in/out 单据（结存靠提货单扣减，只取本期或只取入库都算不对）。
   let allIO = [], askip = 0;
   for (;;) {
     const ar = await db.collection('orders')
-      .where({ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.lte(end) })
+      .where(_.and([{ voided: _.neq(true), mode: _.in(['in', 'out']), date: _.lte(endQ) }, MB.ownerWhere(_)]))
       .orderBy('_id', 'asc').skip(askip).limit(1000).get();
     allIO = allIO.concat(ar.data || []);
     if (!ar.data || ar.data.length < 1000) break;
     askip += 1000;
   }
-  const rem = stockRemainX(allIO, prices);
-  const avgOf = spec => {
-    const rr = rem[normSpecX(spec)];
-    return (rr && rr.pricedW > 0) ? (rr.cost / rr.pricedW) : 0;
-  };
+  const pool = require('./price.js').stockLayers(allIO, prices, undefined, MB.get().owner || '');   // 问1299-11：显式传本账。问448：不再给均价，期末结存按先进先出拆到每个没出完的入库批次
+  const rem = require('./price.js').stockShape(pool);
+  const unitOfLot = {};   // 层号 → 该批进价（元/吨，取不到价为 null）
+  require('./fifo.js').fifoLayerLeft(pool.R).forEach(L => { unitOfLot[L.id] = L.unit; });
+  const remOfX = spec => rem[specKey(spec)] || null;   // 2026-10-09 K 路 5：无价吨、超卖吨照正本
 
   const map = {};
   cur.list.forEach(r => {
-    map[r._id] = { spec: r._id, begin: begin[r._id] || 0, inW: r.inW || 0, outW: r.outW || 0, inAmt: estAmt[r._id] || 0 };
+    map[r._id] = { spec: shown[r._id] || r._id, begin: begin[r._id] || 0, inW: r.inW || 0, outW: r.outW || 0, inAmt: estAmt[r._id] || 0 };
     delete begin[r._id];
   });
   Object.keys(begin).forEach(k => {
-    if (Math.abs(begin[k]) > 0.0001) map[k] = { spec: k, begin: begin[k], inW: 0, outW: 0, inAmt: 0 };
+    if (Math.abs(begin[k]) > 0.0001) map[k] = { spec: shown[k] || k, begin: begin[k], inW: 0, outW: 0, inAmt: 0 };
   });
 
   const rows = [];
-  let i = 0, b = 0, iw = 0, ow = 0, e = 0, amt = 0;
+  let i = 0, b = 0, iw = 0, ow = 0, e = 0, amt = 0, uwT = 0, ovT = 0, pwT = 0, costT = 0;
   Object.keys(map).sort().forEach(k => {
     const r = map[k];
     const end2 = r.begin + r.inW - r.outW;
-    const avg = avgOf(r.spec);
     i++; b += r.begin; iw += r.inW; ow += r.outW; e += end2; amt += r.inAmt;
-    // 在库均价列：结存 > 0 且取到价才印，超卖/零结存/缺价留空
+    // 无价在库吨、超卖吨照正本 stockRemain 的 unpricedW、over；有结存却一吨价都取不到的，批次行印「待核」，不印 0
+    const rr = remOfX(r.spec), uw = rr ? Number(rr.unpricedW || 0) : 0, ov = rr ? Number(rr.over || 0) : 0;
+    uwT += uw; ovT += ov;
+    const fxOn = end2 > 0.0005 && rr && rr.pricedW > 0;
+    if (fxOn) { pwT += rr.pricedW; costT += rr.cost; }
     rows.push([i, r.spec, n3(r.begin), n3(r.inW), n3(r.outW), n3(end2),
-      (end2 > 0.0005 && avg > 0) ? Math.round(avg) : '', n2(r.inAmt)]);
+      '', n2(r.inAmt), uw > 0.0005 ? n3(uw) : '', ov > 0.0005 ? n3(ov) : '',
+      fxOn ? Number(rr.pricedW.toFixed(3)) : '', fxOn ? Number(rr.cost.toFixed(4)) : '']);
+    // 问448：先进先出批次行——一张有效入库单的一行算一批，写入库日期、该批进价、剩余吨、该批成本
+    ((pool.specs[specKey(r.spec)] || {}).layers || []).forEach((L, li) => {
+      const priced = L.leftFen !== null && L.leftFen !== undefined, unit = unitOfLot[L.id];
+      rows.push(['', '　第' + (li + 1) + '批（入库 ' + (L.date || '更早') + '）' + (L.est ? '（暂估价）' : ''), '', '', '', '',   // 问869-14：批次行不写「期末结存」（规格行已有，纵向求和会翻倍），剩余吨在「有价／无价在库」列
+        priced && unit > 0 ? n2(unit) : '—', '', priced ? '' : n3(L.leftMilli / 1000), '',
+        priced ? n3(L.leftMilli / 1000) : '', priced ? n2(L.leftFen / 100) : '']);
+    });
   });
   rows.push([]);
-  rows.push(['合计', '', n3(b), n3(iw), n3(ow), n3(e), '', n2(amt)]);
+  rows.push(['合计', '', n3(b), n3(iw), n3(ow), n3(e), '', n2(amt), uwT > 0.0005 ? n3(uwT) : '', ovT > 0.0005 ? n3(ovT) : '', pwT > 0.0005 ? n3(pwT) : '', pwT > 0.0005 ? n2(costT) : '']);
 
-  return build(
-    ORG + '　' + WH + '　库存台账',
-    '统计期间：' + start + ' 至 ' + end + '　制表人：' + (operator || '') + '　单位：吨　直发货物不计入',
-    ['序号', '规格', '期初结存', '本期入库', '本期出库', '期末结存', '在库均价(元/吨)', '本期采购金额(元)'],
+  const ws = build(
+    orgName() + '　' + WH + '　库存台账',
+    '统计期间：' + start + ' 至 ' + endQ + (end > cap ? '（今天；之后的未来单不计入）' : '') + '　制表人：' + (operator || '') + '　直发货物不计入',   // 问869-14：期间写实际截止日；单位进列标题
+    ['序号', '规格', '期初结存（吨）', '本期入库（吨）', '本期出库（吨）', '期末结存（吨）', '该批进价（元/吨）', '本期采购金额（元）', '无价在库（吨）', '超卖（吨）', '有价在库（吨）', '在库成本（元）'],
     rows,
-    [6, 18, 14, 14, 14, 14, 16, 18]
+    [6, 18, 16, 16, 16, 16, 18, 20, 14, 12, 16, 18]
   );
+  // 问869-14：口径一行（写在表头上方的空行里，不动表头行位置）
+  XLSX.utils.sheet_add_aoa(ws, [['库存按先进先出（FIFO）计价，出库在领导审批通过后才核减　数据截至：' + exportTime()]], { origin: { r: 2, c: 0 } });
+  ws['!merges'].push({ s: { r: 2, c: 0 }, e: { r: 2, c: ws['!merges'][0].e.c } });
+  return ws;
 }
 
 // ---------- 按日单据：提货申请单(出库) / 到货通知单(入库) ----------
@@ -479,7 +678,8 @@ async function fetchByMode(start, end, mode) {
   let orders = [], skip = 0;
   for (;;) {
     const r = await db.collection('orders').where(where)
-      .orderBy('date', 'asc').orderBy('createTime', 'asc').skip(skip).limit(1000).get();
+      // 2026-09-26 审核 5el ⑤ 77b：skip 翻页一律带 orderBy('_id') 兜底排序（不排序两页之间顺序不定，会漏会重）
+      .orderBy('date', 'asc').orderBy('createTime', 'asc').orderBy('_id', 'asc').skip(skip).limit(1000).get();
     orders = orders.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
     skip += 1000;
@@ -502,8 +702,9 @@ function sheetForm(kind, orders, start, end, noticeNo) {
   orders.forEach(o => {
     (o.items || []).forEach((it, k) => {
       i++; wSum += Number(it.weight || 0);
-      rows.push([i, ORG, catOf(it.spec), it.grade || '', it.spec || '',
-        Number(it.pieces || 0), n3(it.weight), o.truck || '', k === 0 ? PIIX.maskText(o.remark || '') : '']);
+      rows.push([i, orgName(), catOf(it.spec), it.grade || '', it.spec || '',
+        // 2026-09-24 待办 D23：盘螺按过磅吨，件数格留空（不写换算出来的假件数）
+        (isCoilRow(it) ? '' : Number(it.pieces || 0)), n3(it.weight), o.truck || '', k === 0 ? PIIX.maskText(o.remark || '') : '']);
     });
   });
   // 到货通知单印上我们自己的编号 DH-…（用户 2026-09-05「注意编号」）：整批一个号，
@@ -516,6 +717,7 @@ function sheetForm(kind, orders, start, end, noticeNo) {
   aoa.push(['', '', '', '', '', '', '', '申请日期：' + dateText(start, end), '']);
   aoa.push(['', '', '', '', '', '', '', '申请单位盖章：', '']);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
+  XF.weightFmt(XLSX, ws, aoa);   // 重量格 0.000（问957，同 export）
   const last = header.length - 1;
   const nRows = aoa.length;
   ws['!merges'] = [
@@ -532,8 +734,10 @@ function sheetForm(kind, orders, start, end, noticeNo) {
 
 // ==================== 提货单 / 销售单 / 入库单（用户 2026-08 模板） ====================
 // 模板抬头用户模板原文是「山晋国际」，与本文件 ORG(建投物贸)不同——单据以用户模板为准。
-const BILL_TITLE_ORG = '山晋国际';
-const BILL_ORG = '山晋国际贸易（海南）有限公司';
+const BILL_TITLE_ORG_SELF = '山晋国际';   // 用户模板原文，仅自营账用
+function billTitleOrg() { return MB.get().owner === '' ? BILL_TITLE_ORG_SELF : MB.get().org; }
+const BILL_ORG_SELF = MB.BOOKS.self.org;   // 问1226-03：与 export 同一套——单据上我方名按这张单的账本取
+function billOrgOf(order) { const o = String((order && order.stockOwner) || '').trim(); return o || BILL_ORG_SELF; }
 // 单据上的规格显示：螺纹钢 → 牌号/Φ直径/米数(HRB400E/Φ16/12)；盘螺/高线 → 品类/Φ直径。与模板下拉一致。
 function billSpec(it) {
   const s = String(it.spec || '');
@@ -596,6 +800,7 @@ function headTruck(order) {
 // 排版函数只认这一种行形状——版式只留一份，免得两处各改各的又长出两种单子。
 function pickupRowsOf(order) {
   const ht = headTruck(order);
+  const mt = /等\s*\d+\s*车/.test(String(order.truck || '')) || (order.items || []).map(function (x) { return String((x && x.truck) || '').trim(); }).filter(function (t, i, l) { return t && t !== '待补' && l.indexOf(t) === i; }).length > 1;   // 2026-09-27 U8（第十一轮落实单；Codex E16）
   return (order.items || []).map(function (it) {
     const cat = catOf(it.spec);
     return {
@@ -608,11 +813,11 @@ function pickupRowsOf(order) {
       cat: cat,
       grade: cat === '螺纹钢' ? (it.grade || 'HRB400E') : (it.grade || ''),
       spec: pickupSpec(it),
-      pieces: Number(it.pieces || 0) || '',
+      pieces: isCoilRow(it) ? '' : (Number(it.pieces || 0) || ''),   // 2026-10-16 X02：盘螺件数格留空（D23）
       weight: n3(it.weight),
       truck: it.truck === '待补' ? '' : (it.truck || ht),
       driver: it.driver || order.driver || '',
-      driverPhone: it.driverPhone || order.driverPhone || '',
+      driverPhone: typeof it.driverPhone === 'string' ? it.driverPhone.trim() : ((mt ? '' : order.driverPhone) || ''),   // 2026-09-27 U8（第十一轮落实单；Codex E16）：同 export
       driverIdNo: it.driverIdNo || order.driverIdNo || '',
       note: it.note || ''
     };
@@ -631,7 +836,8 @@ function pickupMetaOf(order) {
   if (order && order.payMode) s += '　　回款方式：' + (order.payMode === 'credit' ? '先货后款' : '先款后货');
   return s;
 }
-function sheetPickupForm(rows, code, dayText, meta) {
+function sheetPickupForm(rows, code, dayText, meta, org) {
+  const BILL_ORG = org || BILL_ORG_SELF;   // 问1226-03
   const n = Math.max(rows.length, 8);          // 模板留 8 行明细，货多了往下扩
 
   const aoa = [];
@@ -717,14 +923,14 @@ function sheetPickupBill(order, seq) {
   const code = /^SJTH-\d{6}-\d{3}$/.test(stored)
     ? stored
     : 'SJTH-' + (ym || '') + '-' + String(seq || 1).padStart(3, '0');
-  return sheetPickupForm(pickupRowsOf(order), code, cnDateText(stamp()), pickupMetaOf(order));
+  return sheetPickupForm(pickupRowsOf(order), code, cnDateText(stamp()), pickupMetaOf(order), billOrgOf(order));
 }
 // 批量导：流水页选日期区间，把这段时间的提货单合并成一张提货申请单。
 // 编号留白由人手填——一张单涵盖多张提货单，系统编不出一个不与逐单导重号的号。
 function sheetPickupBatch(orders) {
   const rows = [];
   (orders || []).forEach(function (o) { rows.push.apply(rows, pickupRowsOf(o)); });
-  return sheetPickupForm(rows, '', cnDateText(stamp()));
+  return sheetPickupForm(rows, '', cnDateText(stamp()), undefined, billOrgOf((orders || [])[0]));   // 批量导：同一份只含一个账本
 }
 // 销售单（2026-08-30 重做）：版式照建投物贸《销售结算单》原样——甲方换成我方、乙方是客户。
 // 为什么照抄别人的版式：这张单发出去、客户签回来，就是将来销售结算回填的依据；
@@ -736,12 +942,18 @@ function sheetPickupBatch(orders) {
 // 早先设计成「导出时可改、只改纸不改账」，那会造出纸账两张皮：
 // 账上 27 吨、客户按 26.03 吨付钱，那 1 吨成糊涂账。已废。
 const TAX_RATE = 0.13;
+// 2026-10-16 X05：结算日期＝这张单自己的结算日，没有就用开单日（order.date），都没有才退导出日——不能让同一张单今天导、明天导日期不同
+function saleSettleOf(order) {
+  return String(order.saleSettleDate || '').trim() || String(order.date || '').trim().slice(0, 10) || stamp();
+}
 // 金额大写：单据上「价格合计（大写）」那一栏
 function cnMoney(v) {
+  // 2026-10-16 X03：负数（订正单）大写前加「负」，不再一律「零元整」
+  if ((require('./cents.js').toCents(v) || 0) < 0) return '负' + cnMoney(-Number(v));
   const N = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
   const U = ['', '拾', '佰', '仟'];
   const G = ['', '万', '亿', '万亿'];
-  let n = Math.round(Number(v || 0) * 100);
+  let n = (require('./cents.js').toCents(v) || 0);
   if (!(n > 0)) return '零元整';
   const jiao = Math.floor(n / 10) % 10, fen = n % 10;
   let yuan = Math.floor(n / 100);
@@ -791,13 +1003,13 @@ function saleBillRows(order) {
   const truck = headTruck(order);
   const code = showCode(order);
   return (order.items || []).map(function (it, i) {
-    const w = n3(it.weight), p = n2(it.salePrice);
+    const w = n3v(it.weight), p = n2(it.salePrice);
     const amtTax = n2(w * p);
     const priceNo = n2(p / (1 + TAX_RATE));
     const amtNo = n2(amtTax / (1 + TAX_RATE));
     return {
       no: i + 1, product: billProduct(it), spec: billSpec(it), brand: '建龙', unit: '吨',
-      weight: w, base: p, fee: 0, freight: 0, up: 0,
+      weight: w, weightShow: n3(it.weight), base: p, fee: 0, freight: 0, up: 0,
       priceTax: p, priceNo: priceNo, amtTax: amtTax, amtNo: amtNo,
       taxRate: '13%', tax: n2(amtTax - amtNo),
       shipDate: date, arriveDate: date, dueDate: date, wType: '理重',
@@ -808,6 +1020,7 @@ function saleBillRows(order) {
 }
 // 抬头三行 + 合计，Excel 和 PDF 也共用
 function saleBillHead(order) {
+  const BILL_ORG = billOrgOf(order);   // 问1226-03
   const code = showCode(order);
   const rows = saleBillRows(order);
   const totTax = rows.reduce(function (a, r) { return a + r.amtTax; }, 0);
@@ -816,7 +1029,7 @@ function saleBillHead(order) {
     party: order.party || '', project: order.projectName || '',
     saleNo: String(order.saleSettleNo || '').trim() || (order.saleCode || saleCodeOf(code)),
     code: code,
-    settleDate: (String(order.saleSettleDate || '').trim() || stamp()).replace(/-/g, '/'),
+    settleDate: saleSettleOf(order).replace(/-/g, '/'),
     rows: rows,
     totW: n3(rows.reduce(function (a, r) { return a + r.weight; }, 0)),
     totTax: n2(totTax),
@@ -825,13 +1038,26 @@ function saleBillHead(order) {
     cnTotal: cnMoney(totTax)
   };
 }
+function addStamp(ws) {
+  const ref = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : null;
+  if (!ref) return ws;
+  XLSX.utils.sheet_add_aoa(ws, [['导出时间：' + exportTime()]], { origin: { r: ref.e.r + 2, c: 0 } });
+  return ws;
+}
+function saleLine(w, p) {
+  const CT = require('./cents.js'), a = Number(w), b = Number(p);
+  if (!isFinite(a) || !isFinite(b)) return 0;
+  const c = CT.lineCents(a, b);
+  return c === null ? n2(a * b) : CT.yuanOf(c);
+}
 function sheetSaleBill(order) {
+  const BILL_ORG = billOrgOf(order);   // 问1226-03
   const src = (order.items || []).map(function (it) {
-    return { it: it, w: n3(it.weight), p: n2(it.salePrice) };
+    return { it: it, w: n3v(it.weight), showW: n3(it.weight), p: n2(it.salePrice) };
   });
   const n = Math.max(src.length, 5);
   const date = String(order.date || '');
-  const settleDate = String(order.saleSettleDate || '').trim() || stamp();
+  const settleDate = saleSettleOf(order);
   const code = showCode(order);
   const saleNo = String(order.saleSettleNo || '').trim() || (order.saleCode || saleCodeOf(code));
   const truck = headTruck(order);
@@ -858,10 +1084,10 @@ function sheetSaleBill(order) {
   for (let i = 0; i < n; i++) {
     const r = src[i];
     if (!r) { aoa.push(new Array(23).fill('')); continue; }
-    const amtTax = n2(r.w * r.p);
+    const amtTax = saleLine(r.w, r.p);
     const priceNo = n2(r.p / (1 + TAX_RATE));
     const amtNo = n2(amtTax / (1 + TAX_RATE));
-    aoa.push([i + 1, billProduct(r.it), billSpec(r.it), '建龙', '吨', r.w,
+    aoa.push([i + 1, billProduct(r.it), billSpec(r.it), '建龙', '吨', r.showW,
               r.p, 0, 0, 0, r.p, priceNo, amtTax, amtNo,
               '13%', n2(amtTax - amtNo), date.replace(/-/g, '/'), date.replace(/-/g, '/'),
               date.replace(/-/g, '/'), '理重', expTxt(r.it.note), code,   // 隔离审查：这一处 note 也打码
@@ -869,7 +1095,7 @@ function sheetSaleBill(order) {
   }
   const first = 6, last = 5 + n, subRow = last + 1;
   aoa.push(['小计']);
-  const totTax = src.reduce(function (a, r) { return a + n2(r.w * r.p); }, 0);
+  const totTax = src.reduce(function (a, r) { return a + saleLine(r.w, r.p); }, 0);
   aoa.push(['价格合计（大写）：' + cnMoney(totTax) + '　　　　小写：' + n2(totTax).toFixed(2)]);
   aoa.push(['购货项目对账人：　　　　　　　电　话：', null, null, null, null, null, null, null, null, null, null,
             '销售单位对账人：　　　　　　　电　话：']);
@@ -878,9 +1104,9 @@ function sheetSaleBill(order) {
   // 合计用公式，不写死值——客户在 Excel 里改一个数，合计跟着变，看得出来
   sumCell(ws, 'F' + subRow, first, last, 'F', src.reduce(function (a, r) { return a + r.w; }, 0));
   sumCell(ws, 'M' + subRow, first, last, 'M', totTax);
-  sumCell(ws, 'N' + subRow, first, last, 'N', src.reduce(function (a, r) { return a + n2(n2(r.w * r.p) / (1 + TAX_RATE)); }, 0));
+  sumCell(ws, 'N' + subRow, first, last, 'N', src.reduce(function (a, r) { return a + n2(saleLine(r.w, r.p) / (1 + TAX_RATE)); }, 0));
   sumCell(ws, 'P' + subRow, first, last, 'P', src.reduce(function (a, r) {
-    const t = n2(r.w * r.p); return a + n2(t - n2(t / (1 + TAX_RATE)));
+    const t = saleLine(r.w, r.p); return a + n2(t - n2(t / (1 + TAX_RATE)));
   }, 0));
 
   const lastRow = subRow + 2;
@@ -981,50 +1207,63 @@ function billTag(order) {
 //       表上看得出这行走的是哪天入的货，对账好追。
 //   三、账期加价、运费一律 0（"只有入库价，不要加价"），所以标准单价＝入库价。
 //
-// 选批规则：在不亏的批次里挑**库龄最老**的一批（先清老货）；全亏才挑亏得最少的，
-// 并在备注里标出来。跟库存页「出库测算」的荐批思路一致，只是那边的判据含资金成本。
+// 选批规则（2026-09-29 用户令改，审核派 docs/派活-财务表入库价取批修正-20260929.md）：原先「不亏的里挑最老」不看剩余量，
+// 老批早就出完了还拿它的价（XS-202609-034 Φ20 取成 08-29 的 2932，应为 09-22 的 2962）。改成按实际消耗取批：
+//   一、公司出库单没有记实物批次，就按先进先出——和经营报告批次涨跌同一份分配（price.js batchLots，D25：
+//       同规格入库批按入库日排，全部未作废出库单按出库日先后扣；只分到此前已入库的批），取本单分到的那几批；
+//   二、跨两批就拆成两行，各写本批吨数和入库价，备注「N 吨 X 日批」；
+//   三、分到的批取不到价、同日入库先后不明、此前结存不够（超卖）——那部分价格留空、备注「待核」，不估价；
+//   四、亏不亏不再参与选批，只在备注里标。直发不进库，取本单自己的采购价。表头、版式、文件名不动，页脚以下不加字。
 async function finReconRows(order) {
-  const rows = saleBillRows(order);
   const prices = await loadPrices();
-  // 入库批次：所有未作废的入库单，一行一批。日期早的排前面（库龄老的在前）。
-  const ins = await fetchByMode('2000-01-01', '2099-12-31', 'in');
-  const batches = {};
-  ins.forEach(function (o) {
-    (o.items || []).forEach(function (it) {
-      const k = billSpec(it);
-      const p = purchasePrice(it, o.date, prices);
-      if (!(Number(p) > 0)) return;            // 取不到价的批次不参与——绝不估价
-      (batches[k] = batches[k] || []).push({ date: String(o.date || ''), unitP: n2(p) });
+  const end = String(order.date || '');
+  const orders = order.mode === 'direct' ? [] : (await fetchByMode('2000-01-01', end, 'in')).concat(await fetchByMode('2000-01-01', end, 'out'));
+  return finReconSplit(order, saleBillRows(order), orders, prices);
+}
+// 纯函数（d479 直接喂单子测）：rows 与 order.items 一一对应，按本单分到的批拆行
+function finReconSplit(order, rows, orders, prices) {
+  const PR = require('./price.js');
+  const items = order.items || [], code = String(order.correctsCode || order.code || ''), out = [], q = {};
+  const mk = function (r, w, inP, note) {
+    const wt = n3v(w), amtTax = inP > 0 ? n2(wt * inP) : 0, amtNo = n2(amtTax / (1 + TAX_RATE));
+    out.push(Object.assign({}, r, { no: out.length + 1, weight: wt, weightShow: wt, base: inP > 0 ? inP : null, fee: 0, freight: 0,
+      priceTax: inP > 0 ? inP : 0, priceNo: inP > 0 ? n2(inP / (1 + TAX_RATE)) : 0, amtTax: amtTax, amtNo: amtNo, tax: n2(amtTax - amtNo), note: note,
+      pend: !(inP > 0) }));   // 2026-10-16 X04：没价的行标 pend，导出时单价、金额印「待核」不印 0，合计旁注含待核行
+  };
+  const gap = function (r, inP) { return (r.base - inP > 0 ? '' : '亏损　') + '售价 ' + Number(r.base || 0).toFixed(2) + '　价差 ' + (r.base - inP).toFixed(2); };
+  if (order.mode !== 'direct') {
+    const all = orders.some(function (o) { return o && String(o._id) === String(order._id); }) ? orders : orders.concat([order]);
+    PR.batchLots(all, prices, { end: String(order.date || ''), book: String(order.stockOwner || '') }).specs.forEach(function (sp) {
+      const a = q[sp.spec] = [];
+      sp.lots.forEach(function (L) { L.outs.forEach(function (y) { if (y.code === code) a.push({ date: L.inDate, p: (L.costPending || !(L.cost > 0)) ? 0 : L.cost, w: y.w, why: '这批取不到入库价' }); }); });
+      sp.pending.forEach(function (u) { if (u.code === code) a.push({ p: 0, w: u.w, why: '同日入库先后不明' }); });
+      sp.unmatched.forEach(function (u) { if (u.code === code) a.push({ p: 0, w: u.w, why: '此前入库结存不够' }); });
     });
-  });
-  Object.keys(batches).forEach(function (k) {
-    batches[k].sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
-  });
-  return rows.map(function (r) {
-    const bs = batches[r.spec] || [];
-    let pick = null, loss = false;
-    const okOnes = bs.filter(function (b) { return r.base - b.unitP > 0; });
-    if (okOnes.length) pick = okOnes[0];                       // 不亏的里面最老的一批
-    else if (bs.length) {                                      // 全亏：亏得最少的
-      pick = bs.slice().sort(function (a, b) { return a.unitP - b.unitP; })[0];
-      loss = true;
+  }
+  rows.forEach(function (r, i) {
+    const it = items[i] || {};
+    if (order.mode === 'direct') {
+      const lc = PR.lineCost(it, order.date, prices), p = lc.priced ? n2(lc.price) : 0;
+      return mk(r, r.weight, p, p > 0 ? '直发·本单采购价　' + gap(r, p) : '直发本单取不到采购价，入库价留空');
     }
-    const inP = pick ? pick.unitP : 0;
-    const amtTax = n2(r.weight * inP);
-    const amtNo = n2(amtTax / (1 + TAX_RATE));
-    return Object.assign({}, r, {
-      base: inP, fee: 0, freight: 0,
-      priceTax: inP, priceNo: n2(inP / (1 + TAX_RATE)),
-      amtTax: amtTax, amtNo: amtNo, tax: n2(amtTax - amtNo),
-      note: pick
-        ? ((loss ? '亏损·已取亏损最小批 ' : '') + pick.date + ' 入库' +
-           '　售价 ' + r.base.toFixed(2) + '　价差 ' + (r.base - inP).toFixed(2))
-        : '这个规格没有取得到价的入库批次，入库价留空待补'
+    const a = q[PR.specKey(it.spec)] || [], parts = [];   // 2026-10-10 F2 A1：batchLots 的规格桶是 specKey，这里同用 specKey
+    let need = n3v(r.weight);
+    while (need > 0.0005 && a.length) {
+      const s = a[0], t = n3v(Math.min(need, s.w));
+      parts.push({ s: s, w: t }); s.w = n3v(s.w - t); need = n3v(need - t);
+      if (s.w <= 0.0005) a.shift();
+    }
+    if (need > 0.0005 || !parts.length) parts.push({ s: { p: 0, why: '没分到入库批次' }, w: need > 0.0005 ? need : r.weight });
+    parts.forEach(function (x) {
+      const head = parts.length > 1 ? x.w + ' 吨 ' + (x.s.date ? x.s.date + ' 日批　' : '') : (x.s.date ? x.s.date + ' 入库　' : '');
+      mk(r, x.w, x.s.p > 0 ? n2(x.s.p) : 0, x.s.p > 0 ? head + gap(r, n2(x.s.p)) : head + x.s.why + '，入库价留空');
     });
   });
+  return out;
 }
 
 function sheetJtOutbill(order, operator, rowsIn, isFin) {
+  const BILL_ORG = billOrgOf(order);   // 问1226-03
   const rows = rowsIn || saleBillRows(order);
   const n = Math.max(rows.length, 2);
   const code = showCode(order);
@@ -1048,7 +1287,7 @@ function sheetJtOutbill(order, operator, rowsIn, isFin) {
   for (let i = 0; i < n; i++) {
     const r = rows[i];
     if (!r) { aoa.push([i + 1]); continue; }
-    aoa.push([r.no, i === 0 ? project : null, r.product, r.spec, r.brand, r.unit, r.weight,
+    aoa.push([r.no, i === 0 ? project : null, r.product, r.spec, r.brand, r.unit, (r.weightShow !== undefined ? r.weightShow : r.weight),
               r.base, r.fee, r.freight, r.priceTax, r.priceNo, r.amtTax, r.amtNo,
               r.taxRate, r.tax, r.shipDate, r.truck]);
   }
@@ -1056,7 +1295,8 @@ function sheetJtOutbill(order, operator, rowsIn, isFin) {
   const subRow = last + 1, totRow = last + 2, footRow = last + 3;
   const totTax = rows.reduce(function (a, r) { return a + r.amtTax; }, 0);
   aoa.push(['小计']);                                                                     // subRow
-  aoa.push(['价税合计', '金额大写', cnMoney(totTax), null, null, null, null, null, null,
+  const nPend = rows.filter(function (r) { return r && r.pend === true; }).length;   // 2026-10-16 X04
+  aoa.push(['价税合计', '金额大写', cnMoney(totTax) + (nPend ? '（含 ' + nPend + ' 行无价，未计入）' : ''), null, null, null, null, null, null,
             '金额小写', n2(totTax)]);                                                     // totRow
   aoa.push(['制单人(签字)：' + pn(String((order && order.salesManager) || '').trim() || operator || '', order && order.party), null, null, null, null,
             '验收人(签字)：', null, null, null, null,
@@ -1070,6 +1310,10 @@ function sheetJtOutbill(order, operator, rowsIn, isFin) {
   // 明细行里的派生格写公式，改一格全跟着动；同时给 v，微信预览不算公式也有数看
   for (let i = 0; i < rows.length; i++) {
     const er = first + i, r = rows[i];
+    if (r.pend === true) {   // 2026-10-16 X04：没价的行印「待核」，不印 0；SUM 会略过文字格，合计旁注里说明
+      ['K', 'L', 'M', 'N', 'P'].forEach(function (col) { ws[col + er] = { t: 's', v: '—' }; });
+      continue;
+    }
     ws['K' + er] = { t: 'n', v: r.priceTax, f: 'H' + er + '+I' + er + '+J' + er };
     ws['L' + er] = { t: 'n', v: r.priceNo,  f: 'ROUND(K' + er + '/' + (1 + TAX_RATE) + ',2)' };
     ws['M' + er] = { t: 'n', v: r.amtTax,   f: 'ROUND(G' + er + '*K' + er + ',2)' };
@@ -1129,18 +1373,18 @@ function sheetJtOutbill(order, operator, rowsIn, isFin) {
   rowsH.push({ hpt: 25 }, { hpt: 39 }, { hpt: 49 });
   ws['!rows'] = rowsH;
   ws['!margins'] = { left: 0.12, right: 0.12, top: 0.4, bottom: 0.4, header: 0.3, footer: 0.3 };
-  return ws;
+  return addStamp(ws);
 }
 // 入库单：区间内入库逐行（序号/日期/车号/货物/规格/件数/吨位/备注，20 行起，合计公式）
 function sheetInBill(orders) {
   const rows = [];
   orders.forEach(o => (o.items || []).forEach((it, k) => {
     rows.push({ date: o.date || '', truck: o.truck || '', name: catOf(it.spec), spec: billSpec(it),
-      pieces: Number(it.pieces || 0) || '', tons: n3(it.weight), note: k === 0 ? PIIX.maskText(o.remark || '') : '' });
+      pieces: isCoilRow(it) ? '' : (Number(it.pieces || 0) || ''), tons: n3(it.weight), note: k === 0 ? PIIX.maskText(o.remark || '') : '' });
   }));
   const n = Math.max(rows.length, 20);
   const aoa = [];
-  aoa.push([BILL_TITLE_ORG + ' · 闻喜库入库明细']);
+  aoa.push([billTitleOrg() + ' · 闻喜库入库明细']);
   aoa.push(['序号', '日期', '车号', '货物名称', '规格', '件数', '吨位', '备注']);
   for (let i = 0; i < n; i++) {
     const r = rows[i] || {};
@@ -1311,6 +1555,8 @@ function buildReportDocx(r) {
 // 定时任务专用：只导出流水表工作表对象，给 dailyExportMail 用，
 // 不走这里的 openid 鉴权 / cloud.uploadFile 那套（timer 触发没有用户上下文）。
 exports.buildFlowSheet = async function () { await loadPeople(); return sheetFlow.apply(null, arguments); };   // 2026-09-23 待办 1.10（D13）：邮件那条路也先读名录
+exports.buildCustStockBook = buildCustStockBook;   // 2026-09-24 同步线 S6 3-5
+exports.buildUnitStockBook = buildUnitStockBook;   // 2026-10-04 A16
 
 exports.main = async (event) => {
   try {
@@ -1324,11 +1570,18 @@ exports.main = async (event) => {
       _u = await db.collection('users').where({ uid: _openid, status: 'active' }).limit(1).get();
     }
     if (!_u.data || !_u.data[0]) return { ok: false, msg: '账号未启用，无权导出' };
+    // 2026-10-02 待办 1.7 补丁乙（审核 10-02 隔离审）：岗位只认字符串原值，脏值当未启用（同 api、ai、export、settle，白名单逐字一致）。
+    // 这处现在走不到（定时任务不经门口），先补上，防以后有人接成入口
+    if (!(typeof _u.data[0].role === 'string' && ['keeper', 'purchase', 'sales', 'boss', 'admin', 'guest', 'wenxi', 'settle'].indexOf(_u.data[0].role) >= 0)) return { ok: false, msg: '账号未启用，无权导出' };
     // 光验「已启用」不够：客户账号也是 active。台账/流水里有成本、毛利、往来单位，
     // 客户一律不给导（前端不给入口，这里是服务端兜底，防直接 callFunction('export')）。
-    if (String(_u.data[0].role || '') === 'guest') {
+    if (_u.data[0].role === 'guest') {
       return { ok: false, msg: '客户账号无权导出台账' };
     }
+    // 问1004-127：镜像没有 export 那四道账本隔离（单位范围的 boss 拒、sales 名下、集采货主、集采四岗拒）和库方岗位拒。这份 main 没有对外入口（定时任务只走 index.js），
+    //   为防以后被接成入口，这里一刀收窄：只放运维、orgUnit 恰为「公司领导」的 boss，其余身份（业务经理、库管、物采、库方岗位、分公司／科室领导、集采四岗、没填单位的）一律拒；
+    //   只可比 export 更窄、不会更宽。要放开别的身份，必须先把 export 的四道逐字补进来。
+    if (!(_u.data[0].role === 'admin' || (_u.data[0].role === 'boss' && _u.data[0].orgUnit === require('./orgunits.js').TOP_UNIT))) return { ok: false, msg: '无权限或不存在' };
     const type = event.type || 'flow';
     // 发给库房的两张正式文书，按接力链收口（2026-08-31 用户指出：业务经理视角下还看得见）。
     // 提货申请单是库管导了发库房的、到货通知单是入库那一头的；
@@ -1342,13 +1595,15 @@ exports.main = async (event) => {
                        outbill: ['keeper', 'boss', 'admin'],
                        arrival: ['purchase', 'keeper', 'boss', 'admin'],
                        inbill: ['purchase', 'keeper', 'boss', 'admin'] };
-    let _role = String(_u.data[0].role || '');
+    let _role = _u.data[0].role;
     await loadPeople();   // 2026-09-23 待办 1.10（D13）
     if (_role === 'settle') _role = 'keeper';
     if (DOC_ROLE[type] && DOC_ROLE[type].indexOf(_role) < 0) {
       const WHO = { pickup: '库管', outbill: '库管', arrival: '物采或库管', inbill: '物采或库管' };
       return { ok: false, msg: '这张单由' + WHO[type] + '导出发给库房，不归这个岗位' };
     }
+    // 2026-10-03 待办 1.7 清单 187 补 越B（同 export）：财务对账表带 FIFO 逐批进价，分公司/科室领导（boss 且所属单位不是空、不是「公司领导」）一律拒。这处现在走不到，同上防以后接成入口
+    if (type === 'finrecon' && _role === 'boss' && !require('./orgunits.js').isFullUnit(_u.data[0].orgUnit)) return { ok: false, msg: '无权限或不存在' };
     // 制表人取服务端认证到的真名，不信前端传的 operator——否则谁都能把别人的名字盖在导出表上。
     const operator = String((_u.data[0] && _u.data[0].name) || '');
     const start = event.start || (stamp().slice(0, 8) + '01');
@@ -1373,7 +1628,8 @@ exports.main = async (event) => {
       ws = await sheetLedger(start, end, operator);
       name = '库存台账';
     } else if (type === 'outbill' || type === 'salebill' || type === 'salebilldata' || type === 'jtoutbill' || type === 'finrecon') {
-      const r = await db.collection('orders').doc(String(event.orderId || '')).get().catch(() => null);
+      let r = null;
+      try { r = await db.collection('orders').doc(String(event.orderId || '')).get(); } catch (err) { if (!/document.*(not exist|does not exist)|文档不存在/i.test(String((err && (err.errMsg || err.message)) || err || ''))) return { ok: false, msg: '暂时出不了，请稍后再试' }; }   // 2026-09-27 71（5cj）
       const order = r && r.data;
       if (!order) return { ok: false, msg: '单据不存在' };
       if (order.voided) return { ok: false, msg: '该单据已作废' };
@@ -1385,16 +1641,17 @@ exports.main = async (event) => {
       if ((type === 'salebill' || type === 'salebilldata' || type === 'jtoutbill' || type === 'finrecon') && order.saleSettleStatus !== 'settled') {
         return { ok: false, msg: '这单还没开销售结算单，先由业务经理开单，单价和吨数定案后才能导' };
       }
+      if (type === 'outbill' && String(order.correctsCode || '').trim()) {   // 2026-10-16 X06：同 export/index.js
+        return { ok: false, msg: '订正单不出提货申请单（它是冲账用的，没有货要发）' };
+      }
       if (type === 'outbill') {
         // 提货申请单编号 SJTH-年月-当月序号：按同月提货单的先后现算，
         // 重复导出同一张单算出来的序号一样，不会跳号
         const ymPrefix = String(order.date || '').slice(0, 7);
-        const rM = await db.collection('orders')
-          .where({ voided: _.neq(true), mode: 'out',
-                   date: _.gte(ymPrefix + '-01').and(_.lte(ymPrefix + '-31')) })
-          .field({ _id: true, date: true, code: true })
-          .orderBy('date', 'asc').limit(500).get().catch(function () { return { data: [] }; });
-        const sameMonth = (rM && rM.data) || [];
+        // 2026-10-03 A2-4：原来 limit 500，同月过 500 张后序号算错；改按 _id 游标读全（读失败、超二十万条都回暂时出不了）
+        const rM = await readById('orders', { voided: _.neq(true), mode: 'out', date: _.gte(ymPrefix + '-01').and(_.lte(ymPrefix + '-31')) }, { _id: true, date: true, code: true, correctsCode: true }).then(function (d) { return { data: d }; }).catch(function () { return null; });
+        if (!rM) return { ok: false, msg: '暂时出不了，请稍后再试' };   // 2026-09-27 71 ★：同月出库单读失败不算错序号
+        const sameMonth = ((rM && rM.data) || []).filter(function (x) { return !String(x.correctsCode || '').trim(); });   // 2026-10-16 X06
         const sorted = sameMonth.slice().sort(function (a, b) {
           const ka = String(a.date || '') + String(a.code || ''), kb = String(b.date || '') + String(b.code || '');
           return ka < kb ? -1 : (ka > kb ? 1 : 0);
@@ -1407,7 +1664,7 @@ exports.main = async (event) => {
         // PDF 用：只把排好的数据交给前端去画，版式数据跟 Excel 同源（saleBillHead）
         return { ok: true, data: saleBillHead(order) };
       } else if (type === 'finrecon') {
-        // 给财务那张：同一张版式，价格填对应的入库（采购）价——finReconRows 按批次取（不亏取最老，全亏取亏最少）。
+        // 给财务那张：同一张版式，价格填对应的入库（采购）价——finReconRows 按先进先出实际分到的批取（跨批拆行，取不到标待核）。
         // 马超 2026-09-11：「第四个，给财务那个。价格填的不是销售价，是对应的采购价格」（推翻 09-10 那条「也用销售价」）
         ws = sheetJtOutbill(order, operator, await finReconRows(order), true);
         name = '出库单';   // 名字就叫出库单，不叫对账单（2026-09-02 用户定）

@@ -71,7 +71,8 @@ const OUT = (truck, reqId) => ({ action: 'submitCustStock', direction: 'out', tr
     ok(r.ok && !S.counters.some(x => x._id === k6), '正常提交：拿锁、办完、放掉（' + (r.ok ? '建了' : r.msg) + '）');
     const SRC = require('fs').readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');
     ok(/async function csUnlock\(ids, owner\) \{[^\n]*where\(\{ _id: id, owner: owner \}\)\.remove\(\)/.test(SRC), '放锁按 _id + owner 条件删');
-    ok(/where\(\{ _id: id, t: _\.lt\(Date\.now\(\) - 60000\) \}\)\.remove\(\)/.test(SRC), '清过期锁按 t 条件删（别人刚重拿的新锁删不掉）');
+    // 2026-09-26 53d：csLock 早改用 CS_LOCK_MS，原正则一直碰巧匹配在绑定锁那行的 60000 上；改对准 csLock 自己那行
+    ok(/where\(\{ _id: id, t: _\.lt\(Date\.now\(\) - CS_LOCK_MS\) \}\)\.remove\(\)/.test(SRC), '清过期锁按 t 条件删（别人刚重拿的新锁删不掉）');
     // 填错的（件数吨数对不上）先拦、不碰锁：让锁一定拿不到，仍然应当回填错那句话
     const k7 = 'cslock_truck_' + crypto.createHash('sha1').update('晋A70007').digest('hex').slice(0, 20);
     S.counters.push({ _id: k7, kind: 'csLock', owner: 'x', t: Date.now() });
@@ -83,12 +84,9 @@ const OUT = (truck, reqId) => ({ action: 'submitCustStock', direction: 'out', tr
     // 入库审批通知：只有分公司领导时，兜底运维，不推分公司领导
     S.users.push({ _id: 'u-bb', _openid: 'o-bb', name: '分领导', role: 'boss', orgUnit: '运城分公司', status: 'active', phoneVerified: true },
       { _id: 'u-ad', _openid: 'o-ad', name: '运维', role: 'admin', status: 'active', phoneVerified: true });
-    ok(/informSigners\(\) : await keeperAudience\(\)/.test(SRC) && !/bossSigners\('', ''\) : await keeperAudience/.test(SRC), '★ 入库审批通知：公司领导，没有就运维（不落到全部领导）');
+    ok(/direction === 'in' \? await informSigners\(\) : await keeperAudienceFor\(data\)/.test(SRC) && /m\.direction === 'in' \? await informSigners\(\) : await keeperAudienceFor\(\{\}\)/.test(SRC) && !/bossSigners\('', ''\) : await keeperAudience/.test(SRC), '★ 入库审批通知：公司领导，没有就运维（不落到全部领导）');
   }
 
-  const W = require('fs').readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.js'), 'utf8');
-  // 2026-09-24 F11 新口径：点「提交」时 newReqId()（wx.getRandomValues）；同一轮（内容没改）复用；内容改了或服务端明确回了结果换新（行为核在 d212 ④）
-  ok(/newReqId\(\)/.test(W) && /if \(this\._reqKey !== bodyKey\) \{ this\._reqId = ''; this\._reqKey = bodyKey; \}/.test(W) && /this\._reqId = ''; this\._reqKey = '';/.test(W), '前端：点提交时生成不可猜键，同一轮沿用，内容改了 / 有明确结果才换');
 
   console.log(bad ? ('\n❌ d196 有 ' + bad + ' 处不对') : '\n✅ d196 全部通过');
   process.exit(bad ? 1 : 0);

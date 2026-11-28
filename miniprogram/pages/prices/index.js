@@ -1,9 +1,14 @@
 // 指导价维护：建龙每期发新价，在这里录一次，库存和金额全部跟着走
 // 口径与总表一致：我方采购单价 = 建龙价 － 价差
-const AI = require('../../utils/ai.js');   // AI 价格走势预判（每天 06:00 预生成，只读）
+const AI = require('../../utils/ai.js');
+const MB = require('../../utils/marketbrief.js');   // 问1063～1066：行情分析（marketBrief read，只照字段读）
+const EXP = require('./expert.js');   // 问908：专家观点（外部参考）
+const BAND = require('./band.js');   // 问092-21：价格带排版从 ai.js 搬到分包   // AI 价格走势预判（每天 06:00 预生成，只读）
 const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静默（全项目一份）
 const { call, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7：弹窗统一配色（桩里没有 modal 时退回系统弹窗）
+const SPREAD0 = require('../../utils/price.js').SPREAD_YUAN;   // 问1081-45-26：价差只在 price.js 定义一处
 const R = require('../../utils/role.js');
 const { peekMe } = require('../../utils/user.js');
 const { today: fmtToday } = require('../../utils/fmt.js');
@@ -13,6 +18,7 @@ const { normSpec, diaOf, catOf, priceOf, fetchOrders, fetchPricesFor, expandPric
 // 补班日虽然是周末但要上班，按当天，不归）。生效日期落非工作日会被服务端拒。
 // 名字保留 toFriday 是为了不动二十来处调用方；判据已经换成 utils/holiday.js 的工作日历。
 const { isWorkday, prevWorkday } = require('../../utils/holiday.js');
+const _md = x => { const t = x ? String(x) : ''; return t.length >= 10 ? t.slice(5) : t; };   // 10-16：月-日在 js 里算好，真机上 wxs 取不到时日期整列空白
 function toFriday(ymd) {
   const w = isWorkday(ymd);
   if (w === true) return ymd;
@@ -50,9 +56,13 @@ const CATALOG = [
 // 「今天」一律按北京时间，不看手机时区（人出差到别的时区就会取错日子）
 const today = fmtToday;
 
+// 2026-10-10 P061：展示顺序螺纹钢（HRB400E）在前，其次盘螺、高线；只排展示，CATALOG 与存取数据不动
+const CAT_RANK = { '螺纹钢': 0, '盘螺': 1, '高线': 2 };
+const DISPLAY = CATALOG.map((c, i) => ({ c, i })).sort((a, b) => (CAT_RANK[a.c.category] - CAT_RANK[b.c.category]) || (a.i - b.i)).map(x => x.c);
+
 // 页面一打开就有内容可录，云端取不到上一期也不影响填报
 function initRows(spread) {
-  return CATALOG.map(c => ({
+  return DISPLAY.map(c => ({
     key: c.key, category: c.category, label: c.label,
     dias: c.dias, mill: String(c.base), net: String(c.net),
     our: String(Number(c.base) - Number(spread))
@@ -60,9 +70,21 @@ function initRows(spread) {
 }
 
 Page({
+  onBookChange() { this.load(); },   // 问1192：全站切换条换了所选账，本页重取
+  // 2026-10-15 E04：列表导出（一律走 export 云函数的 listx，范围由服务端按本人身份划）
+  exportListX(e) {
+    const k = e.currentTarget.dataset.k;
+    const ex = { type: 'listx', kind: k };
+    
+    require('../../utils/xls.js').exportXls(ex);
+  },
+
   data: {
     // 光斑跟手机倾斜（L7），由 app.js 的 Page 包装统一喂
     gx: 0, gy: 0,
+    lite: false,
+    nc: null,   // 问1253-02：热点／政策大卡片当前条
+    mb: null,   // 问1063～1066：行情分析
 
     // 指导价由物采维护（服务端 savePrices/deletePrices 只放 purchase/admin）。
     // 这页以前没门禁，库管/领导从看板「去补价」进来能点保存，点了只会看到「失败」
@@ -71,23 +93,28 @@ Page({
     canEdit: R.isPurchase(),
     loadErr: '',   // 指导价历史加载错误提示（先声明，setData 时才填）
     date: today(),
-    spread: '103',
-    rows: initRows(103),
+    dateMd: _md(today()),
+    spread: String(SPREAD0),
+    rows: initRows(SPREAD0),
     lastDate: '',
     saving: false,
     // 一进页面就是「载入中」：不这样的话首帧会把 initRows 的内置示例价当成「上一期报价」摆出来，
     // 手快点保存就把示例价存成今天的建龙价（2026-09-18 走查）
     loading: true,
+    leadStrips: [],   // 问141-07：价差偏离 103 的页内条（服务端 qLeadStrip，只给 boss／admin）
     loaded: false,   // 历史价真的读回来了没有（走查 J4：没读到不许保存）
     dateHint: '',
     saveOk: null,
     savedDates: [],
     impOpen: false, impErr: '', importing: false,
     pending: [],        // 有到货、但当日指导价还没配齐的发货日
-    fixing: false
+    fixing: false,
+    ex: [], exSheet: null
   },
 
-  onLoad() {
+  onLoad(q) {
+    this._ly = q && q.ly !== undefined && q.ly !== '' ? Number(q.ly) : null;   // 问1067：看板滚动条点进来，定位到对应层（观点＝-1，不展开层）
+    this.setData({ lite: require('../../utils/lite.js').lite() });   // 降级帧，同 aitrade/list
     this.pickDefaultDate();
     this.load();
     this.checkPending();
@@ -96,22 +123,73 @@ Page({
     // 角色以服务端认到的账号为准，本地缓存兜底（见 data.canEdit 那条注释）
     const me = peekMe();
     const r = (me && me.role) ? String(me.role) : '';
-    if (r) this.setData({ canEdit: r === 'purchase' || r === 'admin' });
+    if (r) this.setData({ canEdit: r === 'purchase' || r === 'admin', mrOk: ['boss', 'admin', 'purchase', 'sales'].indexOf(r) >= 0 });
     this.checkPending(); this.loadAi();
   },
+  // 问1081-45-27：专家观点、行情分析不挡首屏——首屏渲染完（onReady）再取；下拉刷新时一并重取
+  onReady() { this.loadEx(); },
   // 失败后有路可退：页面开了下拉刷新，重来一次（原来文案写「请下拉重试」，但根本没开）
   onPullDownRefresh() {
     this.setData({ loadErr: '', loading: true });
     this.load();
-    this.checkPending();
+    this.checkPending(); this.loadEx();
     setTimeout(() => wx.stopPullDownRefresh(), 400);
   },
-  // 读每日批量里的价格区间；读不到就不显示（aiBand 为空）
+  // 读每日批量里的价格走势预判（问090）：有 bandCard 走新卡（三组＋动作＋半屏）；老批次只有 bands 时退回旧行；rows 空也不整卡消失
   loadAi() {
     AI.daily().then(d => {
-      const rows = d && d.bands ? AI.bandRows(d.bands).slice(0, 6) : [];
-      this.setData({ aiBand: rows.length ? { rows, note: d.bandNote || '', gen: d.genText, stale: d.stale, n: Math.max(...rows.map(r => r.n)) } : null });
-    });
+      if (!d) { this.setData({ aiBand: null, bd: null }); return; }
+      if (d.bandCard && Array.isArray(d.bandCard.groups)) {
+        const v = BAND.bandView(d.bandCard);
+        this.setData({ bd: Object.assign(v, { gen: d.genText, stale: d.stale }), aiBand: null, bdSheet: null });
+        return;
+      }
+      const rows = d.bands ? BAND.bandRows(d.bands).slice(0, 6) : [];
+      this.setData({ bd: null, aiBand: rows.length ? { rows, note: d.bandNote || '', gen: d.genText, stale: d.stale, n: Math.max(...rows.map(r => r.n)) } : null });
+    }).catch(() => {});
+  },
+  // 问908：专家观点；读不到或没有条目＝整块不出
+  loadEx() {
+    if (!this.data.mrOk) return;
+    EXP.load().then(ex => this.setData({ ex: ex }));
+    MB.load().then(mb => { if (mb && this._ly !== null && this._ly >= 0 && this._ly < mb.layers.length) { mb.layerOpen = this._ly; } this._ly = null; this.setData({ mb: mb }); });   // 读不到、没有稿子＝null，整块不出
+  },
+  mbMore() { this.setData({ 'mb.open': !this.data.mb.open }); },
+  mbLy(e) { const i = Number(e.currentTarget.dataset.i); this.setData({ 'mb.layerOpen': this.data.mb.layerOpen === i ? -1 : i }); },
+  mbCl(e) { const c = Number(e.currentTarget.dataset.c), k = 'mb.say[' + c + '].open'; this.setData({ [k]: !this.data.mb.say[c].open }); },
+  mbLc(e) { const d = e.currentTarget.dataset, i = Number(d.i), c = Number(d.c), k = 'mb.layers[' + i + '].say[' + c + '].open'; this.setData({ [k]: !this.data.mb.layers[i].say[c].open }); },
+  mbCopy(e) { const u = e.currentTarget.dataset.u; if (u) wx.setClipboardData({ data: u, success: () => wx.showToast({ title: '链接已复制', icon: 'success' }) }); },
+  // 问1253-02：热点、政策行点开同一张半屏大卡片（组件照看板那张，不另画）；「查看详情」把同类条目交给新闻详情页
+  mbNc(e) {
+    const d = e.currentTarget.dataset, c = d.c === 'pol' ? 'pol' : 'hot', cat = c === 'pol' ? '政策' : '热点';
+    const row = this.data.mb && this.data.mb[c] && this.data.mb[c][Number(d.i)]; if (!row) return;
+    this.setData({ nc: Object.assign({ cat: cat }, row) });
+  },
+  onNcClose() { this.setData({ nc: null }); },
+  onNcMore() {
+    const nw = this.data.nc, mb = this.data.mb; if (!nw || !mb) return;
+    const rows = (nw.cat === '政策' ? mb.pol : mb.hot) || [], list = rows.map(x => Object.assign({ cat: nw.cat }, x));
+    try { getApp().globalData.newsDet = { list: list, i: Math.max(0, list.findIndex(x => x.k === nw.k)) }; } catch (err) {}
+    this.setData({ nc: null });
+    go('navigateTo', '/pages/prices/news', { what: '新闻详情' });
+  },
+  openEx(e) { const it = this.data.ex[Number(e.currentTarget.dataset.i)]; if (it) this.setData({ exSheet: it }); },
+  closeEx() { this.setData({ exSheet: null }); },
+  tapRef(e) { EXP.tapRef(this.data.ex[Number(e.currentTarget.dataset.i)]); },
+  tapCard(e) { const it = this.data.ex[Number(e.currentTarget.dataset.i)]; if (it && it.gz) EXP.tapRef(it); },   // 问1159：公众号卡整卡直达原文
+  tapRefSheet() { EXP.tapRef(this.data.exSheet); },
+  // 点一组：开半屏（用那组代表规格的近 20 期线、六格数、混元理由）
+  goMr() { go('navigateTo', '/pages/marketref/index', { what: '外部行情' }); },   // 问088 L427：外部行情详情（分包）
+  openBd(e) {
+    const g = this.data.bd && this.data.bd.groups[Number(e.currentTarget.dataset.i)];
+    if (g && g.sheet) this.setData({ bdSheet: g.sheet });
+  },
+  closeBd() { this.setData({ bdSheet: null, bdPt: '' }); },
+  ptTog(e) { const k = e.currentTarget.dataset.k; this.setData({ bdPt: this.data.bdPt === k ? '' : k }); },
+  askBd() {
+    const sh = this.data.bdSheet, q = sh && (sh.ask || sh.title);   // 问566：问题是这组规格半屏上的 ask（程序按规格名生成）
+    this.setData({ bdSheet: null });
+    require('../../utils/askgo.js').go(q ? String(q).replace(/ mm$/, '') + (sh.ask ? '' : ' 的价格走势怎么看') : '', '问 AI');
   },
 
   // 默认日期取最近一次入库的发货日，不取今天。
@@ -119,11 +197,12 @@ Page({
   pickDefaultDate() {
     call('qLastIn')
       .then(r => {
+        if (this._dateChosen) return;
         const ymd = (r && String(r.date || '')) || '';
         if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
           const fri = toFriday(ymd);
           this.setData({
-            date: fri,
+            date: fri, dateMd: _md(fri),
             dateHint: fri === ymd ? ('默认取最近一次入库的发货日 ' + ymd)
               : ('最近入库 ' + whyMoved(ymd, fri))
           });
@@ -134,15 +213,31 @@ Page({
       .catch(() => {});
   },
 
+  // 2026-10-25 问141-07：本期价差与 103 不一致时的页内条；只提示，不改价、不拦保存。读不到就不出条
+  loadLead() {
+    let me = null; try { me = peekMe(); } catch (e) { me = null; }   // 页内条不许挡主流程：取不到身份就当没有
+    const r = me && me.role ? String(me.role) : '';
+    if (r !== 'boss' && r !== 'admin') { if (this.data.leadStrips.length) this.setData({ leadStrips: [] }); return; }
+    const seq = this._leadSeq = (this._leadSeq || 0) + 1;
+    call('qLeadStrip', { page: 'prices' }).then(d => {
+      if (seq !== this._leadSeq) return;
+      this.setData({ leadStrips: (d && Array.isArray(d.strips)) ? d.strips : [] });
+    }).catch(() => {});
+  },
+  onLeadAct() { try { wx.pageScrollTo({ selector: '.prow', duration: 300 }); } catch (e) {} },
+
   noop() {},
   dismissOk() { this.setData({ saveOk: null }); },
 
   // 上一期的价当默认值，建龙调价时通常只有几档动，不用每次全打一遍
   load() {
+    const seq = this._loadSeq = (this._loadSeq || 0) + 1;
     this.setData({ loading: true });
     // 全部报价原始文档走云函数（服务端认人后才给），前端自行 expandPrices
     call('qPrices')
       .then(data => {
+        if (seq !== this._loadSeq) return;
+        if (!Array.isArray(data)) throw new Error('历史价读数不完整');
         // 展开成扁平价目（兼容新的整条记录与老的逐条记录），再按日期归堆
         const flat = expandPrices(data || []);
         const byDate = {};
@@ -153,7 +248,7 @@ Page({
         const dates = Object.keys(byDate).sort().reverse();
         const lastDate = dates[0] || '';
         const prev = {};
-        let spread = 103;
+        let spread = SPREAD0;
         (byDate[lastDate] || []).forEach(p => {
           prev[String(p.category) + '|' + Number(p.diameter)] = {
             mill: Number(p.mill),
@@ -167,18 +262,22 @@ Page({
         (data || []).forEach(doc => {
           if (doc && doc.date) _mir[String(doc.date)] = String(doc.mirrorOf || '');
         });
-        const savedDates = dates.map(d => ({ date: d, n: byDate[d].length, mirror: _mir[d] || '' }));
-        this.setData({ savedDates: savedDates, loaded: true });   // 走查 J4：加载成功才允许保存
+        const savedDates = dates.map(d => ({ date: d, n: byDate[d].length, mirror: _mir[d] || '', dmd: _md(d), mmd: _md(_mir[d] || '') }));
+        this.setData({ savedDates: savedDates, loaded: true, loadErr: '' });   // 加载成功才允许保存
+        this.loadLead();
         this.fill(prev, lastDate, spread);
       })
       // 不能静默吞掉：失败后「已存报价日期」整块消失（看着像系统里一期都没有），
       // 而表单里还留着 initRows 的内置示例价，库管直接点保存就把一套示例价
       // 存成了今天的建龙价，并成为「就近沿用」的最新一期。
-      .catch(err => this.setData({
+      .catch(err => {
+        if (seq !== this._loadSeq) return;
+        this.setData({
         loading: false,
         loadErr: '指导价历史没加载出来：' + ((err && (err.message || err.errMsg)) || err) +
                  '。请下拉重试——在加载成功之前不要保存，表里现在是默认值不是真实报价。'
-      }));
+        });
+      });
   },
 
   // 防呆：列出「有到货、但当日指导价没配齐」的发货日。
@@ -186,7 +285,9 @@ Page({
   checkPending() {
     // 直发也按当日指导价暂估成本，看板 loadPriced 用的是 ['in','direct']。
     // 这里只查 in 的话，某天只有直发就漏掉，看板红字提示但这页列不出那天。
-    fetchOrders({ modeIn: ['in', 'direct'] }).then(orders => {
+    fetchOrders({ modeIn: ['in', 'direct'] }).then(all => {
+      // 2026-10-02 待办 1.7 补丁乙第 1 条：分公司/科室领导拿到的入库单没有结算价（_trim），判不出缺不缺，不拿它报缺价
+      const orders = (all || []).filter(o => !(o && o._trim));
       const dates = [];
       orders.forEach(o => {
         const d = String(o.date || '');
@@ -212,7 +313,7 @@ Page({
             }
           });
         });
-        const pending = Object.keys(miss).sort().map(d => ({ date: d, n: Object.keys(miss[d]).length }));
+        const pending = Object.keys(miss).sort().map(d => ({ date: d, dmd: _md(d), n: Object.keys(miss[d]).length }));
         this.setData({ pending: pending });
       }).catch(() => {});
     }).catch(() => {});
@@ -220,10 +321,11 @@ Page({
 
   // 点某个待补价的发货日 → 生效日期自动填成那天
   fillDate(e) {
+    this._dateChosen = true;
     const raw = e.currentTarget.dataset.date;
     const date = toFriday(raw);   // 发货日若是周末，生效日期归到周五
     this.setData({
-      date: date,
+      date: date, dateMd: _md(date),
       dateHint: date === raw ? ('正在补 ' + date + ' 的当日指导价')
         : ('发货日 ' + whyMoved(raw, date))
     });
@@ -233,6 +335,12 @@ Page({
 
   // 把当前这套价，一次存到所有待补价的发货日（建龙当日没变价时用，省得挨天切）
   saveAllPending() {
+    if (!this.data.canEdit || this.data.fixing || this.data.saving) return;
+    if (this.data.loading || this.data.loadErr || !this.data.loaded) {
+      modal({ title: '先把历史价加载出来', showCancel: false,
+        content: '指导价还没从服务器读到，表里现在是默认值不是真实报价。下拉刷新一次，等价出来了再保存。' });
+      return;
+    }
     const built = this.buildList();
     if (!built) return;
     // 周末发货日归到周五并去重（否则保存这些周末日期会被服务端拒、整批卡住）。
@@ -261,7 +369,7 @@ Page({
         : '没有待补价的发货日' });
       return;
     }
-    const lines = items.map(x => '　· ' + x.date + '（缺 ' + x.n + ' 档'
+    const lines = items.map(x => '　' + x.date + '（缺 ' + x.n + ' 档'
       + (x.from === x.date ? '' : '，发货日 ' + x.from + ' 不是工作日，归到 ' + x.date) + '）').join('\n');
     modal({
       title: '一次补齐全部到货日',
@@ -274,23 +382,23 @@ Page({
         if (!m.confirm) return;
         this.setData({ fixing: true });
         wx.showLoading({ title: '补齐中', mask: true });
-        let okN = 0, failN = 0;
+        let okN = 0, failN = 0, unkN = 0;   // 2026-09-24 F11 话术（设计复核 202，审核定）①：结果未明单独数
         const run = i => {
           if (i >= dates.length) {
             wx.hideLoading();
             this.setData({ fixing: false });
             modal({
               title: '补齐完成',
-              content: '成功 ' + okN + ' 天' + (failN ? ('，失败 ' + failN + ' 天') : '') + '，库存金额将重新计算。',
+              content: '成功 ' + okN + ' 天' + (failN ? ('，失败 ' + failN + ' 天') : '') + (unkN ? ('，' + unkN + ' 天还没确认') : '') + '，库存金额将重新计算。',
               showCancel: false,
               success: () => { this.load(); this.checkPending(); }
             });
             return;
           }
           // 某天失败也跳过继续，不整批中断
-          call('savePrices', { date: dates[i], spread: built.spread, list: built.list })
+          submitFlow('savePrices', { date: dates[i], spread: built.spread, list: built.list })
             .then(() => { okN++; run(i + 1); })
-            .catch(() => { failN++; run(i + 1); });
+            .catch(err => { if (err && err.unknown) unkN++; else failN++; run(i + 1); });
         };
         run(0);
       }
@@ -326,6 +434,7 @@ Page({
 
   // 删除某天的报价：录错/录漏时清掉整天，重新上传或录入
   delDate(e) {
+    if (!this.data.canEdit) return;
     const date = e.currentTarget.dataset.date;
     modal({
       title: '删除该日报价',
@@ -334,21 +443,24 @@ Page({
       confirmText: '删除', danger: true,
       success: m => {
         if (!m.confirm) return;
+        if (this._delBusy) return;   // 防连点：上一次删除还在路上
+        this._delBusy = true;
         wx.showLoading({ title: '删除中', mask: true });
-        call('deletePrices', { date: date })
+        submitFlow('deletePrices', { date: date })
           .then(res => {
+            this._delBusy = false;
             wx.hideLoading();
             wx.showToast({ title: '已删除 ' + res.removed + ' 条', icon: 'none' });
             this.load();
             this.checkPending();
           })
-          .catch(err => { wx.hideLoading(); alert('删除失败', err); });
+          .catch(err => { this._delBusy = false; wx.hideLoading(); alert('删除失败', err); });
       }
     });
   },
 
   fill(prev, lastDate, spread) {
-    const rows = CATALOG.map(c => {
+    const rows = DISPLAY.map(c => {
       const hit = prev[c.category + '|' + c.dias[0]];
       const mill = hit ? hit.mill : c.base;
       const net = (hit && hit.net !== null && hit.net !== undefined) ? hit.net : c.net;
@@ -426,7 +538,7 @@ Page({
                           label: c.label, mill: Number(v[0]), net: Number(v[1]) });
             });
           });
-          call('savePrices', { date: j.date, spread: spread, list: list })
+          submitFlow('savePrices', { date: j.date, spread: spread, list: list })
             .then(() => runOne(i + 1))
             .catch(err => {
               wx.hideLoading();
@@ -440,10 +552,11 @@ Page({
   },
 
   onDate(e) {
+    this._dateChosen = true;
     // 周六日归周五（指导价周末不出价，服务端会拒周末日期；fillDate/saveAllPending 都归了，唯独手选没归）
     const raw = String(e.detail.value || '');
     const d = toFriday(raw);
-    this.setData({ date: d });
+    this.setData({ date: d, dateMd: _md(d) });
     if (d !== raw) wx.showToast({ title: raw + ' 不是工作日，归到 ' + d, icon: 'none' });
   },
 
@@ -473,6 +586,7 @@ Page({
 
   save() {
     const d = this.data;
+    if (!d.canEdit) return;
     if (d.saving) return;
     // 走查 J4：历史价没加载出来时，表里摆的是内置示例价（3275/3175…）。
     // 这时候点保存，等于把一套假价存成今天的建龙价，还会被「就近沿用」拿去算成本。
@@ -488,19 +602,19 @@ Page({
 
     modal({
       title: '确认保存',
-      content: '生效日期 ' + d.date + '，价差 ' + sp + ' 元/吨，共 ' + list.length + ' 条。\n\n'
+      content: '生效日期 ' + d.date + '\n价差 ' + sp + ' 元/吨\n共 ' + list.length + ' 条\n\n'
         + '同一天已存过的会被覆盖。历史日期的价格不动，旧单据仍按当时的价算。',
       confirmText: '保存', warn: true,   // 走查 E8：覆盖保存用琥珀（2026-09-20 改走统一约定，不再各页写死色值）
       success: m => {
         if (!m.confirm) return;
         this.setData({ saving: true });
         wx.showLoading({ title: '保存中', mask: true });
-        call('savePrices', { date: d.date, spread: sp, list: list })
+        submitFlow('savePrices', { date: d.date, spread: sp, list: list })
           .then(res => {
             wx.hideLoading();
             this.setData({ saving: false });
-            var _mir = (res.dates || []).filter(function (x) { return x !== res.date; }).join('、');
-            this.setData({ saveOk: { date: res.date, count: res.count, mirror: _mir } });
+            var _ms = (res.dates || []).filter(function (x) { return x !== res.date; });
+            this.setData({ saveOk: { date: res.date, count: res.count, mirror: _ms.join('、'), dmd: _md(res.date), mmd: _ms.map(_md).join('、') } });
             this.load(); this.checkPending();
           })
           .catch(err => {

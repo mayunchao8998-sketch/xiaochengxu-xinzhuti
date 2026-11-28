@@ -1,0 +1,9 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <view class="card" wx:for="{{list}}" wx:key="index">
+    <view class="hd"><text class="t">{{item.label}}</text><text class="tag {{item.cls}}">{{item.tag}}</text></view>
+    <view class="sub"><text>{{item.code}}</text><text>{{item.when}}</text></view>
+    <view class="gcap miniwrap" wx:if="{{item.btn}}"><view class="gcap-b mini" data-i="{{index}}" bindtap="undo"><text class="zb gi"></text>{{item.btn}}</view></view>
+  </view>
+  <view class="card empty" wx:if="{{loaded && !err && !list.length}}">近 7 天没有操作</view>
+</view>

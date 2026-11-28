@@ -121,13 +121,7 @@
     <text class="cu-plan-t">锁货锁价 · 款到先锁、暂不提货</text>
     <text class="mr-nav">›</text>
   </view>
-  <!-- 2026-09-23 待办 0.7 S2：「我的存货」入口（规格-客户存货入口 §一/§二）。浅色内容卡，不用绿卡——
-       绿卡是「发起动作」，这是「一个地方」。和上面公司现货分开摆，别让他把两个吨数加一起看 -->
-  <view class="card cu-mine" bindtap="goMine">
-    <text class="cu-mine-t">我的存货</text>
-    <view class="cu-mine-s"><text class="cu-mine-dot" wx:if="{{mineDot}}"></text>{{mineText}}</view>
-    <text class="cu-mine-nav">›</text>
-  </view>
+  <!-- 2026-10-04 用户令 §八-13「裁撤」：客户侧「我的存货」入口已撤，客户不进单位寄存货 -->
 
   <!-- 查型号看余量 -->
   <view class="searchbar">

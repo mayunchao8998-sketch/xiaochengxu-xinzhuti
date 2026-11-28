@@ -1,0 +1,6 @@
+[
+  {"refuse": "opt-17-refuse-margin", "allow": "stock-all", "note": "库管：看不了毛利，但库存要照答"},
+  {"refuse": "h-opt-refuse", "allow": "stock-all", "note": "库管：问公司赚多少被拒，问库存要照答"},
+  {"refuse": "opt-19-refuse-other", "allow": "stock-spec", "note": "业务员：别家客户欠款被拒，同规格库存照答（opt-18 问1081-38-26 起改为本人进价照给，不再是拒的一侧，故改用 opt-19 作拒侧）"},
+  {"refuse": "opt-19-refuse-other", "allow": "recv-mine", "note": "业务员：别家客户欠款被拒，问自己名下客户要照答"}
+]

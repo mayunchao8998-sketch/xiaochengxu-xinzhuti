@@ -1,0 +1,5 @@
+/* 问597：账本标题在玻璃块外；.card 玻璃配方随宿主页（styleIsolation: apply-shared） */
+.bkh{ display:flex; justify-content:space-between; padding:0 8rpx; margin-bottom:16rpx; font-size:var(--fs-1); color:var(--gray); }
+.card.bkc{ padding:32rpx; }
+.nmv.over{ color:var(--red); }
+.nmv.near{ color:var(--amber-11); }

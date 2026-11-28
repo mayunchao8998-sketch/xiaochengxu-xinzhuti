@@ -6,11 +6,14 @@ const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静
 Page({
   // gx/gy = 光斑跟手机倾斜的位移（L7，由 utils/motion.js 写）。
   // 必须给初值：wxml 里是内联 translate3d({{gx}}rpx,...)，首帧 undefined 会让整条 transform 失效
-  data: { gx: 0, gy: 0, vmsg: '', vdiag: '' },
+  data: { lite: false, gx: 0, gy: 0, vmsg: '', vdiag: '', qaKick: false, qaText: '' },
 
   onLoad() {
+    this.setData({ lite: require('../../utils/lite.js').lite() });
     var app = getApp(); var v = app.globalData && app.globalData.lastVerdict;
     if (v) { this.setData({ vmsg: v.msg || '', vdiag: v.diag || '' }); app.globalData.lastVerdict = null; }
+    // 问088补 L355：登录失效被踢回来，写明登录后回到刚才的对话；有未发的字就带一条「草稿」
+    try { const k = require('../../utils/x088a_local.js').showPeek(); if (k) this.setData({ qaKick: true, qaText: k.text, vmsg: '登录已失效，登录后回到刚才的对话', vdiag: '' }); } catch (e) {}
     try {
       if (!wx.getStorageSync('browse_noticed')) {
         wx.showModal({ title: '山晋国际贸易（海南）有限公司', content: '仅供公司员工与合作客户使用', showCancel: false, confirmText: '知道了' });
@@ -35,16 +38,6 @@ Page({
   // ★ 我第一版在这儿自己写了色号（理由是"落地页尽量不牵别的模块"）——**preflight 第三十一条当场判红，判得对**：
   //   色值各写各的正是那条闸要挡的事，而"未登录页"根本不是免检理由（require 一个纯函数模块不发任何请求）。
   goLogin() {
-    wx.navigateTo({
-      url: '/pages/register/index',
-      fail: function (err) {
-        console.error('[browse] 打开注册页失败', err);
-        require('../../utils/api.js').modal({
-          title: '没能打开注册页',
-          content: '请退出小程序重新进入，再点一次「登录 / 注册」。还是不行就联系运维。',
-          showCancel: false, confirmText: '知道了', warn: true
-        });
-      }
-    });
+    go('navigateTo', '/pages/register/index', { what: '注册页', hard: true });   // 2026-09-24 C13-7：走 go.js（同两档提示、栈满 redirectTo）
   }
 });

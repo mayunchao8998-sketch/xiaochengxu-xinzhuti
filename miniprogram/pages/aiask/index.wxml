@@ -1,54 +1,307 @@
-<view class="page" bindtap="skipType">
+<import src="c88.wxml" />
+<wxs module="jx">module.exports = { dn: function (st) { var n = 0; for (var i = 0; i < (st || []).length; i++) { if (st[i].s === 'done') n++; } return n; } };</wxs>
+<view class="v8 page {{lite ? 'lite' : ''}} seg-{{seg}} {{incog ? 'incog' : ''}} {{narrow ? 'narrow' : ''}} {{seg === 'ask' && !msgs.length ? 'wb' : ''}}" style="{{seg === 'ask' && footPad ? 'padding-bottom:' + footPad + 'px' : ''}}" bindtap="skipType">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
+  <!-- 2026-10-17 P80 顶栏：自定义导航。状态栏让位、右侧避开微信胶囊；返回钮热区 88rpx；左上 AI 形象（粉彩锥形气泡）；三段在本页内切换，客户只留「问 AI」 -->
+  <view class="nav {{navSc ? 'nsc' : ''}}" style="padding-top:{{sbH}}px;height:{{navH}}px;padding-right:{{capR}}px;--sb:{{sbH}}px;--nh:{{navH}}px">
+    <view class="npw"><view class="npg" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view></view><view class="npw s1"><view class="npg" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view></view><view class="npw s2"><view class="npg" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view></view>
+    <view class="nbk" bindtap="navBack" aria-role="button" aria-label="返回"><view class="nbi"></view></view>
+    <!-- 问843／问670（11-07 用户「这个不要了」、11-09 真机再问）：返回键右边的装饰光球已删；页签胶囊位置不动（问411，靠 .segs.ob 左距补回原 88rpx），思考中底部正中光球（问411 甲，.thkd）保留 -->
+    <view class="segs segt {{narrow ? '' : 'ob'}}" wx:if="{{segs.length}}">
+      <view class="sg segi {{seg === item.k ? 'on' : ''}}" wx:for="{{segs}}" wx:key="k" data-k="{{item.k}}" bindtap="segTap" aria-role="button">{{item.t}}</view>
+    </view>
+  </view>
+  <view class="navph" style="height:{{navH}}px;--sb:{{sbH}}px"></view>
+
   <!-- 走查 J40：aiConfig 还没回来时 ready=false、on=false，整页一片空白，像坏了。给一个载入态 -->
-  <view class="tip" wx:if="{{!ready}}">正在载入…</view>
+  <skel show="{{!ready}}" rows="{{2}}" title="{{false}}" />
   <view class="tip" wx:if="{{ready && !on}}">{{offText || 'AI 助手暂未开放'}}</view>
 
   <block wx:if="{{on}}">
-    <!-- 欢迎态（2026-09-18 精简）：小人 + 标题 + 一行副标题 + 3 张推荐问题卡片 -->
-    <view class="welcome" wx:if="{{!msgs.length}}">
-      <view class="hero {{small ? 'sm' : ''}}">
-        <view class="halo {{live ? '' : 'paused'}}"></view>
-        <view class="herorig"><ai-rig w="{{small ? '180rpx' : '250rpx'}}" lw="{{small ? '2rpx' : '2.8rpx'}}" /></view>
+    <!-- 2026-10-17 P81 今天先办：招呼卡、本岗两个大胶囊入口、为你精选（待办大卡＋今天的提醒）。数据只用 qTodo 与已有提醒线 -->
+    <view class="tdy" wx:if="{{seg === 'today'}}">
+      <view class="gcard">
+        <view class="gtx"><view class="gh">{{tv.greet.title}}</view><view class="gsb">{{tv.greet.sub}}</view></view>
       </view>
-      <view class="gt">{{greet ? greet.title : '我是山晋国贸智能体'}}</view>
-      <view class="gl">{{greet && greet.sub ? greet.sub : ''}}</view>
-      <view class="sugs">
-        <view class="sug" wx:for="{{welcome}}" wx:key="key" data-k="{{item.key}}" data-l="{{item.label}}" data-ask="{{item.ask}}" bindtap="tapQuick">
-          <view class="sic"><view class="sicl"></view></view>
-          <view class="stx"><view class="st">{{item.label}}</view><view class="ss" wx:if="{{!small && item.sub}}">{{item.sub}}</view></view>
+      <view class="ents" wx:if="{{tv.entries.length}}">
+        <view class="ent" wx:for="{{tv.entries}}" wx:key="key" data-u="{{item.url}}" data-g="{{item.go}}" data-k="{{item.key}}" bindtap="entGo" aria-role="button">
+          <view class="eic eic-{{item.ic}}"></view><text class="elb">{{item.label}}</text><text class="ebn" wx:if="{{item.badge}}">{{item.badge}}</text><view class="ear"></view>
         </view>
       </view>
+      <view class="tfail" wx:if="{{tdErr}}" bindtap="todayLoad" aria-role="button">加载失败，重试</view>
+      <view class="sech {{deckN ? 'dk' : ''}}" wx:if="{{tv.cards.length || deckN}}">{{deckN ? '今天的 ' + deckN + ' 条' : '为你精选'}}</view>
+      <view class="tcards">
+        <view class="tcard" wx:for="{{tv.cards}}" wx:key="key">
+          <view class="tch" data-i="{{index}}" bindtap="tcGo" aria-role="button">
+            <view class="tcm"><view class="tcwho" wx:if="{{item.who}}">{{item.who}}</view><view class="tck"><text class="tcd"></text><text class="tct">{{item.title}}</text></view><view class="tcw" wx:if="{{item.why}}">{{item.why}}</view></view>
+            <view class="tcb" wx:if="{{item.n}}"><text class="tcl">待办（件）</text><text class="tcnum">{{item.n}}</text></view>
+          </view>
+          <view class="tsteps" wx:if="{{item.steps}}">
+            <view class="tst st-{{st.st}}" wx:for="{{item.steps}}" wx:for-item="st" wx:key="n" data-i="{{index}}" bindtap="tcGo"><text class="tsd" wx:if="{{st.st === 'done'}}"><text class="zk"></text></text><text class="tsd" wx:elif="{{st.st === 'stuck'}}">!</text><text class="tsn">{{st.n}}</text></view>
+          </view>
+          <view class="x88r" wx:for="{{item.rows}}" wx:for-item="r" wx:key="code" data-c="{{r.code}}" catchtap="x88Pick" aria-role="button"><view class="x88c {{selNo[r.code] ? 'on' : ''}}">{{selNo[r.code]}}</view><text class="x88t">{{r.code}}</text><text class="x88p">{{r.party}}</text></view>
+        </view>
+      </view>
+      <view class="rmg" wx:if="{{deck.length}}">
+        <view class="rmbox {{lite ? 'lite' : ''}}">
+        <view class="rmrow {{item.out ? 'out' : ''}} {{item.sw ? 'sw' : ''}}" wx:for="{{deck}}" wx:key="key" style="{{item.h ? 'max-height:' + item.h + 'px' : ''}}">
+          <view class="rmdel" data-i="{{index}}" catchtap="deckDel" aria-role="button">不看了</view>
+          <view class="q tn-{{item.v.tone}}" data-i="{{index}}" bindtouchstart="deckTs" bindtouchend="deckTe" bindtap="deckRow" aria-role="button">
+            <view class="qk"><text class="qkb"></text><text class="qkt">{{item.v.tag}}</text><text class="qks" wx:if="{{item.v.src}}">出处 {{item.v.src}}</text></view>
+            <view class="qln">
+              <view class="qm">
+                <view class="qh">{{item.v.title}}</view>
+              </view>
+              <view class="qb" wx:if="{{item.v.main}}"><text class="ql">{{item.v.main.k}}{{item.v.main.u ? '（' + item.v.main.u + '）' : ''}}</text><text class="qnum">{{item.v.main.n}}</text></view>
+            </view>
+            <view class="qc" wx:if="{{dOpen === item.key && item.v.cells.length}}"><view class="qce" wx:for="{{item.v.cells}}" wx:for-item="c" wx:key="k"><text class="ql">{{c.k}}</text><text class="qcn">{{c.v}}</text></view></view>
+          </view>
+        </view>
+        </view>
+        <view class="rmmore" wx:if="{{rmMore > 0}}" bindtap="rmReport">另 {{rmMore}} 条在周报 <text class="zf"></text></view>
+      </view>
+      <!-- 2026-10-16 G15～G20 主动提醒卡：琥珀染进玻璃，「!」＋一句结论、数字格、出处、一个按钮；没触发＝一行字 -->
+      <view class="remnone" wx:if="{{remNone || delNone}}">眼下无事，有新的我盯着</view>
+      <view class="x88bar" wx:if="{{selN > 0}}"><view class="x88n"><text class="x88nl">已选（单）</text><text class="x88nv">{{selN}}</text></view><view class="x88go" bindtap="x88Carry" aria-role="button">带回问 AI</view></view>
+      <view class="dtst {{undo ? '' : 'hide'}}"><text>已删除 1 条</text><text class="dtu" bindtap="deckUndo">撤销</text></view>
     </view>
 
-    <block wx:else>
-      <view class="chathd"><text class="newc" bindtap="newChat">新对话</text></view>
-      <scroll-view class="quick" scroll-x enable-flex wx:if="{{quicks.length}}">
-        <view class="qp {{usedUp ? 'dim' : ''}}" wx:for="{{quicks}}" wx:key="key" data-k="{{item.key}}" data-l="{{item.label}}" bindtap="tapQuick">{{item.label}}</view>
-      </scroll-view>
-    </block>
+    <block wx:if="{{seg !== 'today'}}">
+    <view class="chathd">
+      <view class="hdb" bindtap="goHist" aria-role="button" aria-label="历史会话"><view class="gi hi"></view></view>
+      <view class="hdb" bindtap="newChat" aria-role="button" aria-label="新对话"><view class="gi np"></view></view>
+    </view>
+    <view class="wnote" wx:if="{{wnote && !incog}}">
+      <view class="wnh"><image class="wnm" src="./img/ai-mascot.png" mode="aspectFit"></image><text class="wnl">AI 提醒</text><text class="wnt">{{wnote.at}}</text></view>
+      <block wx:if="{{wnote.cap}}">
+        <view class="wnx">本小时提醒已达上限，稍后继续</view>
+        <view class="wng">
+          <view class="wnc"><text class="wnk">本小时已发（条）</text><text class="wnv">{{wnote.sent}}</text></view>
+          <view class="wnc"><text class="wnk">本小时上限（条）</text><text class="wnv">{{wnote.capN}}</text></view>
+        </view>
+        <view class="wnb"><view class="wb1" catchtap="wnoteKnow">知道了</view></view>
+      </block>
+      <block wx:else>
+      <view class="wnx">{{wnote.name}} 在库只剩 {{wnote.tons}} 吨，低于你设的 {{wnote.belowTon}} 吨</view>
+      <view class="wng">
+        <view class="wnc"><text class="wnk">在库（吨）</text><text class="wnv">{{wnote.tons}}</text></view>
+        <view class="wnc"><text class="wnk">你设的（吨）</text><text class="wnv">{{wnote.belowTon}}</text></view>
+      </view>
+      <view class="wnb"><view class="wb1" catchtap="wnoteKnow">知道了</view><view class="wb2" catchtap="wnoteGo">查看库存</view></view>
+      </block>
+    </view>
+    <view class="jobc" wx:if="{{job && !incog && !jobRun && !msgs.length}}">
+      <view class="jbt">上次的{{job.title}}做到第 {{job.step}} 步，接着做</view>
+      <view class="jbs"><view class="jbi" wx:for="{{job.steps}}" wx:key="n"><view class="jbl jbl-{{item.s}}"></view><text class="jbn">{{item.n}}</text></view></view>
+      <view class="wnb"><view class="wb1" catchtap="jobRestart">重新开始</view><view class="wb2" catchtap="jobResume">接着做</view></view>
+    </view>
+    <!-- 走查 J17：剩最后几次先提醒；用完了说清原因、何时恢复、还能干什么（文案由服务端给） -->
+    <!-- 问088 L338：额度用完＝三格（已用、上限、恢复时刻）；L322 剩余次数小标挪到输入栏旁，顶部整句条撤掉 -->
+    <view class="cam" wx:if="{{usedUp && cdCam}}"><view class="camt">{{cdCam.tt}}</view></view>
+    <view class="quotatip" wx:elif="{{usedUp && !limitDup}}">{{limitMsg || '今天的提问次数用完了，明天再问'}}</view>
+    <!-- 欢迎态（2026-09-18 精简）：小人 + 标题 + 一行副标题 + 3 张推荐问题卡片 -->
+    <view class="welcome" wx:if="{{!msgs.length}}">
+      <!-- 2026-10-17 P83-1 形象大图（问085-c1 返工稿：智能体坐在粉彩锥形气泡里，不用光球） -->
+      <view class="hello {{small ? 'sm' : ''}}">
+        <view class="horb" wx:if="{{!kbH}}" style="{{footPad ? 'bottom:' + (footPad + 8) + 'px' : ''}}"><view class="hero {{small ? 'sm' : ''}} {{live ? 'mv' : ''}}"><view class="gico"><view class="mk"><image class="tor" src="/pages/aiask/rig/ai-torso.png" mode="aspectFit"></image><image class="arm" src="/pages/aiask/rig/ai-arm.png" mode="aspectFit"></image><image class="hd" src="/pages/aiask/rig/ai-head.png" mode="aspectFit"></image></view></view></view></view>
+        <view class="gt hline" style="{{helloFs && helloFs < 56 ? 'font-size:' + helloFs + 'rpx;' : ''}}{{fitOk === false ? 'visibility:hidden' : ''}}">{{hello || (greet ? greet.title : '我是山晋国贸智能体')}}<template is="c88cells" wx:if="{{recap}}" data="{{cells: recap.cells}}" /></view>   <!-- 问088 L418 离线回顾 -->
+        <view class="gsub" wx:if="{{hello}}">我是<text class="gbr">山晋国贸</text>智能体</view>
+      </view>
+      <view class="boot-err" wx:if="{{bootErr}}" bindtap="boot" aria-role="button">加载失败{{bootEid ? ' ' + bootEid : ''}} 重试</view>
+      <view class="chh" wx:if="{{chips.length}}"><text class="chs">✦</text><text class="cht">试着问问</text></view>
+      <view class="chips tk" style="{{fitOk === false ? 'visibility:hidden' : ''}}{{chips.length > 3 ? 'height:' + (tkRows || 3) * 88 + 'rpx;' : ''}}" bindtouchstart="tkHold" bindtouchend="tkGo" bindtouchcancel="tkGo">
+        <view class="tkin {{tkAnim ? 'an' : ''}}" style="transform:translateY(-{{tkI * 88}}rpx);">
+          <view class="chip" wx:for="{{tkList}}" wx:key="tkk" data-k="{{item.key}}" data-l="{{item.label}}" data-ask="{{item.ask}}" data-oid="{{item.oid}}" data-skill="{{item.skill}}" data-by-button="{{item.byButton}}" bindtap="tapQuick"><text class="cl">{{item.label}}</text></view>
+        </view>
+      </view>
+      <view class="sgent" wx:if="{{role}}"><ai-entry for="{{role}}" plain="{{true}}" /></view>
+    </view>
+
 
     <view class="msgs">
+      <view class="fct" wx:if="{{facts.length}}">
+        <view class="fch"><text class="fct1">已确认</text><text class="mcz">{{facts.length}} 项</text></view>
+        <view class="fcg"><view class="fcc" wx:for="{{facts}}" wx:key="k"><text class="fck">{{item.k}}</text><text class="fcv">{{item.v}}</text></view></view>
+      </view>
       <block wx:for="{{msgs}}" wx:key="id">
-        <view class="me" wx:if="{{item.who === 'me'}}" id="{{item.id}}"><view class="bub">{{item.text}}</view></view>
-        <view class="ai" wx:else id="{{item.id}}">
-          <!-- 最新那条 AI 消息用会动的小人（打字时前倾、打完点一次头），更早的用静图，别让一屏十几个循环动画一起跑 -->
-          <view class="avrig" wx:if="{{item.id === rigId}}"><ai-rig w="72rpx" lw="1rpx" pose="{{item.id === typeId ? 'think' : 'idle'}}" nod="{{nodN}}" /></view>
-          <image class="av" wx:else src="/images/ai-mascot.png" mode="aspectFit" />
-          <view class="acard">
+        <view class="dvd" wx:if="{{item.dv}}"><text class="dvt">{{item.dv}}</text></view>
+        <view class="qb-dvc {{lite ? 'lite' : ''}}" wx:if="{{item.dvc}}"><view class="qb-dvl"></view><text class="qb-dvt">{{item.dvc}}</text><view class="qb-dvl"></view></view>
+        <view class="cpr" wx:if="{{item.who === 'ai' && item.cp.length}}"><view class="cpb {{lite ? 'lite' : ''}}" wx:for="{{item.cp}}" wx:for-item="n" wx:key="*this" data-n="{{n}}" bindtap="cpOpen" aria-role="button">已带上　{{n}} 档案</view></view>
+        <view class="me" wx:if="{{item.who === 'me'}}" id="{{item.id}}">
+          <view class="mchips" wx:if="{{item.chips.length}}"><text class="mchip" wx:for="{{item.chips}}" wx:for-item="c" wx:key="i">{{c.t}}</text></view>
+          <view class="bub {{editId === item.id ? 'eding' : ''}}" data-id="{{item.id}}" bindtap="editMe">{{item.text}}</view>
+          <view class="mpen" wx:if="{{item.text}}" data-id="{{item.id}}" bindtap="editAsk" aria-role="button" aria-label="改了再问"><view class="mpi"></view></view>
+        </view>
+        <view class="me" wx:elif="{{item.who === 'file'}}" id="{{item.id}}">
+          <view class="fcard"><view class="fci fci-{{item.ext}}"></view><view class="fct"><text class="fcn">{{item.fname}}</text><text class="fsrc" wx:if="{{item.fsub}}">{{item.fsub}}</text></view></view>
+        </view>
+        <view class="ai" wx:elif="{{item.vis !== false}}" id="{{item.id}}" data-id="{{item.id}}" bindlongpress="g2Press">
+          <!-- 2026-10-10 审核裁定（E13c）：23-aiask 定稿对话态 AI 气泡前没有头像（「AI 气泡＝无色玻璃」），去掉小人／静图 -->
+          <view class="w7row end" wx:if="{{item.kind === 'answer' && item.used}}"><view class="w7av {{item.id === typeId ? 'wo' : (item.amb ? 'wa' : 'wn')}}"><image class="w7ai" src="/images/ai-rig/ai-head-ico.png" mode="aspectFit"></image><view class="w7d {{d.ring}}" wx:if="{{item.id === typeId || item.amb}}" wx:for="{{w7dots}}" wx:for-item="d" wx:key="k" style="{{d.st}}"></view></view><view class="usedc {{item.usedOpen ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggleUsed" aria-role="button" aria-label="已查 {{item.usedR.length || 1}} 项"><text class="usedt">已查 {{item.usedR.length || 1}} 项</text><text class="usedar"></text></view><text class="w7sc" wx:if="{{item.sec}}">{{item.sec}} 秒</text></view>
+          <view class="acard {{item.fixed ? 'fixed' : ''}} {{item.kind === 'answer' || item.kind === 'refused' || item.kind === 'stepcard' || item.kind === 'carry' ? 'plain' : ''}} {{item.kind === 'fail' && item.canRetry ? 'bare' : ''}} {{item.kind === 'fail' ? 'failc' : ''}} {{item.kind === 'draft' ? 'draftc' : ''}} {{item.form.okCode ? 'okc' : ''}}">
+            <view class="atags" wx:if="{{item.fixed || item.direct}}"><view class="fxb" wx:if="{{item.fixed}}">已改正</view><view class="cdtag" wx:if="{{item.direct}}">直查</view></view>
+            <view class="tsp" wx:if="{{item.stamp}}">{{item.stamp}}</view>
+            <pick-list wx:if="{{item.kind === 'stepcard'}}" pk="{{item.pk}}" steps="{{item.steps}}" sel="{{item.pkSel}}" off="{{usedUp}}" data-id="{{item.id}}" bindpick="tapPick" />
+            <report-check wx:if="{{item.kind === 'rcheck'}}" d="{{item.rc}}" lite="{{lite}}" />
             <view class="atop" wx:if="{{item.kind === 'draft'}}"><text class="att">提货申请草稿</text><ai-tag text="AI 建议" /></view>
-            <view class="atx">{{item.id === typeId ? typeText : item.text}}</view>
-            <!-- 数字格 / 表格 / 草稿卡不打字，等文字打完整块淡入 -->
-            <view class="grid fin" wx:if="{{item.done && item.grid.length}}">
-              <view class="gc" wx:for="{{item.grid}}" wx:for-item="g" wx:key="k"><view class="gv">{{g.v}}</view><view class="gk">{{g.k}}（{{g.u}}）</view></view>
+            <!-- 2026-10-18 问069：查数过程收成一行「已查 N 项」放回答前面，点开三格明细 -->
+            <view class="usedw" wx:if="{{item.used}}">
+              <view class="usedg fin" wx:if="{{item.usedOpen}}">
+                <view class="usedpt usedfull" wx:if="{{item.used}}">查了 {{item.used}}</view>
+                <view class="usedx" wx:for="{{item.usedR}}" wx:for-item="u" wx:key="n"><view class="uk">{{u.n}}（条）</view><view class="uv">{{u.c || '—'}}</view></view>
+                <view class="usedx" wx:if="{{item.mcal}}"><view class="uk">口径</view><view class="uv">{{item.mcal}}</view></view>
+                <view class="usedx uvw" wx:if="{{item.readAt}}"><view class="uk">数据截至</view><view class="uv uvn">{{item.readAt}}</view></view>
+                <view class="usedpg" wx:for="{{item.usedP}}" wx:for-item="pg" wx:key="t"><view class="usedpt">{{pg.t}}</view><view class="usedpr"><view class="usedx half" wx:for="{{pg.c}}" wx:for-item="u" wx:key="k"><view class="uk">{{u.k}}</view><view class="uv">{{u.v}}</view></view></view></view>
+              </view>
             </view>
-            <view class="lst fin" wx:if="{{item.done && item.rows.length}}">
-              <view class="lr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="k"><text class="lk">{{r.k}}</text><text class="lv">{{r.v}}</text></view>
+            <!-- N14 回答页排版：结论气泡 → 总答卡（补充段、链接、数格、查了／数据截至、出处展开）→ 分块（粗小标题＋正文，不包卡）；自带卡片的几类回答仍走下面老排法 -->
+            <view class="x88cc" wx:if="{{item.kind === 'carry'}}"><view class="x88cs"><view class="x88cd"></view>{{item.scope}}</view><view class="x88ct">{{item.title}}</view><view class="x88cg"><view class="x88cx" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="x88ck">{{c.k}}</text><text class="x88cv">{{c.v}}</text></view></view></view>
+            <view class="mnw fin" wx:if="{{item.mn.length && item.done}}">
+              <block wx:for="{{item.mn}}" wx:for-item="m" wx:key="label">
+                <view class="mnl">{{m.label}}</view>
+                <view class="grid fin {{m.grid.length > 3 ? 'g3' : ''}}"><view class="gc {{g.t ? 't' : ''}}" wx:for="{{m.grid}}" wx:for-item="g" wx:key="k"><view class="gk">{{g.kl}}</view><view class="gv">{{g.v}}</view></view></view>
+              </block>
+            </view>
+            <block wx:if="{{item.nl}}">
+              <template is="ansnl" data="{{item: item, z: item.id === typeId ? typeZ : item.z}}" />
+            </block>
+            <block wx:elif="{{item.kind !== 'carry'}}">
+            <view class="atx">
+              <block wx:for="{{item.id === typeId ? typeBlocks : item.blocks}}" wx:for-item="b" wx:key="index">
+                <view class="ah" wx:if="{{b.t === 'h'}}">{{b.segs[0].s}}</view>
+                <view class="ap" wx:else><text wx:for="{{b.segs}}" wx:for-item="g" wx:key="index" class="{{g.b ? 'bd' : ''}} {{g.nw ? 'nw' : ''}} {{g.n ? 'g2n' : ''}} {{g.l ? 'dlk' : ''}}" data-n="{{g.n}}" data-k="{{g.lk}}" data-i="{{g.li}}" bindtap="{{g.l ? 'goDoc' : 'g2Num'}}">{{g.s}}</text></view>
+              </block>
+              <view class="rtx" wx:if="{{item.rtx}}">{{item.rtx}}</view>
+            </view>
+            </block>
+            <!-- C05 长内容进文稿面板：正文只留结论，全文点开看 -->
+            <view class="doc fin" wx:if="{{item.done && item.long}}" data-id="{{item.id}}" bindtap="openPanel">
+              <view class="dic i-doc"></view>
+              <view class="dtx"><view class="dt1">{{item.title}}</view><view class="dt2">文稿 <text class="zf"></text></view></view>
+            </view>
+            <!-- 2026-10-16 E05：表格卡标题行（表名由服务端随表下发），「导出 Excel」在标题行右端；导出的就是下面这张表（服务端验签，不重查） -->
+            <view class="tcg fin" wx:if="{{item.done && item.tsig && item.tbl.length && item.ttl}}">
+            <view class="ttr">
+              <text class="ttn">{{item.ttl}}</text>
+              <text class="excap {{item.exDone ? 'dn' : ''}}" data-id="{{item.id}}" bindtap="exportTbl">{{item.exBusy ? '生成中' : (item.exDone ? '已生成' : '导出 Excel')}}</text>
+            </view>
+  <scroll-view class="tb" scroll-x enhanced show-scrollbar="{{false}}" wx:if="{{item.tbv.rows.length}}">
+    <view class="tbr th"><text class="tbc {{h.n ? 'n' : ''}} {{h.g ? 'g' : ''}}" wx:for="{{item.tbv.head}}" wx:for-item="h" wx:key="index">{{h.t}}</text><text class="tbs sp" wx:if="{{item.origin.url}}">出处 <text class="zf"></text></text></view>
+    <view class="tbr" wx:for="{{item.tbv.rows}}" wx:for-item="r" wx:key="i"><text class="tbc {{c.n ? 'n' : ''}} {{c.g ? 'g' : ''}}" wx:for="{{r.cells}}" wx:for-item="c" wx:key="index">{{c.t}}</text><text class="tbs" wx:if="{{item.origin.url || r.src.length}}" data-id="{{item.id}}" data-r="{{index}}" catchtap="openRowSrc" aria-role="button">出处 <text class="zf"></text></text></view>
+  </scroll-view>
+            </view>
+            <!-- 数字格 / 表格 / 草稿卡不打字，等文字打完整块淡入 -->
+            <view class="gwrap {{item.cash ? 'cash' : ''}}" wx:if="{{item.done && item.grid.length && !item.nl}}">
+              <view class="grid fin {{item.grid.length > 3 && !item.grid[0].t ? 'g3' : ''}}">
+                <view class="gc {{g.t ? 't' : ''}}" wx:for="{{item.grid}}" wx:for-item="g" wx:for-index="gi" wx:key="k"><view class="gk">{{g.kl || g.k}}</view><block wx:if="{{g.lock}}"><view class="gv lkv"><view class="x88li"></view></view><view class="gs lkn"><text wx:for="{{g.lock}}" wx:for-item="w" wx:key="*this">{{w}}</text></view></block><view class="gv {{g.s ? 's' : ''}} {{g.am ? 'am' : ''}}" wx:else>{{g.v}}</view></view>
+              </view>
+              <view class="cashrow" wx:if="{{item.cash}}"><text class="cashtx">{{item.cash.src}}</text><text class="cashchip" data-id="{{item.id}}" bindtap="goCashSrc" aria-role="button">出处 <text class="zf"></text></text></view>
+            </view>
+            <!-- 2026-10-16 C02/C10 表体：灰列头、行间细线、数字右对齐，不套卡；表名与「导出 Excel」在上面的标题行 -->
+            <scroll-view class="tb fin" scroll-x enhanced show-scrollbar="{{false}}" wx:if="{{item.done && item.tbv.rows.length && !item.long && !(item.tsig && item.tbl.length && item.ttl)}}">
+              <view class="tbr th"><text class="tbc {{h.n ? 'n' : ''}} {{h.g ? 'g' : ''}}" wx:for="{{item.tbv.head}}" wx:for-item="h" wx:key="index">{{h.t}}</text><text class="tbs sp" wx:if="{{item.origin.url}}">出处 <text class="zf"></text></text></view>
+              <view class="tbr" wx:for="{{item.tbv.rows}}" wx:for-item="r" wx:key="i"><text class="tbc {{c.n ? 'n' : ''}} {{c.g ? 'g' : ''}}" wx:for="{{r.cells}}" wx:for-item="c" wx:key="index">{{c.t}}</text><text class="tbs" wx:if="{{item.origin.url || r.src.length}}" data-id="{{item.id}}" data-r="{{index}}" catchtap="openRowSrc" aria-role="button">出处 <text class="zf"></text></text></view>
+            </scroll-view>
+            <!-- 2026-10-18 定稿 回答三卡：进度卡（计划／审批／出库步骤＋去原单） -->
+            <view class="prg fin" wx:if="{{item.done && item.prog}}">
+              <view class="tsteps"><view class="tst st-{{st.st}}" wx:for="{{item.prog.steps}}" wx:for-item="st" wx:key="n"><view class="tsd"><text wx:if="{{st.st === 'done'}}"><text class="zk"></text></text><text wx:elif="{{st.st === 'stuck'}}">!</text></view><text class="tsn">{{st.n}}</text></view></view>
+              <view class="tbtn" data-id="{{item.id}}" bindtap="goOrigin" aria-role="button">去原单 <text class="zf"></text></view>
+            </view>
+            <!-- 2026-10-16 J10 周报来源单号：三格数＋来源胶囊；核对没过的格出「待核」、不出数 -->
+            <view class="wkc fin" wx:if="{{item.done && item.wk && !item.long}}">
+              <view class="wkt">{{item.wk.title}}</view>
+              <view class="wkg">
+                <view class="wkx" wx:for="{{item.wk.cells}}" wx:for-item="c" wx:key="key"><text class="wkk">{{c.k}}</text><view class="wkn"><text wx:if="{{!c.hold}}">{{c.v}}</text><text class="wkh" wx:else>—</text></view><view class="wks" wx:if="{{c.chip}}" data-id="{{item.id}}" data-k="{{c.key}}" bindtap="openSrc">{{c.chip}} <text class="zf"></text></view></view>
+              </view>
+              <view class="wkp" wx:if="{{item.wk.strip}}">{{item.wk.strip}}</view>
+            </view>
+            <!-- 2026-10-15 G03 卖还是压：三格 + 新增利息行，挂牌区间另起一块（口径标签照服务端） -->
+            <view class="shc fin" wx:if="{{item.done && item.sh && !item.long}}">
+              <view class="shh">
+                <view class="sht" wx:if="{{item.sh.ok}}">{{item.sh.head}}</view>
+                <view class="shp" wx:else>{{item.sh.pill}}</view>
+                <view class="shs" wx:if="{{item.sh.ok && item.sh.src.length}}" data-id="{{item.id}}" bindtap="toggleSrc">出处 <text class="zf"></text></view>
+              </view>
+              <view class="nmg shq" wx:if="{{item.sh.ok}}"><view class="nmc"><text class="nmk">按现价（元/吨）</text><view class="nmv stp {{item.sh.chg ? 'chg' : ''}}" wx:if="{{sellStp}}"><view class="stpb" data-id="{{item.id}}" data-dir="-1" bindtap="sellStep" aria-role="button" aria-label="现价减">－</view><text>{{item.sh.hq || '—'}}</text><view class="stpb" data-id="{{item.id}}" data-dir="1" bindtap="sellStep" aria-role="button" aria-label="现价加"><text class="zp"></text></view></view><text class="nmv" wx:else>{{item.sh.hq || '—'}}</text></view><view class="nmc"><text class="nmk">数量（吨）</text><text class="nmv">{{item.sh.ht || '—'}}</text></view></view>
+              <view class="shsrc" wx:if="{{item.sh.ok && item.srcOpen}}">
+                <block wx:if="{{!item.sh.unit}}">
+                  <view class="nmg th"><view class="nmc"><text class="nmk">账面成本层</text></view><view class="nmc wd"><text class="nmk">单据</text></view><view class="nmc"><text class="nmk">进价 元/吨</text></view><view class="nmc"><text class="nmk">吨</text></view></view>
+                  <view class="nmg tr" wx:for="{{item.sh.src}}" wx:for-item="s" wx:key="*this"><view class="nmc"><text class="nmv">{{s.k}}</text></view><view class="nmc wd"><text class="nmv id">{{s.id}}</text></view><view class="nmc"><text class="nmv">{{s.price}}</text></view><view class="nmc"><text class="nmv">{{s.tons}}</text></view></view>
+                </block>
+                <block wx:if="{{item.sh.unit}}">
+                  <view class="nmg th"><view class="nmc"><text class="nmk">规格</text></view><view class="nmc"><text class="nmk">吨</text></view><view class="nmc"><text class="nmk">库龄档</text></view><view class="nmc"><text class="nmk">每日利息 元</text></view><view class="nmc"><text class="nmk">依据</text></view></view>
+                  <view class="nmg tr" wx:for="{{item.sh.src}}" wx:for-item="s" wx:key="*this"><view class="nmc"><text class="nmv">{{s.spec}}</text></view><view class="nmc"><text class="nmv">{{s.tons}}</text></view><view class="nmc"><text class="nmv">{{s.band}}</text></view><view class="nmc"><text class="nmv">{{s.daily}}</text></view><view class="nmc"><text class="nmv">{{s.basis}}</text></view></view>
+                </block>
+                
+              </view>
+              <view class="nmg"><view class="nmc" wx:for="{{item.sh.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv {{c.neg ? 'neg' : ''}} {{c.warn ? 'warn' : ''}}">{{c.v}}<text class="nmu" wx:if="{{c.u}}">{{c.u}}</text></text><text class="nmd {{c.dn ? 'dn' : ''}}" wx:if="{{c.d}}">{{c.d}}</text></view></view>
+              <view class="nmg shi" wx:if="{{item.sh.ok}}"><view class="nmc" wx:for="{{item.sh.ints}}" wx:for-item="x" wx:key="*this"><text class="nmk">新增利息</text><text class="nmv">{{x}}<text class="nmu">元</text></text></view></view>
+              <view class="shr" wx:if="{{item.sh.range}}">
+                <view class="shrw"><text class="nmk">挂牌区间</text><text class="nmv">{{item.sh.range.text}}<text class="nmu">元/吨</text></text></view>
+                <view class="shrw"><text class="nmk">口径</text><text class="nmv shrl">{{item.sh.range.label}}</text></view>
+              </view>
+            </view>
+            <template is="c88lvl" wx:if="{{item.done && item.c88 && item.c88.lvl && !item.long}}" data="{{lvl: item.c88.lvl, id: item.id}}" />   <!-- 问088 L414 来源级别 -->
+            <!-- 2026-10-16 G11 这单价格合适吗：触发＝提醒条；没触发＝三格 -->
+            <view class="pcc fin" wx:if="{{item.done && item.pc && !item.long}}">
+              <remind-strip wx:if="{{item.pc.strip}}" items="{{item.pc.strip}}" lite="{{lite}}" hideGo="{{!item.pc.planId}}" data-id="{{item.id}}" bind:act="onPcAct" />
+              <view class="nmg" wx:else><view class="nmc" wx:for="{{item.pc.cells}}" wx:for-item="c" wx:key="l"><text class="nmk">{{c.l}}</text><text class="nmv">{{c.n}}</text></view></view>
+            </view>
+            <!-- 2026-10-16 G15～G20 问 AI 回答卡：回答下面接提醒卡（数、出处、建议都是服务端 remind_stock 给的） -->
+            <view class="rem fin {{r.calm ? 'calm' : ''}}" wx:for="{{item.rmd}}" wx:for-item="r" wx:key="key" wx:if="{{item.done && !item.long}}">
+              <view class="remtt"><text class="remi" wx:if="{{!r.calm}}">!</text><text class="remt">{{r.title}}</text></view>
+              <view class="remcells"><view class="remce" wx:for="{{r.cells}}" wx:for-item="c" wx:key="label"><text class="reml">{{c.label}}<text class="reme" wx:if="{{c.tag}}">{{c.tag}}</text></text><text class="remn">{{c.v}}</text></view></view>
+              <view class="remft"><text class="remsrc">出处 <text class="zf"></text> {{r.src}}</text><text class="rembtn" wx:if="{{r.btn}}" data-act="{{r.action}}" data-spec="{{r.rspec}}" data-tons="{{r.rtons}}" bindtap="remGo">{{r.btn}}</text></view>
+            </view>
+            <view class="lst fin" wx:if="{{item.done && item.rows.length && !item.tbv.rows.length && !item.long}}">
+              <view class="lr" wx:for="{{item.rows}}" wx:for-item="r" wx:key="k"><text class="lk">{{r.k}}</text><view class="lvs"><view class="lvc" wx:for="{{r.vs}}" wx:for-item="x" wx:key="index"><text class="lvl">{{x.l}}</text><text class="lvn">{{x.n}}</text></view></view></view>
+            </view>
+            <!-- 2026-10-16 E01 对话里导出：文件卡 / 勾选再导 / 到货表确认 -->
+            <block wx:for="{{item.files}}" wx:for-item="f" wx:for-index="fi" wx:key="fileID" wx:if="{{item.done}}">
+            <view class="fcd mini fin" wx:if="{{f.same}}">
+              <view class="fic"><text>{{f.dx ? 'W' : 'X'}}</text></view>
+              <view class="fmm"><view class="fnm">{{f.fileName}}</view><view class="fsb">{{f.rows}} 行</view></view>
+              <text class="fb" data-id="{{item.id}}" data-fi="{{fi}}" data-mode="open" bindtap="fileTap">打开</text>
+            </view>
+            <view class="fcd fin" wx:if="{{!f.same}}">
+              <view class="fch"><view class="fic"><text>{{f.dx ? 'W' : 'X'}}</text></view><view class="fnm">{{f.fileName}}</view></view>
+              <view class="nmg" wx:if="{{f.period}}">
+                <view class="nmc" wx:if="{{f.period}}"><text class="nmk">日期段</text><text class="nmv fp">{{f.period}}</text></view>
+                
+              </view>
+              <view class="fbt"><text class="fb" data-id="{{item.id}}" data-fi="{{fi}}" data-mode="open" bindtap="fileTap">打开</text><text class="fb pri" data-id="{{item.id}}" data-fi="{{fi}}" data-mode="save" bindtap="fileTap">下载</text></view>
+            </view>
+            </block>
+            <view class="fcd fin" wx:if="{{item.done && item.pick && item.pick.items && item.pick.items.length && item.pick.state !== 'done'}}">
+              <view class="pkr" wx:for="{{item.pick.items}}" wx:for-item="p" wx:for-index="pk" wx:key="id" data-id="{{item.id}}" data-k="{{pk}}" bindtap="pickTap">
+                <view class="pkc {{p.on ? 'on' : ''}}"></view>
+                <view class="pkm"><view class="pk1">{{p.code}}</view></view>
+                <view class="pkt">{{p.tons}} 吨</view>
+                <view class="nmg pkg"><view class="nmc wd"><text class="nmk">客户</text><text class="nmv pkv">{{p.cust}}</text></view><view class="nmc pks"><text class="nmk">规格</text><text class="nmv pkv">{{p.spec}}</text></view><view class="nmc pkd"><text class="nmk">日期</text><text class="nmv pkv">{{p.date}}</text></view></view>
+              </view>
+              <view class="fbt"><text class="fb" data-id="{{item.id}}" bindtap="pickAll">全选</text><text class="fb pri" data-id="{{item.id}}" bindtap="pickGo">{{item.pick.busy ? '生成中' : '导出 ' + (item.pick.n === undefined || item.pick.n === null ? (item.pick.items.length || 0) : item.pick.n) + ' 张'}}</text></view>
+            </view>
+            <view class="fcd fin" wx:if="{{item.done && item.cfm && !item.cfm.state}}">
+              <view class="fnm cft">{{item.cfm.hd || ('导出' + item.cfm.title)}}</view>
+              <view class="nmg">
+                <block wx:if="{{item.cfm.kind === 'notice'}}"><view class="nmc"><text class="nmk">收件人（人）</text><text class="nmv">{{item.cfm.recips === null ? '—' : item.cfm.recips}}</text></view><view class="nmc"><text class="nmk">字数（字）</text><text class="nmv">{{item.cfm.chars === null ? '—' : item.cfm.chars}}</text></view></block>
+                <block wx:elif="{{item.cfm.rows !== undefined}}"><view class="nmc"><text class="nmk">导出（行）</text><text class="nmv">{{item.cfm.rows === null ? '—' : item.cfm.rows}}</text></view><view class="nmc"><text class="nmk">涉及客户（家）</text><text class="nmv">{{item.cfm.custs === null ? '—' : item.cfm.custs}}</text></view></block>
+                <block wx:else>
+                  <view class="nmc wd" wx:if="{{item.cfm.notice}}"><text class="nmk">通知单</text><text class="nmv fp">{{item.cfm.notice}}</text></view>
+                  <view class="nmc" wx:else><text class="nmk">日期段</text><text class="nmv fp">{{item.cfm.period}}</text></view>
+                  <view class="nmc" wx:if="{{item.cfm.cars !== undefined}}"><text class="nmk">车数</text><text class="nmv">{{item.cfm.cars}}</text></view>
+                  <view class="nmc" wx:if="{{item.cfm.cars !== undefined}}"><text class="nmk">合计（吨）</text><text class="nmv">{{item.cfm.tons}}</text></view>
+                </block>
+              </view>
+              <view class="tlab" wx:if="{{item.cfm.tv && !item.cfm.tv.two}}">确认方式</view>
+              <view class="seg3 segt" wx:if="{{item.cfm.tv && !item.cfm.tv.two}}"><view class="s3 segi {{t.on ? 'on' : ''}} {{t.off ? 'off' : ''}}" wx:for="{{item.cfm.tv.items}}" wx:for-item="t" wx:key="k" data-id="{{item.id}}" data-k="{{t.k}}" bindtap="tierPick" aria-role="button" aria-disabled="{{t.off}}"><text class="s3l" wx:if="{{t.off}}">锁</text>{{t.label}}</view></view>
+              <view class="opt2" wx:if="{{item.cfm.tv && item.cfm.tv.two}}"><view class="o2" wx:for="{{item.cfm.tv.items}}" wx:for-item="t" wx:key="k" data-id="{{item.id}}" data-k="{{t.k}}" bindtap="tierPick" aria-role="radio"><view class="chk2 {{t.on ? 'on' : ''}}"></view><text>{{t.label}}</text></view></view>
+              <view class="fbt"><text class="fb" data-id="{{item.id}}" bindtap="cfmCancel">{{item.cfm.tv && item.cfm.tv.two ? '不允许' : '取消'}}</text><text class="fb pri" data-id="{{item.id}}" bindtap="cfmGo">{{item.cfm.busy ? '生成中' : (item.cfm.tv && item.cfm.tv.two ? '允许' : (item.cfm.kind === 'notice' ? '确认发送' : '确认导出'))}}</text></view>
             </view>
             <!-- 2026-09-23 待办 5.3：问到某辆车时，回答下面给进车辆记录页的按钮 -->
-            <view class="alinks fin" wx:if="{{item.done && item.links.length}}">
-              <view class="alink" wx:for="{{item.links}}" wx:for-item="l" wx:key="url" data-url="{{l.url}}" bindtap="openLink">{{l.text}} ›</view>
+            <view class="alinks fin" wx:if="{{item.done && item.links.length && !item.nl}}">
+              <view class="alink" wx:for="{{item.links}}" wx:for-item="l" wx:key="url" data-url="{{l.url}}" bindtap="openLink">{{l.text}} <text class="zf"></text></view>
             </view>
             <!-- 草稿表（2026-09-20）：AI 填好、他就地改、就地提交，不离开这一页。
                  规格一律 picker 选、不手打（钢材规格手打必错，从源头堵）；✦＝AI 填的、标黄＝AI 没把握，
@@ -63,36 +316,33 @@
                 <view class="dtr" wx:for="{{c.rows}}" wx:for-item="r" wx:for-index="ri" wx:key="uid">
                   <picker class="dtc spec" range="{{specNames}}" value="{{r.specIndex}}"
                           data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" bindchange="onDraftSpec">
-                    <view class="dtv {{r.specLow ? 'low' : ''}}">{{r.spec || '选规格'}}<text class="dstar" wx:if="{{r.specAI}}"> ✦</text><text class="dar">›</text></view>
+                    <view class="dtv {{r.specLow ? 'low' : ''}}"><text class="dsn">{{r.spec || '选规格'}}</text><text class="dar"><text class="zf"></text></text></view>
                   </picker>
                   <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
-                  <input class="dtc num" type="number" cursor-spacing="160" value="{{r.pieces}}" placeholder="件"
+                  <input wx:if="{{!r.coil}}" class="dtc num pcs" type="number" cursor-spacing="160" value="{{r.pieces}}" placeholder="件"
                          data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="pieces" bindinput="onDraftCell" />
                   <input class="dtc num" type="digit" cursor-spacing="160" value="{{r.weight}}" placeholder="吨"
                          data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="weight" bindinput="onDraftCell" />
                   <input class="dtc num" type="digit" cursor-spacing="160" value="{{r.price}}" placeholder="单价"
                          data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" data-k="price" bindinput="onDraftCell" />
-                  <view class="dtdel" data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" bindtap="onDraftDelRow">✕</view>
+                  <view class="dtdel" data-id="{{item.id}}" data-ci="{{ci}}" data-ri="{{ri}}" bindtap="onDraftDelRow"><text class="zx"></text></view>
                 </view>
-                <view class="dtadd" data-id="{{item.id}}" data-ci="{{ci}}" bindtap="onDraftAddRow">＋ 再加一个规格</view>
+                <view class="dtadd" data-id="{{item.id}}" data-ci="{{ci}}" bindtap="onDraftAddRow"><text class="zp"></text> 再加一个规格</view>
                 <!-- 车牌司机：要么都不填（批准后业务经理补），要么四项填齐（api:3120 同口径） -->
                 <view class="dtf"><text class="dfk">车牌</text>
                   <input class="dfv" cursor-spacing="160" value="{{c.truckNo}}" placeholder="车牌号"
-                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="truckNo" bindinput="onDraftCar" />
-                  <text class="dstar" wx:if="{{c.aiTruck}}">✦</text></view>
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="truckNo" bindinput="onDraftCar" /></view>
                 <view class="dtf"><text class="dfk">司机</text>
                   <input class="dfv" cursor-spacing="160" value="{{c.driver}}" placeholder="司机"
-                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driver" bindinput="onDraftCar" />
-                  <text class="dstar" wx:if="{{c.aiDriver}}">✦</text></view>
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driver" bindinput="onDraftCar" /></view>
                 <view class="dtf"><text class="dfk">司机电话</text>
                   <input class="dfv" type="number" cursor-spacing="160" value="{{c.driverPhone}}" placeholder="司机电话"
-                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driverPhone" bindinput="onDraftCar" />
-                  <text class="dstar" wx:if="{{c.aiPhone}}">✦</text></view>
+                         data-id="{{item.id}}" data-ci="{{ci}}" data-k="driverPhone" bindinput="onDraftCar" /></view>
                 <view class="dtf"><text class="dfk">司机证件号</text>
                   <input class="dfv" cursor-spacing="160" value="{{c.driverIdNo}}" placeholder="司机证件号"
                          data-id="{{item.id}}" data-ci="{{ci}}" data-k="driverIdNo" bindinput="onDraftCar" /></view>
               </view>
-              <view class="dtadd car" data-id="{{item.id}}" bindtap="onDraftAddCar">＋ 再加一车</view>
+              <view class="dtadd car" data-id="{{item.id}}" bindtap="onDraftAddCar"><text class="zp"></text> 再加一车</view>
 
               <view class="dtf" wx:if="{{item.form.staff}}"><text class="dfk">客户名称</text>
                 <input class="dfv" cursor-spacing="160" value="{{item.form.customerName}}" placeholder="客户"
@@ -100,67 +350,536 @@
               <!-- 业务经理：选，不手打（名字打错了单子就归错人） -->
               <picker class="dtf pick" range="{{salesNames}}" data-id="{{item.id}}" bindchange="onDraftSales">
                 <text class="dfk">业务经理</text>
-                <view class="dfv {{item.form.salesManager ? '' : 'ph'}}">{{item.form.salesManager || '选一位 ›'}}</view>
+                <view class="dfv {{item.form.salesManager ? '' : 'ph'}}">{{item.form.salesManager || '选一位 '}}<text wx:if="{{!item.form.salesManager}}" class="zf"></text></view>
               </picker>
               <view class="dtf"><text class="dfk">项目名称</text>
                 <input class="dfv" cursor-spacing="160" value="{{item.form.projectName}}" placeholder="项目名称"
-                       data-id="{{item.id}}" data-k="projectName" bindinput="onDraftField" />
-                <text class="dstar" wx:if="{{item.form.aiProject}}">✦</text></view>
+                       data-id="{{item.id}}" data-k="projectName" bindinput="onDraftField" /></view>
               <view class="dtf"><text class="dfk">项目地点</text>
                 <input class="dfv" cursor-spacing="160" value="{{item.form.address}}" placeholder="地址"
-                       data-id="{{item.id}}" data-k="address" bindinput="onDraftField" />
-                <text class="dstar" wx:if="{{item.form.aiAddress}}">✦</text></view>
+                       data-id="{{item.id}}" data-k="address" bindinput="onDraftField" /></view>
               <view class="dtf"><text class="dfk">提货日期</text>
                 <input class="dfv" cursor-spacing="160" value="{{item.form.planDate}}" placeholder="日期"
-                       data-id="{{item.id}}" data-k="planDate" bindinput="onDraftField" />
-                <text class="dstar" wx:if="{{item.form.aiDate}}">✦</text></view>
+                       data-id="{{item.id}}" data-k="planDate" bindinput="onDraftField" /></view>
 
+              <view class="dupbar {{lite ? 'lite' : ''}}" wx:if="{{item.form.dupNo}}"><text class="dupt">疑似与 {{item.form.dupNo}} 重复</text><view class="dupx" data-id="{{item.id}}" bindtap="onDupIgnore">忽略</view></view>
               <view class="dterr" wx:if="{{item.form.err}}">{{item.form.err}}</view>
-              <view class="dtsub {{item.form.busy ? 'off' : ''}}" data-id="{{item.id}}" bindtap="onDraftSubmit">{{item.form.busy ? '提交中…' : '提交给业务经理'}}</view>
+              <view class="asrow"><view class="asb" data-id="{{item.id}}" bindtap="openAside" aria-role="button" aria-label="旁问"><view class="asi"></view>旁问</view></view>
+              <view class="dtdock {{index === msgs.length - 1 ? 'floating' : ''}}">
+                <view class="dttotal"><text class="dttnum">{{item.form.totalWeight}}</text><text class="dttunit">吨</text></view>
+                <text class="qb-pay {{item.form.pay.wait ? 'wait' : ''}}" wx:if="{{item.form.pay}}">{{item.form.pay.tag}}</text>
+                <view class="dtsub {{item.form.busy || item.form.pay.wait ? 'off' : ''}}" data-id="{{item.id}}" bindtap="onDraftSubmit">{{item.form.busy ? '提交中…' : '提交给业务经理'}}</view>
+              </view>
             </view>
             <!-- 提交成功：原地换成结果态，不跳页。留一条「再提一张」——提交完发现填错了得有路走（容错） -->
             <view class="dtok fin" wx:if="{{item.done && item.kind === 'draft' && item.form.okCode}}">
-              <view class="dtokt">已提交 · {{item.form.okCode}}</view>
+              <view class="dtokt">已提交</view>
+              <view class="dtokn"><text class="dtokk">单据编号</text><text class="dtokv">{{item.form.okCode}}</text></view>
               <view class="dtoks">等业务经理确认</view>
               <view class="dtagain" data-id="{{item.id}}" bindtap="onDraftAgain">填错了？照这张再提一张</view>
             </view>
-            <view class="sugs2" wx:if="{{item.kind === 'refused' && item.sug.length}}">
-              <view class="qp" wx:for="{{item.sug}}" wx:for-item="s" wx:key="key" data-k="{{s.key}}" data-l="{{s.label}}" bindtap="tapQuick">{{s.label}}</view>
+            <!-- 问088 L304～L311 安全类附带信息：拦截／核对／外部来源／可读范围／收款信息／连续拒绝／换个办法 -->
+            <view class="sf-wrap" wx:if="{{item.sf}}">
+              <view class="sf-scope" wx:if="{{item.sf.scopeLine}}">{{item.sf.scopeLine}}</view>
+              <view class="sf-rowq" wx:if="{{item.sf.rq.length || item.sf.inj || item.sf.ext}}">
+                <text wx:for="{{item.sf.rq}}" wx:for-item="r" wx:key="t" class="sf-chip {{r.w ? 'sf-cw' : 'sf-cz'}}">{{r.t}}</text>
+                <text class="sf-chip sf-cw" wx:if="{{item.sf.inj}}">疑似指令 已隔离 {{item.sf.inj}} 处</text>
+                <text class="sf-chip sf-cw" wx:if="{{item.sf.ext}}">外部来源</text>
+                <text class="sf-chip sf-cg" wx:if="{{item.sf.ext}}">{{item.sf.ext.mode}}</text>
+              </view>
+              <view class="sf-card" wx:if="{{item.sf.scope}}">
+                <view class="sf-cap">岗位 {{item.sf.scope.role}}</view>
+                <view class="sf-cap">可读</view>
+                <view class="sf-cats"><text wx:for="{{item.sf.scope.can}}" wx:for-item="c" wx:key="*this" class="sf-chip sf-cz">{{c}}</text></view>
+                <view class="sf-cap" wx:if="{{item.sf.scope.cannot.length}}">不可读</view>
+                <view class="sf-cats"><text wx:for="{{item.sf.scope.cannot}}" wx:for-item="c" wx:key="*this" class="sf-chip sf-cg">{{c}}</text></view>
+              </view>
+              <view class="sf-cells" wx:if="{{item.sf.pg.cells.length}}">
+                <view class="sf-cell" wx:for="{{item.sf.pg.cells}}" wx:for-item="c" wx:key="k"><text class="sf-k">{{c.k}}</text><text class="sf-v">{{c.v}}</text></view>
+              </view>
+              <view class="sf-card" wx:if="{{item.sf.pg.card}}">
+                <view class="sf-card-t">{{item.sf.pg.card.title}}</view>
+                <view class="sf-card-src">{{item.sf.pg.card.src}}</view>
+                <view class="sf-card-r" wx:for="{{item.sf.pg.card.rows}}" wx:for-item="r" wx:key="k"><text>{{r.k}}</text><text>{{r.v}}</text></view>
+              </view>
+              <view class="sf-cells" wx:if="{{item.sf.deny}}">
+                <view class="sf-cell"><text class="sf-k">连续拒绝（次）</text><text class="sf-v {{item.sf.deny.streak >= 3 ? 'sf-warn' : ''}}">{{item.sf.deny.streak}}</text></view>
+                <view class="sf-cell"><text class="sf-k">今日累计（次）</text><text class="sf-v">{{item.sf.deny.total}}</text></view>
+              </view>
             </view>
-            <text class="rt" wx:if="{{item.kind === 'fail' && item.canRetry}}" data-id="{{item.id}}" bindtap="retry">重试</text>
-            <view class="afoot ris" wx:if="{{item.foot && item.used}}">查了：{{item.used}}</view>
+            <view class="sugs2 end" wx:if="{{item.done && item.imp}}"><view class="imp-hit" data-id="{{item.id}}" bindtap="goImport" aria-role="button"><view class="qp imp">{{item.imp.text}}</view></view></view>
+            <view class="g2rs" wx:if="{{item.kind === 'fail' && item.net}}"><view class="pl g2ok" data-id="{{item.id}}" bindtap="g2Resume" aria-role="button">继续</view><view class="pl" data-id="{{item.id}}" bindtap="retry" aria-role="button">重新回答</view></view>
+            <view class="rgrid fl" wx:if="{{item.kind === 'fail' && item.rcells}}"><view class="rc" wx:for="{{item.rcells}}" wx:for-item="c" wx:key="k"><text class="rk">{{c.k}}</text><text class="rv">{{c.v}}</text></view></view>
+            <!-- 10-29 用户报「三个重试」：三段补丁各挂一个重试、条件重叠；限流走上面 cdre、断网走 g2rs，其余只出这一个 -->
+            <!-- 落地B1（清单行 88/93）：失败行编号在前、重试在后，同一行 -->
+            <view class="errln" wx:if="{{item.kind === 'fail' && (item.eid || item.rate || (item.canRetry && !item.net))}}">
+              <text class="ratel" wx:if="{{item.kind === 'fail' && item.rate}}">{{item.rate.line}}</text>
+              <view class="qb-eid" wx:if="{{item.kind === 'fail' && item.eid}}" data-eid="{{item.eid}}" bindtap="eidCopy" aria-role="button"><text class="qb-eidk">编号</text><text class="qb-eidv">{{item.eid}}</text><view class="qb-cp"></view></view>
+              <view class="cpl" wx:if="{{item.kind === 'fail' && item.rate}}" data-id="{{item.id}}" bindtap="retry" aria-role="button">重试</view>
+              <text class="rt" wx:if="{{item.kind === 'fail' && item.canRetry && !item.rate && !item.net}}" data-id="{{item.id}}" bindtap="retry">{{item.rcells ? '重新提问' : '重试'}}</text>
+            </view>
+            <!-- 2026-10-16 J06：每条回答末尾一行固定局限（服务端按意图下发） -->
+            <view class="g2c fin" wx:if="{{item.done && item.g2c}}">
+              <view class="g2ct">{{item.g2c.title}}</view>
+              <view class="g2w"><image class="g2ci" src="{{item.g2c.uri}}" mode="widthFix" aria-label="{{item.g2c.title}}"></image><view class="g2h" style="left:{{item.g2c.pt.l}};top:{{item.g2c.pt.t}}" data-id="{{item.id}}" catchtap="g2Pt" aria-role="button"></view><view class="g2tp" wx:if="{{g2pt === item.id}}" style="top:{{item.g2c.pt.t}}"><text>{{item.g2c.pt.txt}}</text></view></view>
+              <view class="g2cx"><text>{{item.g2c.from}}</text><text>{{item.g2c.to}}</text></view>
+              <view class="g2cg"><view class="g2cc" wx:for="{{item.g2c.cells}}" wx:key="k"><text class="g2ck">{{item.k}}</text><text class="g2cv">{{item.v}}</text></view></view>
+            </view>
+            <!-- 问408＋409：nl 回答的口径已并进结论句括号，不再单出「已核对…」整行；没有结论句时才退回这一行；局限有内容才在表下出一行 -->
+            <view class="lmt fin" wx:if="{{item.done && (item.lim || item.sf.chk) && (!item.nl || !item.z.c.length)}}"><text class="sf-chk" wx:if="{{item.sf.chk}}">已核对</text><text class="lmx" wx:if="{{item.lim}}">{{item.lim}}</text></view>
+            <view class="flm fin" wx:if="{{item.done && item.nl && item.fm.sec.lim}}">{{item.fm.sec.lim}}</view>
             <view class="afoot ris" wx:if="{{item.foot && item.kind === 'draft'}}">AI 建议，需人工确认</view>
           </view>
         </view>
+        <view class="rowq" wx:if="{{item.done && (item.memAct || item.cite)}}">
+          <text class="mcz" wx:if="{{item.memAct}}"><text class="mck"></text>{{item.memAct}}</text>
+          <text class="mcz" wx:if="{{item.cite && !item.citeGone}}" data-id="{{item.id}}" bindtap="openCite" aria-role="button">引用了 {{item.cite.day}} 的对话 <text class="zf"></text></text>
+          <text class="mcg" wx:if="{{item.cite && item.citeGone}}">{{item.cite.day}} 的对话已不可见</text>
+        </view>
+        <view class="rmd {{item.rst === 'off' ? 'offc' : ''}}" wx:if="{{item.rcells && fx.remind && item.who !== 'me'}}">
+          <view class="rgrid"><view class="rc" wx:for="{{item.rcells}}" wx:for-item="c" wx:key="k"><text class="rk">{{c.k}}</text><text class="rv">{{c.v}}</text></view></view>
+          <view class="rmb" wx:if="{{item.rst !== 'off'}}"><view class="pl" data-id="{{item.id}}" bindtap="rmEdit" aria-role="button">编辑</view><view class="pl" data-id="{{item.id}}" bindtap="rmCancel" aria-role="button">取消提醒</view></view>
+          <view class="rmb" wx:else><text class="rmo">已取消</text><view class="pl" data-id="{{item.id}}" bindtap="rmAgain" aria-role="button">重新设置</view></view>
+        </view>
+
+        <view class="qb-rec {{lite ? 'lite' : ''}}" wx:if="{{item.qrec && item.who !== 'me'}}"><text class="qb-rtag">已记录</text><text class="qb-rk">{{item.qrec.k}}</text><text class="qb-rv">{{item.qrec.v}}</text><view class="qb-undo" data-id="{{item.id}}" bindtap="qrecUndo" aria-role="button">撤销</view></view>
+        <view class="qb-vs {{lite ? 'lite' : ''}}" wx:if="{{item.vw}}"><view class="qb-vchip" wx:for="{{item.vw.items}}" wx:for-item="v" wx:for-index="vi" wx:key="code" data-id="{{item.id}}" data-i="{{vi}}" bindtap="verOpen" aria-role="button">{{v.chip}} <text class="zf"></text></view></view>
+        <view class="qb-stale {{lite ? 'lite' : ''}}" wx:if="{{item.vw.stale}}"><text class="qb-stt">{{item.vw.stale.text}}</text><view class="qb-stb" data-id="{{item.id}}" bindtap="verRedo" aria-role="button">按最新重答</view></view>
+        <view class="qb-fb {{lite ? 'lite' : ''}}" wx:if="{{item.fb}}">
+          <view class="qb-fh"><text class="qb-ftag">{{item.fb.tag}}</text><text class="qb-ftt">我的反馈</text><view class="qb-fadd" wx:if="{{!item.fb.open && item.fb.rows.length < 6}}" data-id="{{item.id}}" bindtap="fbOpen" aria-role="button">补充</view></view>
+          <view class="qb-frow" wx:for="{{item.fb.rows}}" wx:for-item="r" wx:key="t"><text class="qb-ft">{{r.t}}</text><text class="qb-fk">{{r.k}}</text><text class="qb-fv">{{r.v}}</text></view>
+          <view class="qb-fin" wx:if="{{item.fb.open}}"><input class="qb-fi" value="{{item.fb.draft}}" maxlength="60" cursor-spacing="160" data-id="{{item.id}}" bindinput="fbIn" /><view class="qb-fgo" data-id="{{item.id}}" bindtap="fbAdd" aria-role="button">追加</view></view>
+        </view>
         <!-- 操作行：只挂在最新那条答出来的消息下（重答后旧的那条就不再显示） -->
-        <view class="acts ris" wx:if="{{item.id === actsId}}">
-          <text class="act" data-id="{{item.id}}" bindtap="copyMsg">复制</text>
-          <text class="dot">·</text>
-          <text class="act" data-id="{{item.id}}" bindtap="retry">重答</text>
-          <text class="dot">·</text>
-          <text class="act {{item.good ? 'on' : ''}}" data-id="{{item.id}}" bindtap="markGood">有用</text>
+        <block wx:if="{{item}}">
+        <view class="acts ris" wx:if="{{item.id === actsId && !(item.pk.questions.length && !item.text)}}">
+          <view class="vpg" wx:if="{{item.vc > 1}}"><view class="vb {{item.vi <= 1 ? 'off' : ''}}" data-id="{{item.id}}" data-d="-1" bindtap="switchVer" aria-role="button" aria-label="上一版"><text class="zb"></text></view><text class="vn">{{item.vi}}/{{item.vc}}</text><view class="vb {{item.vi >= item.vc ? 'off' : ''}}" data-id="{{item.id}}" data-d="1" bindtap="switchVer" aria-role="button" aria-label="下一版"><text class="zf"></text></view></view>
+          <!-- 2026-10-17 P85-4 动作行（定稿 问AI-补充.png 帧 4）：文字胶囊 重新回答／改了再问／复制／去原页，👎 圆钮；改了再问＝问题回到输入栏 -->
+          <view class="ic i-copy {{copied === item.id ? 'ok' : ''}}" data-id="{{item.id}}" bindtap="copyMsg" aria-role="button" aria-label="复制"></view>
+          <view class="icg">
+            <view class="ic i-up {{item.good ? 'on' : ''}}" wx:if="{{!item.noted}}" data-id="{{item.id}}" bindtap="markGood" aria-role="button" aria-label="有用"></view>
+            <view class="ic i-down {{item.bad ? 'on' : ''}}" wx:if="{{!item.noted}}" data-id="{{item.id}}" bindtap="markBad" aria-role="button" aria-label="没用"></view>
+            <text class="noted" wx:if="{{item.noted && !item.evalIn}}">已记下</text>
+            <view class="kst" wx:if="{{item.noted && item.evalIn}}"><view class="kck"></view>已进评测</view>
+          </view>
+          <view class="ic i-retry" data-id="{{item.id}}" catchtap="rtMenuTap" aria-role="button" aria-label="重新回答"></view>
+          <view class="rtm {{lite ? 'lite' : ''}}" wx:if="{{rtmId === item.id}}">
+            <view class="rtm-h">重新回答</view>
+            <view class="rtm-r" wx:for="{{rtModes}}" wx:for-item="md" wx:key="*this" data-id="{{item.id}}" data-m="{{md}}" catchtap="rtMenuPick" aria-role="button"><view class="rtm-c {{(item.mode || '查数') === md ? 'on' : ''}}"></view><text>{{md}}</text></view>
+            <view class="rtm-r rtc" wx:for="{{item.fm.amb.chips}}" wx:for-item="c" wx:key="t" data-id="{{item.id}}" data-l="{{c.q}}" catchtap="tapCand" aria-role="button"><text>{{c.t}}</text></view>
+            <view class="rtm-r rtc" wx:if="{{item.fm.pick}}" data-id="{{item.id}}" data-l="{{item.fm.pick.q}}" catchtap="tapCand" aria-role="button"><text>{{item.fm.pick.t}}</text></view>
+            <view class="rtm-r rtc" wx:if="{{item.fm.wk2.chip}}" data-id="{{item.id}}" data-l="{{item.fm.wk2.chip.q}}" catchtap="tapCand" aria-role="button"><text>{{item.fm.wk2.chip.t}}</text></view>
+          </view>
         </view>
+        <view class="mprop" wx:if="{{item.id === actsId && item.memProp}}">
+          <view class="mpx"><text class="mpt">记住这条</text><text class="mpb">{{item.memProp.text}}</text></view>
+          <view class="mpa"><view class="mpn" data-id="{{item.id}}" bindtap="propNo" aria-role="button">不用</view><view class="mpy {{item.propBusy ? 'busy' : ''}}" data-id="{{item.id}}" bindtap="propSave" aria-role="button">保存</view></view>
+        </view>
+        <pick-list wx:if="{{item.done && item.pk && item.kind !== 'stepcard'}}" pk="{{item.pk}}" sel="{{item.pkSel}}" selt="{{item.pkSelT}}" data-id="{{item.id}}" bindpick="tapPick" />
+        </block>
+        <view class="g2a ris" wx:if="{{item.id === actsId && g2ok && item.kind === 'answer' && item.done}}">
+          <view class="g2i i-ex {{item.exDone ? 'on' : ''}}" wx:if="{{item.tsig}}" data-id="{{item.id}}" bindtap="exportTbl" aria-role="button" aria-label="导出"></view>
+          <view class="g2i i-ex {{item.brDone ? 'on' : ''}}" wx:if="{{item.bsig && !item.tsig}}" data-id="{{item.id}}" bindtap="exportBrief" aria-role="button" aria-label="导出报告"></view>
+          <view class="g2i i-bell {{item.g2r ? 'on' : ''}}" data-id="{{item.id}}" bindtap="g2RmOpen" aria-role="button" aria-label="设提醒"></view>
+          <view class="g2i i-task {{item.g2t ? 'on' : ''}}" data-id="{{item.id}}" bindtap="g2Task" aria-role="button" aria-label="交任务中心"></view>
+          <view class="g2i i-save {{item.g2k ? 'on' : ''}}" wx:if="{{item.cells.length}}" data-id="{{item.id}}" bindtap="g2Calib" aria-role="button" aria-label="存入口径库"></view>
+          <view class="g2i i-share" wx:if="{{item.g2sh}}" data-id="{{item.id}}" bindtap="g2ShareOpen" aria-role="button" aria-label="分享"></view>
+          <text class="g2tx" wx:if="{{item.g2r}}">{{item.g2r}}</text>
+          <text class="g2tx" wx:if="{{item.g2k === 'pending'}}">待领导确认</text>
+          <text class="g2tx" wx:if="{{item.g2k === 'live'}}">已生效</text>
+        </view>
+        <view class="g2t fin" wx:if="{{item.g2t}}">
+          <view class="g2tg"><view class="g2tc"><text class="g2tk">任务号</text><text class="g2tv">{{item.g2t.no}}</text></view><view class="g2tc"><text class="g2tk">状态</text><text class="g2tv">{{item.g2t.label}}</text></view></view>
+        </view>
+        <view class="g2mk" wx:if="{{rbMark === item.id}}">已回到这里</view>
       </block>
-      <view class="ai" wx:if="{{thinking}}" id="thinking">
-        <view class="avrig"><ai-rig w="72rpx" lw="1rpx" pose="think" /></view>
-        <view class="think">
-          <view class="sp {{spin ? 'spin' : ''}}" wx:if="{{!thinkOk}}"></view>
-          <view class="ck" wx:else></view>
-          <text class="tt {{thinkFlip ? 'inb' : 'ina'}}">{{thinkText}}</text>
-        </view>
+      <view class="jobq" wx:if="{{job && jobRun}}">接着做{{job.title}}：</view>
+      <view class="jobr in-flow" wx:if="{{job && jobRun}}">
+        <block><view class="jrw" wx:for="{{job.steps}}" wx:key="n"><view class="jrd jrd-{{item.s}}"><text wx:if="{{item.s === 'done'}}"><text class="zk"></text></text><text wx:else>{{index + 1}}</text></view><text class="jrn">{{item.n}}</text><text class="jrg" wx:if="{{item.s === 'doing'}}">进行中...</text></view></block>
       </view>
+      <view class="wait {{retry ? 'rt' : ''}}" wx:if="{{thinking}}" id="thinking" aria-label="正在回答"><block wx:if="{{!retry}}"><view class="w7row"><view class="w7av {{live ? 'wq' : 'wqs'}}"><image class="w7ai" src="/images/ai-rig/ai-head-ico.png" mode="aspectFit"></image><view class="w7d {{d.ring}}" wx:for="{{w7dots}}" wx:for-item="d" wx:key="k" style="{{d.st}}"></view></view><text class="w7tt">{{waitSlow ? '仍在等待回复' : ((cmpWait || wdeep) ? waitText : '正在查询')}}</text><text class="w7sc">{{w7sec}} 秒</text></view><view class="w7chain"><view class="w7st done" wx:for="{{w7steps}}" wx:key="*this"><view class="w7ck"></view><text>{{item}}</text></view><view class="w7st cur"><view class="w7sp {{live ? '' : 'paused'}}"></view><text>{{w7cur}}</text></view></view></block><view class="rgrid" wx:if="{{retry}}"><view class="rc" wx:for="{{retry.cells}}" wx:key="k"><text class="rk">{{item.k}}</text><text class="rv">{{item.v}}</text></view></view><view class="wgrid" wx:if="{{wdeep && !retry}}"><view class="rc"><text class="rk">预计耗时（秒）</text><text class="rv">{{wdeep.eta}}</text></view><view class="rc"><text class="rk">已等待（秒）</text><text class="rv">{{wdeep.sec}}</text></view></view><view class="pl g2ok" wx:if="{{g2ok && !incog}}" bindtap="g2Bg" aria-role="button">放到后台</view><view class="pl g2ok qb-rt" wx:if="{{waitSlow && !retry}}" bindtap="waitRetry" aria-role="button">重试</view></view>
+      <view class="g2bg" wx:if="{{g2bg}}"><text>后台运行中</text><text class="g2bn">{{g2bg.title}}</text></view>
+      <view class="g2bg" wx:if="{{g2kn > 0}}" bindtap="g2CalibOpen" aria-role="button"><text>待确认的口径</text><text class="g2bn">{{g2kn}}</text></view>
     </view>
 
-    <view class="foot">
-      <!-- 走查 J17：剩最后几次先提醒；用完了说清原因、何时恢复、还能干什么（文案由服务端给） -->
-      <view class="quotatip" wx:if="{{usedUp}}">{{limitMsg || '今天的次数用完了，明天 0 点自动恢复。下面几个常用问题仍然可以点。'}}</view>
-      <view class="quotatip warn" wx:elif="{{leftCalls !== null && leftCalls > 0 && leftCalls <= 3}}">今天还能问 {{leftCalls}} 次</view>
-      <view class="bar">
-        <!-- ③ 2026-09-19：单行 input 改可换行 textarea，auto-height 自增高、超过约 4-5 行后内部滚（.inp max-height:200rpx）。
-             回车改为换行（去掉 confirm-type/bindconfirm），发送只走右侧发送键。show-confirm-bar 关掉 iOS 顶部「完成」条免得顶版面 -->
-        <textarea class="inp" value="{{input}}" disabled="{{typing || usedUp}}" placeholder="{{usedUp ? '今天的次数用完了，明天 0 点恢复' : '发消息问我…'}}" placeholder-class="ph" auto-height cursor-spacing="20" show-confirm-bar="{{false}}" bindinput="onInput"></textarea>
-        <view class="sendb {{input && !typing && !usedUp ? '' : 'dim'}}" bindtap="send" aria-role="button" aria-label="发送"><!-- 走查 A2 --><view class="arr"></view></view>
+    <view class="foot" style="{{kbH ? 'bottom:' + (kbH + 8) + 'px' : ''}}" wx:if="{{!msgs.length || msgs[msgs.length - 1].kind !== 'draft' || msgs[msgs.length - 1].form.okCode}}">
+      <template is="inbar" data="{{input, barMulti, typing, thinking, usedUp, down, snaps, incog, leftCalls, fx, deepOn, mode, modeT, queue, atts, rec, cur, focusIn, upOk, cdDirect, cdVoice, cdRec, cdSec, cdRefs, cdPop, cdDn, cdDsheet, cdDl, qaDraft, qaParkN, qaMenu, qaSs, qaSe}}" />
+    </view>
+    <view class="toend" wx:if="{{toEnd && msgs.length}}" style="{{footPad ? 'bottom:' + footPad + 'px' : ''}}" bindtap="goEnd" aria-role="button" aria-label="回到底部"><view class="toar"></view></view>
+    <!-- 2026-10-16 A01/A02（C01、C04 新稿）：问207：四图标快捷钮作废，只留最底一行「内容由AI生成」（AI 标识） -->
+    <view class="fpw" style="{{footPad ? 'height:max(calc(64rpx + env(safe-area-inset-bottom)), calc(' + footPad + 'px - 16rpx))' : ''}}"><view class="fpg" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view></view>
+    <view class="dockq">
+      <view class="aigen">内容由AI生成</view>
+    </view>
+    </block>
+  </block>
+  <!-- N12 取代 C03：边缘光里的转盘类名用 esp，不再借用 .sp（四角星 clip-path 会把彩环裁成四个尖角）。回答出来的过程里，页面四边有一圈缓慢游走的彩光；降级帧不出 -->
+  <view class="edge w7r {{live ? '' : 'paused'}}" wx:if="{{w7x}}"><view class="edgl"><view class="m"><view class="esp"></view></view></view><view class="rg"><view class="m"><view class="esp"></view></view></view></view>
+  <view class="edge {{live ? '' : 'paused'}}" wx:if="{{on && (thinking || typing)}}"><view class="edgl"><view class="m"><view class="esp"></view></view></view><view class="rg"><view class="m"><view class="esp"></view></view></view></view>
+  <!-- C05 文稿面板：半屏，可展开成全屏；四钮复制、导出、全屏、关闭；导出只在消息带表格签名（export 云函数认得）时出，走 E05 已有的 exportTbl -->
+  <block wx:if="{{panel}}">
+    <view class="scrim" bindtap="closePanel"></view>
+    <view class="panel {{panel.full ? 'full' : ''}} {{exportOpen ? 'under' : ''}}">
+      <view class="grab"></view>
+      <view class="ph2"><view class="pt">{{panel.title}}</view>
+        <view class="ic i-copy phi" wx:if="{{panel.full}}" bindtap="copyPanel" aria-role="button" aria-label="复制"></view>
+        <view class="ic i-dl phi" wx:if="{{panel.full && (panel.ex || panel.br)}}" bindtap="openExport" aria-role="button" aria-label="下载"></view>
+        <view class="ic g2i i-share phi" wx:if="{{!panel.full && panel.sh}}" data-id="{{panel.id}}" bindtap="g2ShareOpen" aria-role="button" aria-label="分享"></view>
+        <view class="ic i-close phi" bindtap="closePanel" aria-role="button" aria-label="关闭"></view></view>
+      <view class="psub {{panel.full ? 'glass' : ''}}" wx:if="{{panel.brief.meta.length}}"><view class="psi" wx:for="{{panel.brief.meta}}" wx:for-item="m" wx:key="k"><text class="psk">{{m.k}}</text><text class="psv">{{m.v}}</text></view></view>
+      <view class="pcon" wx:if="{{panel.full && panel.brief.pts.length}}"><view class="pck">结论</view><view class="pcl" wx:for="{{panel.brief.pts}}" wx:for-item="t" wx:key="index">{{t}}</view></view>
+      <view class="psub" wx:if="{{panel.readAt}}"><view class="psi"><text class="psk">数据截至</text><text class="psv">{{panel.readAt}}</text></view></view>
+      <scroll-view class="pbody" scroll-y>
+        <view class="plead" wx:if="{{!panel.full && panel.brief.lead}}">{{panel.brief.lead}}</view>
+        <block wx:for="{{panel.blocks}}" wx:for-item="b" wx:key="index">
+          <view class="ah" wx:if="{{b.t === 'h'}}">{{b.segs[0].s}}</view>
+          <view class="ap" wx:else><text wx:for="{{b.segs}}" wx:for-item="g" wx:key="index" class="{{g.b ? 'bd' : ''}} {{g.nw ? 'nw' : ''}} {{g.n ? 'g2n' : ''}} {{g.l ? 'dlk' : ''}}" data-n="{{g.n}}" data-k="{{g.lk}}" data-i="{{g.li}}" bindtap="{{g.l ? 'goDoc' : 'g2Num'}}">{{g.s}}</text></view>
+        </block>
+        <block wx:for="{{panel.brief.secs}}" wx:for-item="x" wx:key="h">
+          <view class="ah">{{x.h}}</view>
+          <view class="dsub" wx:if="{{x.sub}}">{{x.sub}}</view>
+          <view class="c88g {{panel.full ? 'glass' : ''}}" wx:if="{{x.cells.length}}"><view class="c88c" wx:for="{{x.cells}}" wx:for-item="c" wx:key="k"><text class="c88ck">{{c.k}}</text><text class="c88cv">{{c.v}}</text></view></view>
+          <view class="tb ptb" wx:if="{{x.tbl.rows.length}}">
+            <view class="tbr th"><text class="tbc {{h.n ? 'n' : ''}}" wx:for="{{x.tbl.head}}" wx:for-item="h" wx:key="index">{{h.t}}</text></view>
+            <view class="tbr" wx:for="{{x.tbl.rows}}" wx:for-item="r" wx:key="i"><text class="tbc {{c.n ? 'n' : ''}}" wx:for="{{r.cells}}" wx:for-item="c" wx:key="index">{{c.t}}</text></view>
+          </view>
+        </block>
+        <block wx:if="{{panel.brief.pts.length && !panel.full}}">
+          <view class="ap" wx:for="{{panel.brief.pts}}" wx:for-item="t" wx:key="index">{{t}}</view>
+        </block>
+        <view class="grid {{panel.grid.length > 3 && !panel.grid[0].t ? 'g3' : ''}}" wx:if="{{panel.grid.length}}"><view class="gc {{g.t ? 't' : ''}}" wx:for="{{panel.grid}}" wx:for-item="g" wx:for-index="gi" wx:key="k"><view class="gk">{{g.kl || g.k}}</view><block wx:if="{{g.lock}}"><view class="gv lkv"><view class="x88li"></view></view><view class="gs lkn"><text wx:for="{{g.lock}}" wx:for-item="w" wx:key="*this">{{w}}</text></view></block><view class="gv {{g.s ? 's' : ''}}" wx:else>{{g.v}}</view></view></view>
+        <view class="trc" wx:if="{{panel.tr && !panel.full}}"><view class="trk" wx:for="{{panel.tr.cells}}" wx:for-item="c" wx:key="k"><text class="trkl">{{c.k}}</text><text class="trkv">{{c.v}}</text></view></view>
+        <view class="trl" wx:if="{{panel.tr && !panel.full}}"><view class="trw"><text class="trn">计划单</text><text class="trt">吨数</text><text class="trs">状态</text></view><view class="trw" wx:for="{{panel.tr.rows}}" wx:for-item="r" wx:key="i"><text class="trn">{{r.no}}</text><text class="trt">{{r.t}}</text><text class="trs">{{r.st}}</text></view></view>
+        <view class="tb ptb" wx:if="{{panel.tbv.rows.length && !(panel.tr && !panel.full)}}">
+          <view class="tbr th"><text class="tbc {{h.n ? 'n' : ''}}" wx:for="{{panel.tbv.head}}" wx:for-item="h" wx:key="index">{{h.t}}</text></view>
+          <view class="tbr" wx:for="{{panel.tbv.rows}}" wx:for-item="r" wx:key="i"><text class="tbc {{c.n ? 'n' : ''}}" wx:for="{{r.cells}}" wx:for-item="c" wx:key="index">{{c.t}}</text></view>
+        </view>
+        <view class="lst" wx:if="{{panel.rows.length && !panel.tbv.rows.length}}"><view class="lr" wx:for="{{panel.rows}}" wx:for-item="r" wx:key="k"><text class="lk">{{r.k}}</text><view class="lvs"><view class="lvc" wx:for="{{r.vs}}" wx:for-item="x" wx:key="index"><text class="lvl">{{x.l}}</text><text class="lvn">{{x.n}}</text></view></view></view></view>
+      </scroll-view>
+      <view class="pbar" wx:if="{{panel.full}}"><view class="pbn pri" wx:if="{{panel.ex}}" bindtap="openExport">导出</view><view class="pbn pri" wx:if="{{panel.br && !panel.ex}}" bindtap="openExport">导出</view></view>
+      <view class="pbar pbh" wx:if="{{!panel.full}}"><view class="pbn" bindtap="copyPanel">{{copied === 'panel' ? '已复制' : '复制'}}</view><view class="pbn" wx:if="{{panel.ex || panel.br}}" bindtap="openExport">导出</view><view class="pbn" bindtap="togglePanel">展开</view></view>
+    </view>
+  </block>
+  <!-- C05 导出抽屉：正式报告（Word，问187）与表格（Excel） -->
+  <block wx:if="{{exportOpen && panel}}">
+    <view class="scrim" bindtap="closeExport"></view>
+    <view class="sxh sheet">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeExport" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt">导出{{panel.title}}</view>
+      <view class="exr" wx:if="{{panel.br}}" data-id="{{panel.id}}" bindtap="exportBriefPanel"><view class="ic i-dl"></view><text>正式报告（Word）</text></view>
+      <view class="exr" wx:if="{{panel.ex}}" data-id="{{panel.id}}" bindtap="exportPanel"><view class="ic i-dl"></view><text>表格（Excel）</text></view>
+    </view>
+  </block>
+  <!-- C06 点踩抽屉：原先没有，这里新做；只记在本机，同「有用」 -->
+  <block wx:if="{{drawer}}">
+    <view class="scrim" bindtap="closeDrawer"></view>
+    <view class="sxh sheet">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeDrawer" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt">哪里不对</view>
+      <view class="rs"><view class="r {{drawerOn[idx] ? 'on' : ''}}" wx:for="{{badReasons}}" wx:for-index="idx" wx:key="*this" data-i="{{idx}}" bindtap="pickBad">{{item}}</view></view>
+      <view class="fdr"><text class="fdl">正确值（吨）</text><input class="fdv" type="digit" cursor-spacing="160" maxlength="13" value="{{drawerFix}}" bindinput="onFix" aria-label="正确值（吨）" /></view>
+      <view class="shb {{drawerOk ? '' : 'dim'}}" bindtap="submitBad">提交</view>
+    </view>
+  </block>
+  <!-- 2026-10-17 P84-2 拍单据：选哪一种（只出本岗的），点遮罩关 -->
+  <block wx:if="{{snapSheet}}">
+    <view class="scrim" bindtap="snapClose"></view>
+    <view class="sxh sheet snapsh">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="snapClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="sht snh sxt">选单据类型</view>
+      <view class="snr" wx:for="{{snaps}}" wx:key="k" data-k="{{item.k}}" bindtap="snapPick" aria-role="button"><view class="sni sni-{{item.k}}"></view><text class="snt">{{item.t}}</text><text class="sns">{{item.sub}}</text></view>
+    </view>
+  </block>
+  <!-- 2026-10-24 问088补 L327：输入栏「＋」半屏（定稿 L327-2 帧 2）：拍照、相册、会话文件，其余原在输入条上的入口也收在这里 -->
+  <block wx:if="{{plusSheet}}">
+    <view class="scrim" bindtap="plusClose"></view>
+    <!-- 问438（11-01）照定稿右图：左上关闭圆钮＋居中「添加」；拍照、相册、文件三块纯白大按钮放在略灰半屏底上；下面「回答方式 当前值 ›」与「无痕」开关。plusRows 仍是全部入口的总表，plusV 只按定稿分区摆放 -->
+    <view class="sheet snapsh p438 {{lite ? 'lite' : ''}}">
+      <view class="grab"></view>
+      <view class="p4h"><view class="p4x" bindtap="plusClose" aria-role="button" aria-label="关闭"></view><text class="p4t">添加</text><view class="p4x sp"></view></view>
+      <view class="p4g" wx:if="{{plusV.tiles.length}}">
+        <view class="p4b" wx:for="{{plusV.tiles}}" wx:key="k" data-k="{{item.k}}" bindtap="plusPick" aria-role="button"><view class="p4i p4i-{{item.k}}"></view><text class="p4l">{{item.t}}</text></view>
+      </view>
+      <view class="p4rs">
+        <view class="p4r" wx:for="{{plusV.rows}}" wx:key="k" data-k="{{item.k}}" bindtap="plusPick" aria-role="button" aria-checked="{{item.sw ? (item.on ? 'true' : 'false') : ''}}"><text class="p4rt">{{item.t}}</text><block wx:if="{{item.sw}}"><view class="p4sw {{item.on ? 'on' : ''}}"><view class="p4k"></view></view></block><block wx:else><text class="p4rv">{{item.v}}</text><text class="p4ar"><text class="zf"></text></text></block></view>
       </view>
     </view>
   </block>
+  <!-- 2026-10-19 P83-2 上传文件（定稿 问AI-补充二 帧 16a）：照片／Excel／PDF 三行，点遮罩关 -->
+  <block wx:if="{{upSheet}}">
+    <view class="scrim" bindtap="upClose"></view>
+    <view class="sxh sheet snapsh">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="upClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view><view class="sxsp"></view>
+      <view class="snr" data-k="photo" bindtap="upPick" aria-role="button"><view class="sni sni-photo"></view><text class="snt">照片</text></view>
+      <view class="snr" data-k="xlsx" bindtap="upPick" aria-role="button"><view class="sni sni-xlsx"></view><text class="snt">Excel</text></view>
+      <view class="snr" data-k="pdf" bindtap="upPick" aria-role="button"><view class="sni sni-pdf"></view><text class="snt">PDF</text></view>
+      <view class="snr" data-k="docx" bindtap="upPick" aria-role="button"><view class="sni sni-docx"></view><text class="snt">Word</text></view>
+    </view>
+  </block>
+  <block wx:if="{{srcSheet}}">
+    <view class="scrim" bindtap="closeSrc"></view>
+    <view class="sxh sheet">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeSrc" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt">{{srcSheet.rows[srcSheet.sel].title || srcSheet.title}}</view>
+      <view class="srloc" wx:if="{{srcSheet.rows[srcSheet.sel].loc}}">{{srcSheet.rows[srcSheet.sel].loc}}</view>
+      <view class="srex" wx:if="{{srcSheet.rows[srcSheet.sel].exc}}">{{srcSheet.rows[srcSheet.sel].exc}}</view>
+      <view class="srl"><view class="srr {{srcSheet.sel === idx ? 'on' : ''}}" wx:for="{{srcSheet.rows}}" wx:for-index="idx" wx:key="code" data-i="{{idx}}" bindtap="pickSrc"><view class="sri sri-{{item.kind || 'doc'}}"></view><view class="srkv">
+        <view class="srkr" wx:if="{{item.batch}}"><text class="srkk">批次</text><text class="srkx">{{item.batch}}</text></view>
+        <view class="srkr"><text class="srkk">原单</text><text class="src1">{{item.code}}</text></view>
+        <view class="srkr" wx:if="{{item.line}}"><text class="srkk">原行</text><text class="srkx">{{item.line}}</text></view>
+        <view class="srkr"><text class="srkk">数量</text><text class="src2">{{item.v}}</text></view></view></view></view>
+      <view class="shb" bindtap="goSrc">去原单</view>
+    </view>
+  </block>
+  <block wx:if="{{c88Sheet}}"><template is="c88sheet" data="{{sh: c88Sheet}}" /></block>   <!-- 问088 GH 组明细抽屉 -->
+  <block wx:if="{{seg !== 'today' && !panel && !exportOpen && !drawer && !snapSheet && !plusSheet && !upSheet && !srcSheet}}"><fade-blur anchor="140" /></block>
+  <!-- 2026-10-17 P85-4 生成中：边缘彩光（定稿 问AI-补充.png 帧 4），不挡操作 -->
+  <view class="egl" wx:if="{{thinking && !lite}}"></view>
 </view>
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
+
+<!-- N14 回答排版模板：结论气泡 .cb、总答卡 .oc、分块 .nsec（无卡） -->
+<template name="ansnl">
+  <view class="nlw">
+    <view class="fgr" wx:if="{{item.fm.scope}}"><view class="fgc" wx:for="{{item.fm.scope}}" wx:for-item="g" wx:key="k"><view class="gk">{{g.k}}</view><view class="gv fsv">{{g.v}}</view></view></view>
+    <view class="fambf" wx:if="{{item.fm.amb}}">{{item.fm.amb.first}}</view>
+    <!-- 问408＋409（11-01）：回答合成一张——只留结论句、数表、操作行；不出「结论／数／出处／局限」小标题和「未取到」；口径并进结论句括号（模型原话不动，括号由程序口径拼在句后） -->
+    <view class="cb" wx:if="{{z.c.length}}"><text wx:for="{{z.c[0].segs}}" wx:for-item="g" wx:key="index" class="{{g.l ? 'dlk' : ''}} {{g.nw ? 'nw' : ''}} {{g.fs ? 'fs' : ''}}" data-k="{{g.lk}}" data-i="{{g.li}}" bindtap="{{g.l ? 'goDoc' : ''}}">{{g.s}}</text></view>
+    <view class="oc" wx:if="{{z.p.length || (item.done && (item.grid.length || item.links.length))}}">
+      <view class="ocp" wx:for="{{z.p}}" wx:for-item="b" wx:key="index"><text wx:for="{{b.segs}}" wx:for-item="g" wx:key="index" class="{{g.b ? 'bd' : ''}} {{g.nw ? 'nw' : ''}} {{g.n ? 'g2n' : ''}} {{g.l ? 'dlk' : ''}}" data-n="{{g.n}}" data-k="{{g.lk}}" data-i="{{g.li}}" bindtap="{{g.l ? 'goDoc' : 'g2Num'}}">{{g.s}}</text></view>
+      <view class="olk fin" wx:if="{{item.done && item.links.length}}"><text class="olt" wx:for="{{item.links}}" wx:for-item="l" wx:key="url" data-url="{{l.url}}" bindtap="openLink">{{l.text}} <text class="zf"></text></text></view>
+      <view class="grid fin {{item.grid.length > 3 && !item.grid[0].t ? 'g3' : ''}}" wx:if="{{item.done && item.grid.length}}">
+        <view class="gc {{g.t ? 't' : ''}}" wx:for="{{item.grid}}" wx:for-item="g" wx:for-index="gi" wx:key="k"><view class="gk">{{g.kl || g.k}}</view><block wx:if="{{g.lock}}"><view class="gv lkv"><view class="x88li"></view></view><view class="gs lkn"><text wx:for="{{g.lock}}" wx:for-item="w" wx:key="*this">{{w}}</text></view></block><block wx:else><view class="gv {{g.s ? 's' : ''}} {{g.am ? 'am' : ''}}"><text class="gap" wx:if="{{g.ap}}">约</text>{{g.v}}</view><view class="ftk {{g.tc}}" wx:if="{{g.tg}}">{{g.tg}}</view></block></view>
+      </view>
+    </view>
+    <view class="fsm fin" wx:if="{{item.done && item.fm.sum}}">
+      <view class="fkv" wx:for="{{item.fm.sum.kv1}}" wx:for-item="g" wx:key="k"><text class="fkk">{{g.k}}</text><text class="fkx {{g.v === '未提及' ? 'gy' : ''}}">{{g.v}}</text></view>
+      <view class="grid"><view class="gc" wx:for="{{item.fm.sum.cells}}" wx:for-item="g" wx:key="k"><view class="gk">{{g.k}}</view><view class="gv {{g.v === '未提及' ? 'gy' : ''}}">{{g.v}}</view></view></view>
+      <view class="fkv" wx:for="{{item.fm.sum.kv2}}" wx:for-item="g" wx:key="k"><text class="fkk">{{g.k}}</text><text class="fkx {{g.v === '未提及' ? 'gy' : ''}}">{{g.v}}</text></view>
+    </view>
+    <view class="fsm fin" wx:if="{{item.done && item.fm.wk2}}">
+      <view class="grid" wx:if="{{item.fm.wk2.cells.length}}"><view class="gc" wx:for="{{item.fm.wk2.cells}}" wx:for-item="g" wx:key="k"><view class="gk">{{g.k}}</view><view class="gv">{{g.v}}</view></view></view>
+      <view class="fkv" wx:for="{{item.fm.wk2.parts}}" wx:for-item="g" wx:key="n"><text class="fkk">{{g.n}}</text><text class="ftk {{g.miss ? 'am' : 'ok'}}">{{g.miss ? '未完成' : '完成'}}</text></view>
+    </view>
+    <view class="nsec" wx:for="{{z.g}}" wx:for-item="sc" wx:key="index">
+      <view class="nah">{{sc.h.segs[0].s}}</view>
+      <view class="nap" wx:for="{{sc.ps}}" wx:for-item="b" wx:key="index"><text wx:for="{{b.segs}}" wx:for-item="g" wx:key="index" class="{{g.b ? 'bd' : ''}} {{g.nw ? 'nw' : ''}} {{g.n ? 'g2n' : ''}} {{g.l ? 'dlk' : ''}}" data-n="{{g.n}}" data-k="{{g.lk}}" data-i="{{g.li}}" bindtap="{{g.l ? 'goDoc' : 'g2Num'}}">{{g.s}}</text></view>
+    </view>
+  </view>
+</template>
+
+<template name="inbar">
+      <!-- 问088 L322 小标、L324 @ 引用、L325 斜杠动作、L357 直查、L362 稿件药丸、L367 按住说话（浮在输入条上沿，不挤输入条） -->
+      <view class="cdx">
+        <view class="cpop" wx:if="{{cdPop.kind === 'slash'}}">
+          <view class="cph">常用动作</view>
+          <view class="cpi {{index === 0 ? 'on' : ''}}" wx:for="{{cdPop.acts}}" wx:key="key" data-k="{{item.key}}" bindtap="cdPickAct" aria-role="button"><view class="cpic cpic-{{item.ic}}"></view><text class="cpl2">{{item.label}}</text></view>
+        </view>
+        <view class="cpop" wx:if="{{cdPop.kind === 'ref'}}">
+          <view class="cptr segt"><view class="cptb segi {{cdPop.tab === t.k ? 'on' : ''}}" wx:for="{{cdPop.tabs}}" wx:for-item="t" wx:key="k" data-k="{{t.k}}" bindtap="cdTab" aria-role="button">{{t.t}}</view></view>
+          <view class="cpi {{index === 0 ? 'on' : ''}}" wx:for="{{cdPop.list}}" wx:key="id" data-l="{{item.label}}" bindtap="cdPickRef" aria-role="button"><view class="cpic cpic-{{cdPop.tab === 'plan' ? 'list' : (cdPop.tab === 'cust' ? 'dir' : 'box')}}"></view><text class="cpl2">{{item.label}}</text><text class="cpsub" wx:if="{{item.sub}}">{{item.sub}}</text></view>
+        </view>
+        <view class="cdp" wx:if="{{cdDn > 0 && !cdPop}}" bindtap="cdOpenDrafts" aria-role="button">本会话已生成 {{cdDn}} 份稿件</view>
+        <view class="vrec" wx:if="{{cdRec}}"><view class="vwv"><view class="vwb"></view><view class="vwb"></view><view class="vwb"></view><view class="vwb"></view><view class="vwb"></view><view class="vwb"></view><view class="vwb"></view></view><text class="vsec">{{cdSec}}</text><text class="vtx">松手结束</text></view>
+      </view>
+      <block wx:if="{{!cdVoice || thinking}}">
+      <view class="qgrid" wx:if="{{fx.queue && queue.length}}">
+        <view class="qhd"><view class="qc"><text class="qk">排队（条）</text><text class="qv">{{queue.length}}</text></view></view>
+        <view class="qrow" wx:for="{{queue}}" wx:key="id"><text class="qtx">{{item.text}}</text><text class="qst" wx:if="{{item.st === 'send'}}">发送中</text><view class="qback {{item.st === 'send' ? 'off' : ''}}" data-id="{{item.id}}" bindtap="qBack" aria-role="button">取回</view></view>
+      </view>
+      <view class="qa-top" wx:if="{{qaDraft || qaParkN || qaMenu}}">
+        <view class="qa-dr" wx:if="{{qaDraft}}"><text class="qa-dk">草稿</text><text class="qa-dt">{{qaDraft}}</text><text class="qa-db" bindtap="qaFind" aria-role="button">找回</text><text class="qa-dx" bindtap="qaDrop" aria-role="button" aria-label="收起草稿"><text class="zx"></text></text></view>
+        <view class="qa-sp"></view>
+        <view class="qa-pk" wx:if="{{qaParkN}}" bindtap="qaOpenPark" aria-role="button">暂存 {{qaParkN}}</view>
+      </view>
+      <view class="qa-menu" wx:if="{{qaMenu}}"><text class="qa-mi" bindtap="qaPark" aria-role="button">暂存</text><text class="qa-mi" bindtap="qaSelAll" aria-role="button">全选</text></view>
+      <view class="chipbar" wx:if="{{fx.chips && atts.length}}">
+        <view class="achip" wx:for="{{atts}}" wx:key="i"><text class="act" data-t="{{item.t}}" bindtap="refAtt">{{item.t}}</text><text class="acx" data-i="{{item.i}}" bindtap="delAtt" aria-role="button" aria-label="移除{{item.t}}"><text class="zx"></text></text></view>
+      </view>
+      <view class="cdrow" wx:if="{{cdRefs.length}}">
+        <view class="cdch" wx:for="{{cdRefs}}" wx:key="*this" data-l="{{item}}" bindtap="cdDropRef" aria-role="button">{{item}}</view>
+      </view>
+      <!-- 问411 甲（11-01）：思考中输入条整条收起，底部正中光球（吉祥物原样，只挪位置）＋右侧停止钮；答完／停止恢复问377 细条 -->
+      <view class="thkd" wx:if="{{thinking}}">
+        <view class="tko" aria-label="正在思考"><view class="pico th"></view></view>
+        <view class="tkstop" bindtap="stopAsk" aria-role="button" aria-label="停止"><view class="stp"></view></view>
+      </view>
+      <view class="bar {{down ? 'down' : ''}} {{barMulti && input ? 'multi' : ''}}" wx:else>
+        <view class="plusb {{cdDirect || deepOn ? 'on' : ''}}" bindtap="plusOpen" aria-role="button" aria-label="添加"><view class="plusi"></view></view>
+        <!-- ③ 2026-09-19：单行 input 改可换行 textarea，auto-height 自增高、超过约 4-5 行后内部滚（.inp max-height:200rpx）。
+             回车改为换行（去掉 confirm-type/bindconfirm），发送只走右侧发送键。show-confirm-bar 关掉 iOS 顶部「完成」条免得顶版面 -->
+        <textarea disable-default-padding class="inp" id="qa-inp" selection-start="{{qaSs}}" selection-end="{{qaSe}}" bindlongpress="qaLong" value="{{input}}" cursor="{{cur}}" focus="{{focusIn}}" disabled="{{(typing && !fx.queue) || usedUp || down}}" placeholder="{{usedUp ? '今天的次数用完了，明天 0 点恢复' : ''}}" placeholder-class="ph" auto-height maxlength="1000" cursor-spacing="20" adjust-position="{{false}}" show-confirm-bar="{{false}}" bindkeyboardheightchange="onKbH" bindfocus="inpFocus" bindblur="inpBlur" bindinput="onInput" bindlinechange="onLineChange"></textarea>
+        <view class="dotst" wx:if="{{down}}"><view class="dot"></view>暂不可用</view>
+        <view class="mic" wx:if="{{fx.voice && !down}}" bindtouchstart="recStart" bindtouchmove="recMove" bindtouchend="recEnd" bindtouchcancel="recEnd" aria-role="button" aria-label="按住说话"><view class="mici"></view></view>
+        <!-- 问438（11-01）：「按住说话」从＋半屏挪到输入条话筒（没开录音填框的岗位点话筒切到按住说话条，原 cdVoiceMode 照接）；「全屏编辑」挪到输入条展开钮（多行时出，原 fullOpen 照接） -->
+        <view class="mic" wx:if="{{!fx.voice && !down}}" bindtap="cdVoiceMode" aria-role="button" aria-label="按住说话"><view class="mici"></view></view>
+        <view class="fsx" wx:if="{{fx.full && barMulti && input && !down}}" bindtap="fullOpen" aria-role="button" aria-label="全屏编辑"><view class="fsxi"></view></view>
+        <view class="sendb {{(typing || thinking) ? 'stop' : ((input && !usedUp && !down) ? '' : 'dim')}}" bindtap="send" aria-role="button" aria-label="{{typing || thinking ? '停止' : '发送'}}"><!-- 走查 A2 --><view class="stp" wx:if="{{typing || thinking}}"></view><view class="arr" wx:else></view></view>
+      </view>
+      </block>
+      <block wx:else>
+      <view class="bar cdvb">
+        <view class="cdkb" bindtap="cdVoiceMode" aria-role="button" aria-label="切回键盘"></view>
+        <view class="cdhold {{cdRec ? 'on' : ''}}" catchtouchstart="cdVoiceStart" catchtouchend="cdVoiceEnd" catchtouchcancel="cdVoiceEnd" aria-role="button">{{cdRec ? '松手结束' : '按住说话'}}</view>
+      </view>
+      </block>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{qaSheet}}" title="暂存的输入" has-foot="{{false}}" bind:close="qaClose">
+  <view class="qa-row" wx:for="{{qaList}}" wx:key="id"><view class="qa-rl"><text class="qa-rt">{{item.text}}</text><text class="qa-rm">{{item.at}}</text></view><text class="qa-rb" data-id="{{item.id}}" bindtap="qaRestore" aria-role="button">恢复</text><text class="qa-rb qa-rd" data-id="{{item.id}}" bindtap="qaDel" aria-role="button">删除</text></view>
+</sheet>
+      <view class="cdsh" wx:if="{{cdDsheet}}"><view class="cdsm" bindtap="cdCloseDrafts"></view><view class="cdsp"><view class="cdsg"></view><view class="cdst">本会话稿件</view><view class="cdsr" wx:for="{{cdDl}}" wx:key="id" data-id="{{item.id}}" bindtap="cdGoDraft" aria-role="button"><text class="cdsn">{{item.name}}</text><text class="cdsw">{{item.who}}</text><text class="cdsa">{{item.at}}</text></view></view></view>
+</template>
+
+<!-- 2026-10-19 问088 E/F：回答方式、详略、过程、编辑提醒四张半屏，全屏编辑，录音浮层 -->
+<!-- 问438（11-01）：＋半屏原有的直查、深度查证、回答方式、回答详略并进这一张：开关两行、档位（开了档位的岗位）、详略 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{xs === 'mode'}}" title="回答方式" has-foot="{{false}}" bind:close="xsClose">
+  <view class="xsb {{lite ? 'lite' : ''}}">
+    <view class="p4r xsw" data-k="direct" bindtap="xsToggle" aria-role="switch" aria-checked="{{cdDirect ? 'true' : 'false'}}"><text class="p4rt">直查</text><view class="p4sw {{cdDirect ? 'on' : ''}}"><view class="p4k"></view></view></view>
+    <view class="p4r xsw" wx:if="{{fx.deep && !fx.mode}}" data-k="deep" bindtap="xsToggle" aria-role="switch" aria-checked="{{deepOn ? 'true' : 'false'}}"><text class="p4rt">深度查证</text><view class="p4sw {{deepOn ? 'on' : ''}}"><view class="p4k"></view></view></view>
+    <view class="xsh" wx:if="{{fx.mode}}">档位</view>
+    <view class="xsr {{(mode || 'auto') === m.k ? 'on' : ''}}" wx:if="{{fx.mode}}" wx:for="{{modeList}}" wx:for-item="m" wx:key="k" data-k="{{m.k}}" bindtap="modePick" aria-role="button">
+      <text class="xst">{{m.t}}</text>
+      <view class="xsg" wx:if="{{m.k !== 'auto'}}"><view class="rc"><text class="rk">预计耗时（秒）</text><text class="rv">{{m.sec}}</text></view><view class="rc"><text class="rk">占用额度（次）</text><text class="rv">{{m.cost}}</text></view></view>
+    </view>
+    <view class="xsh">详略</view>
+    <view class="xsr {{detail === d.t ? 'on' : ''}} {{d.off ? 'dis' : ''}}" wx:for="{{dopts}}" wx:for-item="d" wx:key="t" data-t="{{d.t}}" bindtap="detailPick" aria-role="button">
+      <text class="xst">{{d.t}}</text><text class="xss" wx:if="{{d.low}}">额度不足</text>
+    </view>
+  </view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{xs === 'detail'}}" title="回答详略" has-foot="{{false}}" bind:close="xsClose">
+  <view class="xsb {{lite ? 'lite' : ''}}">
+    <view class="xsr {{detail === d.t ? 'on' : ''}} {{d.off ? 'dis' : ''}}" wx:for="{{dopts}}" wx:for-item="d" wx:key="t" data-t="{{d.t}}" bindtap="detailPick" aria-role="button">
+      <text class="xst">{{d.t}}</text><text class="xss" wx:if="{{d.low}}">额度不足</text>
+    </view>
+  </view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{xs === 'proc'}}" title="过程" has-foot="{{false}}" bind:close="xsClose">
+  <view class="xsb {{lite ? 'lite' : ''}}" wx:if="{{pv}}">
+    <view class="cshg"><view class="cshc" wx:for="{{pv.sum}}" wx:key="k"><text class="cshk">{{item.k}}</text><text class="cshv">{{item.v}}</text></view></view>
+    <view class="prg" wx:for="{{pv.groups}}" wx:key="k">
+      <view class="prh" data-k="{{item.k}}" bindtap="procFold" aria-role="button"><text class="prt">{{item.t}}</text><view class="prn"><view class="rc"><text class="rk">次数（次）</text><text class="rv">{{item.n}}</text></view><view class="rc"><text class="rk">用时（秒）</text><text class="rv">{{item.sec}}</text></view></view></view>
+      <view class="prow" wx:if="{{item.open}}" wx:for="{{item.items}}" wx:for-item="it" wx:key="at"><text>{{it.at}}</text><text>{{it.sec}}</text><text>{{it.model}}</text></view>
+    </view>
+  </view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{xs === 'remind'}}" title="编辑提醒" has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!(rf && rf.dirty)}}" bind:close="xsClose">
+  <view class="xsb {{lite ? 'lite' : ''}}" wx:if="{{rf}}">
+    <view class="rdays"><text class="rday {{rf.days.indexOf(d) >= 0 ? 'on' : ''}}" wx:for="{{dayList}}" wx:for-item="dn" wx:for-index="d" wx:key="*this" data-d="{{d}}" bindtap="rmDay">{{dn}}</text></view>
+    <picker mode="time" value="{{rf.time}}" bindchange="rmTime"><view class="rtime"><text class="rk">时间</text><text class="rv">{{rf.time}}</text></view></picker>
+    <input cursor-spacing="100" class="rwhat" value="{{rf.what}}" maxlength="40" bindinput="rmWhat" placeholder="事项" />
+    <view class="shb" bindtap="rmSave" aria-role="button">保存</view>
+  </view>
+</sheet>
+<view class="fulle" wx:if="{{fullEdit}}" style="padding-bottom:{{kb}}px">
+  <view class="fulh"><text class="fulc" bindtap="fullClose" aria-role="button">收起</text><text class="fuls {{fullText ? '' : 'dim'}}" bindtap="fullSend" aria-role="button">发送</text></view>
+  <textarea disable-default-padding cursor-spacing="100" class="fult" value="{{fullText}}" focus="{{true}}" maxlength="1000" show-confirm-bar="{{false}}" adjust-position="{{false}}" bindinput="fullInput" bindkeyboardheightchange="fullKb"></textarea>
+</view>
+<view class="recv" wx:if="{{rec}}">
+  <view class="recc"><view class="recw {{rec === 'wait' ? 'wt' : ''}}"></view><text class="rect">{{rec === 'wait' ? '识别中' : '录音中'}}</text></view>
+  <view class="recb"><view class="rbt {{recHot === 'cancel' ? 'on' : ''}}">取消</view><view class="rbt {{recHot === 'ok' ? 'on' : ''}}">完成</view></view>
+</view>
+
+<!-- 2026-10-16 N16 出处半屏（定稿 v2 帧 5）：可用现金——额度、已用、可用三格＋各批余额 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{cashShow}}" title="可用现金" has-foot="{{false}}" bind:close="cashClose">
+  <view class="cshs {{lite ? 'lite' : ''}}" wx:if="{{cashSh}}">
+    <view class="cshg"><view class="cshc" wx:for="{{cashSh.cells}}" wx:key="k"><text class="cshk">{{item.kl || item.k}}</text><text class="cshv {{item.am ? 'am' : ''}}">{{item.v}}</text></view></view>
+    <block wx:if="{{cashSh.bats.length}}">
+      <view class="cshh"><text>批次</text><text>余额</text></view>
+      <view class="cshr" wx:for="{{cashSh.bats}}" wx:key="k"><text>{{item.k}}</text><text class="cshn">{{item.v}}</text></view>
+    </block>
+  </view>
+</sheet>
+
+<!-- 2026-10-23 问088 L425 客户档案抽屉：可编辑、可清除；档案按人隔离 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{cpShow}}" title="{{cp.name}} 档案" has-foot="{{false}}" mask-close="{{false}}" confirm-close="{{!!cpDirty}}" bind:close="cpClose">
+  <view class="cpd {{lite ? 'lite' : ''}}" wx:if="{{cp}}">
+    <block wx:if="{{!cpEdit}}">
+      <view class="cps"><text class="cpt" wx:for="{{cp.specs}}" wx:key="*this">{{item}}</text></view>
+      <view class="cshg"><view class="cshc" wx:for="{{cp.cells}}" wx:key="k"><text class="cshk">{{item.l}}</text><text class="cshv">{{item.v}}</text></view></view>
+      <view class="xgr"><text class="xgk">付款</text><text>{{cp.pay}}</text></view>
+      <view class="xgr"><text class="xgk">档案</text><text>仅你可见</text></view>
+      <view class="pcb"><view class="pcg" bindtap="cpClear" aria-role="button">清除</view><view class="pcg" bindtap="cpEditOn" aria-role="button">编辑</view><view class="pcf" bindtap="cpClose" aria-role="button">完成</view></view>
+    </block>
+    <block wx:else>
+      <view class="xgr"><text class="xgk">偏好规格</text><input cursor-spacing="100" class="cpi" value="{{cp.form.specs}}" data-k="specs" bindinput="cpIn" /></view>
+      <view class="xgr"><text class="xgk">常提量（吨）</text><input cursor-spacing="100" class="cpi" type="digit" value="{{cp.form.usualQty}}" data-k="usualQty" bindinput="cpIn" /></view>
+      <view class="xgr"><text class="xgk">上次价（元/吨）</text><input cursor-spacing="100" class="cpi" type="digit" value="{{cp.form.lastPrice}}" data-k="lastPrice" bindinput="cpIn" /></view>
+      <view class="xgr"><text class="xgk">提货间隔（天）</text><input cursor-spacing="100" class="cpi" type="number" value="{{cp.form.interval}}" data-k="interval" bindinput="cpIn" /></view>
+      <view class="cpe" wx:if="{{cpErr}}">{{cpErr}}</view>
+      <view class="pcb"><view class="pcg" bindtap="cpEditOff" aria-role="button">取消</view><view class="pcf" bindtap="cpSave" aria-role="button">保存</view></view>
+    </block>
+    <view class="cpe" wx:if="{{cpErr && !cpEdit}}">{{cpErr}}</view>
+  </view>
+</sheet>
+
+<!-- 问088 L336 旁问半屏：答案只留在这里，草稿不动 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{asideShow}}" mask-close="{{false}}" confirm-close="{{!!asideQ}}" title="旁问" has-foot="{{true}}" bind:close="asideClose">
+  <view class="asd {{lite ? 'lite' : ''}}">
+    <view class="astag">草稿未动</view>
+    <block wx:if="{{asideRes}}">
+      <view class="asq">{{asideRes.q}}</view>
+      <view class="asa" wx:if="{{asideBusy}}">查询中</view>
+      <view class="asa" wx:elif="{{asideRes.fail}}">没问成，再问一次</view>
+      <view class="asa" wx:else>{{asideRes.text}}</view>
+    </block>
+  </view>
+  <view slot="foot" class="asf"><input class="asin" cursor-spacing="160" value="{{asideQ}}" confirm-type="send" bindinput="asideIn" bindconfirm="asideGo" /></view>
+</sheet>
+<!-- 2026-10-19 问088 L164：导出前半屏确认（只出现在导出；只读问答不加确认） -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{xgShow}}" title="{{xg.title}}" has-foot="{{true}}" bind:close="xgNo">
+  <view class="xgb" wx:if="{{xg}}"><view class="xgr" wx:for="{{xg.kv}}" wx:key="k"><text class="xgk">{{item.k}}</text><text class="xgv">{{item.v}}</text></view></view>
+  <view slot="foot" class="xgf"><view class="pbn" bindtap="xgNo" aria-role="button">取消</view><view class="pbn pri" bindtap="xgOk" aria-role="button">{{xg.ok}}</view></view>
+</sheet>
+<!-- 2026-10-19 问088 L415 确认提货计划：只放批准项；预付额度块只公司领导与运维 -->
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{!!planCard}}" title="确认提货计划" has-foot="{{false}}" bind:close="planCardBack">
+  <view class="pcd {{lite ? 'lite' : ''}}" wx:if="{{planCard}}">
+    <view class="pcn">{{planCard.name}}<text class="qb-pay {{planCard.wait ? 'wait' : ''}}" wx:if="{{planCard.pay}}">{{planCard.pay.tag}}</text></view>
+    <view class="cshg"><view class="cshc" wx:for="{{planCard.cells}}" wx:key="k"><text class="cshk">{{item.k}}</text><text class="cshv">{{item.v}}</text></view></view>
+    <block wx:if="{{planCard.credit}}">
+      <view class="pch">预付额度</view>
+      <view class="cshg"><view class="cshc" wx:for="{{planCard.credit}}" wx:key="k"><text class="cshk">{{item.k}}</text><text class="cshv {{planCard.low && index === 2 ? 'am' : ''}}">{{item.v}}</text></view></view>
+    </block>
+    <view class="pcb"><view class="pcg" bindtap="planCardBack" aria-role="button">改</view><view class="pcf {{planCard.wait ? 'qb-off' : ''}}" bindtap="planCardGo" aria-role="button">提交计划</view></view>
+  </view>
+</sheet>
+<!-- 2026-10-19 问088 G2：设提醒／回到这里／待确认的口径／分享 四个半屏，长按菜单 -->
+<view class="g2scrim" wx:if="{{g2pop}}" bindtap="g2PopClose"></view>
+<view class="g2pop" wx:if="{{g2pop}}"><view class="g2po" data-id="{{g2pop}}" bindtap="g2PopCopy" aria-role="button">复制</view><view class="g2po" data-id="{{g2pop}}" bindtap="g2RbOpen" aria-role="button">回到这里</view></view>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" mask-close="{{false}}" confirm-close="{{!!(g2rm && g2rm.date)}}" show="{{!!g2rm}}" title="设提醒" has-foot="{{true}}" bind:close="g2RmClose">
+  <view class="g2sh" wx:if="{{g2rm}}">
+    <view class="g2ro {{g2rm.when === 'am830' ? 'on' : ''}}" data-w="am830" bindtap="g2RmWhen" aria-role="button">明早 8:30</view>
+    <view class="g2ro {{g2rm.when === 'pm17' ? 'on' : ''}}" data-w="pm17" bindtap="g2RmWhen" aria-role="button">今天 17:00</view>
+    <view class="g2ro {{g2rm.when === 'at' ? 'on' : ''}}">自选时间
+      <picker mode="date" value="{{g2rm.date}}" bindchange="g2RmDate"><text class="g2pv">{{g2rm.date || '日期'}}</text></picker>
+      <picker mode="time" value="{{g2rm.time}}" bindchange="g2RmTime"><text class="g2pv">{{g2rm.time}}</text></picker>
+    </view>
+  </view>
+  <view slot="foot" class="g2ft"><view class="pl" bindtap="g2RmClose" aria-role="button">取消</view><view class="pl g2ok" bindtap="g2RmOk" aria-role="button">确定</view></view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{!!g2rb}}" title="回到这里" has-foot="{{true}}" bind:close="g2RbClose">
+  <view class="g2sh" wx:if="{{g2rb}}">
+    <view class="cshg"><view class="cshc"><text class="cshk">回退对话（条）</text><text class="cshv">{{g2rb.cnt}}</text></view><view class="cshc"><text class="cshk">计划与单据</text><text class="cshv">不变</text></view></view>
+  </view>
+  <view slot="foot" class="g2ft"><view class="pl" bindtap="g2RbClose" aria-role="button">取消</view><view class="pl g2ok" bindtap="g2RbOk" aria-role="button">回到这里</view></view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{g2kOpen}}" title="待确认的口径" has-foot="{{true}}" bind:close="g2CalibClose">
+  <view class="g2sh" wx:if="{{g2kl.length}}">
+    <view class="g2kt">{{g2kl[0].title}}</view>
+    <view class="cshg"><view class="cshc" wx:for="{{g2kl[0].grid}}" wx:key="k"><text class="cshk">{{item.k}}</text><text class="cshv">{{item.v}}</text></view></view>
+    <view class="g2kw">{{g2kl[0].who}}　{{g2kl[0].role}}</view>
+  </view>
+  <view slot="foot" class="g2ft"><view class="pl" data-ok="0" bindtap="g2CalibDecide" aria-role="button">退回</view><view class="pl g2ok" data-ok="1" bindtap="g2CalibDecide" aria-role="button">确认生效</view></view>
+</sheet>
+<sheet neutral="{{true}}" pull="{{true}}" lite="{{lite}}" show="{{!!g2sh}}" title="分享 AI 结论卡" has-foot="{{true}}" bind:close="g2ShareClose">
+  <view class="g2sh" wx:if="{{g2sh && g2sh.state !== 'load'}}">
+    <view class="cshg" wx:if="{{g2sh.state === 'on'}}"><view class="cshc"><text class="cshk">快照条数</text><text class="cshv">{{g2sh.n}}</text></view><view class="cshc"><text class="cshk">新增条数</text><text class="cshv">{{g2sh.added}}</text></view><view class="cshc"><text class="cshk">快照时间</text><text class="cshv g2sm">{{g2sh.at}}</text></view></view>
+  </view>
+  <view slot="foot" class="g2ft">
+    <block wx:if="{{g2sh && g2sh.state === 'on'}}"><view class="pl" data-op="revoke" bindtap="g2ShareDo" aria-role="button">撤回分享</view><view class="pl" wx:if="{{g2sh.added > 0}}" data-op="update" bindtap="g2ShareDo" aria-role="button">更新分享</view><view class="pl g2ok" bindtap="g2ShareCopy" aria-role="button">复制链接</view></block>
+    <block wx:elif="{{g2sh && g2sh.state !== 'load'}}"><view class="pl g2ok" data-op="make" bindtap="g2ShareDo" aria-role="button">生成快照</view></block>
+  </view>
+</sheet>

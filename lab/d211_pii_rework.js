@@ -60,9 +60,9 @@ function seed() {
   ok(r.ok && s2.indexOf(PH) < 0 && s2.indexOf(CPH) < 0, '★ 1 / 4 领导看计划详情：状态原因、行备注、项目名、联系人电话都打码');
   const pd = PII.piiScrub({ role: 'boss' }, { st: { reason: '司机 ' + PH, hist: [{ reason: '电话' + PH }] }, projectName: '司机' + PH, address: '联系 ' + PH });
   ok(JSON.stringify(pd).indexOf(PH) < 0, '　piiScrub：st.reason / st.hist / 项目名 / 地址');
-  as('o-bb'); r = await api.main({ action: 'qSealable' });
+  as('o-bb'); r = await api.main({ action: 'qSealable', kind: 'all' });   // 2026-09-29 撤核实到货后 inNoPhoto 一条不列，这里换 all 看打码
   ok(r.ok && (r.data.rows || []).length === 0, '★ 5 分公司领导看待封账入库单：按单位筛（入库单归公司领导，分公司一张也没有）');
-  as('o-b'); r = await api.main({ action: 'qSealable' });
+  as('o-b'); r = await api.main({ action: 'qSealable', kind: 'all' });
   ok(r.ok && (r.data.rows || []).length === 1 && r.data.rows[0].remark.indexOf(PH) < 0 && r.data.rows[0].remark.indexOf('138****2222') >= 0, '　公司领导：先打码再截 30 字（' + ((r.data.rows || [])[0] || {}).remark + '）');
 
   console.log('\n6 写法');
@@ -80,7 +80,8 @@ function seed() {
   }
   const ASS = load('cloudfunctions/ai/assistant.js');
   const AS = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/ai/assistant.js'), 'utf8');
-  ok(/draft\.driverPhone = await fillDraftPhone\(me, draft\.truckNo, draft\.driver, dpIn\)/.test(AS) && /if \(me && me\.role === 'guest'\) draft\.driverPhone = dpIn;/.test(AS), 'AI 草稿：模型回的打码号——客户留打码（提交时代填），业务经理 / 运维服务端从源记录代填');
+  // 2026-09-27 T6：fillDraftPhone 改回 { ph, st }，按新写法认
+  ok(/const f = await fillDraftPhone\(me, draft\.truckNo, draft\.driver, dpIn\); draft\.driverPhone = f\.ph;/.test(AS) && /if \(me && me\.role === 'guest'\) draft\.driverPhone = dpIn;/.test(AS), 'AI 草稿：模型回的打码号——客户留打码（提交时代填），业务经理 / 运维服务端从源记录代填');
   const EX = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/export/index.js'), 'utf8');
   ok(!/let EXP_ROLE/.test(EX) && /new AsyncLocalStorage\(\)/.test(EX) && /EXP_CTX\.enterWith\(\{ role:/.test(EX) && /'理重', expTxt\(r\.it\.note\)/.test(EX), 'export：导出岗位按每次请求带（不放模块级）；那一处 note 也打码');
   const PF = fs.readFileSync(path.join(__dirname, 'preflight.py'), 'utf8');

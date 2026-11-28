@@ -47,7 +47,14 @@ const adBoot = fnOf(adJ, 'loadBoot');
 ok(/catch\([\s\S]{0,160}bootErr: true/.test(adBoot), '★ add 的 qPageBoot 失败要置 bootErr（原来 catch 是空的）');
 ok(!/catch\(\(\) => \{\}\)/.test(adBoot), 'add 那个空 catch 已经没了');
 ok(/wx:if="\{\{bootErr\}\}"[\s\S]{0,60}bindtap="loadBoot"/.test(adW), '★ 界面上能看见、能点着重试');
-// **红点那条老口径不许被顺手改掉**：取不到当 0，绝不拦着他建单
+// **红点那条老口径不许被顺手改掉**：取不到不拦着他建单（10-04 审核定：页签条上的红点读失败保留上次的数，不再清成 0，见下）
+{
+  const tb = R('custom-tab-bar/index.js');
+  ok(!/catch\(\(\) => this\.setData\(\{ todo: 0/.test(tb) && !/todoJoin: 0 \}\)\)/.test(tb), '★ 页签条红点读失败不再清成 0（10-04 审核定：保留上次的数）');
+  ok(/call\('qTodo', todoArg\(\)\)[\s\S]*?\.catch\(\(\) => \{[^\n]*todoUnknown: true/.test(tb), '★ X3 qTodo 失败标未知，界面不以旧数冒充实时数');
+  ok(/call\('qCompanyStaff'\)\.then\([\s\S]*?\.catch\(\(\) => \{[^\n]*joinUnknown: true/.test(tb), '★ X3 加入审批计数失败标未知，允许重新取数');
+  ok(/_todoRole !== undefined && \(this\._todoRole !== role[\s\S]{0,200}todoJoin: 0/.test(tb), '★ 换岗时旧岗的数先清零（loadTodo）');
+}
 ok(/planExport !== undefined/.test(adBoot) && !/loading: true/.test(adBoot),
    '★ 「红点取不到当 0、不影响建单页本身」这条老口径没被削掉（只给业务经理那块加了重试行）');
 
@@ -56,17 +63,15 @@ const stJ = NC('pages/settle/index.js'), stW = R('pages/settle/index.wxml');
 const stTodo = fnOf(stJ, 'loadSaleTodo');
 ok(/saleTodoErr: true/.test(stTodo), '★ settle 的销售待结算：失败置 saleTodoErr，不再只写 saleTodo: []');
 ok(!/catch\(\(\) => this\.setData\(\{ saleTodo: \[\] \}\)\)/.test(stJ), '原来那句「失败＝空数组」已经没了');
-ok(/wx:if="\{\{isSales && saleTodoErr\}\}"/.test(stW) && /没加载出来/.test(stW),
+ok(/wx:if="\{\{isSales && saleTodoErr\}\}"/.test(stW) && /加载失败/.test(stW),
    '★ 界面上分得开：空是空、坏是坏，坏了能重试');
 
 const mnJ = NC('pages/mine/index.js'), mnW = R('pages/mine/index.wxml');
 const mnPv = fnOf(mnJ, 'loadPurchaseView');
 ok(/pErr: '[^']+'/.test(mnPv), '★ 物采本月入库：失败给一句人话（原来 catch 是空的，数字停在初值像真数）');
-ok(/pFundErr: '[^']+'/.test(mnPv), '★ 物采可用额度：同上 —— 额度是他最看重的那个数，不能瞎显示');
-ok(/pHeroTons: '—'/.test(mnPv) && /pHeroFund: '—'/.test(mnPv),
+ok(!/getConfig/.test(mnPv), '★ 物采不再拉额度（2026-09-29 用户令：预付额度只给领导、运维）');
+ok(/pHeroTons: '—'/.test(mnPv),
    '★ 而且把数字清成「—」：**停在 0.000 比显示「—」更糟**，那看着像"这个月真没入库"');
-ok(/return loadPriced\(\{\}\)/.test(mnPv),
-   '★ 内层 loadPriced 接回主链（原来它连 catch 都没有，外层那个 catch 根本罩不到它）');
 ok(/wx:if="\{\{isPurchaseView && \(pErr \|\| pFundErr\)( && !previewing)?\}\}"[\s\S]{0,60}bindtap="loadPurchaseView"/.test(mnW),   // 1.11 返修：预览别岗时不出（那是运维自己的数）
    '★ 界面上能看见、能点着重拉');
 
@@ -97,18 +102,12 @@ const plJ = NC('pages/plan/index.js');
 // 本页 _actHost 的 busy 用原来那个 submitting + 带 mask 转圈，planActs 进门看 isBusy，成功 finish / 失败 failed 都 busy('') 放掉
 const PAJ = NC('utils/planActs.js');
 const hostSeg = plJ.slice(plJ.indexOf('  _actHost() {'), plJ.indexOf('  _actHost() {') + 500);
-[['issuePickup', 'issuePickup', '去提货'], ['cancelMine', 'cancelMine', '客户撤回计划']].forEach(function (x) {
+// 2026-09-24 C10（审核定 ②）：计划「申请作废」并进「申请撤回」，走 planActs.applyWithdraw（同一套 busy 守卫 / mask 转圈 / 两头放掉）
+[['issuePickup', 'issuePickup', '去提货'], ['cancelMine', 'cancelMine', '客户撤回计划'], ['applyWithdraw', 'applyWithdraw', '申请撤回（原「申请作废」并入）']].forEach(function (x) {
   const fn = PAJ.slice(PAJ.indexOf('function ' + x[1] + '(p, host) {'), PAJ.indexOf('\n}\n', PAJ.indexOf('function ' + x[1] + '(p, host) {')));
   ok(new RegExp('PA\\.' + x[0] + '\\(p, this\\._actHost\\(\\)\\)').test(plJ) && /if \(!p \|\| host\.isBusy\(\)\) return;/.test(fn) && /isBusy: \(\) => !!this\.data\.submitting/.test(hostSeg), '★ ' + x[2] + '：有 busy 守卫（planActs 进门看本页 submitting）');
   ok(/busy: id => \{ this\.setData\(\{ submitting: !!id \}\); if \(id\) wx\.showLoading\(\{ title: '[^']+', mask: true \}\)/.test(hostSeg), '★ ' + x[2] + '：有带 mask 的转圈（_actHost）');
   ok(/host\.busy\(p\._id\)/.test(fn) && (/finish\(host/.test(fn) || /host\.busy\(''\)/.test(fn)) && /function finish\(host, text\) \{ host\.busy\(''\)/.test(PAJ) && /function failed\(host, title\) \{ return function \(err\) \{ host\.busy\(''\)/.test(PAJ), '★ ' + x[2] + '：成功/失败两头都把守卫放掉');
-});
-[['applyPlanChange', '申请作废']].forEach(function (x) {
-  const i = plJ.indexOf("call('" + x[0] + "'");
-  const seg = i > 0 ? plJ.slice(Math.max(0, i - 400), i + 400) : '';
-  ok(/if \(this\.data\.submitting\) return;/.test(seg), '★ ' + x[1] + '：有 busy 守卫（不可逆的动作，点两次就是两份）');
-  ok(/showLoading\(\{ title: '[^']+', mask: true \}\)/.test(seg), '★ ' + x[1] + '：有带 mask 的转圈（不挡住他就还能再点）');
-  ok((seg.match(/submitting: false/g) || []).length >= 2, '★ ' + x[1] + '：成功/失败两头都把守卫放掉');
 });
 // O12：不同意重传，成功原来悄无声息
 const pxJ3 = NC('pages/planexport/index.js');

@@ -1,0 +1,35 @@
+<!-- 问327／问357 手动录入半屏：单位分段按钮、规格行、件数／吨数数格、细线行、保存；不套卡、无说明灰字。
+     问1015／问1027：「货主」改「单位」分段按钮；点保存先在同一半屏里换成确认页（单位大块＋规格｜吨），确认后才提交 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="{{confirming ? '确认入库' : '手动录入'}}" has-foot="{{!confirming}}" mask-close="{{false}}" confirm-close="{{!confirming && !!(truck || pieces || tons)}}" bind:close="onClose">
+  <inconfirm wx:if="{{confirming}}" unit="{{unitName}}" rows="{{confirmRows}}" busy="{{busy}}" lite="{{lite}}" bind:back="backEdit" bind:ok="doSave" />
+  <block wx:else>
+  <view class="fm">
+    <picker range="{{specNames}}" bindchange="onSpec">
+      <view class="fr"><view class="fk">规格</view><view class="fv">{{spec}}</view><view class="ar"><text class="zf"></text></view></view>
+    </picker>
+    <view class="cells2">
+      <view class="c2" wx:if="{{!coil}}">
+        <view class="cl">件数（件）</view>
+        <view class="cb {{focus === 'p' ? 'f' : ''}} {{lite ? 'lite' : ''}}"><input class="cv" type="number" value="{{pieces}}" data-k="p" bindinput="onPieces" bindfocus="onFocus" bindblur="onBlur" cursor-spacing="120" /></view>
+      </view>
+      <view class="c2">
+        <view class="cl">吨数（吨）</view>
+        <view class="cb {{focus === 't' ? 'f' : ''}} {{lite ? 'lite' : ''}}"><input class="cv" type="digit" value="{{tons}}" data-k="t" bindinput="onTons" bindfocus="onFocus" bindblur="onBlur" cursor-spacing="120" /></view>
+      </view>
+    </view>
+    <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDate">
+      <view class="fr"><view class="fk">日期</view><view class="fv">{{date}}</view></view>
+    </picker>
+    <view class="fr"><view class="fk">车牌</view><input class="fv fin" value="{{truck}}" maxlength="12" placeholder="晋A12345" placeholder-class="ph1" bindinput="onTruck" cursor-spacing="120" /></view>
+    <picker range="{{warehouses}}" value="{{whIdx}}" bindchange="onWh">
+      <view class="fr"><view class="fk">库房</view><view class="fv">{{warehouses[whIdx]}}</view><view class="ar"><text class="zf"></text></view></view>
+    </picker>
+    <picker range="{{suppliers}}" value="{{spIdx}}" bindchange="onSp">
+      <view class="fr"><view class="fk">供货方</view><view class="fv">{{suppliers[spIdx]}}</view><view class="ar"><text class="zf"></text></view></view>
+    </picker>
+  </view>
+  </block>
+  <view slot="foot" class="foot" wx:if="{{!confirming}}">
+    <view class="sv {{ok && !busy ? 'on' : 'off'}} {{lite ? 'lite' : ''}}" bindtap="save" aria-role="button">{{busy ? '保存中' : '保存入库'}}</view>
+  </view>
+</sheet>

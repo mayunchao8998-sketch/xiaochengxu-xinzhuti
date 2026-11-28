@@ -1,0 +1,25 @@
+/* 2026-10-19 问088 L423-2／3 缺货信号半屏：今日询价胶囊、数格三列、客户表、出处 */
+.pill{ display:inline-flex; align-items:center; padding:8rpx 16rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--warnfg); background:rgba(122,101,64,.16); }
+.oos{ padding:8rpx 0 32rpx; }
+.oerr{ font-size:var(--fs-2); color:var(--ink2); padding:32rpx 0; text-align:center; }
+.ocel{ display:flex; margin-top:24rpx; }
+.oc{ flex:1; min-width:0; padding-right:16rpx; }
+.oc .k{ font-size:var(--fs-1); color:var(--sand-11); }
+.oc .v{ font-size:var(--fs-4); font-weight:600; margin-top:8rpx; color:var(--sand-12); font-variant-numeric:tabular-nums; }
+.otb{ margin-top:24rpx; border-radius:24rpx; padding:8rpx 24rpx; background:rgba(255,255,255,.52); border:2rpx solid var(--white-a9); }
+.oh,.orr{ display:flex; align-items:center; min-height:72rpx; font-size:var(--fs-2); }
+.oh{ font-size:var(--fs-1); color:var(--sand-11); border-bottom:1rpx solid var(--sand-a4); }
+.orr{ border-bottom:1rpx solid var(--sand-a3); }
+.orr:last-child{ border-bottom:0; }
+.otb .c1{ flex:1; min-width:0; }
+.otb .c2{ width:176rpx; text-align:right; font-variant-numeric:tabular-nums; }
+.otb .c3{ width:112rpx; text-align:right; font-variant-numeric:tabular-nums; }
+.osrc{ display:flex; align-items:center; min-height:88rpx; margin-top:8rpx; }
+.src{ font-size:var(--fs-1); color:var(--cel-10); }
+.ocd{ font-size:var(--fs-1); color:var(--ink2); padding:8rpx 0; }
+.lite .otb{ background:#FFFFFF; border:2rpx solid var(--sand-5); }   /* PURE-OK 低端机降级白底表 */
+
+/* 2026-10-25 问088补 L402 缺货解除：青瓷胶囊、去回复按钮（热区 88rpx） */
+.pill.ok{ color:var(--cel-ink); background:rgba(66,146,150,.16); }
+.otb .c4{ width:160rpx; display:flex; justify-content:flex-end; }
+.gob{ display:flex; align-items:center; justify-content:center; min-width:136rpx; height:88rpx; font-size:var(--fs-2); font-weight:600; color:var(--cel-11); }

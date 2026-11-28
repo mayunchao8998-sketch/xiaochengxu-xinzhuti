@@ -18,17 +18,17 @@ const U = (id, role, x) => Object.assign({ _id: 'u-' + id, _openid: 'o-' + id, n
 const leaks = o => { const s = JSON.stringify(o || {}); return { ph: s.indexOf(PH) >= 0 || s.indexOf(PH2) >= 0, id: s.indexOf(ID) >= 0 || s.indexOf(ID2) >= 0 }; };
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
-  S.users = [U('k', 'keeper'), U('w', 'wenxi'), U('s', 'sales', { orgUnit: '华东分公司' }), U('s2', 'sales', { orgUnit: '华东分公司' }), U('b', 'boss', { orgUnit: '公司领导' }),
-    U('p', 'purchase'), U('a', 'admin'), U('g', 'guest', { company: A, companyKey: A, phone: '13700001111' })];
+  S.users = [U('k', 'keeper'), U('w', 'wenxi'), U('s', 'sales', { orgUnit: '贸易分公司' }), U('s2', 'sales', { orgUnit: '贸易分公司' }), U('b', 'boss', { orgUnit: '公司领导' }),
+    U('p', 'purchase'), U('a', 'admin'), U('g', 'guest', { company: A, companyKey: A, phone: '13700001111', orgUnit: '贸易分公司' })];
   const d0 = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-  S.orders = [{ _id: 'O1', code: 'SJTH-202609-001', mode: 'out', date: d0, voided: false, exported: true, wxStatus: 'pending', salesOpenid: 'o-s', orgUnit: '华东分公司', party: A, truck: '晋A12345', driver: '老王',
+  S.orders = [{ _id: 'O1', code: 'SJTH-202609-001', mode: 'out', date: d0, voided: false, exported: true, wxStatus: 'pending', salesOpenid: 'o-s', orgUnit: '贸易分公司', party: A, truck: '晋A12345', driver: '老王',
     driverPhone: PH, driverIdNo: ID, items: [{ spec: 'Φ16×9000', weight: 10, pieces: 5, truck: '晋A12345', driver: '老王', driverPhone: PH, driverIdNo: ID, salePrice: 3500 }], totalWeight: 10,
     saleSettleStatus: 'settled', settleStatus: 'settled', logs: [{ t: new Date(), by: '库管', byRole: 'keeper', act: '改单', note: '司机电话 ' + PH + '，身份证 ' + ID }], planId: 'P1' },
     { _id: 'I1', code: 'RK-1', mode: 'in', date: d0, voided: false, items: [{ spec: 'Φ16×9000', weight: 100, pieces: 50 }], totalWeight: 100, logs: [] }];
-  S.plans = [{ _id: 'P1', _openid: 'o-g', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-1', status: 'approved', salesOpenid: 'o-s', orgUnit: '华东分公司', orderId: 'O1',
+  S.plans = [{ _id: 'P1', _openid: 'o-g', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-1', status: 'approved', salesOpenid: 'o-s', orgUnit: '贸易分公司', orderId: 'O1',
     truckNo: '晋A12345', driver: '老王', driverPhone: PH, driverIdNo: ID, trucks: [{ truckNo: '晋A12345', driver: '老王', driverPhone: PH, driverIdNo: ID, rows: [] }], rows: [{ spec: 'Φ16×9000', weight: 10 }], totalWeight: 10, createTime: new Date(), logs: [] }];
   S.customer_stock_jobs = [{ _id: 'C1', code: 'KC-1', customerOpenid: 'o-g', companyKey: A, company: A, direction: 'in', status: 'completed', truck: '晋B77777', date: d0, driver: '老李', driverPhone: PH2, rows: [], logs: [{ t: new Date(), by: '库管', note: '司机 ' + PH2 }] }];
-  S.requests = [{ _id: 'R1', orderId: 'O1', kind: 'order', type: 'edit', status: 'pending', _openid: 'o-k', byName: '库管', reason: '改司机 ' + PH2, orgUnit: '华东分公司',
+  S.requests = [{ _id: 'R1', orderId: 'O1', kind: 'order', type: 'edit', status: 'pending', _openid: 'o-k', byName: '库管', reason: '改司机 ' + PH2, orgUnit: '贸易分公司',
     changes: { fields: { driverPhone: PH2, driverIdNo: ID2 } }, snap: { driverPhone: PH, driverIdNo: ID }, diffs: [], signers: [{ openid: 'o-b', name: 'b' }], signed: [] }];
   S.counters = []; S.oplogs = []; S.prices = [{ _id: 'PR', date: '2026-09-18', spread: 100, items: [{ diameter: 16, category: '螺纹钢', mill: 3300 }] }]; S.customer_stock_ledger = [];
 }
@@ -99,7 +99,7 @@ function seed() {
   ok(r.ok && nj && nj.driverPhone === PH2, '客户存货申请带打码电话：服务端代填全号（' + (r.ok ? nj && nj.driverPhone : r.msg) + '）');
 
   console.log('\n④ 账号列表');
-  seed(); S.users.push(U('pend', 'keeper', { status: 'pending', phone: '13600002222', orgUnit: '华东分公司' }));
+  seed(); S.users.push(U('pend', 'keeper', { status: 'pending', phone: '13600002222', orgUnit: '贸易分公司' }));
   as('o-b'); r = await api.main({ action: 'pendingUsers' });
   const pu = (r.data || [])[0] || {};
   ok(r.ok && pu.phone === '13600002222' && pu._openid === undefined && pu.uid === undefined, '公司领导：范围内看本人全号；记录白名单下发（没有 _openid / uid）');

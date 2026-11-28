@@ -17,8 +17,8 @@
   border-radius: 58rpx;
   display: flex;
   background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.50));
-  backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
-  -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   box-shadow:
     inset 0 0 0 2rpx rgba(255,255,255,.55),
     inset 4rpx 5rpx 2rpx -2rpx #fff,   /* PURE-OK 液态玻璃左上缘的镜面高光（设计交接 ①），是光不是底色 */
@@ -52,7 +52,16 @@
 .pillwrap {
   position: absolute; top: 0; left: 0; height: 116rpx; z-index: 0; pointer-events: none;
 }
-.pillwrap.moving { transition: transform .32s cubic-bezier(.4,.82,.35,1); }
+/* V2 丙 10（设计 a23b3d6）：选中胶囊带弹性滑到新位置，途中拉长 1.2 倍；420ms 弹簧。.lite 与减弱动态效果下直接切换 */
+@media (prefers-reduced-motion:no-preference){
+.pillwrap.moving { animation: fxslide 420ms cubic-bezier(.34,1.45,.5,1); }
+.pillwrap.moving .pillg { animation: fxstretch 420ms cubic-bezier(.34,1.45,.5,1); }
+.lite .pillwrap.moving { animation: none; }
+.lite .pillwrap.moving .pillg { animation: none; }
+}
+/* 位移照定稿 slide：0% 起点、38% 走完路程的 110/200＝.55、100% 到位，每段套弹簧；--a 起点页签序号、--b 终点序号（JS 点按时写入） */
+@keyframes fxslide { 0% { transform: translateX(calc(100% * var(--a,0))); } 38% { transform: translateX(calc(100% * (var(--a,0) + (var(--b,0) - var(--a,0)) * .55))); } 100% { transform: translateX(calc(100% * var(--b,0))); } }
+@keyframes fxstretch { 0% { transform: scaleX(1); } 38% { transform: scaleX(1.2); } 100% { transform: scaleX(1); } }
 /* 选中块：实色浅灰，不再叠玻璃；高 100rpx（116 − 上下各 8），圆角 50rpx */
 .pillg {
   position: absolute; left: 8rpx; right: 8rpx; top: 8rpx; height: 100rpx; border-radius: 50rpx;
@@ -68,8 +77,8 @@
   /* 层级低于各页弹层 / 遮罩（最低的是 50），免得盖住弹层底部的按钮；高于普通内容（吸顶条 5、操作条 20） */
   z-index: 40;
   background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.50));
-  backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
-  -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   box-shadow:
     inset 0 0 0 2rpx rgba(255,255,255,.55),
     inset 4rpx 5rpx 2rpx -2rpx #fff,   /* PURE-OK 液态玻璃左上缘的镜面高光（设计交接 ①），是光不是底色 */
@@ -94,3 +103,98 @@
 
 /* 键盘弹起时藏起来（设计 09-17 K1） */
 .kbhide{ opacity:0; pointer-events:none; transition:opacity .12s; }
+
+/* ==V2-15 圆点徽章 begin（lab/v2skin.py 生成，别手改）== */
+.vt .dot{isolation:isolate;background:var(--bbg,linear-gradient(180deg,rgba(204,128,114,.95),rgba(165,88,74,.88)));color:rgba(255,255,255,1);font-weight:600;box-shadow:var(--bsh,inset 0 2rpx 0 rgba(255,255,255,.55),inset 0 -2rpx 0 rgba(90,30,20,.25),0 0 0 2rpx rgba(255,255,255,.45));}
+.vt .dot::before{display:var(--af,block);content:'';position:absolute;z-index:-1;left:50%;top:50%;width:88rpx;height:60rpx;margin:-30rpx 0 0 -44rpx;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(176,88,72,.6),rgba(176,88,72,0));opacity:.25;}
+@media (prefers-reduced-motion:no-preference){
+.vt .dot::before{animation:var(--an,v2halo 2.4s ease-in-out infinite);}
+.vt .dot{animation:var(--an,v2bdb 2.4s ease-in-out infinite);}
+}
+.lite{--bbg:#A5483C;--bsh:none;--af:none;--an:none;}
+@keyframes v2halo{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.35)}}
+@keyframes v2ring{0%{opacity:.85;transform:scale(.6)}80%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes v2bdb{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* ==V2-15 end== */
+/* 2026-10-05 乙组 E14：通知未读小圆点（五页预览 .tb .bdg.d：10px 圆、赤陶 #8F4F43） */
+.dot.nd { min-width:20rpx; width:20rpx; height:20rpx; padding:0; border-radius:10rpx; top:-4rpx; right:-10rpx; background:#8F4F43; }
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：.lite（安卓 / 低端机）新版页（看板除外，old）底栏与「问AI」圆不模糊、不叠多层阴影，换不透明底 */
+/* 暂不可用（E18）：整颗灰掉，标签换成灰字＋灰点；仍可点进去 */
+.aib.down { filter: grayscale(1); opacity: .62; }
+.aib.down .well { background: #D9DBDD; }
+.aib.down .tag { color: #6B7075; box-shadow: 0 2rpx 6rpx rgba(40,44,48,.18); padding-left: 30rpx; }
+.aib.down .tag::before { content: ''; position: absolute; left: 12rpx; top: 50%; width: 10rpx; height: 10rpx; margin-top: -5rpx; border-radius: 50%; background: #8A8F94; }
+.bar.lt, .aib.lt { background: #F3F3F1; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1rpx #D2D4D4; }
+.aib.lt.anim { animation: none; }
+/* 问795：.aib.anim 的入场动画带 both，填充态会压住 .kbhide 的 opacity:0，半屏开着问AI 小人还露在上面；藏起时先撤动画再归零（写在 .aib.down 之后，同优先级后写的赢） */
+.aib.kbhide { animation: none; opacity: 0; pointer-events: none; }
+
+/* ==KC 图标各自专属色（2026-10-12，用户选定预览 04d「方案一 全彩」＋04e 动效；挂在 .kc 下，只有渲染页签条的角色才有这个类）==
+   未选图标带自己的淡色（图标 PNG 已按色另存为 -m / -d 两版）；选中块＝染该色的液态玻璃：
+   半透明渐变＋顶高光＋左右折射亮边＋彩色柔影＋玻璃模糊，底下内容照透。颜色变量由 kc.js 写进 style。 */
+.kc .tx { color: var(--l, #766F65); }
+.kc .tx.on { color: var(--d, #1F1E1D); }
+.kc .it.k-board { --d: #274172; }
+.kc .it.k-add { --d: #0A502B; }
+.kc .it.k-inout { --d: #683012; }
+.kc .it.k-list { --d: #563E00; }
+.kc .it.k-settle { --d: #004D4A; }
+.kc .it.k-mine { --d: #5E2E56; }
+.kc .it.k-approve { --d: #49366B; }
+.kc .it.k-plan { --d: #3E4800; }
+.kc .it.k-spot { --d: #004A60; }
+.kc .it.k-myplan { --d: #692B37; }
+.kc .pillg {
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--pgt, rgba(222,217,209,.72)), var(--pgb, rgba(222,217,209,.72)));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.9),
+    inset 0 -1px 0 var(--pgd, rgba(0,0,0,.2)),
+    inset 0 0 0 1px rgba(255,255,255,.55),
+    inset 4px 0 4px -3px rgba(255,255,255,.9),
+    inset -4px 0 4px -3px rgba(255,255,255,.7),
+    0 6px 14px var(--pgs, rgba(0,0,0,.2));
+}
+.kc .pillg::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 52%; background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,0)); }
+.kc .pillg::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 55%; background: linear-gradient(100deg, rgba(255,255,255,0), var(--sh, rgba(255,255,255,.4)), rgba(255,255,255,0)); transform: translateX(-130%); }
+/* 降级帧：低端机 / 不支持模糊时，选中块换不透明的同色浅块（仍留顶高光与亮边），不留透明残影 */
+.kc.lt .pillg, .kc.lite .pillg {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: var(--pgf, #DED9D1);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.5), 0 0 0 1rpx var(--pgd, rgba(0,0,0,.2));
+}
+.kc.lt .pillg::after, .kc.lite .pillg::after { display: none; }
+/* 动效：入场一次（选中那一刻）＋选中态循环；减少动态效果时整段不挂，低端机只留入场。
+   小程序里图标是整张 PNG，预览里按部件分别动的做法落不了地，这里整图做同一类动作 */
+.kc .ic { transform-origin: 50% 50%; }
+@media (prefers-reduced-motion:no-preference){
+.kc .it.kon.k-board .ic { animation: kcpop .45s cubic-bezier(.25,.9,.3,1) both, kcglow 3s ease-in-out .8s infinite; }
+.kc .it.kon.k-add .ic { animation: kcspin .6s cubic-bezier(.25,.9,.3,1) both, kcstep 3.2s ease-in-out .9s infinite; }
+.kc .it.kon.k-inout .ic { animation: kcrise .5s cubic-bezier(.25,.9,.3,1) both, kcnudge 2.6s ease-in-out .8s infinite; }
+.kc .it.kon.k-list .ic { animation: kcgrowx .4s cubic-bezier(.25,.9,.3,1) both, kcwave 3s ease-in-out .8s infinite; transform-origin: 0% 50%; }
+.kc .it.kon.k-settle .ic { animation: kcrise .45s cubic-bezier(.25,.9,.3,1) both, kcwave 3.2s ease-in-out .9s infinite; transform-origin: 0% 50%; }
+.kc .it.kon.k-mine .ic { animation: kcdropb .55s cubic-bezier(.25,.9,.3,1) both, kcnod 3s ease-in-out .8s infinite; }
+.kc .it.kon.k-approve .ic { animation: kcpop .45s cubic-bezier(.25,.9,.3,1) both, kcbreathe 3.4s ease-in-out .8s infinite; }
+.kc .it.kon.k-plan .ic { animation: kcdrop .45s cubic-bezier(.25,.9,.3,1) both, kcbob 3s ease-in-out .8s infinite; }
+.kc .it.kon.k-spot .ic { animation: kcswing .7s cubic-bezier(.25,.9,.3,1) both, kcsway 3.2s ease-in-out .8s infinite; transform-origin: 32% 34%; }
+.kc .it.kon.k-myplan .ic { animation: kcfade .45s cubic-bezier(.25,.9,.3,1) both, kcbreathe 4s ease-in-out .8s infinite; }
+.kc.lt .it.kon .ic, .kc.lite .it.kon .ic { animation-iteration-count: 1, 1; }
+}
+@keyframes kcpop { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes kcglow { 0%, 55%, 100% { opacity: 1; } 28% { opacity: .55; } }
+@keyframes kcspin { 0% { transform: rotate(-140deg) scale(.2); opacity: 0; } 70% { transform: rotate(12deg) scale(1.1); opacity: 1; } 100% { transform: rotate(0) scale(1); opacity: 1; } }
+@keyframes kcstep { 0%, 50% { transform: rotate(0); } 80%, 100% { transform: rotate(90deg); } }
+@keyframes kcrise { from { transform: translateY(6rpx); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes kcnudge { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-4rpx); } }
+@keyframes kcgrowx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes kcwave { 0%, 100% { transform: scaleX(1); } 35% { transform: scaleX(.85); } }
+@keyframes kcdropb { 0% { transform: translateY(-7rpx); opacity: 0; } 55% { transform: translateY(1rpx); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes kcnod { 0%, 100% { transform: translateY(0); } 18% { transform: translateY(3rpx); } 36% { transform: translateY(0); } 54% { transform: translateY(2rpx); } 72% { transform: translateY(0); } }
+@keyframes kcbreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes kcdrop { from { transform: translateY(-6rpx); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes kcbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2rpx); } }
+@keyframes kcswing { 0% { transform: rotate(-45deg); opacity: 0; } 40% { transform: rotate(12deg); opacity: 1; } 70% { transform: rotate(-5deg); } 100% { transform: rotate(0); opacity: 1; } }
+@keyframes kcsway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(9deg); } 65% { transform: rotate(-6deg); } }
+@keyframes kcfade { from { transform: translateY(6rpx); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+/* ==KC end== */

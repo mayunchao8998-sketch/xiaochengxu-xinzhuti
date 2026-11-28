@@ -1,0 +1,38 @@
+<!-- 2026-10-16 G08 计划批准遇账面亏：照定稿预览 ④（两格［毛利、扣利息后］＋出处 ›＋红色玻璃条＋底栏「驳回／知道亏，照出」）。数全由服务端下发，这里只排版。 -->
+<view class="lc-mask {{dlg ? 'lc-dm' : ''}} {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{vis}}" catchtouchmove="noop"></view>
+<view class="lc-dlg {{lite ? 'lite' : ''}}" wx:if="{{vis && dlg}}" catchtouchmove="noop">
+  <view class="lc-dt">{{dTitle}}</view>
+  <view class="lc-db" wx:if="{{dBody}}">{{dBody}}</view>
+  <view class="lc-nb"><view class="lc-btn" bindtap="onLeft" aria-role="button">{{leftText}}</view><view class="lc-btn lc-w lc-f" bindtap="onOk" aria-role="button">知道亏，照出</view></view>
+</view>
+<view class="lc-wrap {{lite ? 'lite' : ''}} {{show ? 'in' : ''}}" wx:if="{{vis && !dlg}}" catchtouchmove="noop">
+  <view class="sxb" bindtap="onClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+  <view class="lc-top" wx:if="{{!(sec || label)}}"></view>
+  <view class="lc-g" wx:if="{{sec || cells.length}}">
+    <view class="lc-sh" wx:if="{{sec || label}}"><text class="lc-sec">{{sec}}</text><text class="lc-src" wx:if="{{label}}" bindtap="onSrc">出处 <text class="zf"></text></text></view>
+    <view class="lc-lab" wx:if="{{srcOpen && label}}">{{label}}</view>
+    <view class="lc-cells c{{cells.length}}" wx:if="{{cells.length}}">
+      <view class="lc-ce" wx:for="{{cells}}" wx:key="l">
+        <text class="lc-l">{{item.l}}</text>
+        <text class="lc-n {{item.cls}}">{{item.n}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="lc-alert">
+    <view class="lc-t"><view class="lc-i"></view><text>{{title}}</text></view>
+    <view class="lc-body"><text wx:for="{{parts}}" wx:key="i" class="{{item.b ? 'lc-b' : ''}}">{{item.t}}</text></view>
+  </view>
+  <view class="lc-note" wx:if="{{note}}"><text class="lc-nk">备注</text><text class="lc-nv">{{note}}</text></view>
+  <view class="lc-bar">
+    <view class="lc-btn" bindtap="onNote" aria-role="button">{{note ? '改备注' : '加一句备注'}}</view>
+    <view class="lc-btn lc-m" bindtap="onLeft" aria-role="button">{{leftText}}</view>
+    <view class="lc-btn lc-w lc-f" bindtap="onOk" aria-role="button">知道亏，照出</view>
+  </view>
+</view>
+<view class="lc-mask lc-nm {{lite ? 'lite' : ''}}" wx:if="{{(vis || nOnly) && noteOn}}" catchtouchmove="noop"></view>
+<view class="lc-ns {{lite ? 'lite' : ''}}" wx:if="{{(vis || nOnly) && noteOn}}" catchtouchmove="noop">
+  <view class="sxb" bindtap="onNoteCancel" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+  <view class="lc-nt">加一句备注</view>
+  <textarea disable-default-padding class="lc-ni" maxlength="60" value="{{noteIn}}" auto-focus="{{true}}" cursor-spacing="160" bindinput="onNoteIn" />
+  <view class="lc-nb"><view class="lc-btn" bindtap="onNoteCancel" aria-role="button">取消</view><view class="lc-btn lc-w lc-f" bindtap="onNoteSave" aria-role="button">保存备注</view></view>
+</view>

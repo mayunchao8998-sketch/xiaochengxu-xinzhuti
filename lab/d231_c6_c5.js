@@ -47,11 +47,6 @@ function seed() {
   mp.onLoad && mp.onLoad({}); mp.onShow && mp.onShow(); await flush(); await flush();
   const card = (mp.data.plans || []).find(x => x._id === 'P1') || {};
   ok(card.stText === '待提交', '★ 6-2 我的计划页卡上：「' + card.stText + '」');
-  // 客户存货：canceled / exception 不出英文
-  const csp = mkPage('pages/custstock/index.js', H);
-  csp.onLoad && csp.onLoad({}); csp.load(); await flush(); await flush();
-  const t1 = ((csp.data.jobs || []).find(j => j._id === 'cs_1') || {}).statusText, t2 = ((csp.data.jobs || []).find(j => j._id === 'cs_2') || {}).statusText;
-  ok(t1 === '已取消' && t2 === '异常', '★ 客户存货撤单 / 异常：「' + t1 + '」「' + t2 + '」，不出英文 canceled / exception');
   // 入库页流水
   as('o-k'); const fl = await api.main({ action: 'qFlow', start: '2026-09-01', end: '2026-09-30' });
   const fi = (fl.data || []).find(o => o._id === 'I1') || {}, fo = (fl.data || []).find(o => o._id === 'O1') || {};
@@ -59,50 +54,14 @@ function seed() {
   // 列表 / 详情状态行同一个「等谁」
   const STV = require('../miniprogram/utils/stview.js');
   const st0 = { code: 'pending_approval', label: '待审批', role: 'boss', roleName: '领导', user: '', done: false, mine: false };
-  ok(STV.line(st0) === '待审批 · 等 领导' && STV.wait(Object.assign({}, st0, { mine: true })) === '轮到你了' && STV.wait({ code: 'completed', done: true }) === '', 'stview：「状态 · 等谁」一个拼法（列表、详情共用）');
+  ok(STV.line(st0) === '待审批　待领导处理' && STV.wait(Object.assign({}, st0, { mine: true })) === '' && STV.wait({ code: 'completed', done: true }) === '', 'stview：「状态　等谁」一个拼法（列表、详情共用）');
   const DJ = R('pages/detail/index.js');
   ok(/const dot = STV\.dot\(st\);/.test(DJ) && /const wait = STV\.wait\(st\);/.test(DJ), '详情状态行用同一份 stview（点、等谁）');
   // 静态：各页不再自写状态表
-  const pages = ['pages/myplan/index.js', 'pages/plan/index.js', 'pages/custstock/index.js', 'pages/approve/index.js', 'pages/planapprove/index.js', 'pages/salesplan/index.js', 'pages/add/index.js', 'pages/planexport/index.js'];
-  ok(pages.every(p => !/const (ST_TEXT|STATUS|STATUS_TEXT|ST_TONE|ST_DOT) = \{/.test(R(p))), '6-3 八个页的 ST_TEXT / STATUS / STATUS_TEXT / ST_DOT 表都删了（preflight【四十七】防回潮）');
+  const pages = ['pages/myplan/index.js', 'pages/plan/index.js', 'pages/approve/index.js', 'pages/planapprove/logic.js', 'pages/salesplan/index.js', 'pages/add/index.js', 'pages/planexport/index.js'];
+  ok(pages.every(p => !/const (ST_TEXT|STATUS|STATUS_TEXT|ST_TONE|ST_DOT) = \{/.test(R(p))), '6-3 七个页的 ST_TEXT / STATUS / STATUS_TEXT / ST_DOT 表都删了（preflight【四十七】防回潮）');
   ok(/S12\.keeper_confirm/.test(R('pages/planexport/index.js')) && !/'待确认实发'|'待导出提货单'/.test(R('pages/planexport/index.js')), '提货页进度字用 state12（不再「待确认实发」「待导出提货单」）');
 
-  console.log('\n三、C5 客户存货列表：忙态、对勾、当场挪卡');
-  {
-    const jobs = [
-      { _id: 'cs_a', code: 'KC-A', direction: 'in', status: 'pending_approval', acts: ['reviewCustStock'], st: { code: 'pending_approval', label: '待审批', role: 'boss', roleName: '领导', done: false }, rows: [], company: A },
-      { _id: 'cs_b', code: 'KC-B', direction: 'in', status: 'pending_approval', acts: ['reviewCustStock'], st: { code: 'pending_approval', label: '待审批', role: 'boss', roleName: '领导', done: false }, rows: [], company: A },
-      { _id: 'cs_c', code: 'KC-C', direction: 'in', status: 'completed', acts: [], st: { code: 'completed', label: '已完成', done: true }, rows: [], company: A }];
-    const cnt = {}; let rel = null, fail = false, listHold = null;
-    const played = [], alerts = [];
-    const H = { call: (a, d) => { cnt[a] = (cnt[a] || 0) + 1;
-        if (a === 'custStockList') return listHold ? listHold.then(() => ({ jobs: jobs })) : Promise.resolve({ jobs: jobs });
-        if (a === 'reviewCustStock') return new Promise((res, rej) => { rel = () => (fail ? rej(new Error('这张已被别人处理')) : res({})); });
-        return Promise.resolve({}); },
-      alert: (t2, e) => alerts.push(t2 + '：' + ((e && e.message) || e)) };
-    global.wx.setStorageSync('user_role', 'boss');
-    const pg = mkPage('pages/custstock/index.js', H);
-    pg.selectComponent = sel => sel === '#ok' ? { play: m => played.push(m) } : null;
-    pg.onLoad({}); pg.load(); await flush();
-    ok(pg.data.jobs[0]._id === 'cs_a' && pg.data.doneFrom === 2, '　列表：待办两张在前，已处理从第 3 张起');
-    const tap = id => pg.review({ currentTarget: { dataset: { id: id, pass: '1' } } });
-    tap('cs_a');
-    ok(pg.data.busyId === 'cs_a' && pg.data.busyText === '批准中…', '5-1 点「批准」：当场置灰、「批准中…」');
-    tap('cs_a'); tap('cs_a'); await flush();
-    ok(cnt.reviewCustStock === 1, '★ 5-2 接口还没回，连点三下：只发 1 次（' + cnt.reviewCustStock + '）');
-    let relList; listHold = new Promise(r => { relList = r; });
-    rel(); await flush();
-    const ids = pg.data.jobs.map(j => j._id).join(',');
-    ok(played[0] === '已批准 · 已转到已处理', '★ 5-3 对勾动画 +「已批准 · 已转到已处理」');
-    ok(ids === 'cs_b,cs_a,cs_c' && pg.data.doneFrom === 1 && !pg.data.jobs[1].canReview && pg.data.busyId === '', '★ 　这张卡当场挪到「已处理」段首、按钮收起（重取还没回：' + ids + '）');
-    ok(pg.data.loading !== true, '　后台重取不闪「加载中」');
-    relList(); await flush(); listHold = null;
-    // 5-5 失败
-    tap('cs_b'); await flush(); fail = true; rel(); await flush();
-    ok(pg.data.busyId === '' && pg.data.jobs.some(j => j._id === 'cs_b') && alerts.some(x => /审批失败：这张已被别人处理/.test(x)), '5-5 失败：按钮恢复、卡不挪、弹服务端原话');
-    const W = R('pages/custstock/index.wxml'), J = JSON.parse(R('pages/custstock/index.json'));
-    ok(/bindtap="exportNotice" disabled="\{\{busyId === item\._id\}\}"/.test(W) && /bindtap="confirm" disabled="\{\{busyId === item\._id\}\}"/.test(W) && /<oksign id="ok" \/>/.test(W) && J.usingComponents.oksign, '5-6 导出、确认同样有忙态；oksign 注册了');
-  }
 
   console.log(bad ? ('\n❌ d231 有 ' + bad + ' 处不对') : '\n✅ d231 全部通过');
   process.exit(bad ? 1 : 0);

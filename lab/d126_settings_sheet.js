@@ -10,7 +10,12 @@ const seen = p => R(p).replace(/<!--[\s\S]*?-->/g, '');
 
 console.log('【d126】设置收纳');
 
-const js = R('pages/mine/index.js'), w = seen('pages/mine/index.wxml'), ws = R('pages/mine/index.wxss'), n = R('pages/mine/index.json');
+// 2026-11-02 清红二1102 项3（审核授权 11-02）：经营报告入口随 10-29 用户令「运维全部功能可用」改走 canBossReport（boss||admin），
+//   钉三处：mine wxml 入口完整写法、mine js canBossReport、aimem/moretools.js 的 report 行；原 bossOnly 两条（只认 boss、不含 admin）不动
+//   反证 --bug：三处分别退回 bossOnly／只认 boss → 对应断言必红
+const BUG = process.argv.includes('--bug');
+const unfix = (t, a, b) => BUG ? t.split(a).join(b) : t;
+const js = unfix(R('pages/mine/index.js'), "canBossReport: role === 'boss' || role === 'admin',", "canBossReport: role === 'boss',"), w = unfix(seen('pages/mine/index.wxml'), "canBossReport && moreMode !== 'ops'", "bossOnly && moreMode !== 'ops'"), ws = R('pages/mine/index.wxss'), n = R('pages/mine/index.json');
 const app = R('app.json');
 
 console.log('\n① 不新建路由');
@@ -26,13 +31,22 @@ ok(/openSettings\(\) \{ this\.setData\(\{ setOpen: true \}\)/.test(js) && /close
    '只加了两个纯显示态方法');
 
 console.log('\n③ › 的语义：开弹层的不带，真跳页的才带');
-const entry = (w.match(/<view class="mrow" bindtap="openSettings">[\s\S]*?<\/view>/) || [''])[0];
-ok(entry && !/marr/.test(entry), '「设置」那一行不带 ›（它开弹层，不跳页）');
+// 问596：旧判据“底部设置面板里 .mrow 那一行不带 marr”→ 新判据“业务工具末格 .tgi 不带 marr/sarr/›（它开半屏，不跳页）”，
+// 并新增：整页不再有 .mrow 设置行（挡住面板回流）、收进半屏的三行显隐条件原样、开另一张半屏的“清理本机缓存”不带 ›。不算放宽：不带 › 的判据没松，只换了承载它的节点，还多了三条。
+const entry = (w.match(/<view class="tgi" bindtap="openSettings">[\s\S]*?<\/view><\/view>/) || [''])[0];
+ok(entry && !/marr|sarr|›/.test(entry), '「设置」那一格不带 ›（它开半屏，不跳页）');
+ok(!/<view class="mrow"[^>]*bindtap="openSettings"/.test(w) && !/setcard/.test(w), '底部设置面板撤了：整页无 .mrow 设置行、无 setcard（问596）');
+{
+  const sh = w.slice(w.indexOf('title="设置"'));
+  ok(/<view class="srow" wx:if="\{\{canAiSet \|\| isAdmin \|\| canAiMem \|\| canPref \|\| canRemindCfg\}\}" bindtap="goToolSet">AI 与提醒设置<text class="sarr"><text class="zf"><\/text><\/text>/.test(sh), 'AI 与提醒设置在设置半屏里，显隐条件原样、带 ›（跳页）');
+  ok(/<view class="srow" wx:if="\{\{canClr\}\}" bindtap="clrOpen">清理本机缓存<\/view>/.test(sh), '清理本机缓存在设置半屏里，canClr 不变、不带 ›（开另一张半屏）');
+  ok(/<view class="srow" wx:if="\{\{canRecent\}\}" bindtap="goOps" data-p="recent">我的最近操作<text class="sarr"><text class="zf"><\/text><\/text>/.test(sh), '我的最近操作在设置半屏里，canRecent 不变、带 ›（跳页）');
+}
 // 2026-09-20：这一页现在有两个 <sheet>（前面多了「封账关闭」那个），
 // 原来取第一个就取错了 —— **按标题认，别按顺序认**（顺序会被下一个加弹层的人改掉）。
 const sheetBlk = (w.match(/<sheet[^>]*title="设置"[\s\S]*?<\/sheet>/) || [''])[0];
 ['goProfile', 'openNotice', 'openPrivacy', 'openService'].forEach(m => {
-  const row = (sheetBlk.match(new RegExp('<view class="srow" bindtap="' + m + '">[^<]*<text class="sarr">›')) || [''])[0];
+  const row = (sheetBlk.match(new RegExp('<view class="srow" bindtap="' + m + '">[^<]*<text class="sarr"><text class="zf"><\/text><\/text>')) || [''])[0];
   ok(!!row, m + ' 那行带 ›（真跳页）');
 });
 // 2026-09-20 改：「当前岗位」那一行**整个撤了**，所以这里从"它长什么样"改成"它不该还在"。
@@ -87,13 +101,18 @@ ok(/isBoss: role === 'boss' \|\| role === 'admin'/.test(js), '★ isBoss 一个�
 ok(/wx:if="\{\{isAdmin\}\}" bindtap="setAiStats"/.test(wNc), 'AI 使用统计：只剩运维');
 ok(/wx:if="\{\{isAdmin\}\}" bindtap="setSeal"/.test(wNc), '封账关闭：只剩运维');
 // 2026-09-23 待办 1.12 G4：两行换成宫格上方两块大数字 .rq，判定原样
-ok(/<view class="rq" wx:if="\{\{isBoss && !bossOnly\}\}">/.test(wNc), '注册申请 / 改单申请两块：只给运维，领导那边收起来');
-ok(/wx:if="\{\{bossOnly\}\}" bindtap="goReport"/.test(wNc), '★ 新增「经营报告」，只给领导');
+// 10-06 方向三定稿：两块大数是 .rq 表头一行的两格（.rqi），条件挂在 .rq 上
+const adminApplyCells = (/<view class="rq" wx:if="\{\{isBoss && !bossOnly\}\}">\s*(<view class="rqi" bindtap="goApprove">[\s\S]*?<\/view><\/view>\s*){2}<\/view>/.test(wNc)) ? [1, 2] : [];
+ok(adminApplyCells.length === 2, '新版成对数格：注册申请 / 改单申请两块只给运维，权限条件不变');
+ok(/<view class="tgi" wx:if="\{\{canBossReport && moreMode !== 'ops'\}\}" bindtap="goReport"><view class="mic grpt"><\/view><view class="tgt">经营报告<\/view><\/view>/.test(wNc), '★ 「经营报告」宫格：wx:if="{{canBossReport && moreMode !== \'ops\'}}" 完整写法（领导＋运维，ops 模式进「更多」）');
+ok(/\n\s*canBossReport: role === 'boss' \|\| role === 'admin',/.test(js), "★ canBossReport 只认 boss 与 admin（这一行到逗号为止，不许再接别的岗位）");
+const mtJs = unfix(R('pages/aimem/moretools.js'), 'report: !!(m === \'ops\' && f.canBossReport)', 'report: !!(m === \'ops\' && f.bossOnly)');
+ok(/report: !!\(m === 'ops' && f\.canBossReport\),/.test(mtJs) && /wx:if="\{\{report\}\}" bindtap="goReport"/.test(seen('pages/aimem/moretools.wxml')), '★ 「更多」页 report 行：只在 ops 模式且 canBossReport 时出，接 goReport');
 // 这条是我一小时前刚写的，随后被「跳转统一走 go()」那一批改掉了 ——
 // **改口径先搜一遍演练里有没有断言钉着旧写法**，这次撞的是自己刚立的那条。
 ok(/goReport\(\) \{ go\('navigateTo', '\/pages\/report\/index'/.test(js),
    'goReport 指向 report 页，且走统一的 go() 兜底');
-ok(/\.mic\.grpt\{/.test(ws), '图标补了 .mic.grpt（原样抄 stock 的 .gicon.grpt，同一件事别长两个样）');
+ok(/\.mic\.grpt[,{]/.test(ws), '图标补了 .mic.grpt（原样抄 stock 的 .gicon.grpt，同一件事别长两个样）');
 
 console.log(bad ? `\n❌ d126 有 ${bad} 处不对` : '\n✅ d126 全部通过');
 process.exit(bad ? 1 : 0);

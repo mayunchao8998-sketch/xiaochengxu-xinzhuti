@@ -2,14 +2,22 @@
 _E8止血包/
 _bak/
 _to_delete/
+_to_delete_归档/
 _to_delete-归档-miniprogram-20260919/
 _备份/
 lab/_to_delete/
 lab/_tmp/
 .tmp/
 node_modules/
+# 2026-10-25 审核：克隆里 lab/node_modules 常是软链，带斜杠的规则管不到软链，问112 分支（4cb10b3f）曾把它误提交、主仓快进时把真目录顶掉；不带斜杠也忽略软链
+node_modules
 .DS_Store
 project.private.config.json
 .claude/scheduled_tasks.lock
 .claude/settings.local.json
 *.bak-*
+__pycache__/
+*.bak
+lab/_产物/
+
+variant_scan_report-*

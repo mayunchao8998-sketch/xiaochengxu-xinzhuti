@@ -1,0 +1,1 @@
+问1004-38 戊3 自营演练基线对比：基线 c34f57c76（1c2dd3b8d 之前），HEAD 8ece62eee。run.sh 顺序跑，输出 base-*/head-*.txt。

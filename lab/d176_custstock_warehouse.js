@@ -35,7 +35,8 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true },
+    { _id: 'u-s2', _openid: 'o-s2', name: '撤销单位业务经理', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
     { _id: 'u-g', _openid: 'o-g', name: '张客户', role: 'guest', status: 'active', phoneVerified: true, company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' }
   ];
   S.customer_stock_ledger = [
@@ -47,7 +48,10 @@ const call = async (who, ev) => { as(who); return api.main(ev); };
   ok(r.ok && r.data.weight === 46.431, '库管：客户存货合计 46.431 吨（23.427 − 5 + 28.004）');
   ok(!JSON.stringify(r.data).includes('o-g') && !JSON.stringify(r.data).includes('立昂'), '只按规格汇总，不带客户');
   r = await call('o-s', { action: 'qCustHeld' });
-  ok(!r.ok, '业务经理：看不了');
+  // 问524／问1025：本部（物资贸易总部）业务经理按本单位账看库存页，没有客户存货行＝0，不读、不带自营账的 46.431
+  ok(r.ok && r.data.weight === 0 && !JSON.stringify(r.data).includes('46.431'), '本部业务经理：按本单位账答（0 吨），不带自营客户存货');
+  r = await call('o-s2', { action: 'qCustHeld' });
+  ok(!r.ok, '其他单位业务经理（已撤单位）：看不了');
   r = await call('o-g', { action: 'qCustHeld' });
   ok(!r.ok, '客户：看不了');
   const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'inventory', 'index.wxml'), 'utf8');

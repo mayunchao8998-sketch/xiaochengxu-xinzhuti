@@ -41,7 +41,7 @@ const ev = (ds, v) => ({ currentTarget: { dataset: ds }, detail: { value: v } })
   ok(!pl.data.cars[0].err, '失焦只校验：位数对就不报');
   pl.onCarInput(ev({ ci: 0, f: 'driverPhone' }, '1385'));
   pl.onCarBlur(ev({ ci: 0 }, ''));
-  ok(/电话要 11 位/.test(pl.data.cars[0].err || ''), '位数不对：失焦时提示，不清空');
+  ok(!pl.data.cars[0].err && pl.data.cars[0].driverPhone === '1385', '10-04已定电话不卡手机位数：失焦不拒、不清空');
 
   console.log(bad ? ('\n❌ d178 有 ' + bad + ' 处不对') : '\n✅ d178 全部通过');
   process.exit(bad ? 1 : 0);

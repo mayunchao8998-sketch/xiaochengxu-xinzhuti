@@ -1,0 +1,9 @@
+{
+  "name": "expertIngest",
+  "version": "1.0.0",
+  "description": "问981：接收 Muse 推送的专家观点，hy4 提炼、程序校验、自动上架（HTTP 访问服务，只认钥匙）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2"
+  }
+}

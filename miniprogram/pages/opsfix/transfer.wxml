@@ -1,0 +1,33 @@
+<view class="vb6 page {{lite ? 'lite' : ''}} {{mo}}">
+  <block wx:if="{{!res}}">
+    <view class="lb">离职业务经理</view>
+    <picker class="pick" range="{{froms}}" range-key="who" value="{{fi < 0 ? 0 : fi}}" bindchange="onFrom">
+      <view class="in {{fi < 0 ? 'ph' : ''}}">{{fi < 0 ? '选离职的业务经理' : froms[fi].who}}</view>
+    </picker>
+    <view class="lb">接手人</view>
+    <picker class="pick" range="{{live}}" range-key="who" value="{{ti < 0 ? 0 : ti}}" bindchange="onTo">
+      <view class="in {{ti < 0 ? 'ph' : ''}}">{{ti < 0 ? '选同单位在职业务经理' : live[ti].who}}</view>
+    </picker>
+    <block wx:if="{{pv}}">
+      <view class="card grid">
+        <view class="cell"><view class="cl">转出库单</view><view class="cv">{{pv.orders.length}}</view></view>
+        <view class="cell"><view class="cl">转计划</view><view class="cv">{{pv.plans.length}}</view></view>
+      </view>
+      <input class="in" cursor-spacing="120" placeholder="原因" value="{{reason}}" bindinput="onReason" maxlength="60" />
+    </block>
+    <view class="er" wx:if="{{err}}">{{err}}</view>
+    <view wx:if="{{!pv}}" class="btn {{(fi >= 0 && ti >= 0 && !err) ? '' : 'off'}}" bindtap="preview">先看影响</view>
+    <view wx:else class="btn {{reason ? 'danger' : 'off'}}" bindtap="confirm"><text class="zw gi"></text>{{reason ? '确定转交 ' + n + ' 条' : '确定转交'}}</view>
+  </block>
+  <block wx:else>
+    <view class="card grid">
+      <view class="cell"><view class="cl">已转出库单</view><view class="cv">{{res.orders}}</view></view>
+      <view class="cell"><view class="cl">已转计划</view><view class="cv">{{res.plans}}</view></view>
+    </view>
+    <view class="card lst" wx:if="{{res.cm.length}}">
+      <view class="lh">转交过程中又变了</view>
+      <view class="ln" wx:for="{{res.cm}}" wx:key="code"><text>{{item.code}}</text><text>{{item.tx}}</text></view>
+    </view>
+    <view class="ok">已转交，留痕已记</view>
+  </block>
+</view>

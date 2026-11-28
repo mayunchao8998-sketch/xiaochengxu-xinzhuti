@@ -1,0 +1,253 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="../../问111-半屏液态玻璃与讲解版式-20261025/_共用/glass_sheet.css"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#D6D3CD;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:#2A251C;-webkit-font-smoothing:antialiased;padding:20px 24px}
+.hdr{font-size:15px;font-weight:700;margin-bottom:4px}
+.sub{font-size:12px;color:#6B665E;margin-bottom:14px}
+.pair{display:flex;gap:28px;align-items:flex-start}
+.one{display:flex;gap:24px;align-items:flex-start}
+.side{width:210px;font-size:12px;line-height:19px;color:#4A463F}
+.side b{display:block;font-size:12px;margin:8px 0 2px}
+.cap{font-size:12px;font-weight:600;color:#4A463F;margin-bottom:6px}
+.ph{width:375px;height:812px;position:relative;overflow:hidden;border-radius:28px;background:
+ radial-gradient(78% 46% at 14% 18%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),
+ radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),
+ radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),
+ linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+ linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+ --numink:#2A251C;--gray:#766F65;--gray2:#8C867C;--line:#EBE6DD;--red:#B24A38;--warnfg:#96601F;--grn:#436E4D;--kink:#1F5A5C;
+ --kgp:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);
+ --kgs:linear-gradient(158deg,rgba(92,170,172,.26) 0%,rgba(66,146,150,.12) 52%,rgba(255,255,255,.42) 100%);
+ --kgf:linear-gradient(158deg,rgba(92,170,172,.22) 0%,rgba(66,146,150,.11) 52%,rgba(255,255,255,.48) 100%);
+ --krh:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%);
+ --kshp:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(31,90,92,.20),inset 0 0 0 1px rgba(66,146,150,.42),0 6px 14px rgba(48,120,124,.22),0 1px 2px rgba(30,36,40,.08);
+ --ksht:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(31,90,92,.14),inset 0 0 0 1px rgba(255,255,255,.7),0 6px 14px rgba(48,120,124,.22),0 1px 2px rgba(30,36,40,.08);}
+.ph.lite{--kgp:#CDE5E4;--kgs:#E1F0EF;--kgf:#EAF2F2;--krh:none;--kshp:inset 0 0 0 1px rgba(66,146,150,.42);--ksht:inset 0 0 0 1px rgba(24,88,92,.32)}
+.sb{position:absolute;left:0;right:0;top:0;height:44px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 6px;font-size:15px;font-weight:600}
+.nav{position:absolute;left:0;right:0;top:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.cap2{position:absolute;right:12px;top:6px;width:84px;height:30px;border-radius:15px;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.pg{position:absolute;left:0;right:0;top:88px;bottom:0;padding:8px 16px 0;overflow:hidden}
+.srch{height:44px;border-radius:22px;background:rgba(118,112,104,.12);display:flex;align-items:center;padding:0 16px;font-size:15px;color:#8C867C}
+.seg{margin-top:12px;height:48px;border-radius:16px;padding:4px;display:flex;background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.24));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 .5px rgba(255,255,255,.4),0 4px 12px rgba(0,0,0,.06)}
+.lite .seg{backdrop-filter:none;background:rgba(255,255,255,.98)}
+.seg div{flex:1;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:var(--gray);border-radius:12px}
+.seg div.on{background:#fff;color:var(--numink);font-weight:600;box-shadow:0 2px 7px rgba(0,0,0,.10)}
+.mrow{margin-top:12px;display:flex;gap:8px}
+.mp{height:44px;padding:0 14px;border-radius:22px;background:rgba(118,112,104,.12);display:flex;align-items:center;font-size:14px;font-weight:600}
+.chips{display:flex;gap:8px;margin-top:12px}
+.chip{height:44px;padding:0 16px;border-radius:22px;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--gray);background:rgba(118,112,104,.10)}
+.chip.on{color:var(--kink);font-weight:600;background:var(--krh),var(--kgs);box-shadow:var(--ksht)}
+.sum{display:flex;margin-top:12px;padding:12px 0;border-radius:16px}
+.sum>div{flex:1;display:flex;flex-direction:column;align-items:center;padding:0 4px}
+.sum>div+div{border-left:.5px solid rgba(60,50,40,.14)}
+.sum .l{font-size:12px;line-height:16px;color:var(--gray)}
+.sum .v{font-size:20px;line-height:30px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.54));backdrop-filter:blur(30px) saturate(1.5);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.78),0 0 0 .5px rgba(120,108,92,.16),0 10px 30px -6px rgba(60,50,40,.10)}
+.lite .glass{background:rgba(255,253,250,.98);backdrop-filter:none;box-shadow:0 0 0 1px rgba(120,108,92,.22)}
+.day{font-size:13px;font-weight:600;color:var(--gray);margin:14px 4px 6px}
+.grp{border-radius:20px;padding:0 16px}
+.row{padding:12px 0;border-top:.5px solid rgba(120,108,92,.16)}
+.row:first-child{border-top:0}
+.rl1{display:flex;align-items:baseline;justify-content:space-between}
+.cust{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;margin-right:8px}
+.wt{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt i{font-style:normal;font-size:12px;color:var(--gray2);font-weight:400;margin-left:3px}
+.rin{font-size:11px;font-weight:600;color:var(--kink);padding:0 6px;border-radius:7px;margin-right:6px;background:var(--krh),var(--kgs);box-shadow:var(--ksht);line-height:16px;display:inline-block;vertical-align:2px}
+.rl2{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.rl2 .lf{display:flex;align-items:center;gap:8px}
+.plate{display:inline-block;font-size:12px;font-weight:600;letter-spacing:1px;color:#FDFBF7;padding:2px 8px;border-radius:5px;background:linear-gradient(180deg,#3A6DBD,#1F4A92);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.pill{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font-size:12px;font-weight:600;color:var(--kink);background:var(--krh),var(--kgs);box-shadow:var(--ksht);white-space:nowrap}
+.pill.done{color:var(--gray);background:rgba(118,112,104,.14);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5)}
+.pill.warn{color:var(--warnfg);background:linear-gradient(180deg,rgba(255,238,200,.85),rgba(246,218,160,.55));box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(150,96,31,.35)}
+.lite .pill.warn{background:#FAECCC}
+.lite .pill.done{background:#ECEBE8}
+.beads{display:flex;gap:6px}
+.bd2{width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1}
+.bd2.g{color:var(--grn);background:rgba(67,110,77,.16);box-shadow:inset 0 0 0 .5px rgba(67,110,77,.4)}
+.bd2.a{color:var(--warnfg);background:rgba(150,96,31,.16);box-shadow:inset 0 0 0 .5px rgba(150,96,31,.4)}
+.ng{display:grid;margin-top:8px}
+.ng>div{min-width:0}
+.ng .k{font-size:12px;line-height:16px;color:var(--gray);white-space:nowrap}
+.ng .n{font-size:15px;line-height:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:1px}
+.ng .n.t{font-size:14px}
+.tb{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:space-around;font-size:12px;font-weight:600;color:var(--gray);background:linear-gradient(180deg,rgba(253,251,247,.74),rgba(250,248,243,.62));backdrop-filter:blur(16px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 0 1px rgba(60,50,40,.10),0 12px 30px -8px rgba(40,30,20,.20)}
+.lite .tb{backdrop-filter:none;background:rgba(250,248,243,.98)}
+.tb .on{color:var(--kink)}
+/* ---- 遮罩与半屏 ---- */
+.mask{position:absolute;inset:0;background:rgba(20,22,26,.18)}
+.mask2{position:absolute;inset:0;background:rgba(20,22,26,.12)}
+.old .mask{background:rgba(30,26,22,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:715px;border-radius:18px 18px 0 0;display:flex;flex-direction:column;
+ background:linear-gradient(180deg,rgba(255,255,255,.74),rgba(255,255,255,.62));
+ backdrop-filter:blur(28px) saturate(1.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 -4px 20px rgba(0,0,0,.12)}
+.lite .sheet{background:rgba(250,250,250,.98);backdrop-filter:none;box-shadow:none}
+.hd{flex:none;padding:8px 16px 0}
+.handle{width:36px;height:4px;border-radius:2px;background:rgba(140,134,124,.28);margin:0 auto 12px}
+.hrow{display:flex;align-items:center;justify-content:space-between;height:44px}
+.hrow .plate{font-size:16px;padding:3px 12px;border-radius:6px}
+.area{flex:1;min-height:0;overflow:hidden;padding:0 16px}
+.area::-webkit-scrollbar{display:none}
+.ft{flex:none;padding:0 16px 20px;border-top:.5px solid rgba(120,108,92,.16)}
+.ft .go{height:48px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--kink)}
+.ft .btns{display:flex;gap:12px;padding-top:8px}
+.kbtn{flex:1;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:var(--kink);background:var(--krh),var(--kgp);box-shadow:var(--kshp);position:relative}
+.lite .kbtn{box-shadow:var(--kshp)}
+.cu{font-size:18px;font-weight:600;margin-top:8px;line-height:26px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;line-height:18px;border-radius:9px;color:var(--kink);background:var(--krh),var(--kgs);box-shadow:var(--ksht);margin-left:6px;vertical-align:2px}
+.meta{display:grid;margin-top:10px;grid-template-columns:1.5fr 1fr 1fr}
+.meta .k{font-size:12px;line-height:16px;color:var(--gray)}
+.meta .n{font-size:14px;line-height:22px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl{background:var(--krh),var(--kgf);backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(31,90,92,.12),inset 0 0 0 1px rgba(255,255,255,.6),0 6px 14px rgba(48,120,124,.14);position:relative}
+.lite .gl{backdrop-filter:none}
+.six{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border-top:.5px solid rgba(120,120,120,.22);border-bottom:.5px solid rgba(120,120,120,.22)}
+.six>div{position:relative;padding:10px 12px 10px 14px;min-height:64px;min-width:0}
+.six>div:nth-child(even)::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:.5px;background:rgba(120,120,120,.22)}
+.six>div:nth-child(n+3)::after{content:"";position:absolute;left:12px;right:12px;top:0;height:.5px;background:rgba(120,120,120,.22)}
+.lite .six>div::before,.lite .six>div::after{background:rgba(120,120,120,.28)}
+.six .k{font-size:12px;line-height:16px;color:var(--gray);white-space:nowrap;display:flex;justify-content:space-between}
+.six .k u{text-decoration:none;color:var(--kink);font-weight:600}
+.six .vr{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+.six .v{font-size:24px;line-height:32px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.six .v.c{color:var(--kink)}.six .v.neg{color:var(--warnfg)}.six .v.mut{color:var(--gray2);font-weight:500}
+.six .sub2{font-size:12px;line-height:16px;font-weight:600;color:var(--warnfg)}
+.badge{font-size:10px;line-height:14px;padding:0 5px;border-radius:7px;color:var(--warnfg);font-weight:600;background:linear-gradient(180deg,rgba(255,238,200,.85),rgba(246,218,160,.55));box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(150,96,31,.35);white-space:nowrap}
+.lite .badge{background:#FAECCC}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.st.g{color:var(--grn)}.st.g i{background:var(--grn);box-shadow:0 0 5px rgba(67,110,77,.5)}
+.st.a{color:var(--warnfg)}.st.a i{background:var(--warnfg);box-shadow:0 0 5px rgba(150,96,31,.5)}
+.sec{margin-top:16px}
+.sec.gs-pane{padding:8px 12px 4px;margin-top:12px}
+.six.gs-pane{border:0;margin-top:12px;padding:2px 4px}
+.gs .six>div:nth-child(n+3)::after{left:8px;right:8px}
+.sech{display:flex;justify-content:space-between;align-items:baseline;height:24px;font-size:15px;font-weight:600}
+.sp{display:grid;grid-template-columns:80px 1fr 1fr 1fr;align-items:center}
+.sp>div{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;font-weight:600;padding:0 2px}
+.sp>div:first-child{text-align:left}
+.sp.h>div{font-size:12px;font-weight:400;color:var(--gray);line-height:16px}
+.sp.r{height:44px;border-top:.5px solid rgba(120,108,92,.16)}
+.sp.r>div:first-child{display:flex;align-items:center;gap:4px}
+.sp .ch{color:var(--kink);font-size:14px}
+.sp.t>div{font-size:14px}
+.tl{margin-top:4px}
+.th{display:grid;grid-template-columns:28px 1fr 52px 72px 12px;font-size:12px;line-height:16px;color:var(--gray)}
+.th div:nth-child(3),.th div:nth-child(4){text-align:right}
+.ti{position:relative;display:grid;grid-template-columns:28px 1fr 52px 72px 12px;align-items:center;height:48px;border-top:.5px solid rgba(120,108,92,.12)}
+.ti:first-of-type{border-top:0}
+.ti .nmx{font-size:14px;font-weight:600;line-height:18px}
+.ti .cd{font-size:12px;line-height:16px;color:var(--gray);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ti .dt,.ti .wh{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ti .wh{color:var(--gray)}
+.ti .cv{color:var(--kink);font-size:14px;text-align:right}
+.ti .wt2{font-size:12px;font-weight:600;color:var(--warnfg)}
+.bead{display:block;width:12px;height:12px;border-radius:50%;margin-left:2px;position:relative;z-index:1}
+.bead.g{background:var(--grn);box-shadow:0 0 6px rgba(67,110,77,.5)}
+.bead.c{background:#3E9A9C;box-shadow:0 0 0 4px rgba(62,154,156,.22),0 0 10px rgba(62,154,156,.55)}
+.bead.t{background:#B9B4AB}
+.bead.a{background:var(--warnfg);box-shadow:0 0 6px rgba(150,96,31,.5)}
+.lite .bead.c{box-shadow:0 0 0 3px rgba(62,154,156,.25)}
+.ti::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:1px;background:rgba(120,108,92,.25)}
+.ti.first::before{top:50%}.ti.last::before{bottom:50%}
+.dif{display:flex;justify-content:space-between;align-items:center;height:48px;margin-top:8px;font-size:14px;font-weight:600}
+/* ---- 讲解层 ---- */
+.gs.lay{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;padding:8px 16px 28px}
+.gs.gsheet{position:absolute;left:0;right:0;bottom:0;height:616px;display:flex;flex-direction:column}
+.bk{position:absolute;inset:0;overflow:hidden}
+.nbg{position:absolute;left:0;right:0;top:0;height:88px;background:rgba(242,240,236,.84);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4)}
+.lay .lt{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
+.lay .lt b{font-size:17px}.lay .lt .big{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.lay .lt .big i{font-style:normal;font-size:12px;color:var(--gray2);font-weight:400;margin-left:4px}
+.dl{display:grid;align-items:center;min-height:32px;border-top:.5px solid rgba(120,108,92,.14);font-size:13px;font-variant-numeric:tabular-nums}
+.dl.h{border-top:0;min-height:20px;font-size:12px;color:var(--gray)}
+.dl>div{text-align:right;white-space:nowrap;font-weight:600;padding:0 2px}
+.dl>div:first-child{text-align:left}
+.dl.h>div{font-weight:400}
+.dl .m{color:var(--gray2);font-weight:500}
+.eq{display:grid;grid-template-columns:1fr 1fr 1fr;padding:8px 0;margin-top:6px;border-top:.5px solid rgba(120,120,120,.22);border-bottom:.5px solid rgba(120,120,120,.22)}
+.eq>div:first-child{padding-left:0}
+.eq>div+div{border-left:.5px solid rgba(120,120,120,.22)}
+.eq>div{padding:0 12px;min-width:0}.eq .k{font-size:12px;color:var(--gray);line-height:16px;white-space:nowrap}.eq .n{font-size:18px;font-weight:600;line-height:26px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lay .lt{margin-bottom:8px}
+.gs-pane.pn{padding:12px 16px;margin-top:8px}
+.eqb{display:flex;align-items:flex-end;justify-content:space-between;padding:12px 16px;margin-top:8px}
+.eqb .k{font-size:12px;line-height:16px;color:var(--gray);white-space:nowrap}
+.eqb .n{font-size:20px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.eqb .r .n{color:var(--kink)}.eqb .mut .n{color:var(--gray2);font-weight:500}
+.eqb.sm .n{font-size:16px}
+.eqb .op{font-size:20px;line-height:28px;font-weight:500;color:var(--gray2);width:24px;text-align:center;flex:none}
+.why{font-size:14px;line-height:24px;margin:12px 4px 0;font-weight:500}
+.stk{display:flex;gap:2px;height:32px}
+.stk div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:#4A463F;border-radius:6px;min-width:0;overflow:hidden}
+.stk div:nth-child(odd){background:rgba(118,112,104,.30)}.stk div:nth-child(even){background:rgba(118,112,104,.16)}
+.stk div.first{box-shadow:inset 0 0 0 2px #3E9A9C}
+.stk div.est{background:repeating-linear-gradient(135deg,rgba(118,112,104,.30) 0 4px,rgba(118,112,104,.12) 4px 8px);box-shadow:inset 0 0 0 1.5px rgba(31,90,92,.55)}
+.bt{display:grid;grid-template-columns:96px 40px 44px 1fr 72px;column-gap:0;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.bt>div{white-space:nowrap;text-align:right;font-weight:600;padding:0 1px}.bt>div:first-child{text-align:left}
+.bt.h{margin-top:12px;min-height:32px;color:var(--gray);align-items:end;line-height:16px}.bt.h>div{font-weight:400}
+.bt.r{min-height:36px;border-top:.5px solid rgba(120,108,92,.16)}
+.bt.t{min-height:36px;border-top:.5px solid rgba(120,108,92,.30)}
+.bt .bd{display:block;font-size:10px;line-height:14px;padding:0 5px;border-radius:7px;color:var(--warnfg);background:linear-gradient(180deg,rgba(255,238,200,.85),rgba(246,218,160,.55));box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(150,96,31,.35);width:max-content;margin:0 0 0 auto;font-weight:600}
+.ax{display:flex;padding:12px 0 4px}
+.ax .nd{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;font-size:13px;line-height:20px;font-weight:600}
+.ax .nd i{display:block;width:16px;height:16px;border-radius:50%;box-sizing:border-box;position:relative;z-index:1;margin-bottom:8px}
+.ax .nd.done i{background:#3E9A9C}
+.ax .nd.cur i{background:#3E9A9C;box-shadow:0 0 0 5px rgba(62,154,156,.24),0 0 12px rgba(62,154,156,.55)}
+.ax .nd.todo i{background:transparent;box-shadow:inset 0 0 0 2px rgba(118,112,104,.50)}
+.ax .nd.todo{color:var(--gray2);font-weight:500}.ax .nd.cur,.ax .nd.done{color:var(--kink)}
+.ax .nd::before,.ax .nd::after{content:"";position:absolute;top:7px;height:2px;width:50%;background:rgba(118,112,104,.30)}
+.ax .nd::before{left:0}.ax .nd::after{right:0}
+.ax .nd:first-child::before,.ax .nd:last-child::after{display:none}
+.ax .nd.done::before,.ax .nd.cur::before,.ax .nd.done::after{background:#3E9A9C}
+.chrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chipd{display:inline-flex;align-items:center;gap:4px;height:44px;padding:0 16px;border-radius:22px;font-size:13px;font-weight:600;color:var(--kink);background:var(--krh),var(--kgs);box-shadow:var(--ksht);white-space:nowrap}
+.lite .chipd{box-shadow:var(--ksht)}
+.dvr{display:grid;grid-template-columns:76px 1fr;align-items:center;height:36px}
+.dvr .lb{font-size:13px;font-weight:600;white-space:nowrap}
+.dvz{position:relative;height:36px}
+.dvz .ax0{position:absolute;top:2px;bottom:2px;width:1px;background:rgba(118,112,104,.45)}
+.dvz .bar{position:absolute;top:8px;height:20px;border-radius:5px;background:#3E9A9C}
+.dvz .bar.neg{background:#A4553F}
+.dvz .bar.est{background:repeating-linear-gradient(135deg,#3E9A9C 0 4px,rgba(62,154,156,.45) 4px 8px)}
+.dvz .vl{position:absolute;top:0;line-height:36px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.dvz .vl .badge{font-size:10px}
+.mini{display:grid;column-gap:8px;margin-top:12px;border-top:.5px solid rgba(120,108,92,.16);padding-top:8px}
+.mini .k{font-size:12px;line-height:16px;color:var(--gray);white-space:nowrap}.mini .n{font-size:15px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.thumb{margin-top:24px}.thumb .tz{zoom:.5}
+/* ---- 现状复刻 / 台账 ---- */
+.old .sheet{height:640px;background:linear-gradient(180deg,rgba(255,255,255,.44),rgba(255,255,255,.32)),rgba(246,244,240,.88)}  /* 改前复刻，照实机，不属新设计 */
+.o1{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.o1 b{font-size:17px;font-weight:600}.o1 i{font-style:normal;font-size:12px;color:var(--gray2);margin-left:3px}
+.o2{font-size:17px;font-weight:600;margin-top:14px;line-height:25px}
+.o3{font-size:13px;color:var(--gray);margin-top:8px;line-height:19px}
+.oin{margin-top:10px;border-radius:14px;padding:12px 16px;background:rgba(255,255,255,.34);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.5);display:flex;justify-content:space-between;font-size:15px;font-weight:600}
+.oh{font-size:13px;color:var(--gray);margin-top:20px}
+.os{font-size:13px;margin-top:12px;display:flex;align-items:center;gap:8px}
+.os i{width:6px;height:6px;border-radius:50%}
+.os i.g{background:var(--grn)}.os i.a{background:var(--warnfg)}
+.obtn{flex:1;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.55)}
+.od{text-align:center;font-size:13px;color:var(--gray);margin-top:14px}
+.lg{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:6px}
+.lg .k{font-size:12px;color:var(--gray);line-height:16px;white-space:nowrap}
+.lg .n{font-size:15px;font-weight:600;line-height:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lg>div{padding:4px 0}
+.lsp{display:flex;justify-content:space-between;align-items:center;margin-top:12px;border-top:.5px solid rgba(120,108,92,.16);padding-top:10px;font-size:14px;font-weight:600}
+.ov{display:grid;grid-template-columns:repeat(3,auto);gap:22px 20px;align-items:start}
+.ov .it .cap{font-size:12px;font-weight:600;margin-bottom:5px}
+</style><body><div class=hdr>问106-P7　领导半屏：FIFO 毛利讲解层</div><div class=sub>问106-51 P7：公式、代入、配次三行　示例数，见 _src/gen106.py</div><div class=one><div><div class="ph"><div class=bk><div class=pg style="top:-240px"><div class=srch>单号 / 车号 / 客户 / 规格</div><div class=seg><div class=on>出入库流水</div><div>库存台账</div></div><div class=mrow><div class=mp>2026年10月</div><div class=mp>客户</div><div class=mp>规格</div></div><div class=chips><div class="chip on">全部</div><div class=chip>未回款</div><div class=chip>未开票</div><div class=chip>卡住超 7 天</div></div><div class="sum glass"><div><span class=l>行数</span><span class=v>5</span></div><div><span class=l>合计（吨）</span><span class=v>161.774</span></div><div><span class=l>销售（万元）</span><span class=v>44.183</span></div><div><span class=l>采购（万元）</span><span class=v>13.834</span></div></div><div class=day>10月24日</div><div class="grp glass"><div class=row><div class=rl1><div class=cust>山西翔恒商贸有限公司</div><div class=wt>36.479<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋MF4286</span><span class="pill ">待销售结算</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 a">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>13.249</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,631.99</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div><div class=row><div class=rl1><div class=cust>太原晟泰建材有限公司</div><div class=wt>28.760<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋AK7392</span><span class="pill done">已完成</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 g">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>10.438</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,629.50</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div><div class=row><div class=rl1><div class=cust>晋中保供项目部</div><div class=wt>31.205<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋K5C218</span><span class="pill ">待库管确认</span></div><div class=beads><span class="bd2 a">¥</span><span class="bd2 a">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>11.312</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,624.97</div></div><div><div class=k>业务经理</div><div class="n t">王建伟</div></div></div></div><div class=row><div class=rl1><div class=cust>建龙集团山西建龙有限公司</div><div class=wt>40.012<i>吨</i></div></div><div class=rl2><div class=lf><span class=rin>入</span><span class=plate>晋D8Q630</span><span class="pill ">待采购结算</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>采购金额（万元）</div><div class=n>13.834</div></div><div><div class=k>采购单价（元/吨）</div><div class=n>3,457.50</div></div><div><div class=k>供应商</div><div class="n t">建龙集团</div></div></div></div><div class=row><div class=rl1><div class=cust>吕梁鑫源钢贸有限公司</div><div class=wt>25.318<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋J2N915</span><span class="pill done">已完成</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 g">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>9.184</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,627.50</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div></div></div><div class=tb><span>审批</span><span>看板</span><span class=on>流水</span><span>我的</span></div><div class=nbg></div></div><div class=sb><span>9:41</span><span>●●● 71</span></div><div class=nav>流水</div><div class=cap2></div><div class=mask></div><div class="gs gsheet"><div class=hd><div class=handle></div><div class=hrow><span class=plate>晋MF4286</span><span class="pill done">已完成</span></div></div><div class=area data-scroll="40"><div><div class=cu>山西翔恒商贸有限公司</div><div class=meta><div><div class=k>单号</div><div class=n>SJTH-202610-017</div></div><div><div class=k>业务日期</div><div class=n>2026-10-24</div></div><div><div class=k>业务经理</div><div class=n>杨晓锋</div></div></div><div class="six gs-pane"><div data-t=1><div class=k><span>吨数（吨）</span><u>›</u></div><div class=vr><span class="v ">36.479</span></div></div><div data-t=1><div class=k><span>销售金额（万元）</span><u>›</u></div><div class=vr><span class="v c">13.249</span></div></div><div data-t=1><div class=k><span>结算单价（元/吨）</span><u>›</u></div><div class=vr><span class="v ">3,631.99</span></div></div><div data-t=1><div class=k><span>FIFO 毛利（万元）</span><u>›</u></div><div class=vr><span class="v c">0.611</span></div></div><div data-t=1><div class=k><span>回款（万元）</span><u>›</u></div><div class=vr><span class="v ">13.249</span><span class="st g"><i></i>已回款</span></div></div><div data-t=1><div class=k><span>销项发票（万元）</span><u>›</u></div><div class=vr><span class="v ">13.249</span><span class="st g"><i></i>已开票</span></div></div></div><div class="sec gs-pane"><div class=sech><span>分规格</span></div><div class="sp h"><div>规格</div><div>吨</div><div>结算价（元/吨）</div><div>金额（万元）</div></div><div class="sp r"><div>Φ16×12米<span class=ch>›</span></div><div>9.120</div><div>3,640.00</div><div>3.320</div></div><div class="sp r"><div>Φ22×12米<span class=ch>›</span></div><div>9.385</div><div>3,628.00</div><div>3.405</div></div><div class="sp r"><div>Φ28×12米<span class=ch>›</span></div><div>8.974</div><div>3,626.00</div><div>3.254</div></div><div class="sp r"><div>Φ32×12米<span class=ch>›</span></div><div>9.000</div><div>3,634.00</div><div>3.271</div></div><div class="sp r t"><div>合计</div><div>36.479</div><div>3,631.99</div><div>13.249</div></div></div><div class="sec gs-pane"><div class=sech><span>单据</span></div><div class=tl><div class=th><div></div><div>单据</div><div>日期</div><div>处理人</div><div></div></div><div class="ti first"><div><span class="bead g"></span></div><div><div class=nmx>需用计划</div><div class=cd>JH-202610-018</div></div><div class=dt>10-22</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>提货单</div><div class=cd>SJTH-202610-017</div></div><div class=dt>10-24</div><div class=wh>库管</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>销售结算</div><div class=cd>XS-202610-017</div></div><div class=dt>10-24</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>回款</div><div class=cd>已回款 13.249 万元</div></div><div class=dt>10-22</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti last"><div><span class="bead g"></span></div><div><div class=nmx>销项发票</div><div class=cd>NO.00417836</div></div><div class=dt>10-25</div><div class=wh>业务经理</div><div class=cv>›</div></div></div></div><div style="height:12px"></div></div></div><div class=ft><div class=go>单据详情 ›</div></div></div><div class=mask2></div><div class="gs lay"><div class=handle></div><div class=lt><b>FIFO 毛利</b><span class=big>0.611<i>万元</i></span></div><div class="gs-pane eqb"><div class="blk "><div class=k>销售金额（万元）</div><div class=n>13.249</div></div><div class=op>−</div><div class="blk "><div class=k>FIFO 成本（万元）</div><div class=n>12.638</div></div><div class=op>＝</div><div class="blk r"><div class=k>毛利（万元）</div><div class=n>0.611</div></div></div><p class=why>毛利率 4.61%，最早配到 003 批。</p><div class="gs-pane pn"><div class=gfx><div class="stk"><div class="first" style="flex:9.120 0 0" data-t="9.120">003</div><div class="" style="flex:6.000 0 0" data-t="6.000">004</div><div class="" style="flex:5.100 0 0" data-t="5.100">005</div><div class="" style="flex:8.974 0 0" data-t="8.974">007</div><div class="" style="flex:3.000 0 0" data-t="3.000">001</div><div class="" style="flex:4.285 0 0" data-t="4.285">002</div></div></div><div class="bt h"><div>批次</div><div>入库日</div><div>吨</div><div>进价<br>（元/吨）</div><div>成本（元）</div></div><div class="bt r"><div>R-202609-003</div><div>09-12</div><div>9.120</div><div>3,458.00</div><div>31,536.96</div></div><div class="bt r"><div>R-202609-004</div><div>09-14</div><div>6.000</div><div>3,468.00</div><div>20,808.00</div></div><div class="bt r"><div>R-202609-005</div><div>09-16</div><div>5.100</div><div>3,462.00</div><div>17,656.20</div></div><div class="bt r"><div>R-202609-007</div><div>09-19</div><div>8.974</div><div>3,465.00</div><div>31,094.91</div></div><div class="bt r"><div>R-202610-001</div><div>10-01</div><div>3.000</div><div>3,472.00</div><div>10,416.00</div></div><div class="bt r"><div>R-202610-002</div><div>10-03</div><div>4.285</div><div>3,470.00</div><div>14,868.95</div></div><div class="bt t"><div>合计</div><div></div><div>36.479</div><div>3,464.49</div><div>126,381.02</div></div></div><div class=chrow><span class=chipd>SJTH-202610-017<u style="text-decoration:none">›</u></span><span class=chipd>入库批次 6 批<u style="text-decoration:none">›</u></span></div></div></div></div><div class=side><b>对应</b>Fable 问106-21 ② 与问106-32<b>讲解层</b>等式条、一句话、堆叠条＋批次数格表、单据芯片；降级帧见下<div class=thumb><div class=cap>降级帧（减弱透明度）</div><div class=tz><div class="ph lite"><div class=bk><div class=pg style="top:-240px"><div class=srch>单号 / 车号 / 客户 / 规格</div><div class=seg><div class=on>出入库流水</div><div>库存台账</div></div><div class=mrow><div class=mp>2026年10月</div><div class=mp>客户</div><div class=mp>规格</div></div><div class=chips><div class="chip on">全部</div><div class=chip>未回款</div><div class=chip>未开票</div><div class=chip>卡住超 7 天</div></div><div class="sum glass"><div><span class=l>行数</span><span class=v>5</span></div><div><span class=l>合计（吨）</span><span class=v>161.774</span></div><div><span class=l>销售（万元）</span><span class=v>44.183</span></div><div><span class=l>采购（万元）</span><span class=v>13.834</span></div></div><div class=day>10月24日</div><div class="grp glass"><div class=row><div class=rl1><div class=cust>山西翔恒商贸有限公司</div><div class=wt>36.479<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋MF4286</span><span class="pill ">待销售结算</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 a">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>13.249</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,631.99</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div><div class=row><div class=rl1><div class=cust>太原晟泰建材有限公司</div><div class=wt>28.760<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋AK7392</span><span class="pill done">已完成</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 g">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>10.438</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,629.50</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div><div class=row><div class=rl1><div class=cust>晋中保供项目部</div><div class=wt>31.205<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋K5C218</span><span class="pill ">待库管确认</span></div><div class=beads><span class="bd2 a">¥</span><span class="bd2 a">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>11.312</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,624.97</div></div><div><div class=k>业务经理</div><div class="n t">王建伟</div></div></div></div><div class=row><div class=rl1><div class=cust>建龙集团山西建龙有限公司</div><div class=wt>40.012<i>吨</i></div></div><div class=rl2><div class=lf><span class=rin>入</span><span class=plate>晋D8Q630</span><span class="pill ">待采购结算</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>采购金额（万元）</div><div class=n>13.834</div></div><div><div class=k>采购单价（元/吨）</div><div class=n>3,457.50</div></div><div><div class=k>供应商</div><div class="n t">建龙集团</div></div></div></div><div class=row><div class=rl1><div class=cust>吕梁鑫源钢贸有限公司</div><div class=wt>25.318<i>吨</i></div></div><div class=rl2><div class=lf><span class=plate>晋J2N915</span><span class="pill done">已完成</span></div><div class=beads><span class="bd2 g">¥</span><span class="bd2 g">票</span></div></div><div class=ng style="grid-template-columns:1.1fr 1.1fr .9fr"><div><div class=k>销售金额（万元）</div><div class=n>9.184</div></div><div><div class=k>结算单价（元/吨）</div><div class=n>3,627.50</div></div><div><div class=k>业务经理</div><div class="n t">杨晓锋</div></div></div></div></div></div><div class=tb><span>审批</span><span>看板</span><span class=on>流水</span><span>我的</span></div><div class=nbg></div></div><div class=sb><span>9:41</span><span>●●● 71</span></div><div class=nav>流水</div><div class=cap2></div><div class=mask></div><div class="gs gsheet lite"><div class=hd><div class=handle></div><div class=hrow><span class=plate>晋MF4286</span><span class="pill done">已完成</span></div></div><div class=area data-scroll="40"><div><div class=cu>山西翔恒商贸有限公司</div><div class=meta><div><div class=k>单号</div><div class=n>SJTH-202610-017</div></div><div><div class=k>业务日期</div><div class=n>2026-10-24</div></div><div><div class=k>业务经理</div><div class=n>杨晓锋</div></div></div><div class="six gs-pane"><div data-t=1><div class=k><span>吨数（吨）</span><u>›</u></div><div class=vr><span class="v ">36.479</span></div></div><div data-t=1><div class=k><span>销售金额（万元）</span><u>›</u></div><div class=vr><span class="v c">13.249</span></div></div><div data-t=1><div class=k><span>结算单价（元/吨）</span><u>›</u></div><div class=vr><span class="v ">3,631.99</span></div></div><div data-t=1><div class=k><span>FIFO 毛利（万元）</span><u>›</u></div><div class=vr><span class="v c">0.611</span></div></div><div data-t=1><div class=k><span>回款（万元）</span><u>›</u></div><div class=vr><span class="v ">13.249</span><span class="st g"><i></i>已回款</span></div></div><div data-t=1><div class=k><span>销项发票（万元）</span><u>›</u></div><div class=vr><span class="v ">13.249</span><span class="st g"><i></i>已开票</span></div></div></div><div class="sec gs-pane"><div class=sech><span>分规格</span></div><div class="sp h"><div>规格</div><div>吨</div><div>结算价（元/吨）</div><div>金额（万元）</div></div><div class="sp r"><div>Φ16×12米<span class=ch>›</span></div><div>9.120</div><div>3,640.00</div><div>3.320</div></div><div class="sp r"><div>Φ22×12米<span class=ch>›</span></div><div>9.385</div><div>3,628.00</div><div>3.405</div></div><div class="sp r"><div>Φ28×12米<span class=ch>›</span></div><div>8.974</div><div>3,626.00</div><div>3.254</div></div><div class="sp r"><div>Φ32×12米<span class=ch>›</span></div><div>9.000</div><div>3,634.00</div><div>3.271</div></div><div class="sp r t"><div>合计</div><div>36.479</div><div>3,631.99</div><div>13.249</div></div></div><div class="sec gs-pane"><div class=sech><span>单据</span></div><div class=tl><div class=th><div></div><div>单据</div><div>日期</div><div>处理人</div><div></div></div><div class="ti first"><div><span class="bead g"></span></div><div><div class=nmx>需用计划</div><div class=cd>JH-202610-018</div></div><div class=dt>10-22</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>提货单</div><div class=cd>SJTH-202610-017</div></div><div class=dt>10-24</div><div class=wh>库管</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>销售结算</div><div class=cd>XS-202610-017</div></div><div class=dt>10-24</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti"><div><span class="bead g"></span></div><div><div class=nmx>回款</div><div class=cd>已回款 13.249 万元</div></div><div class=dt>10-22</div><div class=wh>业务经理</div><div class=cv>›</div></div><div class="ti last"><div><span class="bead g"></span></div><div><div class=nmx>销项发票</div><div class=cd>NO.00417836</div></div><div class=dt>10-25</div><div class=wh>业务经理</div><div class=cv>›</div></div></div></div><div style="height:12px"></div></div></div><div class=ft><div class=go>单据详情 ›</div></div></div><div class=mask2></div><div class="gs lay lite"><div class=handle></div><div class=lt><b>FIFO 毛利</b><span class=big>0.611<i>万元</i></span></div><div class="gs-pane eqb"><div class="blk "><div class=k>销售金额（万元）</div><div class=n>13.249</div></div><div class=op>−</div><div class="blk "><div class=k>FIFO 成本（万元）</div><div class=n>12.638</div></div><div class=op>＝</div><div class="blk r"><div class=k>毛利（万元）</div><div class=n>0.611</div></div></div><p class=why>毛利率 4.61%，最早配到 003 批。</p><div class="gs-pane pn"><div class=gfx><div class="stk"><div class="first" style="flex:9.120 0 0" data-t="9.120">003</div><div class="" style="flex:6.000 0 0" data-t="6.000">004</div><div class="" style="flex:5.100 0 0" data-t="5.100">005</div><div class="" style="flex:8.974 0 0" data-t="8.974">007</div><div class="" style="flex:3.000 0 0" data-t="3.000">001</div><div class="" style="flex:4.285 0 0" data-t="4.285">002</div></div></div><div class="bt h"><div>批次</div><div>入库日</div><div>吨</div><div>进价<br>（元/吨）</div><div>成本（元）</div></div><div class="bt r"><div>R-202609-003</div><div>09-12</div><div>9.120</div><div>3,458.00</div><div>31,536.96</div></div><div class="bt r"><div>R-202609-004</div><div>09-14</div><div>6.000</div><div>3,468.00</div><div>20,808.00</div></div><div class="bt r"><div>R-202609-005</div><div>09-16</div><div>5.100</div><div>3,462.00</div><div>17,656.20</div></div><div class="bt r"><div>R-202609-007</div><div>09-19</div><div>8.974</div><div>3,465.00</div><div>31,094.91</div></div><div class="bt r"><div>R-202610-001</div><div>10-01</div><div>3.000</div><div>3,472.00</div><div>10,416.00</div></div><div class="bt r"><div>R-202610-002</div><div>10-03</div><div>4.285</div><div>3,470.00</div><div>14,868.95</div></div><div class="bt t"><div>合计</div><div></div><div>36.479</div><div>3,464.49</div><div>126,381.02</div></div></div><div class=chrow><span class=chipd>SJTH-202610-017<u style="text-decoration:none">›</u></span><span class=chipd>入库批次 6 批<u style="text-decoration:none">›</u></span></div></div></div></div></div></div></div><script>
+window.addEventListener('load',function(){
+ document.querySelectorAll('.area').forEach(function(a){var s=a.getAttribute('data-scroll');if(s==='end')a.scrollTop=1e5;else a.scrollTop=+s||0;});
+ var o={ovf:0,hot:0,dot:0,glass:0,sheetH:0,areaScroll:0,tint:0,gfx:0,long:0,mask:0,css:0};
+ document.querySelectorAll('.ph').forEach(function(p){
+  var lite=p.classList.contains('lite'),old=p.classList.contains('old'),th=!!p.closest('.thumb');
+  p.querySelectorAll('.n,.v,.cust,.nmx,.cd,.dt,.wh,.sp>div,.dl>div,.eq .n,.k,.eqb .n,.eqb .k,.bt>div,.chipd,.ax .nd,.dvr .lb,.dvz .vl,.mini .n').forEach(function(e){if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).textOverflow!=='ellipsis')o.ovf++;});
+  if(!th)p.querySelectorAll('.ti,.sp.r,.kbtn,.chip,.chipd,.ft .go,.dif,.six>div[data-t]').forEach(function(e){if(e.getBoundingClientRect().height<43.5)o.hot++;});
+  if(!old&&/·/.test(p.innerText))o.dot++;
+  var s=p.querySelector('.sheet,.gsheet');if(s){var b=s.getBoundingClientRect();if(!th&&b.height>715.5)o.sheetH++;}
+  var g=p.querySelector('.gs,.sheet,.glass');if(g){var bf=getComputedStyle(g).backdropFilter||getComputedStyle(g).webkitBackdropFilter||'none';if(lite&&bf!=='none')o.glass++;if(!lite&&!old&&bf==='none')o.glass++;}
+  if(!old){var neu=function(c){var m=c.match(/rgba?\(([^)]+)\)/g)||[];return m.every(function(x){var n=x.replace(/rgba?\(|\)/g,'').split(/[ ,\/]+/).map(Number);if(n.length>3&&n[3]===0)return true;return Math.max(n[0],n[1],n[2])-Math.min(n[0],n[1],n[2])<=8;});};
+   p.querySelectorAll('.sheet,.sheet *,.gsheet,.gsheet *,.lay,.lay *').forEach(function(e){if(e.closest('.kbtn,.pill,.tag,.badge,.rin,.bead,.st,.plate,.handle,.chipd,.gfx,.bd'))return;var cs=getComputedStyle(e);if(!neu(cs.backgroundColor)||!neu(cs.backgroundImage))o.tint++;});
+   p.querySelectorAll('.mask,.mask2').forEach(function(e){var m=getComputedStyle(e).backgroundColor.match(/rgba?\(([^)]+)\)/);var n=m[1].split(/[ ,\/]+/).map(Number);var al=n.length>3?n[3]:1;if(al>0.1801)o.mask++;});
+   if(p.querySelector('.gs')){if(!p.querySelector('.eqb,.dv,.ax,.stk,.tl'))o.gfx++;p.querySelectorAll('.lay').forEach(function(l){if(!l.querySelector('.eqb')||!l.querySelector('.dv,.ax,.stk'))o.gfx++;});}
+   p.querySelectorAll('.lay p').forEach(function(e){if(e.innerText.replace(/\s/g,'').length>28)o.long++;});
+   p.querySelectorAll('.gs').forEach(function(e){if(!e.classList.contains('lite')&&getComputedStyle(e).borderTopLeftRadius==='0px')o.css++;});}
+  var a=p.querySelector('.area');if(a&&a.scrollHeight>a.clientHeight)o.areaScroll=Math.max(o.areaScroll,a.scrollHeight-a.clientHeight);
+ });
+ document.body.setAttribute('data-chk',JSON.stringify(o));});</script></body>

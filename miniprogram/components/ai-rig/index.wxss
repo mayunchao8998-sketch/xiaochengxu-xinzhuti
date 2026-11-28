@@ -37,3 +37,4 @@
 /* ── 点头一次（答完最后一个字）── */
 .rig.nod.live .hd{ animation:rignod 1s ease-in-out 1; }
 @keyframes rignod{ 0%{ transform:none; } 25%{ transform:rotate(6deg); } 50%{ transform:none; } 75%{ transform:rotate(5deg); } 100%{ transform:none; } }
+@media (prefers-reduced-motion:reduce){view,text,image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;}}

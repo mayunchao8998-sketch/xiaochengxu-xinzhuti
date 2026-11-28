@@ -1,0 +1,89 @@
+/* 2026-10-17 P84 拍单据：识别中（边缘彩光）、识别结果（不一致格标黄）、出处抽屉；.lite 实底无模糊。间距全取 8rpx 倍数，热区 ≥88rpx */
+/* 问788：渐变原先画在 page 上、只撑一屏（min-height:100vh），往下滑到一屏处渐变重头再来＝横向色缝；改为固定在视口的独立底层，滚动长度不影响，颜色、渐变值不变 */
+page{ background:#EDEAE8; }
+.pgbg{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none; background:linear-gradient(160deg,#DCE0EA 0%,#EDEAE8 38%,#EDE9E3 70%,#DCE4DC 100%); }
+.sp{ min-height:100vh; padding:32rpx 32rpx 0; box-sizing:border-box; }
+.edge{ position:fixed; left:0; right:0; top:0; bottom:0; pointer-events:none; z-index:5; border-radius:0; box-shadow:inset 0 0 64rpx 8rpx rgba(150,130,230,.45), inset 0 0 160rpx 0 rgba(240,150,200,.28); animation:edg 4s ease-in-out infinite; }
+.edge .eg{ position:absolute; left:0; right:0; top:0; bottom:0; background:conic-gradient(from 0deg,rgba(255,160,200,.18),rgba(150,170,255,.18),rgba(160,230,200,.18),rgba(255,160,200,.18)); animation:spin 8s linear infinite; opacity:.5; }
+@keyframes edg{ 0%,100%{opacity:.7} 50%{opacity:1} }
+@keyframes spin{ to{ transform:rotate(360deg) } }
+.doc{ position:relative; margin:32rpx 0 0; height:720rpx; border-radius:32rpx; overflow:hidden; background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 16rpx 48rpx -16rpx rgba(40,30,20,.18); }
+.dimg{ position:absolute; left:32rpx; right:32rpx; top:32rpx; bottom:32rpx; width:auto; height:auto; }
+.scan{ position:absolute; left:0; right:0; top:40%; height:160rpx; background:linear-gradient(180deg,rgba(255,150,210,0),rgba(140,160,255,.5),rgba(255,150,210,0)); filter:blur(8rpx); animation:scn 2.4s ease-in-out infinite; }
+@keyframes scn{ 0%{ top:8% } 50%{ top:60% } 100%{ top:8% } }
+.rt{ margin-top:48rpx; text-align:center; font-size:32rpx; line-height:42rpx; color:#23272B; }
+.cbtn{ display:flex; align-items:center; justify-content:center; width:200rpx; height:88rpx; margin:32rpx auto 0; border-radius:44rpx; font-size:32rpx; color:#23272B; background:rgba(255,255,255,.78); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 0.5px rgba(60,50,40,.1); }
+.rc{ padding:16rpx 32rpx 8rpx; border-radius:32rpx; background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.62)); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 0.5px rgba(60,50,40,.08), 0 12rpx 32rpx -12rpx rgba(40,30,20,.14); }
+.rh, .rr{ display:flex; align-items:center; min-height:88rpx; }
+.rh{ font-size:24rpx; line-height:32rpx; color:#8A8F96; }
+.hk{ flex:1; }
+.hv{ width:200rpx; text-align:right; }
+.rr{ font-size:32rpx; line-height:42rpx; color:#23272B; border-top:0.5px solid rgba(60,50,40,.08); }
+.rr.bad .rv{ color:#7A5A12; }
+.rr.bad{ margin:0 -16rpx; padding:0 16rpx; border-radius:24rpx; background:rgba(246,226,170,.62); border-top-color:transparent; }
+.rk{ flex:1; display:flex; align-items:center; min-width:0; white-space:nowrap; }
+.src{ flex:none; display:flex; align-items:center; white-space:nowrap; margin-left:16rpx; padding:0 24rpx; height:48rpx; border-radius:24rpx; font-size:24rpx; color:#516180; background:rgba(120,126,134,.16); position:relative; }
+.src::after{ content:''; position:absolute; left:-8rpx; right:-8rpx; top:-20rpx; bottom:-20rpx; }
+.rv{ width:200rpx; font-weight:500; text-align:right; font-variant-numeric:tabular-nums; word-break:break-all; }
+.foot{ position:fixed; left:32rpx; right:32rpx; bottom:calc(32rpx + env(safe-area-inset-bottom)); display:flex; gap:16rpx; z-index:20; }
+.b1, .b2{ display:flex; align-items:center; justify-content:center; height:96rpx; border-radius:16rpx; font-size:32rpx; }
+.b1{ width:200rpx; color:#23272B; background:rgba(255,255,255,.86); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 0.5px rgba(60,50,40,.1); }
+.b2{ flex:1; font-weight:500; color:var(--kink); text-shadow:var(--ts,0 1rpx 0 rgba(255,255,255,.6)); background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); position:relative; isolation:isolate; overflow:hidden; border:none; }
+.b2::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:var(--kmask);mask-image:var(--kmask);}
+.b2.full{ margin:24rpx 0 0; }
+.pad{ height:calc(96rpx + 64rpx + env(safe-area-inset-bottom)); }
+.fl{ padding-top:200rpx; text-align:center; }
+.ft{ font-size:32rpx; line-height:42rpx; color:#8A8F96; }
+.scrim{ position:fixed; left:0; right:0; top:0; bottom:0; background:transparent; z-index:60; }
+.sheet{ position:fixed; left:0; right:0; bottom:0; z-index:61; padding:16rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-radius:44rpx 44rpx 0 0; background:rgba(250,248,244,.8); backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
+.grab{ width:80rpx; height:8rpx; margin:0 auto 24rpx; border-radius:8rpx; background:rgba(60,66,72,.2); }
+.sht{ font-size:32rpx; line-height:44rpx; font-weight:500; color:#23272B; }
+.simg{ margin-top:16rpx; max-height:640rpx; overflow:hidden; border-radius:24rpx; background:rgba(120,126,134,.12); }
+.simg image{ width:100%; display:block; }
+.sp.lite .edge, .sp.lite .scan{ display:none; }
+.sp.lite .doc, .sp.lite .rc, .sp.lite .cbtn, .sp.lite .b1{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.sp.lite .rr.bad{ background:#F3EBCB; }
+.sp.lite .b2{ color:var(--kink); text-shadow:none; background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:none; backdrop-filter:none; }
+.sp.lite .sheet{ background:#FAFAF8; backdrop-filter:none; -webkit-backdrop-filter:none; }
+@media (prefers-reduced-motion:reduce){ .edge, .eg, .scan{ animation:none; } }
+
+/* 问088 L088／L101／L102：裁剪、质量门、入库单结果（青瓷染色玻璃，数格，.lite 降级）。间距 8rpx 倍数，热区 ≥88rpx */
+.cropw{ position:relative; margin:16rpx auto 0; overflow:visible; }
+.cropimg{ position:absolute; left:0; top:0; width:100%; height:100%; }
+.cropbox{ position:absolute; box-sizing:border-box; border:4rpx solid rgba(66,146,150,.9); border-radius:16rpx; box-shadow:0 0 0 1999rpx rgba(37,39,60,.38); pointer-events:none; }
+.chd{ position:absolute; width:88rpx; height:88rpx; transform:translate(-44rpx,-44rpx); }
+.chd::after{ content:''; position:absolute; left:28rpx; top:28rpx; width:32rpx; height:32rpx; border-radius:16rpx; background:rgba(66,146,150,.9); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.6); }
+.qdoc{ height:560rpx; margin-top:16rpx; }
+.qp{ margin:32rpx 0 0; padding:24rpx 32rpx; border-radius:32rpx; background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.62)); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 8rpx 32rpx -16rpx rgba(60,66,72,.2); }
+.qt{ display:flex; align-items:center; justify-content:space-between; min-height:64rpx; margin-bottom:8rpx; }
+.qtt{ font-size:28rpx; font-weight:500; color:#23272B; }
+.tk{ display:inline-flex; align-items:center; height:48rpx; padding:0 24rpx; border-radius:24rpx; font-size:24rpx; font-weight:500; white-space:nowrap; color:#1F5A5C; background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.42) 100%); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.7), inset 0 0 0 2rpx rgba(66,146,150,.4); }
+.tk.am{ color:#7A6540; background:rgba(122,101,64,.16); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.55); }
+.tk.rd{ color:#8A3F37; background:rgba(138,63,55,.14); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.55); }
+.qcells, .qcells2{ display:flex; margin-top:8rpx; }
+.qc{ flex:1; display:flex; flex-direction:column; align-items:center; padding:8rpx 0; border-left:0.5px solid rgba(60,66,72,.14); }
+.qc:first-child{ border-left:0; }
+.qk{ font-size:24rpx; line-height:32rpx; color:#5F6368; }
+.qv{ margin-top:8rpx; font-size:40rpx; line-height:48rpx; font-weight:500; color:#23272B; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.qtot{ margin-top:16rpx; padding-top:8rpx; border-top:0.5px solid rgba(60,66,72,.12); }
+.qbar{ position:fixed; left:32rpx; right:32rpx; bottom:calc(32rpx + env(safe-area-inset-bottom)); display:flex; gap:24rpx; z-index:20; }
+.qb{ flex:1; display:flex; align-items:center; justify-content:center; height:96rpx; border-radius:16rpx; font-size:32rpx; font-weight:500; color:#3E5A4A; background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6)); box-shadow:inset 0 2rpx 0 rgba(255,255,255,.96), 0 6rpx 20rpx rgba(60,66,72,.1); }
+.qb.k{ color:#1F5A5C; background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%); box-shadow:inset 0 3rpx 0 rgba(255,255,255,.55), inset 0 0 0 2rpx rgba(66,146,150,.42); }
+.sp.lite .qp{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.sp.lite .qb{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.sp.lite .qb.k{ background:#CDE5E4; border:0; box-shadow:inset 0 0 0 2rpx rgba(66,146,150,.42); }
+.sp.lite .tk{ background:#E1F0EF; box-shadow:inset 0 0 0 2rpx rgba(24,88,92,.32); }
+.sp.lite .tk.am{ background:#F3EBCB; }
+.sp.lite .tk.rd{ background:#F3DCD8; }
+.sp.lite .cropbox{ box-shadow:0 0 0 1999rpx rgba(37,39,60,.5); }
+
+/* 问088补 L082 拍照时间、日期差、拍摄位置数格（qc-）：标签在上、数字在下；差 3 天以上标黄；.lite 实底 */
+.qc-meta{ display:flex; flex-wrap:wrap; margin:16rpx 0 0; padding:16rpx 0; border-radius:32rpx; background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.62)); box-shadow:inset 0 0 0 2rpx rgba(255,255,255,.7), 0 0 0 0.5px rgba(60,50,40,.1); }
+.qc-c{ width:50%; box-sizing:border-box; padding:16rpx 32rpx; }
+.qc-k{ display:block; font-size:24rpx; line-height:32rpx; color:#8A8F96; }
+.qc-v{ display:block; margin-top:8rpx; font-size:32rpx; line-height:40rpx; font-weight:500; color:#23272B; font-variant-numeric:tabular-nums; }
+.qc-c.warn .qc-v{ color:#7A5A12; }
+.qc-c.warn{ background:rgba(246,226,170,.62); border-radius:24rpx; }
+.qc-lb{ display:flex; gap:16rpx; margin-top:24rpx; }
+.sp.lite .qc-meta{ background:#FAFAF8; box-shadow:none; border:0.5px solid rgba(60,66,72,.22); }
+.sp.lite .qc-c.warn{ background:#F3EBCB; }

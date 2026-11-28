@@ -1,0 +1,62 @@
+/* 建议结果账 + 详情（N09，2026-10-16 照编号预览 N09）：玻璃卡不套卡，数字一律数格，.lite 降级为实底 */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); background:transparent; }
+.card{ position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); border:none; box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet); }
+.tip{ text-align:center; color:var(--gray); font-size:var(--fs-2); padding:96rpx 0; }
+.tip.err{ color:var(--red); padding:32rpx 24rpx; line-height:1.4; text-align:left; }
+.seg{ margin:8rpx 0 32rpx; }   /* 2026-10-31 问282-64d：分段走 app.wxss 共享轨道 .segt／.segi（灰容器＋白选中），本页只留外距 */
+.sec{ font-size:var(--fs-2); font-weight:600; color:var(--gray); margin-bottom:24rpx; }
+.grid4,.grid3{ display:flex; }
+.g1{ flex:1 1 auto; min-width:0; }
+.g1 + .g1{ padding-left:24rpx; border-left:1rpx solid var(--line); }
+.g1.c{ text-align:center; }
+.gk{ font-size:var(--fs-1); color:var(--gray); }
+.gv{ margin-top:8rpx; font-size:var(--fs-4); font-weight:600; color:var(--numink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.gv.am{ color:var(--warnfg); }
+.gu{ font-size:var(--fs-1); font-weight:400; color:var(--gray2); margin-left:8rpx; }
+.row{ display:flex; align-items:center; padding:24rpx 0; border-top:1rpx solid var(--line); }
+.rl{ flex:1; min-width:0; }
+.rt{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.rs{ margin-top:8rpx; font-size:var(--fs-2); color:var(--gray); font-variant-numeric:tabular-nums; }
+.tag{ flex:none; margin-left:24rpx; padding:8rpx 24rpx; border-radius:999rpx; font-size:var(--fs-1); color:var(--gray); background:rgba(255,255,255,.62); box-shadow:var(--sh-ring); }
+.tag.ok{ color:var(--sand-11); background:rgba(170,196,176,.42); box-shadow:none; }
+.tag.warm{ color:var(--warnfg); background:rgba(214,190,150,.42); box-shadow:none; }
+.step{ display:flex; align-items:center; padding:24rpx 0; border-top:1rpx solid var(--line); }
+.step:first-of-type{ border-top:none; }
+.no{ flex:none; width:56rpx; height:56rpx; line-height:56rpx; text-align:center; border-radius:50%; font-size:var(--fs-2); color:var(--gray); background:rgba(120,108,92,.12); margin-right:24rpx; }
+.no.warm{ color:var(--warnfg); background:rgba(214,190,150,.5); }
+.sl{ flex:1; min-width:0; }
+.st{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.ss{ margin-top:8rpx; font-size:var(--fs-1); color:var(--gray); font-variant-numeric:tabular-nums; }
+.ss.big{ font-size:var(--fs-2); color:var(--numink); }
+.nrow{ display:flex; align-items:center; margin-top:32rpx; padding-top:24rpx; border-top:1rpx solid var(--line); }
+.nv{ font-size:var(--fs-3); font-weight:600; color:var(--numink); }
+.empty{ text-align:center; color:var(--gray); font-size:var(--fs-2); padding:48rpx 0 24rpx; }
+.lite .card{ backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(255,255,255,.96); box-shadow:var(--sh-ring),var(--sh-float); }
+.lite .tag{ background:rgba(255,255,255,.96); }
+
+/* 2026-10-17 Q10 错题：行＝题目｜岗位面，下接琥珀色原因标签；详情三张玻璃卡 */
+.wrow{ padding:24rpx 0; border-top:1rpx solid var(--line); }
+.wrow:first-child{ border-top:none; }
+.wtop{ display:flex; flex-direction:column; align-items:flex-start; }   /* 问385-16：题目独占整行，岗位面落到下一行，不再把题目挤成一字宽竖排 */
+.wq{ align-self:stretch; min-width:0; font-size:var(--fs-3); font-weight:600; color:var(--numink); line-height:1.4; }
+.wface{ flex:none; margin-top:8rpx; margin-left:0; font-size:var(--fs-1); color:var(--gray); }
+.wtags{ display:flex; flex-wrap:wrap; margin-top:16rpx; }
+.wtag{ margin:0 16rpx 8rpx 0; padding:8rpx 16rpx; border-radius:24rpx; font-size:var(--fs-1); font-weight:600; color:var(--sand-11); background:rgba(214,190,150,.42); color:var(--warnfg); }   /* 问282：回改前琥珀（落地B2 行288／308：详情页口径／数字／格式标签琥珀） */
+.dtx{ font-size:var(--fs-2); line-height:1.4; color:var(--numink); word-break:break-all; white-space:pre-wrap; }
+.frow{ display:flex; align-items:flex-start; padding:16rpx 0; }
+.fw{ flex:1; min-width:0; margin-left:16rpx; font-size:var(--fs-1); color:var(--gray); line-height:1.4; word-break:break-all; }
+
+/* 10-17 间距：可点元素热区撑到 88rpx（伪元素向外撑，版面不变） */
+.wrow{ position:relative; }
+.wrow::after{ content:''; position:absolute; left:0; right:0; top:-2rpx; bottom:-2rpx; }
+
+/* 10-17 间距：长数据不挤不叠（数格可换行，名称两行内换行，标签不折行） */
+.rt,.rs,.wq,.st,.ss{ min-width:0; word-break:break-all; }
+.tag,.wtag,.sg{ white-space:nowrap; }
+.grid4,.grid3{ flex-wrap:wrap; row-gap:16rpx; }
+
+.rty{ display:flex; align-items:center; justify-content:center; min-width:176rpx; min-height:88rpx; margin:16rpx 0 0; font-size:var(--fs-2); font-weight:600; color:var(--red); }
+
+/* 落地B2 行289／309：*/
+.hg{ margin:8rpx 0 32rpx; }
+.wtags .wtag{ padding:0; border-radius:0; background:none; color:var(--warnfg); font-weight:400; }

@@ -52,6 +52,23 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(strip(null) === null, 'null 原样');
   ok(strip(5) === 5 && strip('x') === 'x' && strip(false) === false, '数字/字符串/布尔 原样');
 
+  console.log('\n⑧ setWhole（2026-10-12）：整体写对象用 _.set，先净化 undefined；null / 数组 / Date 原样');
+  const sw = api._setWhole, stubSdk = sdk;
+  const dtw = new Date();
+  ok(sw(null) === null && sw(undefined) === undefined && sw(5) === 5 && sw(dtw) === dtw, 'null / undefined / 标量 / Date 原样返回，不包 _.set');
+  { const arr = [1, undefined]; ok(sw(arr) === arr, '数组原样返回（不包 _.set）'); }
+  { const w = sw({ a: 1, b: undefined, c: { d: undefined, e: null } });
+    S.d107 = [{ _id: 'w1', f: null }];
+    const flat0 = stubSdk.__FLATTEN; stubSdk.__FLATTEN = true;
+    let thrown = null;
+    try { await rawdb.collection('d107').doc('w1').update({ data: { f: w } }); } catch (e) { thrown = e; }
+    stubSdk.__FLATTEN = flat0;
+    ok(!thrown && eq(S.d107[0].f, { a: 1, c: { e: null } }), 'f 原为 null：包 _.set 后整体写成对象，undefined 键已净化，null 保留（' + (thrown ? thrown.message : JSON.stringify(S.d107[0].f)) + '）'); }
+  { const w = sw({ x: 1 }), same = strip({ data: w }).data;
+    S.d107 = [{ _id: 'w2', f: { old: 1, keep: 2 } }];
+    await rawdb.collection('d107').doc('w2').update({ data: { f: same } });
+    ok(eq(S.d107[0].f, { x: 1 }), '净化层（stripUndef）不拆 _.set 命令；整体替换，旧子键不残留'); }
+
   console.log(bad ? '\nd107 不通过：' + bad + ' 项' : '\nd107 通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('drv 崩了', e); process.exit(1); });

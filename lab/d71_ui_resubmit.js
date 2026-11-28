@@ -23,9 +23,10 @@ Object.assign(globalThis.wx, {
 const realCall = (a, d) => { as(CUR); return api.main(Object.assign({ action: a }, d || {})).then(r => r.ok ? r.data : Promise.reject(new Error(r.msg))); };
 
 function seed() {
+  // 问1081：load.js 给客户补的默认单位是「物资贸易总部」（寄存单位），问1004-74 起客户按所属寄存单位取账、落到本部账（本演练只种了自营库存）；显式写自营单位，测的仍是连提两张,（下面 users 第一行）
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 'g', _openid: 'o-g', name: '立昂采购', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' },
+    { _id: 'g', _openid: 'o-g', name: '立昂采购', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司', orgUnit: '贸易分公司' },
     { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
     { _id: 'b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' }];
   S.orders = [seedstock.order()]; S.plans = []; S.requests = []; S.oplogs = []; S.counters = []; S.config = [];
@@ -46,10 +47,10 @@ function fill(pg, w, price) {
   CUR = 'o-g'; store.user_role = 'guest';
   const pg = mkPage('pages/plan/index.js', { call: realCall, askNotice: async () => true, alert: (t, e) => console.log('    弹窗：' + t + ' ' + (e && e.message)) });
   pg.onLoad({}); pg.onShow(); await wait(30);
-  fill(pg, 23.427, 3250); pg.submit(); await wait(50);
+  fill(pg, 23.427, 3250); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok(S.plans.length === 1, '第一张提交成功');
   ok(pg.data.submitting === false, '提交完按钮恢复（submitting=' + pg.data.submitting + '）');
-  fill(pg, 25.1, 3260); pg.submit(); await wait(50);
+  fill(pg, 25.1, 3260); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   ok(S.plans.length === 2, '第二张也能提交（现有 ' + S.plans.length + ' 张）');
   ok(pg.data.submitting === false, '第二张提交完按钮也恢复');
 
@@ -60,14 +61,14 @@ function fill(pg, w, price) {
   for (const p of S.plans.slice()) {
     sp.setData({ editPlanId: p._id, editMode: 'confirm', editCode: p.schemeCode || '', customerName: p.customerName || '山西立昂钢铁有限公司' });
     fill(sp, p.totalWeight, 3300);
-    sp.submit(); await wait(50);
+    sp.submit(); await wait(50); if (sp.data.summaryShow) { sp.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
     ok(S.plans.find(x => x._id === p._id).status === 'pending', '确认 ' + p.totalWeight + ' 吨那张 → 已送领导（按钮 submitting=' + sp.data.submitting + '）');
   }
 
   console.log('\n══ 业务经理：计划页「认领」连着认两张 ══');
   CUR = 'o-g'; store.user_role = 'guest';
-  fill(pg, 26.2, 3270); pg.submit(); await wait(50);
-  fill(pg, 27.3, 3280); pg.submit(); await wait(50);
+  fill(pg, 26.2, 3270); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
+  fill(pg, 27.3, 3280); pg.submit(); await wait(50); if (pg.data.summaryShow) { pg.confirmSummary(); await wait(50); }   // 2026-09-24 第 7 批 F3：新提计划先出核对摘要
   const pool = S.plans.filter(p => p.status === 'customer_submitted').map(p => p._id);
   ok(pool.length === 2, '客户又提了两张待认领');
   CUR = 'o-s'; store.user_role = 'sales';
@@ -80,7 +81,7 @@ function fill(pg, w, price) {
 
   console.log('\n══ 领导：审批页连着批两张 ══');
   CUR = 'o-b'; store.user_role = 'boss';
-  const ap = mkPage('pages/planapprove/index.js', { call: realCall, askNotice: async () => true, alert: (t, e) => console.log('    弹窗：' + t + ' ' + (e && e.message)) });
+  const ap = mkPage('pages/planapprove/logic.js', { call: realCall, askNotice: async () => true, alert: (t, e) => console.log('    弹窗：' + t + ' ' + (e && e.message)) });
   if (ap.onLoad) ap.onLoad({}); ap.onShow(); await wait(120);
   const n0 = S.plans.filter(p => p.status === 'pending').length;
   for (let k = 0; k < 2; k++) {

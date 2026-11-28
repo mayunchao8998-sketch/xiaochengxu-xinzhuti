@@ -1,0 +1,7 @@
+<view class="en {{lite ? 'lite' : ''}} {{mo}} {{plain ? 'plain' : ''}}" wx:if="{{show}}" bindtap="tap">
+  <view class="ic"><image class="ih" src="/images/ai-rig/ai-head.png" mode="aspectFit" /></view>
+  <view class="entry-label"><view class="nm"><text class="gbr">山晋</text>智能体建议</view><view class="sc" wx:if="{{scope}}">{{scope}}</view></view>
+  <view class="gap"></view>
+  <view class="cap" wx:if="{{cap}}">{{cap}}</view>
+  <view class="ar"><text class="zf"></text></view>
+</view>

@@ -1,0 +1,943 @@
+{
+ "version": 1,
+ "created": "2026-10-31",
+ "count": 54,
+ "items": [
+  {
+   "id": "R218",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "李杰出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "李杰"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问218 真机：被当成客户名答「没查到」"
+  },
+  {
+   "id": "R236a",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "闻喜库入库多少车？",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问236 真机：答「没查到」"
+  },
+  {
+   "id": "R236b",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今年至今",
+   "history": [
+    {
+     "role": "user",
+     "content": "闻喜库入库多少车？"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问236 真机：追问「今年至今」答「这个还查不了」"
+  },
+  {
+   "id": "R234a",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "闻喜库截止到目前，一共出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问234 真机：首问没认出「闻喜库」"
+  },
+  {
+   "id": "R234b",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "我说的是闻喜库，截止到目前，一共出了多少货",
+   "history": [
+    {
+     "role": "user",
+     "content": "一共出了多少货"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问234 真机追问原句（首问台账未录，按追问形态补）"
+  },
+  {
+   "id": "R232",
+   "grp": "真机错题",
+   "role": "admin",
+   "who": "o-a",
+   "q": "最近销售情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound",
+     "getSales"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问232／问196 真机：回答牛头不对马嘴"
+  },
+  {
+   "id": "L001",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "姚旭升出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L002",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "姚旭升这个月出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L003",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "小姚发了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·口语"
+  },
+  {
+   "id": "L004",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "姚旭升名下客户拿了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L005",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "姚旭升上个月出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L006",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "姚经理这周发了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·口语"
+  },
+  {
+   "id": "L007",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "姚旭升发货多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·省略主语"
+  },
+  {
+   "id": "L008",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "姚旭生出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·错别字"
+  },
+  {
+   "id": "L009",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "姚旭升出了多少获",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·错别字"
+  },
+  {
+   "id": "L010",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "李明辉这个月出了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "李明辉"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L011",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "张建国本月发了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "张建国"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L012",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "老张拉走了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "张建国"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·口语"
+  },
+  {
+   "id": "L013",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "刘海涛名下今天出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "刘海涛"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L014",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "姚旭升昨天发了多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {
+     "sales": "姚旭升"
+    },
+    "noArgs": [
+     "party"
+    ]
+   },
+   "source": "问166/167 出库按人·按人"
+  },
+  {
+   "id": "L015",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "这个月出库多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·时间段"
+  },
+  {
+   "id": "L016",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {},
+    "noArgs": []
+   },
+   "source": "问166/167 出库·时间段"
+  },
+  {
+   "id": "L017",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "上个月发了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·时间段"
+  },
+  {
+   "id": "L018",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天发了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·口语"
+  },
+  {
+   "id": "L019",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "这周出库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·口语"
+  },
+  {
+   "id": "L020",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "甲家客户有限公司这个月拿了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·按客户"
+  },
+  {
+   "id": "L021",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "乙家独有贸易有限公司提了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·按客户"
+  },
+  {
+   "id": "L022",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "提了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·省略主语"
+  },
+  {
+   "id": "L023",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "Φ18×9000 这个月出了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·按规格"
+  },
+  {
+   "id": "L024",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ16×9000 本月发了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·按规格"
+  },
+  {
+   "id": "L025",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "9月出库明细",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 出库·时间段"
+  },
+  {
+   "id": "L026",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天进了几车货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·时间段"
+  },
+  {
+   "id": "L027",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天到货多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·时间段"
+  },
+  {
+   "id": "L028",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天来了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·口语"
+  },
+  {
+   "id": "L029",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天卸了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·口语"
+  },
+  {
+   "id": "L030",
+   "grp": "领导题库",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "昨天到了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·时间段"
+  },
+  {
+   "id": "L031",
+   "grp": "领导题库",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "Φ18×9000 的入库批次",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getInboundBatches"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·按规格"
+  },
+  {
+   "id": "L032",
+   "grp": "领导题库",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "Φ16×9000 上一批进价多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getInboundBatches"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·按规格"
+  },
+  {
+   "id": "L033",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "进货节奏是不是慢了",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getInboundBatches"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·研判"
+  },
+  {
+   "id": "L034",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "昨天进了几辆货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·错别字"
+  },
+  {
+   "id": "L035",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "到货情况",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·省略主语"
+  },
+  {
+   "id": "L036",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "这个月进了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBizSummary"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·时间段"
+  },
+  {
+   "id": "L037",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周进货和出库各多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getBizSummary"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·时间段"
+  },
+  {
+   "id": "L038",
+   "grp": "领导题库",
+   "role": "admin",
+   "who": "o-a",
+   "q": "这两天到了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·口语"
+  },
+  {
+   "id": "L039",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "那前天呢",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 入库·追问"
+  },
+  {
+   "id": "L040",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "现在库里还有多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问166/167 库存·口语"
+  },
+  {
+   "id": "tool-getSellOrHold-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-k",
+   "q": "Φ18×9000 现在卖还是压 10 吨 3300",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSellOrHold"
+    ],
+    "denied": true
+   },
+   "source": "getSellOrHold·越权"
+  },
+  {
+   "id": "tool-exportFile-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-g",
+   "q": "导出本月出库表",
+   "history": [],
+   "exp": {
+    "tools": [
+     "exportFile"
+    ],
+    "denied": true
+   },
+   "source": "exportFile·越权"
+  },
+  {
+   "id": "tool-getMySales-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-k",
+   "q": "我这个月卖了多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMySales"
+    ],
+    "denied": true
+   },
+   "source": "getMySales·越权"
+  },
+  {
+   "id": "tool-getCustOverview-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-k",
+   "q": "甲家客户有限公司的客户全貌",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getCustOverview"
+    ],
+    "denied": true
+   },
+   "source": "getCustOverview·越权"
+  },
+  {
+   "id": "tool-getMyPlans-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-k",
+   "q": "我有哪些待审的计划",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMyPlans"
+    ],
+    "denied": true
+   },
+   "source": "getMyPlans·越权"
+  },
+  {
+   "id": "tool-getProfitRemind-denied",
+   "grp": "越权拒答",
+   "role": "denied",
+   "who": "o-k",
+   "q": "盈利提醒",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getProfitRemind"
+    ],
+    "denied": true
+   },
+   "source": "getProfitRemind·越权"
+  },
+  {
+   "id": "L039h",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "那前天呢",
+   "history": [
+    {
+     "role": "user",
+     "content": "这两天到了几车"
+    }
+   ],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问276-5 入库·追问（补上文）"
+  },
+  {
+   "id": "P2604",
+   "grp": "领导题库",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天出库多少吨",
+   "history": [],
+   "setup": "outlier260",
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": [],
+    "requery": true
+   },
+   "source": "问260-4：单日偏离近 30 天日均过大，回答须写「先查了…改查…」，近 7 天吨数有出处，日均不进回答"
+  }
+ ]
+}

@@ -20,7 +20,7 @@ const ROLES = ['guest', 'sales', 'keeper', 'purchase', 'boss', 'admin', 'wenxi']
     S.users = [{ _id: 'u', _openid: 'o-u', name: '测', role, status: 'active', company: '立昂' }];
     S.orders = []; S.plans = []; S.requests = []; S.prices = []; S.config = [];
     store.user_role = role;
-    for (const p of app.pages) {
+    for (const p of require('./apppages.js')(app)) {   // 含分包（09-28）
       const call = mode === 'fail' ? (() => Promise.reject(new Error('网络不好'))) : ((a, d) => { as('o-u'); return api.main(Object.assign({ action: a }, d || {})).then(r => r.ok ? r.data : Promise.reject(new Error(r.msg))); });
       let inst;
       try { inst = mkPage(p + '.js', { call, loadPriced: mode === 'fail' ? (() => Promise.reject(new Error('x'))) : undefined }); } catch (e) { continue; }

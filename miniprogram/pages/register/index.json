@@ -1,7 +1,9 @@
 {
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
     "brandload": "/components/brandload/index",
-    "sheet": "/components/sheet/index"
+    "sheet": "/components/sheet/index",
+    "orgsheet": "./orgsheet/index"
   },
   "navigationBarTitleText": "人员注册"
 }

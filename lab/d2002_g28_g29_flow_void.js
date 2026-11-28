@@ -1,0 +1,26 @@
+process.env.FIXED_NOW = "2026-10-12T02:00:00Z";
+const path = require("path");
+process.env.NODE_PATH = [path.join(__dirname, "node_modules"), path.join(__dirname, "vendor/node_modules")].join(path.delimiter);
+require("module").Module._initPaths();
+require("./clock_fixed");
+const F = require("./g22_fixture");
+const RT = require("../cloudfunctions/ai/remind_trend.js");
+let bad = 0, n = 0;
+const ok = (c, m) => { n++; console.log((c ? "  ✅ " : "  ❌ ") + m); if (!c) bad++; };
+const clone = x => JSON.parse(JSON.stringify(x));
+const run = (doc, o) => RT.serve(doc, Object.assign({ orders: F.orders(), today: "2026-10-12", credit: null, hour: 10, sentToday: 0 }, o || {}));
+const end = () => { console.log("\n" + (n - bad) + "/" + n + " 通过" + (bad ? "（有失败）" : "")); process.exit(bad ? 1 : 0); };
+// d2002 · G28 进销失衡 ＋ G29 改单作废：命中、排除项、门槛
+const doc = F.sealed(); let r = run(doc); const a = r.sections.g28, b = r.sections.g29;
+ok(a.hit && a.inTons === 150 && a.outTons === 90 && a.netTons === 60, "1 G28 进 150 出 90 净增 60（实得 " + a.inTons + "/" + a.outTons + "/" + a.netTons + "）");
+ok(a.alert.cells[3].k === "库存资金（万元）" && a.alert.source && a.alert.action, "1b G28 带库存资金、出处、处理建议");
+r = run(doc, { cfg: { g22_flowNetTons: 100 } });
+ok(!r.sections.g28.hit, "2 净增门槛 100 吨：不命中");
+ok(b.hit && b.count === 3 && b.tons === 30 && b.lossYuan === 1900, "3 G29 本周作废 3 单 30 吨掉利润 1,900（超卖作废、寄存货、上周作废都不计）（实得 " + b.count + "/" + b.tons + "/" + b.lossYuan + "）");
+ok(b.alert.cells[2].k === "掉的利润（元）" && b.alert.cells[2].tag === "估算" && !/估算/.test(b.alert.cells[2].v) && b.alert.cells[2].hot === true && /作废前毛利/.test(b.alert.source), "3b G29 估算是挂在「掉的利润」旁的标签、数格只放数字、琥珀数、带算法出处");
+ok(a.alert.cells.filter(c => c.hot).map(c => c.k).join() === "净增（吨）", "3c G28 只有净增是琥珀数（实得 " + a.alert.cells.filter(c => c.hot).map(c => c.k).join() + "）");
+const q = run(doc, { cfg: { g22_voidCount: 50, g22_flowNetTons: 9999 } }).sections;
+ok(!q.g28.hit && !q.g29.hit && q.g28.alert == null && q.g29.alert == null && q.g28.cells.length === 3 && q.g29.cells.length === 3 && q.g29.cells[0].k === "作废（单）", "3d 没触发：数格照出、不出卡片（G28 进/出/净增，G29 作废/吨数/利润）");
+r = run(doc, { cfg: { g22_voidCount: 4 } });
+ok(!r.sections.g29.hit, "4 作废条数门槛 4：不命中");
+end();

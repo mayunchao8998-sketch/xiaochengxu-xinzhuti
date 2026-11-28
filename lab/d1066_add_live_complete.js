@@ -1,0 +1,2 @@
+const assert=require('assert');const {mkPage}=require('./mpload');
+(async()=>{const calls=[];const p=mkPage('pages/add/index.js',{call:async a=>{calls.push(a);throw new Error('合成读取故障');}});p.data.isSalesView=true;p.data.heroTons='1286.400';p.loadSalesView();await new Promise(r=>setImmediate(r));assert.deepStrictEqual(calls,['qPageBoot'],'直播刷新也必须用完整同源读数，不能半截qFlow算0');assert.strictEqual(p.data.bootErr,true);assert.strictEqual(p.data.heroTons,'1286.400');console.log('d1066 入库业务视角增量刷新：完整服务端读数、失败不拿半截清0');})().catch(e=>{console.error(e);process.exitCode=1;});

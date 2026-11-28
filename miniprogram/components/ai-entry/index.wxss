@@ -1,0 +1,23 @@
+/* 问1124：本组件样式隔离，app.wxss 进不来——图标表与问806 关闭钮整套数在组件内再给一份（同一份数值） */
+@import "../../styles/icons.wxss";
+/* 山晋智能体建议·页顶入口行（22 §4）：一行玻璃，不套卡；.lite 实色降级 */
+.en{ display:flex;align-items:center;height:96rpx;margin:0 0 24rpx;padding:0;box-sizing:border-box;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none; }   /* 问1093-13（问910）：去卡改行内，无底无框无阴影，整行 96 可点 */
+.en.lite{ background:none;border:0;box-shadow:none; }
+/* 10-04 待办 T07：蓝帽小人头像（复用 images/ai-rig，.lite 同为静态头像） */
+.ic{ position:relative;overflow:hidden;width:48rpx;height:48rpx;border-radius:999rpx;margin-right:16rpx;flex-shrink:0;background:rgba(92,106,108,.10);color:var(--cel-ink);}
+.ih{ position:absolute;width:150%;height:200%;left:-26%;top:-12.6%; }
+.nm{ font-size:var(--fs-3);font-weight:600;color:var(--ink,#2A251C);white-space:nowrap; }
+.entry-label{ flex:1;min-width:0;display:flex;align-items:baseline; }
+.sc{ margin-top:0;margin-left:16rpx;font-size:var(--fs-1);color:var(--gray,#766F65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.gap{ flex:0 0 12rpx; }
+.cap{ flex-shrink:0;height:auto;line-height:40rpx;padding:0;border-radius:0;font-size:var(--fs-2);white-space:nowrap;background:none;color:var(--warnfg,#96601F); }
+.ar{ margin-left:16rpx;font-size:var(--fs-4);color:var(--gray,#766F65); }
+
+/* 问173：欢迎态推荐问第 5 行——无底无圆角，琥珀文字取代琥珀胶囊 */
+.en.plain{ height:88rpx;margin:0;padding:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0; }
+.en.plain .ic{ width:32rpx;height:32rpx;margin-right:16rpx; }
+.en.plain .nm{ font-size:var(--fs-2);font-weight:400; }
+.en.plain .sc{ display:none; }
+.en.plain .cap{ height:auto;line-height:40rpx;padding:0;border-radius:0;background:none;font-size:var(--fs-2);color:var(--warnfg,#96601F); }
+.en.plain .ar{ font-size:var(--fs-2); }
+.gbr{ background:linear-gradient(90deg,#F0647A 0%,#F59A57 32%,#C86BD6 66%,#5B6CF0 100%); -webkit-background-clip:text; background-clip:text; color:var(--ink); -webkit-text-fill-color:transparent; }   /* 问1093-14（问916）：「山晋」彩色字，取问700 落地值，无发光无描边 */

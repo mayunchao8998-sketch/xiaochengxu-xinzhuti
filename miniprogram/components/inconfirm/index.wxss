@@ -1,0 +1,19 @@
+/* 问1015／问1027：单位大块高 112、圆角 32，染色液态玻璃，字深灰（cel-ink，不青底青字）；数格标签在上数字在下；两键 88 高 */
+.icf-unit{ margin-top:16rpx; height:112rpx; border-radius:32rpx; padding:0 32rpx; display:flex; flex-direction:column; justify-content:center; box-sizing:border-box; color:var(--cel-ink);
+  background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.4)); box-shadow:var(--ksht); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+.icf-unit.lite{ background:#E1F0EF; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.icf-ul{ font-size:var(--fs-1); line-height:28rpx; }
+.icf-un{ font-size:var(--fs-4); line-height:56rpx; font-weight:600; white-space:nowrap; }
+.icf-grid{ margin-top:32rpx; }
+.icf-row{ display:flex; width:100%; margin-top:16rpx; }
+.icf-row:first-child{ margin-top:0; }
+.icf-c{ flex:1 1 0; min-width:0; }
+.icf-c.w2{ flex:2 1 0; }
+.icf-l{ font-size:var(--fs-1); line-height:32rpx; color:var(--sand-11); white-space:nowrap; }
+.icf-n{ margin-top:4rpx; font-size:var(--fs-2); line-height:40rpx; font-weight:600; color:var(--sand-12); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.icf-btns{ margin-top:32rpx; display:flex; padding-bottom:calc(34rpx + env(safe-area-inset-bottom)); }
+.icf-b{ flex:1 1 0; height:88rpx; border-radius:44rpx; display:flex; align-items:center; justify-content:center; font-size:var(--fs-2); font-weight:600; background:rgba(120,120,128,.14); color:var(--sand-12); }
+.icf-b + .icf-b{ margin-left:16rpx; }
+.icf-b.ok{ color:var(--cel-ink); background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.4)); box-shadow:var(--ksht); -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2); }
+.icf-b.ok.lite{ background:#E1F0EF; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.icf-b.off{ opacity:.5; }

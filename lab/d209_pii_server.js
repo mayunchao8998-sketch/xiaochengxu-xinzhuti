@@ -64,7 +64,7 @@ const NOTE = '司机身份证号由110101199003074515改为000000200001011234；
   const AJ2 = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/approve/index.js'), 'utf8');
   ok(/piiVal\(x\.label, x\.from\)/.test(AJ2), '审批页改单对比两边都走 piiVal');
   const MW = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/myplan/index.wxml'), 'utf8'), PW = fs.readFileSync(path.join(__dirname, '..', 'miniprogram/pages/plan/index.wxml'), 'utf8');
-  ok(/error === '系统维护中，稍后再试' \? error : '没加载出来，点此重试'/.test(MW) && /errMsg === '系统维护中，稍后再试' \? errMsg : '没加载出来，点此重试'/.test(PW), 'B 我的计划 / 提计划页的计划列表：维护开关关着照实说「系统维护中，稍后再试」');
+  ok(/error === '系统维护中，稍后再试' \? error : '加载失败，重试'/.test(MW) && /errMsg === '系统维护中，稍后再试' \? errMsg : '加载失败，重试'/.test(PW), 'B 我的计划 / 提计划页的计划列表：维护开关关着照实说「系统维护中，稍后再试」');
 
   console.log(bad ? ('\n❌ d209 有 ' + bad + ' 处不对') : '\n✅ d209 全部通过');
   process.exit(bad ? 1 : 0);

@@ -2,7 +2,7 @@
   "navigationBarTitleText": "AI 使用统计",
   "navigationBarTextStyle": "black",
   "usingComponents": {
-    "brandload": "/components/brandload/index",
+    "skel": "/components/skel/index",
     "oksign": "/components/oksign/index"
   },
   "enablePullDownRefresh": true

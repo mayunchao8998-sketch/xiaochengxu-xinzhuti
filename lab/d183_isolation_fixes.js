@@ -89,6 +89,8 @@ const deep = (v, bad2) => { const s = JSON.stringify(v || {}); return bad2.filte
   ok(r.ok && r.data.length === 0, 'I6 qRisk：别单位计划的风险（保本价）不给分公司领导');
   r = await aic('o-bE', { action: 'approveRisk', planId: 'p2' });
   ok(!r.ok, 'I6 approveRisk：别单位的计划拒');
+  { const rN = await aic('o-bE', { action: 'approveRisk', planId: 'NO-SUCH-PLAN' });   // 2026-09-24 C7 批 E4：别单位的和不存在的同一句，试不出存在
+    ok(!r.ok && !rN.ok && r.msg === '无权限或不存在。' && rN.msg === r.msg, 'E4 approveRisk：别单位的「' + r.msg + '」、不存在的「' + rN.msg + '」同一句'); }
   r = await aic('o-b', { action: 'qRisk', planIds: ['p2'] });
   ok(r.ok && r.data.length === 1, '公司领导照看');
   r = await aic('o-bE', { action: 'qChecks', orderIds: ['oT'] });
@@ -96,7 +98,7 @@ const deep = (v, bad2) => { const s = JSON.stringify(v || {}); return bad2.filte
   r = await aic('o-bE', { action: 'aiStats' });
   ok(!r.ok, 'I7 aiStats 只给公司领导和运维');
   r = await aic('o-g1', { action: 'approveRisk', planId: 'p2' });
-  ok(r.ok && r.data.queued, 'I7 approveRisk 客户按公司：员工也能给本公司的计划排风险（只回已排队）');
+  ok(!r.ok, 'I7 approveRisk：客户直调一律拒，本公司的计划也不排（2026-09-28 V4 存疑 1 改口径）');
 
   console.log(bad ? ('\n❌ d183 有 ' + bad + ' 处不对') : '\n✅ d183 全部通过');
   process.exit(bad ? 1 : 0);

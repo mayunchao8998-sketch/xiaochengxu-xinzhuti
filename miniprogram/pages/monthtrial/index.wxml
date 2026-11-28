@@ -1,0 +1,67 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <brandload show="{{loading}}" tip="正在试算…" />
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{!error}}">
+  <view class="mrow">
+    <view class="marr" bindtap="prev" aria-role="button" aria-label="上个月"><text class="zb"></text></view>
+    <view class="mt">{{monthText}}</view>
+    <view class="marr {{canNext ? '' : 'off'}}" bindtap="next" aria-role="button" aria-label="下个月"><text class="zf"></text></view>
+    <view class="chip gcap" bindtap="redo" aria-role="button"><view class="gcap-b"><text class="zi rf gi"></text>试结</view></view>
+  </view>
+
+  <view class="card" wx:if="{{head}}">
+    <view class="grid3" bindtap="goDiff" aria-role="button" aria-label="差异清单">
+      <view class="g1"><view class="gk">差异项</view><view class="gv">{{head.count}}</view></view>
+      <view class="g1"><view class="gk">差异金额</view><view class="gv am">{{head.amount}}</view></view>
+      <view class="g1"><view class="gk">迟到发票（张）</view><view class="gv">{{head.late}}</view></view>
+    </view>
+  </view>
+
+  <!-- 问088 L428（预览 L428-月度趋势小图）：近 6 个月三个小图，点开看 6 个月数格 -->
+  <view class="card trc" wx:if="{{head && tr}}">
+    <view class="sec">近 6 个月</view>
+    <view class="trg">
+      <view class="tri" wx:for="{{tr}}" wx:key="k" data-k="{{item.k}}" bindtap="trOpen" aria-role="button" aria-label="{{item.label}}">
+        <view class="gk">{{item.label}}</view>
+        <view class="trv">{{item.v}}</view>
+        <view class="trp" wx:if="{{item.p}}" style="width:{{item.p.w}}rpx;height:{{item.p.h}}rpx">
+          <view class="tra" wx:if="{{!lite}}" style="clip-path:{{item.p.area}};-webkit-clip-path:{{item.p.area}}"></view>
+          <view class="trl" wx:for="{{item.p.segs}}" wx:for-item="s" wx:key="i" style="left:{{s.x}}rpx;top:{{s.y}}rpx;width:{{s.w}}rpx;transform:rotate({{s.deg}}deg)"></view>
+        </view>
+        <view class="trx"><text>{{item.a0}}</text><text>{{item.a1}}</text></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{head && o3}}">
+    <view class="sec">本月毛利（元）</view>
+    <block wx:for="{{o3}}" wx:key="k">
+      <view class="gk o3k">{{item.k}}</view>
+      <view class="o3r" wx:for="{{item.rows}}" wx:for-item="r" wx:key="code"><text class="o3c">{{r.code}}</text><text class="o3v {{r.neg ? 'neg' : ''}}">{{r.v}}</text></view>
+    </block>
+  </view>
+
+  <view class="card" wx:if="{{head}}">
+    <view class="sec">试结表（元）</view>
+    <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tt">
+    <view class="th"><text class="c0">项目</text><text class="c1">业务发生日</text><text class="c1">资料收到日</text><text class="c1">调整后入账</text></view>
+    <view class="tr" wx:for="{{rows}}" wx:key="name">
+      <text class="c0">{{item.name}}</text>
+      <text class="c1">{{item.occ}}</text>
+      <text class="c1">{{item.recv}}</text>
+      <text class="c1">{{item.adj}}</text>
+    </view>
+    </view></scroll-view>
+  </view>
+  </block>
+
+  <xsheet show="{{tbShow}}" title="{{tb.title}}" lite="{{lite}}" bind:close="trClose">
+    <view class="tbp" wx:if="{{tb && tb.p}}" style="width:{{tb.p.w}}rpx;height:{{tb.p.h}}rpx">
+      <view class="tra" wx:if="{{!lite}}" style="clip-path:{{tb.p.area}};-webkit-clip-path:{{tb.p.area}}"></view>
+      <view class="trl" wx:for="{{tb.p.segs}}" wx:for-item="s" wx:key="i" style="left:{{s.x}}rpx;top:{{s.y}}rpx;width:{{s.w}}rpx;transform:rotate({{s.deg}}deg)"></view>
+    </view>
+    <view class="nmg tbg"><view class="nmc" wx:for="{{tb.cells}}" wx:key="k"><view class="nmk">{{item.k}}</view><view class="nmv">{{item.v}}</view></view></view>
+  </xsheet>
+</view>

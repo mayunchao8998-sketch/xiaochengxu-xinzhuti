@@ -3,7 +3,8 @@
 # 只加两道闸 + 入口开关，别的一行不动；每处补丁都断言命中恰好一次。输出到 _E8止血包/api/
 import os, io, shutil, hashlib, json
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BASE = os.path.join(ROOT, '_备份', 'api-index.js.before-20260921-代码2修复003')
+# 2026-09-27 72b ②（审核 5de）：底版改读 lab/e8/_base/api/index.js（git 里那份，原是 _备份 那份逐字拷贝；这一版去掉了 expireLocks 两处调用——用户令取消锁货 3 天期限）
+BASE = os.path.join(ROOT, 'lab', 'e8', '_base', 'api', 'index.js')
 OUT = os.path.join(ROOT, '_E8止血包', 'api')
 src = io.open(BASE, encoding='utf-8').read()
 def sub(o, n):

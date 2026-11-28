@@ -1,0 +1,20 @@
+<!-- 问499 记一笔回款：半屏，暗幕盖在记账页上（预览 ar-pay-750） -->
+<view class="mask" bindtap="close" catchtouchmove="noop"></view>
+<view class="sxh sxo sheet" catchtap="noop">
+  <view class="grab"></view>
+    <view class="sxb" bindtap="close" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+  <view class="st sxt">记一笔回款</view>
+  <view class="sxs">
+  <view class="fr"><text class="fk">客户</text>
+    <picker class="fv" range="{{names}}" value="{{ci < 0 ? 0 : ci}}" bindchange="onCust"><text>{{ci >= 0 ? names[ci] : '请选择'}}</text><text class="ar2"> <text class="zf"></text></text></picker></view>
+  <view class="fr"><text class="fk">金额（元）</text><input class="fv fin amt" type="digit" cursor-spacing="160" value="{{amt}}" placeholder="0.00" bindinput="onAmt" /></view>
+  <view class="fr"><text class="fk">到账日期</text>
+    <picker class="fv" mode="date" value="{{date}}" end="{{date}}" bindchange="onDate"><text>{{date}}</text><text class="ar2"> <text class="zf"></text></text></picker></view>
+  <view class="fr"><text class="fk">方式</text><view class="fv ch"><view class="chip {{way === w ? 'on' : ''}}" wx:for="{{ways}}" wx:for-item="w" wx:key="*this" data-w="{{w}}" bindtap="onWay">{{w}}</view></view></view>
+  <view class="fr" style="min-height:104rpx;height:auto;padding:8rpx 0"><text class="fk">冲哪张</text><view class="fv ch"><view class="chip {{anyOn ? '' : 'on'}}" bindtap="onAuto">先到期的先冲</view><view class="chip {{item.on ? 'on' : ''}}" wx:for="{{items}}" wx:key="id" data-i="{{index}}" bindtap="onItem">{{item.t}}</view></view></view>
+  <view class="fr" style="min-height:176rpx;border-bottom:0"><text class="fk">回单</text>
+    <view class="fv"><image class="thumb" src="{{voucher}}" mode="aspectFill" wx:if="{{voucher}}" bindtap="pickPhoto"></image><view class="add" wx:else bindtap="pickPhoto" aria-role="button" aria-label="添加回单照片"><text class="zp"></text></view></view></view>
+  <view class="serr" wx:if="{{err}}">{{err}}</view>
+  <view class="sbtn {{busy || !ready ? 'off' : ''}}" bindtap="submit" aria-role="button">{{busy ? '记账中' : '记上'}}</view>
+  </view>
+</view>

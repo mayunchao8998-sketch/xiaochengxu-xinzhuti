@@ -1,0 +1,487 @@
+{
+ "version": 1,
+ "created": "2026-11-16",
+ "count": 30,
+ "items": [
+  {
+   "id": "S01-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "写个本月总结",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S02-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "出份本周总结报告",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S03-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "总览报告，库存计划客户资金都要",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S04-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "帮我做个经营综述",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S05-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "月度复盘",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S06-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "季度复盘",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S07-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "这个月整体情况出个汇报，经营、库存、计划、客户、资金都带上",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S08-boss",
+   "grp": "总结类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "给我一份上周的总结",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "P03-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "现在有什么风险要办",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getProfitRemind"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "A01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "今天到货几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "O01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本周发了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "V01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "在库货值多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "M01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "本月毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "R01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "哪些客户还欠款",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getReceivables"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "K01-boss",
+   "grp": "对照类",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "现在库存多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S01-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "写个本月总结",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S02-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "出份本周总结报告",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S03-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "总览报告，库存计划客户资金都要",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S04-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "帮我做个经营综述",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S05-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "月度复盘",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S06-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "季度复盘",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S07-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "这个月整体情况出个汇报，经营、库存、计划、客户、资金都带上",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "S08-admin",
+   "grp": "总结类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "给我一份上周的总结",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getSummaryReport"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "P03-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "现在有什么风险要办",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getProfitRemind"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "A01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "今天到货几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getArrivals"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "O01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本周发了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "V01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "在库货值多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "M01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "本月毛利多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "R01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "哪些客户还欠款",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getReceivables"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  },
+  {
+   "id": "K01-admin",
+   "grp": "对照类",
+   "role": "admin",
+   "who": "o-a",
+   "q": "现在库存多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": null,
+    "noArgs": []
+   },
+   "source": "问1093-33/34 重建小卷（原卷丢失）"
+  }
+ ]
+}

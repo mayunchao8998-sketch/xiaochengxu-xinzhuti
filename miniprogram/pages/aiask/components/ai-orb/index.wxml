@@ -1,0 +1,4 @@
+<view class="orb {{think ? 'think' : ''}} {{lite ? 'lite' : ''}}" style="width:{{size}}rpx;height:{{size}}rpx">
+  <view class="hue"></view>
+  <view class="hl"></view>
+</view>

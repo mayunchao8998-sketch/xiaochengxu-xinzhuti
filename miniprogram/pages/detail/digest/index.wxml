@@ -1,0 +1,25 @@
+<view class="dg g3 {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{d && d.facts.length}}">
+  <view class="dh"><view class="dt">往来摘要</view><view class="cer">AI 摘要</view></view>
+  <view class="sl">定了什么</view>
+  <view class="cells">
+    <view class="ce" wx:for="{{d.facts}}" wx:key="key">
+      <view class="ck">{{item.label}}</view><view class="cv">{{item.value}}</view>
+      <view class="sbtn" data-i="{{index}}" bindtap="src">出处 <text class="zf"></text></view>
+    </view>
+  </view>
+  <block wx:if="{{d.todo.length}}">
+    <view class="sl">待谁办</view>
+    <view class="td" wx:for="{{d.todo}}" wx:key="who"><text class="tw">{{item.who}}</text><view class="tp">{{item.act}}</view></view>
+  </block>
+  <sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="出处　往来记录" sub="{{cur.src.time}}　{{cur.src.who}}" has-foot="{{false}}" bind:close="close">
+    <view class="so" wx:if="{{cur}}">
+      <view class="sx">{{cur.src.text}}</view>
+      <view class="cells pr">
+        <view class="ce"><view class="ck">摘要里的数</view><view class="ck">{{cur.label}}</view><view class="cv s">{{cur.value}}</view></view>
+        <view class="ce"><view class="ck">原文里的数</view><view class="ck">{{cur.label}}</view><view class="cv s">{{cur.value}}</view></view>
+      </view>
+      <view class="cer vf" wx:if="{{cur.ok}}">已回查　一致</view>
+      <view class="cer vf bad" wx:else>已回查　不一致</view>
+    </view>
+  </sheet>
+</view>

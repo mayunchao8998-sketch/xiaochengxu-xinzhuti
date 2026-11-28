@@ -1,0 +1,28 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <skel show="{{loading}}" />
+  <view class="seg segt">
+    <view class="sg segi {{period === 'month' ? 'on' : ''}}" data-p="month" bindtap="pick" aria-role="button">本月</view>
+    <view class="sg segi {{period === 'quarter' ? 'on' : ''}}" data-p="quarter" bindtap="pick" aria-role="button">本季</view>
+  </view>
+  <view class="tip err" wx:if="{{error}}">{{error}}<view class="rty" wx:if="{{error !== '无权限'}}" bindtap="retry" aria-role="button"><view class="gcap"><view class="gcap-b"><text class="zi rf gi"></text>重试</view></view></view></view>
+
+  <view class="card" wx:if="{{head && !error}}">
+    <view class="sec">建议结果</view>
+    <view class="grid4">
+      <view class="g1"><view class="gk">建议</view><view class="gv">{{head.advice}}</view></view>
+      <view class="g1"><view class="gk">领导采纳</view><view class="gv">{{head.approved}}</view></view>
+      <view class="g1"><view class="gk">关联销售（吨）</view><view class="gv">{{head.qty}}</view></view>
+      <view class="g1"><view class="gk">账本毛利（元）</view><view class="gv">{{head.gross}}</view></view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{head && !error}}">
+    <view class="sec">已采纳并出单</view>
+    <view class="row" wx:for="{{items}}" wx:key="caseId" data-id="{{item.caseId}}" bindtap="open" aria-role="button">
+      <view class="rl"><view class="rt">{{item.title}}</view><view class="rs" wx:if="{{!item.cells}}">{{item.line}}</view><view class="rcs" wx:else><view class="rc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><view class="gk">{{c.k}}</view><view class="gv rcv">{{c.v}}</view></view></view></view>
+      <view class="tag {{item.tag.c}}">{{item.tag.t}}</view>
+    </view>
+    <view class="empty" wx:if="{{!items.length}}">暂无已出单的建议</view>
+  </view>
+</view>

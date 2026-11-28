@@ -3,6 +3,7 @@ const { go } = require('../../utils/go.js');   // 跳转兜底：失败不许静
 const { getRole, setRole, setPreview, ROLE_NAME, ROLE_DESC, tabsOf, canVisit,
         isPurchase, isSales, todoArg } = require('../../utils/role.js');
 const { call, askNotice, alert } = require('../../utils/api.js');
+const { submitFlow } = require('../../utils/submitFlow.js');   // 2026-09-24 C2 F11：写动作走三态（提交编号、连点、结果未明、提交时）
 const modal = require('../../utils/api.js').modal || (o => wx.showModal(o));   // 走查 E7（桩里没有 modal 时退回系统弹窗）
 const { specShort } = require('../../utils/specs.js');
 const { loadPriced, fundUsed } = require('../../utils/price.js');
@@ -10,6 +11,8 @@ const { monthRange } = require('../../utils/fmt.js');   // 本月按北京时间
 const { goTodo: goTodoNav } = require('../../utils/todonav.js');   // 待办跳转：全项目一份
 const live = require('../../utils/live.js');   // 待办红点跟着别的手机的动作走（2026-09-09 第 21 条）
 const orgask = require('../../utils/orgask.js');   // 2026-09-23 待办 0.7 R4：补资料提示条四态
+const mineGrid = require('../../utils/mineGrid.js');
+const mineTools = require('../../utils/mineTools.js');   // 问117：更多工具、AI 与提醒设置两个二级页的旗标交接
 
 const ORDER = ['boss', 'keeper', 'purchase', 'sales', 'admin', 'guest', 'wenxi'];
 const thou = v => String(v).replace(/^(-?\d+)/, m => m.replace(/\B(?=(\d{3})+(?!\d))/g, ','));   // 2026-09-23 待办 1.11：面板数字千分位（规矩 6）
@@ -19,47 +22,70 @@ const thou = v => String(v).replace(/^(-?\d+)/, m => m.replace(/\B(?=(\d{3})+(?!
 // 运维切成库管，卡上还挂着「结算」「开销售结算单」；切成领导，「经营报告」不出、「收发存」不消失，
 // 预览看到的不是那个岗位真实看到的。两处都改成调它。
 function roleFlags(role, me) {
-  return {
-    // 九宫格三个入口各归各岗（2026-08-30 拆岗）：指导价 → 物采；出库定价 → 业务经理；预付额度除客户外都能看
+  const PT = require('../../utils/permtable.js');
+  const fund = (role === 'boss' || role === 'admin') && PT.fundSeeOk(me);
+  const f = {
+    // 九宫格三个入口各归各岗（2026-08-30 拆岗）：指导价 → 物采；出库定价 → 业务经理；预付额度只给领导、运维（2026-09-29 用户令：预付额度除领导、运维外全部关闭）
     canPrice: isPurchase(role),
     canQuote: isSales(role),
     // 2026-09-10 结算页从页签移为子页面，入口放这里（走查 R11：物采有「结算」页签，这里不再重复）
     canSettle: isSales(role),
     // 开销售结算单只给业务经理：定价、开单、四种导出都是他的活
     canSaleBill: isSales(role),
-    // 预付额度页对三个业务岗只读——改额度是领导的事，页里那个保存按钮按 canFundEdit 显示
-    canFund: role !== 'guest',
+    // 预付额度页：2026-09-29 用户令：预付额度除领导、运维外全部关闭（原：除客户都能看）
+    canFundView: role === 'sales' && PT.fundViewOk(me),   // 问736：业务经理只看额度，入口收在「更多工具」二级页，我的页格数不动（改额度仍只两类领导＋运维）
+    canFund: fund,   // 2026-10-04 用户令：额度只公司领导、贸易分公司领导看（本人是领导且单位为全），运维、别的分公司/科室领导都关；服务端 getConfig 同判据
+    // 问597 入口：集采、本部（付款方式单位）的领导与业务经理没有 canFund，另走客户额度页 custbook；贸易自营的业务经理、贸易分公司领导、别的单位一概不出（与 canFund 互斥）
+    canCustLimit: fund && require('../../utils/curbook.js').get() !== 'self',   // 问1298-10：运维、公司领导（fundEditOk 档）选集采／本部时，同一组补「客户额度」进那本账的 custbook（与 canCustBook 互斥：它只给 !fund 的人）
+    canCustBook: !fund && (role === 'boss' || role === 'sales') && !!me && require('../../utils/orgunits.js').unitPayTerm(me.orgUnit),
     canSfc: role === 'keeper' || role === 'boss' || role === 'admin',   // 收发存报表（马超 09-18：库管填）
     // 2026-09-23 待办 1.7 U9（审核定）：客户存货归公司领导范围，分公司/科室领导点进去永远是空的——这一行不给他
     // 2026-09-23 1.11 口径对齐（审核第 8 条）：改按权限表推（permtable.entryOk），不再单写「有单位标签就藏」；闻喜库走提货任务页、客户走自己的「我的存货」
+    aiName: '山晋智能体建议', aiHead: '山晋', aiTail: '智能体建议',   // 10-10 Pc2路 P044④：照定稿图各岗同名（原 10-04 业务经理「AI建议」作废）
+    canAiSet: role === 'boss' || role === 'keeper' || role === 'purchase',   // 10-16 审核裁定 J05：「建议设置」格放宽到服务端放行库存提醒的岗位（运维另按 isAdmin）；不是 ROLE_TABS 范围
+    canAiTrade: role === 'boss' || role === 'keeper' || role === 'purchase' || role === 'sales',   // 10-04 待办 T07：业务工具格「山晋智能体建议」（运维另按 isAdmin）
+    canRecent: require('../../utils/recentOps.js').entryOk(role),   // 2026-10-10 Codex 0003 第 10 项（P118）：我的最近操作给有本人记录和能力的岗位（能力表见 utils/recentOps.js，服务端只认本人＋在职）
+    canUnitStock: role === 'sales' || role === 'admin',   // 10-04 20 号：单位寄存货给业务经理；10-29 用户令「运维必须全部功能都可以使用」加运维（服务端 unitOk/actsOf 已放行 admin）
     canCustStock: role !== 'guest' && role !== 'wenxi' && require('../../utils/permtable.js').entryOk({ role: role, orgUnit: (me && me.orgUnit) || '' }, 'custstock'),
     // 领导专属入口跟着**本机视角**走，运维切成库管预览时看到的就是库管真实看到的；服务端按 openid 认岗位，藏不藏都拦得住越权
     isBoss: role === 'boss' || role === 'admin',
+    canRemindCfg: require('../../utils/permtable.js').fundSeeOk({ role: role, orgUnit: (me && me.orgUnit) || '' }),   // 2026-10-16 G10 提醒门槛：公司领导（含贸易分公司领导）与运维；服务端另按岗位拦
     bossOnly: role === 'boss',
+    canBossReport: role === 'boss' || role === 'admin',   // 10-29 用户令：运维全部功能可用：经营报告入口（bossOnly 语义不动，仍只管领导专属的布局）
+    canRecap: role === 'boss' || role === 'sales' || role === 'admin',   // 问088 L397 月度回顾：业务经理和领导，仅本人（服务端同岗位另拦）；10-29 用户令：运维全部功能可用
+    canPref: role === 'sales' || role === 'keeper' || role === 'admin',   // 问088补 L315：偏好格给业务经理、库管；10-29 用户令：运维全部功能可用
+    canClr: role !== 'wenxi',   // 问088补 L354：清理本机缓存（闻喜库不动）
+    canAiMem: ['keeper', 'purchase', 'sales', 'boss', 'admin'].indexOf(role) >= 0,   // 2026-10-18 问085 AI 页第二批：AI 记住的、提醒设置；内部五个岗位（服务端同一份点名清单另拦）
     isPurchaseView: role === 'purchase'   // 走查 R9：运维要看到「当前岗位」卡
   };
+  return Object.assign(f, require('../../utils/mineTools.js').layout(f));   // 问117：moreMode、showMore（更多工具格的位置与显隐）
 }
 
+const tbRefresh = t => { if (typeof t.getTabBar === 'function' && t.getTabBar()) t.getTabBar().refresh(); };
 Page({
   data: {
+    opsRows: [{ p: 'health', t: '运维健康' }, { p: 'usage', t: '使用记录' }, { p: 'plancols', t: '需求表列名' }, { p: 'expert', t: '专家观点' }],
     // 全局动效字段，由 app.js 的 Page 包装统一喂（utils/motion.js）：
     // gx/gy = 光斑跟手机倾斜的位移（L7）；pin = 切页签的进页转场（T1）
     gx: 0, gy: 0, pin: '',
+    lite: require('../../utils/lite.js').lite(),
 
     me: null, name: '', position: '', company: '',
     profReq: null,   // 规格②：自己那条待审的资料修改（姓名要领导批）
     role: '', roleName: '', roleDesc: '', roles: [], tabs: '', ustat: '',
     // 2026-09-23 待办 1.11 G3：工牌卡——单位行（内部岗 = 所属单位；运维 / 缺时空）、本人手机号打码、运维预览中、面板三格（null = 整块不出）
     orgLine: '', maskPhone: '', previewing: false, stats: null,
+    bar: [], tcs: [], ntN: 0,   // 问1258-03：滚动播报条目；问1263：任务中心五状态数
+    arShow: false, arBal: '—',   // 2026-10-05 乙组 E14：通知行与角标
     // bossOnly：**只有领导**（不含运维）。2026-09-20 用户要「领导『我的』页精简」——
     // 要藏的那几项对运维仍然全留（运维顶班排查，看得越全越好）。
     // 为什么另起一个标而不改 isBoss：isBoss 是 `boss || admin`，待办红点那条链在用它（:88 :308），
     // 动它会连带改掉别的行为。**加一个标比改一个标安全。**
     bossOnly: false,
-    isBoss: false, isAdmin: false, canPrice: false, canQuote: false, canFund: false, canSfc: false, todo: 0, todoUser: 0, todoReq: 0,
-    canSaleBill: false, canCustStock: false,
+    isBoss: false, moreMode: '', showMore: false, canPref: false, canClr: false, clrOpen: false, clrD: 0, clrP: 0, canAiMem: false, canRecap: false, canRemindCfg: false, isAdmin: false, aiDot: false, aiName: '山晋智能体建议', canPrice: false, canQuote: false, canFund: false, canCustLimit: false, canCustBook: false, canSfc: false, todo: 0, todoUser: 0, todoReq: 0,
+    canSaleBill: false, canCustStock: false, canUnitStock: false,
     // 我的待办：mine 是卡在自己这儿的，others 只有领导/运维有（全链，每条标着卡在谁那儿）
-    tdLoad: true, tdErr: false, tdMine: [], tdOthers: [], tdTotal: 0, tdMaxDays: 0,   // tdErr：走查 V8，接口失败不能显示成「暂无待办」
+    tdLoad: true, tdErr: false, tdMine: [], tdOthers: [], tdTotal: 0, tdMaxDays: 0, wOpen: false, wFx: false,   // wOpen/wFx：2026-10-06 wfi 钱包卡栈展开收起（只管样子）；tdErr：走查 V8，接口失败不能显示成「暂无待办」
     // 销项发票导入弹层（2026-09-19 弹层化）：从待办「销项票没开」当场在本页开，零跳转
     siOpen: false, siWrite: false,
     // 进项发票核销弹层（2026-09-19 弹层化）：待办「进项票没核销」当场在本页开
@@ -68,8 +94,9 @@ Page({
     seOpen: false, seWrite: false,
     // 到货通知单弹层（2026-09-20）：内容在 components/arrival-sheet，这里只留开关和日期跨度
     arrOpen: false, arrFrom: '', arrTo: '',
-    // 核实到货弹层（2026-09-20）：内容在 components/verify-sheet
-    vfOpen: false, vfList: [],
+    // 2026-10-04 夜（D28）：核实到货弹层 verify-sheet 已删（服务端不再发 go:'verify' 待办，入口早不可达）；云端 verifyOrder 保留
+    ihOpen: false, ihList: [],
+    proxyOpen: false,   // 问353 替谁办选人半屏
     setOpen: false,   // 设置弹层（2026-09-20）：点开、改一下、关掉
     // 批量封账关闭（2026-09-20）：逐笔列出来看一眼再确认，不做"一键关掉全部"
     sealOpen: false, sealRows: [], sealWhy: '', sealErr: '', sealBusy: false, sealLoading: false,
@@ -79,6 +106,7 @@ Page({
     pHeroTons: '0.000',
     pHeroCars: 0,
     pHeroFund: '—',
+    ntDot: false,   // 问1258-02：铃红点，未读>0 才亮
     _firstShow: true
   },
 
@@ -87,37 +115,77 @@ Page({
   onUnload() { live.stop(this._live); this._live = null; },
 
   onShow() {
+    try { if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh(); } catch (e) {}   // 问1096：底栏高亮放 onShow 第一句，后面任何一句抛错或提前 return 都不影响
+    this.loadAiDot();
+    this.loadNtDot();   // 问1258-02：身份卡铃上的红点只在未读数大于 0 时亮
+    this.loadTcs();   // 问1263：待办下五状态数
+    this.loadAr();   // 问911：头部只剩应收入口，通知／待办等三格已去
     this.loadProfReq();   // 规格②：有没有待审的资料修改
     if (this.data._firstShow) { this.setData({ pin: 'pagein', _firstShow: false }); }
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
+    tbRefresh(this);
     // 从审批页批完一批返回时必须重算红点，不能被 8 秒节流挡着还显示旧数
     this._todoAt = 0;
-    this.load();
+    if (!live.fresh(this)) this.load();   // 2026-10-16 R14：15 秒内刚成功读过不重拉
     live.stop(this._live);
-    this._live = live.start(() => { this._todoAt = 0; this.loadTodo(); this.loadBadge(); if (isPurchase(getRole())) this.loadPurchaseView(); });
+    this._live = live.start(() => { this._todoAt = 0; this.loadTodo(); this.loadBadge(); this.loadNtDot(); this.loadTcs(); this.loadAr(); if (isPurchase(getRole())) this.loadPurchaseView(); });
   },
+
+  // 问1258-02：铃上红点读 utils/notice.js 的 unread()，大于 0 才显示，等于 0 不显示（不做常亮假提示）
+  loadNtDot() {
+    require('../../utils/notice.js').unread().then(n => { this.setData({ ntDot: Number(n) > 0, ntN: Math.max(0, Number(n) || 0) }, () => this._bar()); }, () => {});
+  },
+
+  // 问1258-03：滚动播报条目——待办（最前一条）、通知未读、我的任务、应收账款，都取已有数据；没有数的那条不播，全无则整条不出
+  _bar() {
+    const d = this.data, a = [];
+    const m = (d.tdMine || []).filter(x => x && x.go !== 'salesfix' && x.go !== 'retryTodo' && Number(x.n) > 0)[0];
+    if (m) a.push({ k: 'td', t: m.label + '　' + m.n + ' 笔' + (m.maxDays >= 2 ? '，最长 ' + m.maxDays + ' 天' : '') });
+    if (d.ntN > 0) a.push({ k: 'nt', t: '通知　' + d.ntN + ' 条未读' });
+    const t = (d.tcs || []).filter(x => x.g === 'mine')[0];
+    if (t && t.n !== '未知' && Number(t.n) > 0) a.push({ k: 'tk', t: '我的任务　' + t.n + ' 件待办' });
+    if (d.arShow && d.arBal !== '—') a.push({ k: 'ar', t: '应收账款　' + d.arBal + ' 万元' });
+    if (JSON.stringify(a) !== JSON.stringify(d.bar)) this.setData({ bar: a });
+  },
+  barTap(e) {
+    const k = e.currentTarget.dataset.k;
+    if (k === 'td') {
+      const m = (this.data.tdMine || []).filter(x => x && x.go !== 'salesfix' && x.go !== 'retryTodo' && Number(x.n) > 0)[0];
+      if (m) this.goTodo({ currentTarget: { dataset: { go: m.go, from: m.dateFrom, to: m.dateTo, items: m.items, n: m.n } } });
+    } else if (k === 'nt') go('navigateTo', '/pages/notices/index', { what: '通知', hard: true });
+    else if (k === 'tk') go('navigateTo', '/pages/taskcenter/index?g=mine', { what: '任务中心', hard: true });
+    else if (k === 'ar') this.goArBook();
+  },
+  // 问1263：任务中心五状态数（读 qTaskIndex 各组 count，与任务中心页同源；闻喜库不读；读不到整条不出）
+  loadTcs() {
+    const role = getRole();
+    if (role === 'wenxi') return;
+    if (this._tcAt && Date.now() - this._tcAt < 8000) return;
+    this._tcAt = Date.now();
+    const CB = require('../../utils/curbook.js');
+    call('qTaskIndex', CB.get() === 'self' ? { limit: 1 } : { limit: 1, book: CB.get() }).then(d => {
+      if (getRole() !== role) return;
+      const g = (d && d.groups) || {};
+      const KS = ['mine', 'waiting', 'started', 'exception', 'completed'], NMS = ['该我办', '等别人办', '已开始', '有异常', '已完成'];   // 与任务中心 GROUPS 同序（组名是接口键，不是状态码表）
+      const tcs = KS.map((k, i) => { const x = g[k] || {}; const ok = x.state === 'ready' || x.state === 'empty'; return { g: k, name: NMS[i], n: ok ? String(Number(x.count) || 0) : '未知', er: k === 'exception' && ok && Number(x.count) > 0 }; });
+      this.setData({ tcs: tcs }, () => this._bar());
+    }, () => { this._tcAt = 0; });
+  },
+  goTc(e) { go('navigateTo', '/pages/taskcenter/index?g=' + e.currentTarget.dataset.g, { what: '任务中心', hard: true }); },
 
   load() {
     // 先用缓存画一版（零延迟），再一次 qPageBoot 全量刷新（09-10 性能优化）
     const cached = peekMe();
     if (cached) this.render(cached);
 
-    call('qPageBoot', { page: 'mine' }).then(d => {
-      if (!d) return;
+    // 2026-10-06 wfr A1：带 todoArg()（运维预览时 as），和 loadTodo、底栏角标同一份参数——首屏待办、30 秒刷新、角标三处一致
+    call('qPageBoot', Object.assign({ page: 'mine' }, todoArg())).then(d => {
+      // 2026-10-06 wfr 乙 #8：没回数据 / 没带待办不再停在「加载中」或画成「暂无待办」——出读失败行，点一下重取
+      if (!d) { this._tdFail(); return; }
       // 身份
       if (d.me !== undefined) this.render(d.me);
       // 待办卡片
-      if (d.todo) {
-        this.setData({
-          tdLoad: false, tdErr: false,
-          tdMine: (d.todo.mine) || [],
-          tdOthers: (d.todo.others) || [],
-          tdTotal: (d.todo.total) || 0,
-          tdMaxDays: (d.todo.maxDays) || 0
-        });
-      } else {
-        this.setData({ tdLoad: false });
-      }
+      if (d.todo) this._setTodo(d.todo);
+      else this._tdFail();
       // 红点（2026-09-23 待办 1.12 G5：服务端已按新口径算——运维分两块，其余只数本人提交的待审申请）
       if (d.badge !== undefined) {
         this._todoAt = Date.now();
@@ -130,9 +198,12 @@ Page({
       // 物采视角
       if (d.purchaseFlow || d.config) {
         this._renderPurchaseView(d.purchaseFlow, d.config);
+      } else if (this.data.purchaseRecent && this.data.purchaseRecent.length) {
+        // 问1300-09：换到别的账后首屏不再带本月入库（那是自营账物采视角）——上一本账留下的最近入库、本月吨车数一并清掉，不留旧账数
+        this.setData({ purchaseRecent: [], pHeroTons: '0.000', pHeroCars: 0 });
       }
     }).catch(() => {
-      this.setData({ tdLoad: false, tdErr: true });
+      this._tdFail();
     });
   },
 
@@ -168,18 +239,28 @@ Page({
   // 待办单独取：它要全量扫单据和计划，比身份慢，不该拖住整页
   loadTodo() {
     call('qTodo', todoArg()).then(d => {
-      this.setData({
-        tdLoad: false, tdErr: false,
-        tdMine: (d && d.mine) || [],
-        tdOthers: (d && d.others) || [],
-        tdTotal: (d && d.total) || 0,
-        tdMaxDays: (d && d.maxDays) || 0
-      });
-    }).catch(() => this.setData({ tdLoad: false, tdErr: true }));
+      if (!d) { this._tdFail(); return; }   // 2026-10-06 wfr 乙 #8：空回包不画成「暂无待办」
+      this._setTodo(d);
+    }).catch(() => this._tdFail());
+  },
+  // 2026-10-16 R14：已经有待办在屏上时，轮询 / 回到页面读失败不把卡片换成「没加载出来」，保留旧数据
+  _tdFail() { if (this._tdHas) return; this.setData({ tdLoad: false, tdErr: true }); },
+  // 首屏 qPageBoot 和 loadTodo 共用这一份落数（2026-10-06 wfr A1）
+  // B3：某一行自己读失败（服务端 n:'—'）不画「— 笔」——照全站读失败口径写「没加载出来，点此重试」，点它重取
+  _setTodo(d) {
+    const fx = list => (list || []).map(x => (x && x.n === '—') ? Object.assign({}, x, { nText: '加载失败，重试', go: 'retryTodo', weight: 0, hint: '', maxDays: 0, items: [] }) : x);
+    this._tdHas = true; live.ok(this);
+    this.setData({
+      tdLoad: false, tdErr: false,
+      tdMine: fx(d.mine),
+      tdOthers: fx(d.others),
+      tdTotal: d.total || 0,
+      tdMaxDays: d.maxDays || 0
+    }, () => this._bar());
   },
   // 走查 V8：待办没加载出来，点一下重取
   retryTodo() {
-    this.setData({ tdLoad: true, tdErr: false });
+    this._tdHas = false; this._liveOkAt = 0; this.setData({ tdLoad: true, tdErr: false });
     this.loadTodo();
   },
 
@@ -187,7 +268,7 @@ Page({
   // 滑动后若一直没点，标记要自己过期：否则滑一下切卡（不产生 tap），
   auditDupCode() {
     wx.showLoading({ title: '扫描全量单据…' });
-    call('auditDupCode').then(d => {
+    submitFlow('auditDupCode').then(d => {
       wx.hideLoading();
       var lines = [];
       var cs = d && d.counters;
@@ -250,61 +331,61 @@ Page({
           else if (res.confirm && showRelink) self._relinkG8();
           else if (res.confirm) self._exportAudit();
         } });
-      } else { alert(lines.join('\n')); }
-    }).catch(function (err) { wx.hideLoading(); alert(String((err && err.message) || err)); });
+      } else { alert('单号自检', lines.join('\n')); }
+    }).catch(function (err) { wx.hideLoading(); alert('单号自检没跑成', err); });
   },
   _exportAudit() {
     var d = this._auditData;
     if (!d || !d.allRows) return;
-    var hdr = 'code\tticketNo\t界面显示号\t日期\t车牌\t客户\t件数\t吨数\t状态\t结算\t计划号\t计划存的单号';
+    var hdr = '账本\tcode\tticketNo\t界面显示号\t日期\t车牌\t客户\t件数\t吨数\t状态\t结算\t计划号\t计划存的单号';
     var stat = function (r) { return r.voided ? '已废' : r.sealed ? '已封' : '在用'; };
     var tsvRows = [hdr];
     (d.allRows || []).forEach(function (r) {
-      tsvRows.push([r.code, r.ticketNo, r.showCode, r.date, r.truck, r.party, r.pieces, r.weight,
+      tsvRows.push([r.book || '', r.code, r.ticketNo, r.showCode, r.date, r.truck, r.party, r.pieces, r.weight,
         stat(r), r.settle || '', r.planCode, r.planOrderCode].join('\t'));
     });
     var content = tsvRows.join('\n');
     var fs = wx.getFileSystemManager();
     var fp = wx.env.USER_DATA_PATH + '/audit_codes.txt';
     fs.writeFileSync(fp, content, 'utf8');
-    wx.shareFileMessage({ filePath: fp, fileName: '单号自检明细.txt',
+    wx.shareFileMessage({ filePath: fp, fileName: '单号自检明细（含自营、集采、本部三本账）.txt',
       success: function () {},
-      fail: function () { wx.setClipboardData({ data: content }); alert('已复制到剪贴板（分享失败）'); }
+      fail: function () { wx.setClipboardData({ data: content }); alert('分享失败', '已复制到剪贴板'); }
     });
   },
   // 身份已三方确认，点一下直接写，不再弹试跑（审核定）。写完重跑自检，第 8 组这条应当消失。
   _fixJH003() {
     var self = this;
     wx.showLoading({ title: '修复中…' });
-    call('fixJH003', {}).then(function () {
+    submitFlow('fixJH003', {}).then(function () {
       wx.hideLoading();
-      alert('JH-202609-003 已挂到 SJTH-202609-007，重新运行自检');
+      alert('修复完成', 'JH-202609-003 已挂到 SJTH-202609-007，重新运行自检');
       self.auditDupCode();
-    }).catch(function (err) { wx.hideLoading(); alert('修复失败：' + String((err && err.message) || err)); });
+    }).catch(function (err) { wx.hideLoading(); alert('修复失败', err); });
   },
   _relinkG8() {
     var g8 = this._g8Data || [];
     var autos = g8.filter(function (r) { return r.relink && r.relink.status === 'auto'; });
-    if (!autos.length) { alert('没有可自动重挂的条目'); return; }
+    if (!autos.length) { alert('重挂', '没有可自动重挂的条目'); return; }
     var first = autos[0];
     var desc = '计划 ' + first.planCode + ' → ' + first.relink.targetCode + '\n\n先试跑，确认无误再执行写入。';
     var self = this;
     modal({ title: '重挂试跑', content: desc, confirmText: '试跑', cancelText: '取消', success: function (res) {
       if (!res.confirm) return;
       wx.showLoading({ title: '试跑中…' });
-      call('relinkPlan', { plan: first.planCode, target: first.relink.targetId }).then(function (d) {
+      submitFlow('relinkPlan', { plan: first.planCode, target: first.relink.targetId }).then(function (d) {
         wx.hideLoading();
         var info = '试跑通过\n客户：' + d.match.party + '\n日期：' + d.match.planDate + '→' + d.match.orderDate + '\n吨数：' + d.match.weight + '\n规格：' + d.match.specs + '\n\n确认执行写入？';
         modal({ title: '确认重挂', content: info, confirmText: '执行', cancelText: '取消', success: function (r2) {
           if (!r2.confirm) return;
           wx.showLoading({ title: '写入中…' });
-          call('relinkPlan', { plan: first.planCode, target: first.relink.targetId, apply: 'RELINK-GO' }).then(function () {
+          submitFlow('relinkPlan', { plan: first.planCode, target: first.relink.targetId, apply: 'RELINK-GO' }).then(function () {
             wx.hideLoading();
-            alert('重挂完成，重新运行自检');
+            alert('重挂完成', '重新运行自检');
             self.auditDupCode();
-          }).catch(function (err) { wx.hideLoading(); alert('写入失败：' + String((err && err.message) || err)); });
+          }).catch(function (err) { wx.hideLoading(); alert('写入失败', err); });
         } });
-      }).catch(function (err) { wx.hideLoading(); alert('试跑失败：' + String((err && err.message) || err)); });
+      }).catch(function (err) { wx.hideLoading(); alert('试跑失败', err); });
     } });
   },
   logout() { require('../../utils/user.js').askLogout(); },
@@ -324,7 +405,7 @@ Page({
     const why = String(d.sealWhy || '').trim();
     if (why.length < 2) { this.setData({ sealErr: '写一句为什么关掉（半年后翻账要靠它）' }); return; }
     this.setData({ sealBusy: true, sealErr: '' });
-    call('sealTodo', { ids: d.sealRows.map(x => x.id), why: why })
+    submitFlow('sealTodo', { ids: d.sealRows.map(x => x.id), why: why })
       .then(r => {
         const n = ((r && r.done) || []).length;
         this.setData({ sealBusy: false, sealOpen: false });
@@ -333,14 +414,38 @@ Page({
           content: '它们不再出现在待办里。账上的数一个没动；要放回来，在那张单的详情页点「重新打开」。' });
         this.loadTodo && this.loadTodo();
       })
-      .catch(err => this.setData({ sealBusy: false, sealErr: String((err && err.message) || err) }));
+      .catch(err => { if (err && err.unknown) alert('', err, { form: true });   // 2026-10-05 wsf ⑥补：结果未明，弹层里原字照留，另接共用三条出路，同结果未明共用提示
+        this.setData({ sealBusy: false, sealErr: String((err && err.message) || err) }); });
   },
 
   openSettings() { this.setData({ setOpen: true }); this._tabHide(true); },
   closeSettings() { this.setData({ setOpen: false }); this._tabHide(false); },
+  // 问353：替谁办（只运维；服务端 asUid 另有闸，这里只是不露入口）
+  openProxy() { if (!this.data.isAdmin) return; this.closeSettings(); this.setData({ proxyOpen: true }); this._tabHide(true); },
+  closeProxy() { this.setData({ proxyOpen: false }); this._tabHide(false); },
+  pickProxy(e) {
+    if (!this.data.isAdmin) return;
+    this.setData({ proxyOpen: false }); this._tabHide(false);
+    require('../../utils/proxy.js').enter(e.detail);
+  },
   // 2026-09-23 待办 1.6 M4/M5：设置弹层里的两件运维专属，先关设置弹层再去——不许弹层叠弹层，返回时也不留开着的弹层
   setSeal() { this.closeSettings(); this.openSeal(); },
   setAiStats() { this.closeSettings(); this.goAiStats(); },
+  // 2026-10-05 运维乙档：修数据四页 + 我的最近操作，都在分包 pages/opsfix；只运维（入口 wx:if isAdmin，页里 guardPage，服务端再判）
+  // 2026-10-10 Codex 0003 第 10 项：我的最近操作改按 canRecent（有本人记录和能力的岗位）；修数据四页仍只运维
+  goOps(e) {
+    const p = e.currentTarget.dataset.p;
+    if (p === 'recent' ? !this.data.canRecent : (!this.data.isAdmin || ['plan', 'merge', 'transfer', 'phone'].indexOf(p) < 0)) return;
+    if (this.data.setOpen) this.closeSettings();
+    go('navigateTo', '/pages/opsfix/' + p, { what: '这一页' });
+  },
+  // 2026-10-16 N01/N02/N03：运维看板类二级页（健康、使用记录）单独一个入口，仅运维；不并进 goOps 的修数据四页
+  goBoard(e) {
+    const p = e.currentTarget.dataset.p;
+    if (p === 'patrol' ? !this.data.isBoss : (!this.data.isAdmin || ['health', 'usage', 'plancols', 'expert'].indexOf(p) < 0)) return;   // 2026-10-23 L436：巡检运维和公司领导都能进，服务端再判
+    if (this.data.setOpen) this.closeSettings();
+    go('navigateTo', '/pages/opsfix/' + p, { what: '这一页' });
+  },
   // 协议两条照 pages/register:46 现成的一行，不另写
   openService() { go('navigateTo', '/pages/agreement/index?type=service', { what: '协议页' }); },
   openPrivacy() { go('navigateTo', '/pages/agreement/index?type=privacy', { what: '协议页' }); },
@@ -349,6 +454,7 @@ Page({
   // （2026-09-19 改横滑后无需再防「滑动误触发点击」：原生 scroll-view 滚动中不派发 tap）
   goTodo(e) {
     const ds = e.currentTarget.dataset;
+    if (ds.go === 'retryTodo') { this.retryTodo(); return; }   // 2026-10-06 wfr B3：读失败那一行点一下重取
     // 弹层化（2026-09-19）：销项票没开这条不跳走，就在「我的」页当场开弹层——业务经理没有 settle 页签，
     // 跳走反而绕远；在原页弹才是零跳转。can-write 按当前视角算，写权限服务端还会再拦一道。
     if (ds.go === 'saleinvoice') { this.setData({ siOpen: true, siWrite: isSales(getRole()) }); this._tabHide(true); return; }
@@ -358,11 +464,28 @@ Page({
       this.setData({ arrOpen: true, arrFrom: ds.from || '', arrTo: ds.to || '' });
       this._tabHide(true); return;
     }
-    // 核实到货（2026-09-20）：点开就是这一张单，不再把他送去流水页自己找
-    if (ds.go === 'verify') {
-      this.setData({ vfOpen: true, vfList: ds.items || [] }); this._tabHide(true); return;
-    }
+    // 2026-09-26 第 78 条：旧版登记待核——就地开弹层，不跳页
+    if (ds.go === 'inboundHold') { this.setData({ ihOpen: true, ihList: ds.items || [] }); this._tabHide(true); return; }
     goTodoNav(ds.go, ds);
+  },
+  // 2026-10-06 wfi 钱包卡栈（动效 08）：收着时点后面露边的卡＝展开全部；展开后或点最前一张＝照原 goTodo 跳转；点「我的待办」收起
+  wTap(e) {
+    if (!this.data.wOpen && !e.currentTarget.dataset.f) { this.setData({ wOpen: true, wFx: true }); return; }
+    this.goTodo(e);
+  },
+  wFold() { if (this.data.wOpen) this.setData({ wOpen: false, wFx: true }); },
+  // 2026-10-06 wfi（五页预览 4-1 帧③）：「补不了」挪到业务经理待办卡上——动作照搬改单页 cannotFix（cannotFixSales），不新写服务端
+  noop() {},
+  goFix(e) { goTodoNav('salesfix', { items: [{ _id: e.currentTarget.dataset.id }] }); },
+  onFixWhy(e) { (this._fixWhy = this._fixWhy || {})[e.currentTarget.dataset.id] = e.detail.value; },
+  cantFix(e) {
+    const id = e.currentTarget.dataset.id;
+    const why = String((this._fixWhy || {})[id] || '').trim();
+    if (this._cfBusy || !id) return;
+    if (why.length < 2) { wx.showToast({ title: '请写原因', icon: 'none' }); return; }
+    this._cfBusy = true;
+    submitFlow('cannotFixSales', { id: id, reason: why }).then(() => { this._cfBusy = false; delete this._fixWhy[id]; this._refreshTodo(); },
+      err => { this._cfBusy = false; alert('没能交回库管', err); });
   },
   // 弹层关闭：清开关（reset 在组件内 observers.show 里做）
   closeSi() { this.setData({ siOpen: false }); this._tabHide(false); },
@@ -373,7 +496,7 @@ Page({
   closeSe() { this.setData({ seOpen: false }); this._tabHide(false); },
   onSeDone() { this.setData({ seOpen: false }); this._tabHide(false); },
   closeArrival() { this.setData({ arrOpen: false }); this._tabHide(false); },
-  closeVerify() { this.setData({ vfOpen: false }); this._tabHide(false); },
+  closeHold() { this.setData({ ihOpen: false }); this._tabHide(false); },
   onVerifyDone() { this._todoAt = 0; this.loadTodo(); },
   onArrivalDone() { this.setData({ arrOpen: false }); this._tabHide(false); this._todoAt = 0; this.loadTodo(); },
   // 弹层开着把悬浮页签条藏掉：页签条 z-index 900 高于弹层 801，不藏会盖住弹层底部按钮（同流水页 _tabHide）
@@ -384,10 +507,10 @@ Page({
   onSiDone() { this._refreshTodo(); },
   onIvDone() { this._refreshTodo(); },
   _refreshTodo() {
-    this.setData({ tdLoad: true });
+    this._tdHas = false; this._liveOkAt = 0; this.setData({ tdLoad: true });
     this.loadTodo();
     this.loadBadge();
-    if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
+    tbRefresh(this);
   },
 
 
@@ -398,23 +521,26 @@ Page({
       // 且没处切回来——每次进「我的」把本机视角对回服务端认的岗位。
       if (!admin && me && me.role && getRole() !== me.role) {
         setPreview(false);
+        require('../../utils/intent.js').clearAll(); require('../../utils/submitFlow.js').clearFlow();   // 2026-09-24 C2 2-1：换身份视角，旧身份的本机意图、提交编号全清（路由表 §3.7）
         setRole(me.role);
         // 改成客户要立刻送去现货页：客户没有任何页签（tabsOf('guest') 返回空数组），
         // 只 refresh 的话页签栏整条变空白，人还停在「我的」这个 tab 页上，一个出口都没有。
         if (me.role === 'guest') { go('reLaunch', require('../../utils/slot.js').slotOf('/pages/customer/index', 'guest'), { what: '现货页', hard: true }); return; }   // 2026-09-24 C2
         if (me.role === 'wenxi') { go('reLaunch', '/pages/wxtask/index', { what: '提货任务页', hard: true }); return; }
-        if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
+        tbRefresh(this);
       }
       // 运维不强制补验手机号（验证额度用完时还得能进后台），但本次启动提醒一次（2026-09-17）
       if (admin && me && me.phoneVerified !== true && !getApp()._phoneAsked) {
         getApp()._phoneAsked = true;
         modal({
-          title: '验证手机号', content: '为保证一人一号，建议用微信验证本人手机号。',
+          title: '验证手机号', content: '用微信验证本人手机号。',   // 2026-09-24 灰字复扫：删理由
           confirmText: '去验证', cancelText: '稍后',
           success: m => { if (m.confirm) go('navigateTo', '/pages/register/index', { what: '注册页', hard: true }); }
         });
       }
       const role = getRole();
+      const flags = roleFlags(role, me);
+      Object.assign(flags, mineTools.layout(flags));   // 10-31 审核裁：有「更多工具」的岗位，寄存货收进更多工具页，我的页 ≤6 格
       this.setData(Object.assign({
         me: me,
         name: (me && me.name) || '未注册',
@@ -428,19 +554,20 @@ Page({
         roleName: ROLE_NAME[role],
         roleDesc: ROLE_DESC[role],
         // 2026-09-23 待办 1.11 G3：卡上「姓名一行、单位一行」读下来就是别人看到的称呼（D13）；运维不写单位
-        orgLine: (me && me.role !== 'admin' && me.role !== 'guest') ? String(me.orgUnit || '') : '',
+        orgLine: (me && me.role !== 'admin' && me.role !== 'guest') ? String(me.orgUnit || (me.role === 'wenxi' ? '' : '山晋国贸')) : (me && me.role === 'admin' ? '山晋国贸' : ''),   // V2 16：无 orgUnit（公司领导、运维）＝山晋国贸，卡上左上字标随之不重复；闻喜库行为不动
         maskPhone: (function (p) { p = String(p || ''); return /^\d{11}$/.test(p) ? p.slice(0, 3) + '****' + p.slice(7) : ''; })(me && me.phone),
         previewing: admin && role !== 'admin',
         // 各入口开关见 roleFlags()（2026-09-23 待办 1.6 M8：和 pickRole 共用一份），在下面 Object.assign 里并进来
         roles: ORDER.map(r => ({ key: r, name: ROLE_NAME[r], desc: ROLE_DESC[r], on: r === role,
           // ★ 2026-09-20：每一行带上这个角色的页签串。**「切换页签视图」原来一个页签都没显示** ——
           // 数据本来就现成（tabsOf），只是没画。不用 desc：那是注册页的长描述，50+ 字会把弹层撑爆。
-          tabs: tabsOf(r).map(t => t.text).join(' · ') })),
-        tabs: tabsOf(role).map(t => t.text).join(' · '),
+          tabs: tabsOf(r).map(t => t.text).join('　') })),
+        tabs: tabsOf(role).map(t => t.text).join('　'),
         // 页签视图切换只给运维（技术岗预览用）。判定用服务端认的岗位，不能用本机角色——
         // 否则运维切成别的视角后，开关跟着消失，就再也切不回来了。
         isAdmin: admin
-      }, roleFlags(role, me)));
+      }, flags, { toolOdd: mineGrid.hasOddCellCount(flags) }));
+      mineTools.set(Object.assign({}, flags, { isAdmin: admin }));   // 问117：二级页读这一份
       // 这里要的是红点：它按刚 setData 的 isBoss 决定拉不拉「待通过的人/待审计划」。
       // 卡片在 load() 里已经拉过一次，不必跟着 render 重拉（它要全量扫单据和计划，很贵）。
       this.loadBadge();
@@ -470,15 +597,15 @@ Page({
     // 2026-09-23 待办 1.12 G5：只有运维（isBoss && !bossOnly）分「注册申请 / 改单申请」两块、数全部；
     // 领导和其余岗「我的申请」只数本人提交的待审申请（mine: true），待通过的人、待审计划不算（审批页签自己有角标）
     const two = boss && !this.data.bossOnly;
+    // 2026-10-06 wfr B5：运维「改单申请」只数改单申请（同 qPageBoot badgeReq），待审计划不再算进来——它在待办「需用计划等我审批」和「我的」角标里
     Promise.all([
       two ? call('pendingUsers').catch(() => []) : Promise.resolve([]),
-      call('listRequests', { status: 'pending', mine: !two }).catch(() => []),
-      two ? call('qPlans', { status: 'pending' }).catch(() => []) : Promise.resolve([])
-    ]).then(([u, r, pp]) => {
+      call('listRequests', { status: 'pending', mine: !two }).catch(() => [])
+    ]).then(([u, r]) => {
       // 规格③C：注册和改单**拆成两行**，不并成一个数——批人和批单是两种事，
       // 并在一起看不出到底哪种在等；而且"有人进不来"和"有单要改"急迫程度不一样。
       const nUser = (u || []).length;
-      const nReq = (r || []).length + (pp || []).length;
+      const nReq = (r || []).length;
       this.setData({ todo: nUser + nReq, todoUser: nUser, todoReq: nReq });
     });
   },
@@ -494,18 +621,74 @@ Page({
       wx.showToast({ title: ok ? '已开启，可收 1 条提醒' : '未开启（要在弹窗里点允许）', icon: 'none' });
     });
   },
+  goPref() { go('navigateTo', '/pages/aimem/pref', { what: '偏好' }); },   // 问088补 L315
+  // 问088补 L354：清理本机缓存（只动本机的问 AI 草稿与暂存，不碰服务端）
+  clrOpen() { if (this.data.setOpen) this.closeSettings();   // 问596：从设置半屏进来，先关设置，不叠半屏
+    const c = require('../../utils/x088a_local.js').counts(); this.setData({ clrOpen: true, clrD: c.d, clrP: c.p }); this._tabHide(true); },
+  clrClose() { this.setData({ clrOpen: false }); this._tabHide(false); },
+  clrDo() { require('../../utils/x088a_local.js').clearAll(); this.setData({ clrOpen: false }); this._tabHide(false); wx.showToast({ title: '已清空', icon: 'none' }); },
+  goAiMem() { go('navigateTo', '/pages/aimem/index', { what: 'AI 记住的' }); },
+  goAiGrant() { go('navigateTo', '/pages/aigrant/index', { what: 'AI 授权' }); },   // 问088 L396
+  goRecap() { go('navigateTo', '/pages/recap/index', { what: '月度回顾' }); },        // 问088 L397
+  goAiRemind() { go('navigateTo', '/pages/aimem/remind', { what: '提醒设置' }); },
+  goAiPerm() { go('navigateTo', '/pages/aimem/perm', { what: 'AI 权限' }); },
   goPrices() { go('navigateTo', '/pages/prices/index', { what: '指导价' }); },
+  goAiTrade() { require('../../utils/aiTradeNav.js').openList(); },
+  goAiSet() { require('../../utils/aiTradeNav.js').toSettings(); },
+  goMoreTools() { go('navigateTo', '/pages/aimem/moretools', { what: '更多工具' }); },   // 问117
+  goToolSet() { if (this.data.setOpen) this.closeSettings(); go('navigateTo', '/pages/aimem/toolset', { what: 'AI 与提醒设置' }); },   // 问117
+  goAiQc() { go('navigateTo', '/pages/aiqc/index', { what: 'AI 质检' }); },   // 问088 L245：运维专属
+  // 10-04 待办 T07：红点＝有待办（运维＝有失败待处理）；读不到、没开就不点，不出数字
+  loadAiDot() {
+    const seq = (this._aiSeq = (this._aiSeq || 0) + 1), me = getRole();
+    if (this._aiRole !== undefined && this._aiRole !== me) this.setData({ aiDot: false });   // 审核裁定：换身份（含运维预览别的岗位）立刻清红点
+    this._aiRole = me;
+    // 运维预览别的岗位：后端认的岗位和预览岗位不一致就不点红点
+    require('../../utils/aiTradeCount.js').mineCount(true).then((r) => { if (seq === this._aiSeq) this.setData({ aiDot: r.state === 'ok' && r.n > 0 && (!r.role || r.role === getRole()) }); });
+  },
   goAiStats() { go('navigateTo', '/pages/aistats/index', { what: 'AI 统计' }); },
   goSettle() { go('navigateTo', '/pages/settle/index', { what: '结算页', hard: true }); },
   // 提货页一页两半：库管一半（核对/补车/导提货申请单/传盖章单），
   // 业务经理一半（定价开单 + 四种导出）。业务经理没有「提货」页签，从这儿进。
-  goSaleBill() { go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true })   /* 提货页 2026-09-18 起是 tabBar 页，navigateTo 会直接失败 */; },
+  goSaleBill() {
+    // 2026-09-24 C2 R12（地图 G10）：业务经理进非页签工具页 pickup-tool（返回落回「我的」）；库管的「提货」是自己的页签，照旧 switchTab
+    if (getRole() === 'sales') { go('navigateTo', '/pages/pickup-tool/index?from=mine', { what: '提货开单页', hard: true }); return; }
+    go('switchTab', '/pages/planexport/index', { what: '提货开单页', hard: true });
+  },
   // 出库定价已并入原盈亏测算那一页，路径是 profit
   goQuote() { go('navigateTo', '/pages/profit/index', { what: '出库定价' }); },
-  goClimit() { go('navigateTo', '/pages/climit/index', { what: '预付额度页', hard: true }); },
-  goCustStock() { go('navigateTo', '/pages/custstock/index', { what: '客户存货', hard: true }); },
+  goClimit() {
+    // 问597 入口：运维、公司领导按当前所选账分流（集采、本部进客户额度页，贸易自营进原页）；判断函数与 climit 进场同一份
+    const CB = require('../../utils/curbook.js');
+    let me = null; try { me = require('../../utils/user.js').peekMe(); } catch (e) {}
+    const u = CB.cbTarget(me), cb = u !== null;
+    go('navigateTo', cb ? CB.cbUrl(u) : '/pages/climit/index', { what: cb ? '客户额度页' : '预付额度页', hard: true });
+  },
+  goCustLimit() { const CB = require('../../utils/curbook.js'); go('navigateTo', CB.cbUrl(CB.get()), { what: '客户额度页', hard: true }); },
+  goCustBook() { go('navigateTo', require('../../utils/curbook.js').cbUrl(''), { what: '客户额度页', hard: true }); },
+  goMonthTrial() { go('navigateTo', '/pages/monthtrial/index', { what: '月末试结页', hard: true }); },
+  loadAr() {
+    setTimeout(this.loadArBook.bind(this, getRole()));   // 管应收的岗位以外 loadArBook 里一律不出入口
+  },
+  // 问499 应收账款入口：只给管应收的岗位（服务端按岗位判，两家都无权限就不出）；数取余额（万元）
+  loadArBook(role) {
+    if (['admin', 'boss', 'sales'].indexOf(role) < 0) { if (this.data.arShow) this.setData({ arShow: false }, () => this._bar()); return; }
+    const AP = require('../../utils/arpay.js'), call = require('../../utils/api.js').call;
+    const one = i => i >= AP.AR_UNITS.length ? Promise.reject(new Error('none')) : call('qArList', { ownerUnit: AP.AR_UNITS[i] }).catch(() => one(i + 1));
+    one(0).then(d => { if (getRole() === role) this.setData({ arShow: true, arBal: AP.wan((d.summary || {}).balanceFen) }, () => this._bar()); }, () => { if (getRole() === role) this.setData({ arShow: false }, () => this._bar()); });
+  },
+  goArBook() { go('navigateTo', '/pages/arbook/ledger/index', { what: '应收账款', hard: true }); },
   // 规格②：账号资料自助改。复用注册页那套表单，带 mode=edit
   goProfile() { go('navigateTo', '/pages/register/index?mode=edit', { what: '注册页', hard: true }); },
+  // 问092-7 R10：所属单位半屏。内部四岗才开（返回 true），客户岗返回 false 让 orgask.goFix 照旧整页跳
+  openOrgSheet() {
+    const me = this.data.me;
+    if (!me || ['sales', 'purchase', 'keeper', 'boss'].indexOf(me.role) < 0) return false;
+    this.setData({ orgShow: true }); this._tabHide(true);   // 问107：页签条 z-index 900 压在半屏 801 上，开着时藏（sheet 壳也兜一道）
+    return true;
+  },
+  orgClose() { this.setData({ orgShow: false }); this._tabHide(false); },
+  orgDone() { this.loadProfReq(); },
   // 自己那条待审的资料修改：显示在用户卡下面，可撤回
   // 2026-09-23 待办 0.7 R4：用户卡下这一条改成四态互斥（没补 / 等审批 / 被驳回 / 已通过不显示），
   // 判定在 utils/orgask.js 一份，客户现货页顶用同一份。改姓名那条待审照旧显示。
@@ -540,8 +723,9 @@ Page({
     const d = this.data;
     if (!d.isPurchaseView) return;
     if (d.previewing) { this.setData({ stats: null }); return; }   // 1.11 返修：物采预览同理，预览中不出三格
-    const okT = d.pHeroTons && d.pHeroTons !== '—', okF = d.pHeroFundN && !d.pFundErr;
-    this.setData({ stats: (okT && okF) ? [{ k: '本月入库（吨）', v: thou(d.pHeroTons) }, { k: '入库车数（车）', v: String(d.pHeroCars) }, { k: '可用额度（万元）', v: d.pHeroFundN }] : null });
+    const okT = d.pHeroTons && d.pHeroTons !== '—';
+    // 2026-09-29 用户令：预付额度除领导、运维外全部关闭：物采面板不再出「可用额度」那格
+    this.setData({ stats: okT ? [{ k: '本月入库（吨）', v: thou(d.pHeroTons) }, { k: '入库车数（车）', v: String(d.pHeroCars) }] : null });
   },
   // ── 物采视角数据（C-26）──
   loadPurchaseView() {
@@ -549,13 +733,18 @@ Page({
     const { start, end } = monthRange();   // 本月（北京时间，不看设备时区）
 
     // 入库流水
-    // qFlow 回数组、页码从 0 起、每页 20 条：翻完整月再算（原来只取 page:1，漏最新 20 条、整月也不全）
-    const fetchAll = (pg, acc) => call('qFlow', { start, end, page: pg }).then(res => {
-      const list = Array.isArray(res) ? res : ((res && res.list) || []);
-      const next = acc.concat(list);
-      return (list.length < 20 || pg >= 50) ? next : fetchAll(pg + 1, next);
+    // 翻完整月再算（原来只取 page:1，漏最新 20 条、整月也不全）
+    // 2026-10-10 F 路：改 qFlow 复合游标（cur → { list, hasMore, next }），翻页期间新增 / 封存不漏不重；按 _id 去重兜底；
+    // 50 批还没到底就明说没读全（走 catch 出重试），不拿半截数当本月合计
+    const seen = {};
+    const fetchAll = (cur, n, acc) => call('qFlow', { start, end, cur: cur }).then(res => {
+      if (!res || !Array.isArray(res.list) || typeof res.hasMore !== 'boolean') throw new Error('流水数据未读完整');
+      const next = acc.concat(res.list.filter(o => { const k = o && o._id; if (!k) return true; if (seen[k]) return false; seen[k] = 1; return true; }));
+      if (!res.hasMore) return next;
+      if (n >= 50) throw new Error('本月入库流水没读全');
+      return fetchAll(res.next || null, n + 1, next);
     });
-    fetchAll(0, []).then(all => {
+    fetchAll(null, 1, []).then(all => {
       const ins = all.filter(o => o.mode === 'in');
       let tons = 0; let cars = 0;
       ins.forEach(o => {
@@ -580,29 +769,18 @@ Page({
       // 2026-09-20：原来 catch 是空的 —— 拉不回来时那两个大数字停在初值，
       // **他看到的是一个像真数的数**（本月入库 0.000 吨），而不是「没拉到」。
       // 数字位不适合塞长句，所以数字清空、另给一行能点的重试。
-    }).catch(() => this.setData({ pHeroTons: '—', pHeroCars: 0, purchaseRecent: [], pErr: '本月入库没加载出来，点此重试' }));
+    }).catch(() => this.setData({ pHeroTons: '—', pHeroCars: 0, purchaseRecent: [], pErr: '本月入库加载失败，重试' }));
 
-    // 预付额度
-    // 2026-09-20：外层 catch 原来是空的，**内层 loadPriced 连 catch 都没有** ——
-    // 任一步失败，可用额度就停在初值，看着像「额度没用过」。额度是他最看重的那个数，不能瞎显示。
-    call('getConfig').then(cfg => {
-      const fl = (cfg && cfg.fundLimit) || 4800000;
-      return loadPriced({}).then(({ orders, prices }) => {
-        const used = fundUsed(orders, prices);
-        const avail = fl - used;
-        // 2026-09-23 待办 1.11 面板三格：单位写进标签「可用额度（万元）」，数字格只放数（规格 §三）
-        this.setData({ pHeroFund: (avail < 0 ? '−' : '') + (Math.abs(avail) / 10000).toFixed(3) + ' 万元', pHeroFundN: (avail < 0 ? '−' : '') + thou((Math.abs(avail) / 10000).toFixed(3)), pFundErr: '' }, () => this._purchaseStats());   // 走查 W3/T9
-      });
-    }).catch(() => this.setData({ pHeroFund: '—', pFundErr: '可用额度没算出来，点此重试' }));
+    // 预付额度：2026-09-29 用户令：预付额度除领导、运维外全部关闭，物采这里不再拉额度（原 getConfig 那段删）
   },
 
   goAllInbound() {
-    go('switchTab', '/pages/list/index', { what: '流水页', hard: true });
+    go('navigateTo', '/pages/list-tool/index', { what: '流水页', hard: true });   // 问837：流水二级页，左上返回回「我的」
   },
   // 走查 G20：最近入库行点进单据详情
   openInbound(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) go('navigateTo', '/pages/detail/index?id=' + id, { what: '单据详情', hard: true });
+    if (id) go('navigateTo', '/pages/detail/index?id=' + id + '&from=mine', { what: '单据详情', hard: true });   // 2026-09-24 C13-2：进详情带 from=（地图 R4）
   },
 
   pickRole(e) {
@@ -623,8 +801,11 @@ Page({
       success: m => {
         if (!m.confirm) return;
         setRole(r);
+        require('../../utils/intent.js').clearAll(); require('../../utils/submitFlow.js').clearFlow();   // 2026-09-24 C2 2-1：进 / 退出预览都清本机意图、提交编号（路由表 §3.7）
         // 打上预览标记，app.js 才知道这是运维在有意预览、不该被纠正回 admin
         setPreview(r !== 'admin');
+        const flags = roleFlags(r, this.data.me);
+        Object.assign(flags, mineTools.layout(flags));
         this.setData(Object.assign({
           role: r,
           roleName: ROLE_NAME[r],
@@ -635,30 +816,27 @@ Page({
           roles: ORDER.map(x => ({ key: x, name: ROLE_NAME[x], desc: ROLE_DESC[x], on: x === r,
           // ★ 2026-09-20：每一行带上这个角色的页签串。**「切换页签视图」原来一个页签都没显示** ——
           // 数据本来就现成（tabsOf），只是没画。不用 desc：那是注册页的长描述，50+ 字会把弹层撑爆。
-          tabs: tabsOf(x).map(t => t.text).join(' · ') })),
-          tabs: tabsOf(r).map(t => t.text).join(' · '),
+          tabs: tabsOf(x).map(t => t.text).join('　') })),
+          tabs: tabsOf(r).map(t => t.text).join('　'),
           // 2026-09-23 待办 1.11 返修（隔离审查员）：切预览当场置 previewing、清掉面板三格——原来要等下次 onShow，
           // 这中间工牌卡上还挂着运维本人的三格数，顶着别的岗位名
           previewing: r !== 'admin', stats: r !== 'admin' ? null : this.data.stats,
           // 各入口开关跟着本机视角走，切完当场更新（isAdmin 是服务端岗位，不跟视角变）。
           // 2026-09-23 待办 1.6 M8：和 render 共用 roleFlags()，原来这里漏了四个开关
-        }, roleFlags(r, this.data.me)));
+        }, flags, { toolOdd: mineGrid.hasOddCellCount(flags), wOpen: false }));
+        mineTools.set(Object.assign({}, flags, { isAdmin: this.data.isAdmin }));   // 问117
         if (isPurchase(r)) this.loadPurchaseView();
-        if (typeof this.getTabBar === 'function' && this.getTabBar()) this.getTabBar().refresh();
-        // 新角色没有「我的」这个页签时，人就停在一个不属于他的页上了（客户和闻喜库都没有）。
-        // 送去他自己的第一个页签。这两个角色的页签都不在 app.json 的 tabBar.list 里，
-        // switchTab 打不开，只能 reLaunch —— 这是 C-19 页面重排之后的既定走法。
-        const mine = tabsOf(r).some(function (t) { return t.path === '/pages/mine/index'; });
-        if (!mine) {
-          const first = (tabsOf(r)[0] || {}).path;
-          // 目标是变量（按岗位算出来的第一个页签），所以上面那次批量替换没认出它 —— 这里手工补。
-          // **这一处必须是 hard**：切完视角他已经不在自己的页上了，跳不过去就卡在一个不属于他的页面上。
-          if (first) { go('reLaunch', first, { what: '你的首页', hard: true }); return; }
-        }
+        tbRefresh(this);
+        // 切完视角一律送去新岗位的第一个页签（reLaunch，整栈重建）。
+        // 2026-09-29 审核（体验版真机）：原来新岗位也有「我的」就不跳，已经活着的页签页（如 planexport 槽）沿用切换前岗位挂的界面——
+        // 业务经理的「计划」格显示成库管的计划出库原页。客户、闻喜库的页签不在 app.json 的 tabBar.list 里，switchTab 打不开，同样走 reLaunch。
+        // **这一处必须是 hard**：跳不过去他就卡在一个不属于他的页面上。
+        const first = (tabsOf(r)[0] || {}).path;
+        if (first) { go('reLaunch', require('../../utils/slot.js').slotOf(first, r), { what: '你的首页', hard: true }); return; }   // 按槽进（同 409 行客户那一跳）
         // 切完角色，待办也要按新视角重拉——否则徽章/图标都变了，待办还是切换前那一份
         //（运维切成业务经理，却还看见物采的「进项发票没核销」）。必须放在 setRole/setPreview 之后：
         // todoArg() 依赖 isPreview()/getRole()，早拉还是旧角色。reLaunch 早退那条路不拉（人已离开这页）。走查 2026-09-19。
-        this.setData({ tdLoad: true });
+        this._tdHas = false; this._liveOkAt = 0; this.setData({ tdLoad: true });
         this.loadTodo();
         if (r === 'admin') this.load();   // 1.11 返修三：切回运维当场重拉本人三格（原来要等下次 onShow）
         wx.showToast({ title: '已切换', icon: 'success' });

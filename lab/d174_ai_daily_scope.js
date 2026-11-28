@@ -3,6 +3,7 @@
 const path = require('path');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
+require('./clock_fixed');   // 2026-10-03：固定月中，不随真实日期漂（月初另见 d505）
 const { load, S, as } = require('./load');
 const ai = load('cloudfunctions/ai/index.js');
 let bad = 0;
@@ -14,7 +15,8 @@ const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
-    { _id: 'u-bE', _openid: 'o-bE', name: '电商领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
+    { _id: 'u-bE', _openid: 'o-bE', name: '集采领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '集采分公司' },
+    { _id: 'u-bM', _openid: 'o-bM', name: '贸易领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'u-old', _openid: 'o-old', name: '老领导', role: 'boss', status: 'active', phoneVerified: true }
   ];
   ['ailogs', 'aichecks', 'aipredicts', 'aidocs', 'aiconfig', 'orders', 'plans', 'prices', 'oplogs', 'requests', 'counters'].forEach(c => { S[c] = []; });
@@ -27,12 +29,17 @@ const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10
   ok(top.ok && top.data.digest && top.data.weekInsight && top.data.alerts && !top.data.unitNote, '公司领导：全给（综述、研判、巡检、待办汇总）');
   const old = await call('o-old', { action: 'qDaily' });
   ok(old.ok && old.data.digest && !old.data.unitNote, '没填单位的老领导：按公司领导算，全给');
+  // 2026-11-21 问1085／问1201：电商等分公司已撤；集采分公司领导（寄存账单位）每日批量只给本单位寄存卡 consign，全公司口径的任何一块（含行情、出库建议、额度环、本单位那一句）一概不给
   const br = await call('o-bE', { action: 'qDaily' });
   const raw = JSON.stringify(br.data || {});
-  ok(br.ok && !br.data.digest && !br.data.weekInsight && !br.data.monthInsight && !br.data.scenario && !br.data.alerts && !br.data.todo, '电商分公司领导：不给全公司口径的综述 / 研判 / 情景 / 巡检 / 待办汇总');
-  ok(!/120 万|天津/.test(raw), '返回里查不到全公司销售额、别单位的名字');
-  ok(br.data.bands && br.data.advices && br.data.fund && br.data.oldest && br.data.market, '行情、出库建议、资金额度、最老库存照给（全公司口径本来就不隔）');
-  ok(/电商分公司的经营数在看板和经营报告里看/.test(br.data.unitNote || ''), '给一句去哪看本单位的数');
+  ok(br.ok && ['digest', 'weekInsight', 'monthInsight', 'scenario', 'scenarioNote', 'alerts', 'todo', 'fund', 'bands', 'advices', 'oldest', 'market', 'unitNote', 'batchNote'].every(k => br.data[k] === undefined), '集采分公司领导：全公司口径（综述 / 研判 / 情景 / 巡检 / 待办汇总 / 额度环 / 行情 / 出库建议 / 最老库存）一概不给');
+  ok(br.data.consign && br.data.consign.unit === '集采分公司' && !/120 万|天津/.test(raw), '集采分公司领导：只给本单位寄存卡，返回里查不到全公司销售额、别单位的名字');
+  // 问499／问1004：贸易分公司领导按额度判据放行 fund 与综述类（不看 unitScope），本单位那一句仍给
+  const bm = await call('o-bM', { action: 'qDaily' });
+  const rawM = JSON.stringify(bm.data || {});
+  ok(bm.ok && !/120 万|天津/.test(rawM) && !bm.data.alerts && !bm.data.todo, '贸易分公司领导：返回里查不到全公司销售额、别单位的名字，巡检／待办汇总不给');
+  ok(bm.data.bands && bm.data.advices && bm.data.fund && bm.data.oldest && bm.data.market, '贸易分公司领导：行情、出库建议、最老库存照给；额度环照给（额度只给两类领导和运维）');
+  ok(/^贸易分公司本周销售/.test(bm.data.unitNote || '') && !/看板|经营报告里看|无单位|\u0000/.test(bm.data.unitNote || ''), '按本单位另算一句（本周销售、待审批计划），不指页（2026-09-24 AI 开放 §六-6）');
   console.log(bad ? ('\n❌ d174 有 ' + bad + ' 处不对') : '\n✅ d174 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

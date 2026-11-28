@@ -10,7 +10,7 @@ const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) FAIL+
 
 const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
 const TABBAR = (app.tabBar && app.tabBar.list || []).map(x => '/' + x.pagePath);
-const PAGES = (app.pages || []).map(p => '/' + p);
+const PAGES = require('./apppages.js')(app).map(p => '/' + p);   // 含分包（09-28）
 
 let nav = null;
 wx.switchTab = function (o) { nav = { how: 'switchTab', url: o.url }; };

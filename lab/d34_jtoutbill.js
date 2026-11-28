@@ -56,7 +56,7 @@ S.orders = [ORDER];
   const ws = CAP.Sheets[CAP.SheetNames[0]];
 
   console.log('\n══ ③ 版式逐项对样表 ══');
-  const tpl = XLSX.readFile(require('path').resolve(__dirname, '../..') + '/小程序-新主体/docs/样表-建投格式出库单.xlsx');
+  const tpl = XLSX.readFile(require('path').resolve(__dirname, '..') + '/docs/样表-建投格式出库单.xlsx');
   const tws = tpl.Sheets[tpl.SheetNames[0]];
   // 表头两行：18 列逐格
   for (const row of [4, 5]) {
@@ -140,7 +140,8 @@ S.orders = [ORDER];
   ok(Math.abs(cell(sb, 'M11') - cell(ws, 'M11')) < 0.005, '两张单含税合计相同：' + cell(sb, 'M11') + ' / ' + cell(ws, 'M11'));
 
   // 产物落盘，人眼再看一遍
-  const OUT = require('path').resolve(__dirname, '../..') + '/厂边库/99-临时/演习产物-建投格式出库单.xlsx';
+  // 2026-09-24（审核）：演练产物不许写进正式厂边库目录——落 lab/_产物/
+  const OUT = require('path').join(__dirname, '_产物', '演习产物-建投格式出库单.xlsx'); require('fs').mkdirSync(require('path').dirname(OUT), { recursive: true });
   await exFn.main({ type: 'jtoutbill', orderId: 'o-hxc' });
   XLSX.writeFile(CAP, OUT);
   console.log('\n演习产物已落盘：' + OUT);

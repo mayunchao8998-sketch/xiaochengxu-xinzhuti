@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "建议结果",
+  "navigationBarTextStyle": "black",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "brandload": "/components/brandload/index"
+  }
+}

@@ -1,0 +1,88 @@
+<view class="v11 page pimp {{lite ? 'lite' : ''}} {{mo}}">
+  <bookbar bind:change="onBookChange" />
+
+  <block wx:if="{{step === 'pick'}}">
+    <view class="pk-go" bindtap="choose" aria-role="button" aria-label="选择计划表"><text>选择计划表</text></view>
+  </block>
+
+  <block wx:if="{{step === 'done'}}">
+    <view class="nmg card bkc"><view class="nmc"><text class="nmk">已提交（张）</text><text class="nmv">{{doneN}}</text></view></view>
+    <view class="obar"><view class="ob save" bindtap="back">完成</view></view>
+  </block>
+
+  <block wx:if="{{step === 'fail'}}">
+    <view class="card pfn"><text>{{fileName}}</text></view>
+    <view class="pfail"><text>{{error}}</text></view>
+    <block wx:if="{{cols.length}}">
+      <view class="sec0"><text>认到的列</text></view>
+      <view class="card lst">
+        <view class="prow" wx:for="{{cols}}" wx:key="k"><text class="pno">{{item.k}}</text><text class="pcn {{item.on ? '' : 'miss'}}">{{item.on ? '有' : '缺'}}</text></view>
+      </view>
+    </block>
+    <view class="obar"><view class="ob save" bindtap="choose">重新选表</view></view>
+  </block>
+
+  <block wx:if="{{step === 'review'}}">
+    <view class="card top">
+      <text class="pfn">{{fileName}}</text>
+      <view class="frow" bindtap="openCust"><text class="fk">客户</text><text class="fv {{custOk ? '' : 'miss'}}">{{customer || '选择客户'}} <text class="chev zf"></text></text></view>
+      <view class="pcl" wx:if="{{custOpen}}">
+        <view class="pci" wx:for="{{custList}}" wx:key="*this" data-n="{{item}}" bindtap="pickCust">{{item}}</view>
+      </view>
+      <view class="frow"><text class="fk">项目</text><text class="fv {{project ? '' : 'miss'}}">{{project || '缺项目名称'}}</text></view>
+      <picker mode="date" value="{{planDate}}" bindchange="onDate"><view class="frow"><text class="fk">提货日期</text><text class="fv">{{planDate}} <text class="chev zf"></text></text></view></picker>
+    </view>
+
+    <view class="card bkc"><view class="nmg">
+      <view class="nmc"><text class="nmk">行数（行）</text><text class="nmv">{{rows.length}}</text></view>
+      <view class="nmc"><text class="nmk">合计（吨）</text><text class="nmv">{{wTotal}}</text></view>
+      <view class="nmc"><text class="nmk">拦下（行）</text><text class="nmv {{nBlock ? 'over' : ''}}">{{nBlock}}</text></view>
+    </view></view>
+
+    <block wx:if="{{bad.length}}">
+      <view class="sec0"><text>付款方式认不出</text><text>{{bad.length}} 行</text></view>
+      <view class="card lst">
+        <view class="prr" wx:for="{{bad}}" wx:key="i">
+          <view class="prh"><text class="prn">{{item.no}}</text><text class="prt">{{item.name}}</text></view>
+          <view class="pchips"><text class="pchip red">账期周期 {{item.cyc || '空白'}} → 认不出</text></view>
+          <view class="nmg">
+            <view class="nmc"><text class="nmk">吨数（吨）</text><text class="nmv">{{item.wText}}</text></view>
+            <view class="nmc"><text class="nmk">单价（元/吨）</text><text class="nmv">{{item.pText || '—'}}</text></view>
+            <view class="nmc"><text class="nmk">金额（万元）</text><text class="nmv">{{item.amt || '—'}}</text></view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <block wx:for="{{grp}}" wx:for-item="g" wx:key="term">
+      <view class="sec0"><text>{{g.t}}</text><text>万元</text></view>
+      <view class="card bkc" wx:if="{{g.has}}"><view class="nmg">
+        <view class="nmc"><text class="nmk">{{g.k1}}</text><text class="nmv">{{g.v1}}</text></view>
+        <view class="nmc"><text class="nmk">{{g.k2}}</text><text class="nmv">{{g.v2}}</text></view>
+        <view class="nmc"><text class="nmk">可用</text><text class="nmv {{g.flag}}">{{g.v3}}</text></view>
+      </view></view>
+      <view class="card lst">
+        <view class="prr {{item.ok ? '' : 'dim'}}" wx:for="{{g.items}}" wx:key="i">
+          <view class="prh"><text class="prn">{{item.no}}</text><text class="prt">{{item.name}}</text></view>
+          <view class="pchips">
+            <text class="pchip">账期周期 {{item.cyc}} → {{g.term === 'credit' ? '赊销' : '预付'}}</text>
+            <text class="pchip red" wx:if="{{item.over}}">超出可用 {{item.over}} 万元</text>
+            <text class="pchip red" wx:if="{{item.noPrice}}">无单价</text>
+            <text class="pchip red" wx:if="{{item.noSpec}}">规格认不出</text>
+          </view>
+          <view class="nmg">
+            <view class="nmc"><text class="nmk">吨数（吨）</text><text class="nmv">{{item.wText}}</text></view>
+            <view class="nmc"><text class="nmk">单价（元/吨）</text><input class="nmv pin" type="digit" cursor-spacing="260" value="{{item.pText}}" data-i="{{item.i}}" bindinput="onPrice" bindblur="onPriceDone" /></view>
+            <view class="nmc"><text class="nmk">金额（万元）</text><text class="nmv">{{item.amt || '—'}}</text></view>
+          </view>
+        </view>
+      </view>
+      <view class="card bkc" wx:if="{{g.has}}"><view class="nmg">
+        <view class="nmc"><text class="nmk">本单（万元）</text><text class="nmv">{{g.amt}}</text></view>
+        <view class="nmc"><text class="nmk">提交后可用（万元）</text><text class="nmv {{g.flag}}">{{g.after}}</text></view>
+      </view></view>
+    </block>
+
+    <view class="obar"><view class="ob sub" bindtap="again">重新选表</view><view class="ob save {{(nSub && custOk && project && address && !submitting) ? '' : 'off'}}" bindtap="submit">提交 {{nSub}} 行</view></view>
+  </block>
+</view>

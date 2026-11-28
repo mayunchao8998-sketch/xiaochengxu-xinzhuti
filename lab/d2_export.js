@@ -6,8 +6,8 @@ let bad = 0; const ok=(c,m)=>{console.log((c?'  ✅ ':'  ❌ ')+m); if(!c)bad++;
 
 S.users = [
   { _id:'u1', _openid:'o-ma', name:'马超', role:'boss', status:'active' },
-  { _id:'u3', _openid:'o-k',  name:'张库管', role:'keeper', status:'active' },
-  { _id:'u6', _openid:'o-s',  name:'王业务', role:'sales',  status:'active' },
+  { _id:'u3', _openid:'o-k',  name:'张库管', role:'keeper', status:'active', orgUnit: '贸易分公司' },
+  { _id:'u6', _openid:'o-s',  name:'王业务', role:'sales',  status:'active', orgUnit: '贸易分公司' },
 ];
 S.prices=[]; S.orders = [require('./seedstock').order()]; S.requests=[]; S.plans=[]; S.counters=[];
 

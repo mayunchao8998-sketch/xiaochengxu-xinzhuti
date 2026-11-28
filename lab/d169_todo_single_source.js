@@ -3,6 +3,9 @@
 const path = require('path'), fs = require('fs');
 process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirname, 'vendor/node_modules')].join(path.delimiter);
 require('module').Module._initPaths();
+// 2026-09-28 V4 0929 发布前（第十二轮；Codex）：时钟拨死在北京 2026-09-15 中午——原来赶上月末最后 3 天，加第一张出库单库管、领导也各 +1（装订提醒），逐岗位断言就红
+const { setClock } = require('./fixclock');
+setClock('2026-09-15T04:00:00Z');
 const { load, S, as } = require('./load');
 const api = load('cloudfunctions/api/index.js');
 const ST = require(path.join(__dirname, '..', 'miniprogram', 'utils', 'state12.js'));
@@ -20,13 +23,13 @@ const totals = async () => { const t = {}; for (const r of Object.keys(WHO)) {
   S.users = [
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
     { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', phoneVerified: true },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '电商分公司' },
     { _id: 'u-p', _openid: 'o-p', name: '物采甲', role: 'purchase', status: 'active', phoneVerified: true },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active', phoneVerified: true }
   ];
   S.orders = []; S.plans = []; S.requests = []; S.oplogs = []; S.customer_stock_jobs = [];
   console.log('\n【d169】待办单一来源');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const out = (id, extra) => Object.assign({ _id: id, code: 'SJTH-' + id, mode: 'out', date: today, truck: '晋LA0446', party: '山西立昂钢铁有限公司', orgUnit: '电商分公司',
     salesOpenid: 'o-s', salesManager: '杨晓锋', voided: false, wbRequired: true, saleSettleStatus: 'none', saleInvoiceStatus: 'none',
     items: [{ spec: 'Φ14×9000', weight: 23.427, pieces: 9, salePrice: 3200, truck: '晋LA0446' }], logs: [], createTime: new Date() }, extra);
@@ -76,9 +79,29 @@ const totals = async () => { const t = {}; for (const r of Object.keys(WHO)) {
   const APIsrc = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');
   ok(/go: 'binder', n: b\.n, count: 1,/.test(APIsrc) && /total: mine\.reduce\(function \(a, x\) \{ return a \+ \(x\.count !== undefined \? x\.count : x\.n\); \}, 0\)/.test(APIsrc), '装订提醒 count: 1，总数按 count 算');
 
+  {
+    // 月末（北京 09-29）：本月第一张出库单进来，库管、领导多一条装订提醒、红点只 +1；第二张再进来装订那条不再加
+    setClock('2026-09-29T04:00:00Z');
+    S.orders = []; S.plans = [];
+    const t0 = await totals();
+    S.orders.push(out('m1', { date: '2026-09-29', exported: true, wxStatus: 'done', wbConfirmed: true }));
+    const t1 = await totals();
+    S.orders.push(out('m2', { date: '2026-09-29', exported: true, wxStatus: 'done', wbConfirmed: true }));
+    const t2 = await totals();
+    const kb = ((await call('o-k', { action: 'qTodo' })).data.mine || []).filter(x => x.go === 'binder');
+    ok(t1.keeper === t0.keeper + 1 && t1.boss === t0.boss + 1 && t1.purchase === t0.purchase && t1.wenxi === t0.wenxi,
+      '月末第一张出库单：库管、领导各 +1（装订提醒），物采、闻喜库不动（库管 ' + t0.keeper + '→' + t1.keeper + '，领导 ' + t0.boss + '→' + t1.boss + '）');
+    ok(t2.keeper === t1.keeper && t2.boss === t1.boss && kb.length === 1 && kb[0].n === 2 && kb[0].count === 1,
+      '月末第二张：装订那条张数变 2，红点不再加（库管 ' + t1.keeper + '→' + t2.keeper + '）');
+    setClock('2026-09-27T04:00:00Z');
+    const t3 = await totals();
+    ok(t3.keeper === t2.keeper - 1 && t3.boss === t2.boss - 1, '拨回北京 09-27（倒数第 4 天）：装订那条没了（库管 ' + t2.keeper + '→' + t3.keeper + '）');
+    setClock('2026-09-15T04:00:00Z');
+  }
+
   console.log('\n页签条只认 qTodo');
   const TB = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'custom-tab-bar', 'index.js'), 'utf8');
-  ok(!/call\('pendingUsers'\)/.test(TB) && /call\('qTodo', todoArg\(\)\)/.test(TB) && /todo: total - ap, todoApprove: ap/.test(TB), '领导 / 运维的两颗红点也从 qTodo 分（审批页签＝待审计划，我的＝其余），加起来＝待办总数');
+  ok(!/call\('pendingUsers'\)/.test(TB) && /call\('qTodo', todoArg\(\)\)/.test(TB) && /todo: total, todoApprove: ap/.test(TB) && /tabsOf\(role\)\.some\(t => t\.path === '\/pages\/planapprove\/index'\)/.test(TB), '2026-10-06 wfr B2：红点从 qTodo 取；「我的」＝页面 N 笔（总数），待审计划另挂审批页签（只给有该页签的岗）');
 
   console.log(bad ? ('\n❌ d169 有 ' + bad + ' 处不对') : '\n✅ d169 全部通过');
   process.exit(bad ? 1 : 0);

@@ -1,0 +1,15 @@
+ M docs/_改动日志.txt
+ M docs/会话交接/压缩日志.txt
+ M docs/待用户统一定-20260924.md
+ M docs/新版实施计划-V1V2V3-20261002.md
+ M docs/权限矩阵-生成.md
+?? docs/会话交接/代码-报审核-20261002.md
+?? docs/设计/新版视觉-tokens与组件规格-20261002.md
+?? docs/设计/逐页规格-20261002/
+?? docs/设计/预览-V2总预览-20261002/
+?? docs/设计/预览-首屏建筑轮廓-20261002/
+?? docs/证据/AI贸易-开工基线/
+?? docs/证据/首屏建筑轮廓-20261002/
+?? lab/aitrade/
+?? lab/automator/a3_board_band.js
+?? lab/gen_sjh_band.py

@@ -1,0 +1,7 @@
+/* 问917：入口图标复用结算页 .iic-simp 的托盘＋箭头图案，只把图案层（::before）上下翻成下载方向；
+   磁贴本体（高光、180deg 渐变、阴影）不翻，和其余入口行一致。旧写法 .iob{transform:scaleY(-1)} 会把整块翻掉，高光跑到底部 */
+.iic.iob{ position:relative; background-size:100% 100%, 100% 100%; background-image:
+  radial-gradient(130% 110% at 82% -30%, rgba(255,255,255,.6) 0, transparent 46%),
+  linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.26)); }
+.iic.iob::before{ content:""; position:absolute; left:0; top:0; right:0; bottom:0; transform:scaleY(-1);
+  background-repeat:no-repeat; background-position:center; background-size:40rpx 40rpx; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237C756A' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3m0 0L8 7m4-4l4 4'/%3E%3Cpath d='M2 17l.6 2.4A2 2 0 0 0 4.5 21h15a2 2 0 0 0 1.9-1.6L22 17'/%3E%3C/svg%3E"); }

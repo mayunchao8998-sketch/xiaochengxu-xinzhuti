@@ -15,7 +15,7 @@ const SPEC = 'Φ20×12000';
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '领导', role: 'boss', status: 'active', phoneVerified: true, orgUnit: '公司领导' },
-    { _id: 's', _openid: 'o-s', name: '业务', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '物资贸易总部' },
+    { _id: 's', _openid: 'o-s', name: '业务', role: 'sales', status: 'active', phoneVerified: true, orgUnit: '贸易分公司' },
     { _id: 'g', _openid: 'o-g', name: '客户', role: 'guest', status: 'active', phoneVerified: true, company: '演练客户', companyKey: '演练客户' }
   ];
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-09-01', voided: false, items: [{ spec: SPEC, weight: 15, pieces: 0 }], totalWeight: 15 }];
@@ -90,7 +90,8 @@ const SPEC = 'Φ20×12000';
     as('o-b');
     // 演练台的桩没实现 qBoot 里的 aggregate（d26 注），这里按真 qBoot 的形状喂：locked 用服务端真函数算出来的（去 qGuestStock 取同一份）
     as('o-g'); const gq = await api.main({ action: 'qGuestStock' });
-    const lockedW = ((gq.data && gq.data.locked) || []).reduce((a, x) => a + (x.spec === SPEC ? Number(x.weight || 0) : 0), 0);
+    // 2026-10-17 审核：qGuestStock 只回已锁合计 lockedTotal（aab144ed B 组 S），本段计划都是 SPEC 一个规格，合计即该规格
+    const lockedW = Number((gq.data && gq.data.lockedTotal) || 0);
     const boot = { stock: { specAgg: [{ _id: SPEC, inW: 25, outW: 15, inP: 0, outP: 0 }], monAgg: [], saleAgg: [], recent: [] }, orders: [], prices: [], config: {}, locked: { [SPEC]: { w: lockedW, p: 0 } } };
     const pg = mkPage('pages/stock/index.js', { call: async a => (a === 'qBoot' ? boot : []), alert: () => {}, askNotice: async () => true });
     pg.onLoad && pg.onLoad({}); pg.onShow && pg.onShow();

@@ -61,18 +61,25 @@ async function viewOf(r) {
   const has = (re) => new RegExp(re).test(w);
   // 2026-09-22 马超「业务经理看不到库存了」：在库合计与规格结存放回给业务经理（只有吨和件）
   ok(has('class="hero">') && !has('class="hero" wx:if="[^"]*isSalesV'), '在库合计：业务经理看得到（下单要知道还剩多少）');
-  ok(has('class="kpiwrap" wx:if="\\{\\{kpiReady && !error && canReport\\}\\}"'), 'KPI：只给领导/运维（复用 canReport，不另造）');
-  ok(has('class="grid" wx:if="\\{\\{!isSalesV\\}\\}"'), 'grid：业务经理整块不看');
+  ok(has('class="kpiwrap" wx:if="\\{\\{kpiReady && !error && \\(canReport \\|\\| kfront\\)\\}\\}"') && has('class="kpiwrap" wx:if="\\{\\{kpiReady && !error && isStaffV && !canReport && !kfront\\}\\}"'), 'KPI：领导/运维（canReport）或分公司领导前卡（kfront）看丙卡，员工只走 isStaffV 且非 canReport 非 kfront 那块（复用 canReport，不另造；新口径问499）');
+  ok(has('class="grid" wx:if="\\{\\{!isSalesV \\|\\| salesInv\\}\\}"'), 'grid：业务经理不看，只有贸易分公司业务经理（salesInv）看得到（10-15 用户令，d1820）');
   // 2026-09-23 待办 0.6 用户定：领导看板加库存入口
   ok(has('class="gi" bindtap="goInventory"'), 'grid 库存：领导也看得到入口');
-  ok(has('priceReady && !bossOnly && !isKeeperV.*bindtap="togglePrice"'), 'grid 进货价：领导和库管都不看');
-  ok(has('class="lanewrap" wx:if="\\{\\{!isSalesV\\}\\}"'), '今日进出：业务经理不看');
-  ok(has('class="card fund" wx:if="\\{\\{fund && !isSalesV\\}\\}"'), '预付额度卡：业务经理不看');
+  // 2026-10-25 红基线 A：问108-15（8651d34b，Fable 裁 C、台账 482 行）进货价格格撤 !bossOnly，领导运维看得到；库管、业务经理仍不看。改钉新写法，条件不松：库管、业务经理两道仍在，且 bossOnly 不得回头
+  // 2026-11-05 问583：问564（694f45689，用户原话「领导看板要求都一样，为什么本部和集采什么都没有？」，台账 1075 行；问577 审核认可同改动）三本账领导看板同一套，进货价格格去 !noMoney。锚点改为恰好等于现行写法（整条 wx:if 全文匹配，多一道少一道都红），库管、业务经理两道仍钉，bossOnly 不得回头
+  ok(has('wx:if="\\{\\{priceReady && !isKeeperV && !isSalesV\\}\\}" bindtap="togglePrice"') && !has('bossOnly[^"]*"\\s+bindtap="togglePrice"'), 'grid 进货价：领导运维看得到（问108-15），三本账都给（问564），库管和业务经理不看');
+  // 2026-10-17 审核：用户 10-16 令删「今日进出」车流块（56fc9646，全岗位都不出，d2128 守），改钉删了
+  ok(!has('class="lanewrap"'), '今日进出车流块已删（用户 10-16 令，全岗位）');
+  ok(has('class="card fund" wx:if="\\{\\{fund && !isSalesV && !noMoney\\}\\}"'), '预付额度卡：业务经理不看，集采无钱也不画（问199 noMoney）');
+  // 问093-6（2026-10-24）：用价对账区由 .diag 换成 .rc 数格，显示条件原样（!bossOnly、showCov && !bossOnly），锚点跟着新标记
   // 2026-09-23 待办 1.15（用户定）：领导看板直接看库存——规格结存对领导放开，原位原样；导出按钮领导不给
-  ok(has('class="card speccard">') && has('class="expbtn" wx:if="\\{\\{!bossOnly\\}\\}"'), '规格结存：人人看得到（1.15 领导放开），导出按钮领导不给');
-  ok(has('class="bare" wx:if="\\{\\{!isSalesV\\}\\}"'), '月度翻牌整块：业务经理不看（不能只藏标题留着牌）');
-  ok(has('class="covtoggle" wx:if="\\{\\{!bossOnly\\}\\}"'), '领导的额度卡：「用价对账」这个诊断区收起来');
-  ok(has('class="diag" wx:if="\\{\\{showCov && !bossOnly\\}\\}"'), '诊断明细同上（只藏开关、留着明细等于没藏）');
+  // 11-11 问879 用户令「领导库存也得导出」：导出按钮不再挂 !bossOnly
+  ok(has('class="card speccard">') && has('<view class="expbtn" bindtap="exportCard">'), '规格结存：人人看得到（1.15 领导放开），问879 导出按钮领导也有');
+  // 问447 方案一（4f3a96a2）：月度翻牌撤掉，三数直接落页面底；业务经理仍不看——标题和三数块两处都得挂 !isSalesV，翻牌机件不许回来
+  ok(has('class="glabel mmg" wx:if="\\{\\{!isSalesV\\}\\}"') && has('class="mm [^"]*\\{\\{b4\\.lite \\? \'lite\' : \'\'\\}\\}" wx:if="\\{\\{!isSalesV\\}\\}"') && !has('fflap|mflip|class="mrow"'), '月度进出：业务经理不看（标题和三数块两处都挂 !isSalesV），翻牌机件已撤（问447）');
+  // 问108-41：开关改由服务端 fundSeeOk（qBoot.fundSee）决定——公司领导和运维看得到，分公司领导、其他岗拿不到 fund.rc；不再按「角色是 boss」一刀切
+  ok(has('class="covtoggle rctg" wx:if="\\{\\{fund\\.rc\\}\\}"') && !has('class="covtoggle rctg" wx:if="\\{\\{!bossOnly\\}\\}"'), '「用价对账」开关跟服务端 fundSee（fund.rc），不再按 bossOnly');
+  ok(has('<block wx:if="\\{\\{showCov && fund\\.rc\\}\\}">\\s*<view class="rc '), '诊断明细同上（开关和明细同一个条件）');
 
   console.log('\n══ ⑤ 不许动的两件 ══');
   const js = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'stock', 'index.js'), 'utf8');

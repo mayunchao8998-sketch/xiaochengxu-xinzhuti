@@ -1,4 +1,4 @@
-<view class="page">
+<view class="v10 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
   <!-- 印章海报头（整页同一背景，无分块，无接缝）
@@ -23,7 +23,7 @@
       </view>
     </view>
 
-    <view class="tagline">出入库 · 库存 · 结算 · 发票 · 一体化管理平台</view>
+    <view class="tagline">出入库　库存　结算　发票　一体化管理平台</view>
 
     <!-- 从开屏带过来的判定结论（2026-09-20）：摆在印章海报之下、登录按钮之上 ——
          他视线落下来第一眼就在这儿，而且**在这一页他有的是时间截图**。
@@ -34,14 +34,16 @@
       <text class="vbd" wx:if="{{vdiag}}">（{{vdiag}}）</text>
     </view>
 
-    <view class="cta" bindtap="goLogin">登录 / 注册<text class="ar">›</text></view>
+    <view class="qa-chip" wx:if="{{qaKick && qaText}}"><text class="qa-ck">草稿</text><text class="qa-ct">{{qaText}}</text></view>
+
+    <view class="cta" bindtap="goLogin">登录 / 注册<text class="ar"><text class="zf"></text></text></view>
 
     <!-- 走查 L31：写明是谁家的、给谁用的；底部给协议入口 -->
   </view>
 
   <view class="legal">
     <text class="lglink" bindtap="openService">用户服务协议</text>
-    <text class="lgsep">·</text>
+    <text class="lgsep">　</text>
     <text class="lglink" bindtap="openPrivacy">隐私政策</text>
   </view>
 

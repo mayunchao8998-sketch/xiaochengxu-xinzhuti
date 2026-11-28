@@ -1,0 +1,48 @@
+<view class="vb2 page {{lite ? 'lite' : ''}} {{mo}}" wx:if="{{allowed}}">
+  <view class="hd"><view class="ht">AI 质检</view></view>
+  <view class="seg g3 g4">
+    <view class="s {{tab === 'rehearse' ? 'on' : ''}}" data-t="rehearse" bindtap="pickTab">预演</view>
+    <view class="s {{tab === 'triage' ? 'on' : ''}}" data-t="triage" bindtap="pickTab">分诊</view>
+    <view class="s {{tab === 'adopt' ? 'on' : ''}}" data-t="adopt" bindtap="pickTab">采纳</view>
+    <view class="s {{tab === 'gap' ? 'on' : ''}}" data-t="gap" bindtap="pickTab">缺口</view>
+  </view>
+  <view class="err" wx:if="{{err}}">{{err}}<view class="rty" bindtap="retry" aria-role="button">重试</view></view>
+
+  <block wx:if="{{tab === 'rehearse'}}">
+    <view class="chips"><view class="chip segc {{roleK === r.k ? 'on' : ''}}" wx:for="{{roles}}" wx:for-item="r" wx:key="k" data-k="{{r.k}}" bindtap="pickRole">{{r.n}}</view><view class="tag">测试库</view></view>
+    <view class="g3 inbox"><input class="inp" value="{{q}}" placeholder="输入问法" maxlength="60" cursor-spacing="120" bindinput="onQ" /><view class="btn {{busy ? 'dis' : ''}}" bindtap="run" aria-role="button">运行</view></view>
+    <view class="g3 resbox" wx:if="{{res}}">
+      <view class="nq"><view class="nc" wx:for="{{res.cells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view>
+      <view class="step" wx:for="{{res.steps}}" wx:key="i"><text class="sn">{{item.i}}</text><text class="sk">{{item.n}}</text><text class="pill {{item.cls}}">{{item.st}}</text></view>
+    </view>
+  </block>
+
+  <block wx:if="{{tab === 'triage'}}">
+    <block wx:if="{{tri}}">
+      <view class="segt"><view class="segi {{triF === c.k ? 'on' : ''}}" wx:for="{{tri.chips}}" wx:for-item="c" wx:key="k" data-k="{{c.k}}" bindtap="pickF">{{c.n}}</view></view>
+      <view class="g3 listbox">
+        <view class="qrow" wx:for="{{tri.rows}}" wx:key="id"><text class="qq">{{item.q}}</text><text class="tag">{{item.tag}}</text></view>
+      </view>
+      <view class="g3 resbox"><view class="nq"><view class="nc" wx:for="{{tri.cells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view>
+        <view class="btn wide {{triBusy ? 'dis' : ''}}" bindtap="runTri" aria-role="button">继续分诊</view></view>
+    </block>
+  </block>
+
+  <block wx:if="{{tab === 'adopt'}}">
+    <view class="segt"><view class="segi {{kind === 'draft' ? 'on' : ''}}" data-k="draft" bindtap="pickKind">草稿</view><view class="segi {{kind === 'price' ? 'on' : ''}}" data-k="price" bindtap="pickKind">价格提示</view></view>
+    <view class="g3 listbox">
+      <view class="lrow lhead"><text class="lk">岗位</text><text class="ln">给出</text><text class="ln">采纳</text><text class="ln">改写</text><text class="ln">放弃</text></view>
+      <view class="lrow {{adSel === index ? 'sel' : ''}}" wx:for="{{ad}}" wx:key="role" data-i="{{index}}" bindtap="pickAd"><text class="lk">{{item.role}}</text><text class="ln">{{item.give}}</text><text class="ln">{{item.adopt}}</text><text class="ln">{{item.rewrite}}</text><text class="ln">{{item.abandon}}</text></view>
+    </view>
+    <view class="g3 resbox" wx:if="{{adCells.length}}"><view class="nq"><view class="nc" wx:for="{{adCells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view></view>
+  </block>
+  <block wx:if="{{tab === 'gap' && gp}}">
+    <view class="segt"><view class="segi {{gapK === 'gap' ? 'on' : ''}}" data-k="gap" bindtap="pickGapK">缺口</view><view class="segi {{gapK === 'draft' ? 'on' : ''}}" data-k="draft" bindtap="pickGapK">草稿</view></view>
+    <view class="g3 resbox"><view class="nq"><view class="nc" wx:for="{{gp.cells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv">{{item.v}}</view></view></view></view>
+    <view class="g3 listbox">
+      <view class="lrow lhead gap"><text class="lk gq">问句</text><text class="gr">岗位</text><text class="ln gn">次数</text><text class="ln gd">末次</text></view>
+      <view class="lrow gap {{gpSel === index ? 'sel' : ''}}" wx:for="{{gp.rows}}" wx:key="id" data-i="{{index}}" bindtap="pickGp"><text class="lk gq">{{item.q}}</text><text class="gr">{{item.role}}</text><text class="ln gn">{{item.n}}</text><text class="ln gd">{{item.last}}</text></view>
+    </view>
+    <view class="g3 resbox" wx:if="{{gpCells.length}}"><view class="nq"><view class="nc dw" wx:for="{{gpCells}}" wx:key="l"><view class="nl">{{item.l}}</view><view class="nv sm">{{item.v}}</view></view></view></view>
+  </block>
+</view>

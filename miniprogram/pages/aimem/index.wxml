@@ -1,0 +1,88 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}<view class="rty" bindtap="retry">重试</view></view>
+  <block wx:if="{{!loading && !error && !topic}}">
+    <view class="mg first">
+      <view class="sr">
+        <view class="sa">AI 记忆</view>
+        <view class="hp" wx:if="{{swOn}}" bindtap="openManage">管理</view>
+        <view class="sw {{swOn ? 'on' : ''}}" bindtap="toggleMain"><view class="kn"></view></view>
+      </view>
+    </view>
+    <view class="mg pad">
+      <view class="mt">保留期</view>
+      <view class="tabs segt">
+        <view class="tb segi {{pref.keepDays === 30 ? 'on' : ''}}" data-d="30" bindtap="pickKeep">30 天</view>
+        <view class="tb segi {{pref.keepDays === 60 ? 'on' : ''}}" data-d="60" bindtap="pickKeep">60 天</view>
+        <view class="tb segi {{pref.keepDays === 90 ? 'on' : ''}}" data-d="90" bindtap="pickKeep">90 天</view>
+      </view>
+      <view class="cells" style="margin-top:32rpx">
+        <view class="cc"><view class="ck">已存（条）</view><view class="cv">{{total}}</view></view>
+        <view class="cc"><view class="ck">上限（条）</view><view class="cv">{{cap}}</view></view>
+        <view class="cc"><view class="ck">{{cleared ? '已清（条）' : '将过期（条）'}}</view><view class="cv">{{cleared ? cleared : soonN}}</view></view>
+      </view>
+    </view>
+    <view class="mg pad" wx:if="{{rows.length}}">
+      <view class="cells">
+        <view class="cc"><view class="ck">主题（个）</view><view class="cv">{{topics.length}}</view></view>
+        <view class="cc"><view class="ck">共（条）</view><view class="cv">{{rows.length}}</view></view>
+      </view>
+    </view>
+    <view class="mg {{listDim ? 'dim' : ''}}" wx:if="{{rows.length}}">
+      <view class="tp th"><view class="ta">主题</view><view class="tn">条数（条）</view><view class="ch"></view></view>
+      <view class="tp" wx:for="{{topics}}" wx:key="name" data-t="{{item.name}}" bindtap="openTopic">
+        <view class="ta">{{item.name}}</view><view class="tn">{{item.n}}</view><view class="ch"></view>
+      </view>
+    </view>
+    <view class="mg" wx:if="{{!rows.length}}"><view class="mp">没有记住的内容</view></view>
+    <view class="mg dim" style="opacity:1;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0 16rpx" wx:if="{{paused}}"><view class="tg cw" style="margin-top:16rpx">已暂停</view></view>
+  </block>
+  <block wx:if="{{!loading && !error && topic}}">
+    <view class="aitag" wx:if="{{view.length}}">AI 产出</view>
+    <view class="mg {{listDim ? 'dim' : ''}}" wx:if="{{view.length}}">
+      <view class="mi" wx:for="{{view}}" wx:key="id">
+        <view class="ric {{item.ic}}"></view>
+        <block wx:if="{{editId === item.id}}">
+          <view class="ma">
+            <input class="ed" value="{{draft}}" maxlength="60" cursor-spacing="24" focus="{{true}}" bindinput="onDraft" />
+            <view class="eb"><view class="gcap"><view class="gcap-b bn" bindtap="cancelEdit"><text class="zx gi"></text>取消</view><view class="gcap-b bn p" bindtap="saveEdit"><text class="zk gi"></text>保存</view></view></view>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="ma">{{item.text}}
+            <view class="tm"><text>更新 {{item.upd}}</text><text wx:if="{{item.used}}">最近使用 {{item.used}}</text></view>
+            <view class="tm"><text class="tg cz" wx:if="{{item.src === 'user'}}">你说的</text><text class="tg cz" wx:if="{{item.hot === 'upd'}}">刚更新</text><text class="tg cz" wx:if="{{item.hot === 'new'}}">刚记住</text><text class="tg cw" wx:if="{{item.soon}}">将过期</text></view>
+          </view>
+          <view class="mx" data-id="{{item.id}}" data-text="{{item.text}}" bindtap="startEdit">改</view>
+          <view class="rx {{busy === item.id ? 'dim' : ''}}" data-id="{{item.id}}" bindtap="del"><view class="xi"></view></view>
+        </block>
+      </view>
+    </view>
+    <view class="mg" wx:else><view class="mp">没有记住的内容</view></view>
+  </block>
+  <view class="x88clr {{clrArm ? 'arm' : ''}}" wx:if="{{!loading && !error && rows.length}}" bindtap="clearTap" aria-role="button"><text>{{clrArm ? '再点一次' : '清空记忆'}}</text><view class="x88bar3" wx:if="{{clrArm}}"></view></view>
+  <block wx:if="{{sheet}}">
+    <view class="scrim" bindtap="closeAll"></view>
+    <view class="sxh sheet">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeAll" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt sxc">管理记忆</view>
+      <view class="gcap full sht-ops"><view class="gcap-b bn blk" bindtap="doPause"><text class="zd gi"></text>暂停记忆</view><view class="gcap-b red bn blk d" bindtap="askReset"><text class="zx gi"></text>重置记忆</view></view>
+      <block wx:if="{{isAdmin && gateItems.length}}">
+        <view class="gth">按岗位开关</view>
+        <view class="sr" wx:for="{{gateItems}}" wx:key="k">
+          <view class="sa">{{item.name}}</view>
+          <view class="sw {{item.on ? 'on' : ''}}" data-k="{{item.k}}" bindtap="toggleGate"><view class="kn"></view></view>
+        </view>
+      </block>
+    </view>
+  </block>
+  <block wx:if="{{dlg}}">
+    <view class="scrim sdg" bindtap="closeAll"></view>
+    <view class="dlg">
+      <view class="dt">确认重置记忆</view>
+      <view class="df">永久删除 {{total}} 条记忆</view>
+      <view class="db"><view class="gcap full"><view class="gcap-b bn" bindtap="closeAll"><text class="zx gi"></text>取消</view><view class="gcap-b red bn d" bindtap="doReset"><text class="zk gi"></text>重置</view></view></view>
+    </view>
+  </block>
+</view>

@@ -11,8 +11,8 @@ const src = fs.readFileSync(SRC, 'utf8');
 // 口径已收进 utils/cars.js（2026-08-28）。直接 require 真本模块，
 // 不再从页面源码里抠文本——同一个指标只准有一份算法。
 const carsOf = require(path.join(__dirname, '..', 'miniprogram', 'utils', 'cars.js')).carsOfOrder;
-if (!/utils\/cars\.js/.test(src)) {
-  console.log('✗ 周报没有引用公共车数模块，可能又自己写了一份');
+if (!/call\('qWeeklyReport'/.test(src)) {
+  console.log('✗ 新周报未从权威服务取数');
   process.exit(1);
 }
 
@@ -56,10 +56,12 @@ const wx = fs.readFileSync(path.join(__dirname, '..', 'miniprogram',
 const css = fs.readFileSync(path.join(__dirname, '..', 'miniprogram',
   'pages', 'report', 'index.wxss'), 'utf8');
 [
-  ['js 收集了每一次变价的日期与前后价', /steps\.push\(\{\s*d:/.test(src)],
-  ['js 把 steps 传给了页面',            /steps:\s*steps\.map/.test(src)],
-  ['wxml 逐期列出了变价明细',           /price\.steps/.test(wx)],
-  ['wxss 有 .pstep 样式',               /\.pstep\{/.test(css)],
+  // 18号定稿撤掉旧指导价变价块，以成本层详情看入库和出库价。
+  ['新版保留成本层详情入口', /dtSpec\s*\(/.test(src)],
+  // 2026-10-09 用户令删掉「账面成本层…」固定灰字（不写说明性提示语）
+  ['批次明细不再挂成本层说明灰字', !/账面成本层，不等于实物批次/.test(wx)],
+  ['入库成本与出库售价分别显示', /进价（元\/吨）/.test(src) && /售价（元\/吨）/.test(src)],
+  ['旧变价steps不再由前端重复推导', !/steps\.push\(\{\s*d:/.test(src)],
 ].forEach(([n, ok]) => { if (!ok) bad++; console.log((ok ? '  ✓ ' : '  ✗ ') + n); });
 
 console.log(bad ? `d14 不通过：${bad} 项` : 'd14 通过');

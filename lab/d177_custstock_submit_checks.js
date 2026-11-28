@@ -41,16 +41,8 @@ const sub = (who, dir, truck, rows) => call(who, { action: 'submitCustStock', di
   const l = await call('o-g', { action: 'custStockList' });
   const bal = (l.data.balance || {})['Φ14×9000'];
   ok(bal && Math.abs(bal.weight - (104.12 - 23.427 - 26.03)) < 0.001, '客户看到的可用 = 台账 − 在办出库（' + (bal && bal.weight) + '，与提交校验同口径）');
-  const W = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxml'), 'utf8');
-  const J = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.js'), 'utf8');
-  // 2026-09-24 C6：「等谁」和详情页同一个函数（utils/stview.js wait）
-  ok(/\{\{item\.waitText\}\}/.test(W) && /waitText: STV\.wait\(j\.st\)/.test(J), '卡上先说「等谁」（stview.wait，同详情页）');
   const job = l.data.jobs.find(j => j.direction === 'out');
   ok(job && job.st && job.st.role === 'keeper' && job.st.user === '', '出库申请提交后：等 库管（客户只看到岗位）');
-  console.log('\n5.2 写死色值、内部话');
-  const CSS = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'custstock', 'index.wxss'), 'utf8').replace(/var\([^)]*\)/g, '');
-  ok(!/#[0-9a-fA-F]{3,6}\b/.test(CSS), '存货页不再有写死的色值（var() 里的兜底色不算）');
-  ok(!/不占公司资金/.test(W.replace(/<!--[\s\S]*?-->/g, '')) && !/寄存在闻喜库的货，可申请入库、出库/.test(W.replace(/<!--[\s\S]*?-->/g, '')), '页头说明整行 1.16 删（D143），「不占公司资金」自然也不在'); // 2026-09-23 待办 1.16（用户定「提示语全部删掉」，清单 docs/清单-删除提示语）：这句删了——与本条旧「留」判定冲突，已报审核裁
   console.log(bad ? ('\n❌ d177 有 ' + bad + ' 处不对') : '\n✅ d177 全部通过');
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

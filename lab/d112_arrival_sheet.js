@@ -11,9 +11,9 @@ console.log('【d112】到货通知单就地弹层');
 const aJ = R('pages/add/index.js'), aW = R('pages/add/index.wxml'),
       aS = R('pages/add/index.wxss'), aN = R('pages/add/index.json'),
       lJ = R('pages/list/index.js'), lW = R('pages/list/index.wxml'), nav = R('utils/todonav.js');
-// 2026-09-20：弹层内容抽进 components/arrival-sheet（同一件事以前有两个界面：本页弹层 vs 待办跳流水页）
-const cJ = R('components/arrival-sheet/index.js'), cW = R('components/arrival-sheet/index.wxml'),
-      cS = R('components/arrival-sheet/index.wxss'), cN = R('components/arrival-sheet/index.json'),
+// 2026-09-20：弹层内容抽进 pages/add-tool/sheets/arrival-sheet（同一件事以前有两个界面：本页弹层 vs 待办跳流水页）
+const cJ = R('pages/add-tool/sheets/arrival-sheet/index.js'), cW = R('pages/add-tool/sheets/arrival-sheet/index.wxml'),
+      cS = R('pages/add-tool/sheets/arrival-sheet/index.wxss'), cN = R('pages/add-tool/sheets/arrival-sheet/index.json'),
       mJ = R('pages/mine/index.js'), mW = R('pages/mine/index.wxml'), mN = R('pages/mine/index.json');
 
 console.log('\n① 不再跳走，改成就地开弹层');
@@ -51,7 +51,7 @@ ok(/结束日期不能早于开始日期/.test(cJ) && /请选择日期区间/.te
 ok(/if \(this\.data\.busy\) return;/.test(cJ), '导出中不重复点');
 
 console.log('\n⑥ 老路保留（回退用）+ openDocRange 不是孤儿');
-ok(/openDocRange/.test(lJ) && /openDocRange/.test(lW), '流水页「按日导单」面板一个字没动');
+ok(/openDocRange/.test(lJ) && /wx:if="\{\{docOpen\}\}"/.test(lW) && /bindtap="closeDocRange"/.test(lW), '流水页「按日导单」面板一个字没动（新口径：导出半屏 expDoc 打开 docOpen 面板，wxml 里不再有 openDocRange 字样，改钉 docOpen＋closeDocRange）');
 const navArr = (nav.match(/if \(g === 'arrival'\)[\s\S]*?\n  \}/) || [''])[0];
 ok(/openDocRange/.test(navArr) && !/showToast/.test(navArr),
    'todonav 的 arrival 只当兜底：宿主没接住就退回老行为（落钥匙去流水页），不指路');

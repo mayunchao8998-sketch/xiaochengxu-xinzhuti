@@ -1,0 +1,39 @@
+/* 问088 L437（预览 L437-访谈式建规则）：问答气泡＋选项胶囊＋草稿玻璃卡；青瓷染色玻璃（透明度 ≤ .45），.lite 实底降级 */
+.iv{padding:16rpx 32rpx calc(144rpx + env(safe-area-inset-bottom));}
+.iv-sc{height:calc(100vh - 280rpx);}
+.iv-m{max-width:80%;margin:16rpx 0;padding:24rpx 32rpx;border-radius:32rpx;font-size:var(--fs-2);color:var(--ink);background:linear-gradient(158deg,rgba(255,255,255,.80),rgba(255,255,255,.50));box-shadow:var(--sh-glass),var(--sh-float);}
+.iv-m.me{margin-left:auto;background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 60%,rgba(255,255,255,.30));}
+.iv-o{display:flex;flex-wrap:wrap;gap:16rpx;margin:8rpx 0 16rpx;}
+.iv-c{min-height:88rpx;line-height:88rpx;padding:0 32rpx;border-radius:44rpx;font-size:var(--fs-2);font-weight:600;color:var(--ink2);background:linear-gradient(158deg,rgba(255,255,255,.86),rgba(255,255,255,.50));box-shadow:var(--sh-ring),var(--sh-float);}
+.iv-d{padding:32rpx;border-radius:32rpx;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.52));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.iv-dh{display:flex;justify-content:space-between;font-size:var(--fs-2);}
+.iv-dt{font-weight:600;color:var(--ink);}
+.iv-ds{font-weight:600;}
+.iv-dn{margin:16rpx 0 8rpx;font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+.iv-kv{display:flex;min-height:88rpx;align-items:center;font-size:var(--fs-2);}
+.iv-k{width:120rpx;color:var(--gray);}
+.iv-v{flex:1;color:var(--numink);}
+.iv-in{position:fixed;left:32rpx;right:32rpx;bottom:calc(24rpx + env(safe-area-inset-bottom));display:flex;align-items:center;min-height:96rpx;padding:0 16rpx 0 32rpx;border-radius:999rpx;background:rgba(255,255,255,.86);box-shadow:var(--sh-ring);}
+.iv-i{flex:1;font-size:var(--fs-2);}
+.iv-up{width:88rpx;height:88rpx;text-align:center;border-radius:44rpx;}
+.iv-ft{position:fixed;left:32rpx;right:32rpx;bottom:calc(24rpx + env(safe-area-inset-bottom));gap:24rpx;}
+.iv-b{flex:1;height:96rpx;line-height:96rpx;border-radius:999rpx;text-align:center;font-size:var(--fs-3);font-weight:600;color:var(--ink2);background:linear-gradient(158deg,rgba(255,255,255,.80),rgba(255,255,255,.46));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.iv-b.ce{color:var(--cel-ink);background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.iv-b.off{opacity:.6;}
+.lite .iv-m,.lite .iv-c,.lite .iv-d,.lite .iv-in{background:#FAF8F4;box-shadow:var(--sh-ring);}
+.lite .iv-m.me{background:#E1F0EF;}
+.lite .iv-b{background:#F2F0EB;box-shadow:var(--sh-ring);}
+.lite .iv-b.ce{background:#E1F0EF;box-shadow:var(--sh-ring);}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 问1044：本页线性图标（mask，随字色，1em） */
+.lic-sd{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l16-8-6 16-3-7z'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+/* 问1044：底栏两钮合一个玻璃胶囊，青底字深灰 */
+.iv-ft{display:block;}
+.iv-ft .gcap .iv-b,.lite .iv-ft .gcap .iv-b,.iv-ft .gcap .iv-b.ce,.lite .iv-ft .gcap .iv-b.ce{flex:1;height:88rpx;line-height:88rpx;background:none;box-shadow:none;color:var(--cel-ink);font-size:var(--fs-3);}
+.iv-ft .gcap .iv-b.off{opacity:.4;}
+.iv-ds{color:var(--cel-ink);}
+.iv-m.me,.lite .iv-m.me{color:var(--cel-ink);}
+.iv-up{color:var(--cel-ink);}
+/* 问1044：本页线性图标（mask，随字色，1em） */
+.lic-up{display:inline-block;width:1em;height:1em;vertical-align:-.15em;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V6M6 12l6-6 6 6'/%3E%3C/svg%3E") center/100% no-repeat;font-size:var(--fs-3);}
+.iv-up{display:flex;align-items:center;justify-content:center;line-height:1;font-size:var(--fs-4);background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}

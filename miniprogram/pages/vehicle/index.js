@@ -7,10 +7,21 @@
 // 下一节点：点某一趟 → 那笔业务的详情页（正是来源那一笔就 navigateBack，不重复开）
 const { call, alert } = require('../../utils/api.js');
 const { go } = require('../../utils/go.js');
+const { isCoil } = require('../../utils/speckey.js');
 
 Page({
-  data: { truck: '', loading: true, error: '', driver: '', phone: '', n: 0, nIn: 0, nOut: 0, days: 90, seg: 'all', trips: [], shown: [], inHidden: false, more: false },
+  onBookChange() { this.load(this.data.days); },   // 问1192：全站切换条换了所选账，本页重取
+  // 2026-10-15 E04：列表导出（一律走 export 云函数的 listx，范围由服务端按本人身份划）
+  exportListX(e) {
+    const k = e.currentTarget.dataset.k;
+    const ex = { type: 'listx', kind: k };
+    ex.truck = this.data.truck; ex.days = this.data.days;
+    require('../../utils/xls.js').exportXls(ex);
+  },
+
+  data: { lite: false, truck: '', loading: true, error: '', driver: '', phone: '', n: 0, nIn: 0, nOut: 0, days: 90, seg: 'all', trips: [], shown: [], inHidden: false, more: false },
   onLoad(q) {
+    this.setData({ lite: require('../../utils/lite.js').lite() });
     this._fromId = String((q && q.fromId) || '');
     this.setData({ truck: decodeURIComponent((q && q.truck) || '') });
     this.load(90);
@@ -19,13 +30,13 @@ Page({
     this.setData({ loading: true, error: '' });
     call('qVehicle', { truck: this.data.truck, days: days }).then(d => {
       const trips = (d.trips || []).map(t => Object.assign({}, t, {
-        rows: (t.rows || []).map(r => ({ spec: r.spec, plan: r.plan, act: r.act, diffText: r.diff ? (r.diff > 0 ? '+' + r.diff : '−' + Math.abs(r.diff)) : '' })),
+        rows: (t.rows || []).map(r => ({ spec: r.spec, coil: isCoil(r.spec), plan: r.plan, act: r.act, diffText: r.diff ? (r.diff > 0 ? '+' + r.diff : '−' + Math.abs(r.diff)) : '' })),
         wText: Number(t.weight || 0).toFixed(3), dirText: t.dir === 'in' ? '入库' : (t.mode === 'direct' ? '直发' : '出库'),
         dot: t.dir === 'in' ? 'in' : (t.mode === 'direct' ? 'direct' : 'out') }));
       this.setData({ loading: false, days: d.days, driver: d.driver, phone: d.phone, n: d.n, nIn: d.nIn, nOut: d.nOut, trips: trips,
         inHidden: !!d.inHidden, more: d.days < 3650 });
       this.applySeg();
-    }).catch(err => this.setData({ loading: false, error: String((err && err.message) || err) }));
+    }).catch(() => this.setData({ loading: false, error: '加载失败，重试' }));   // 2026-10-05 wfc 五（规格 27-vehicle 帧 4）：不露服务端原话
   },
   pickSeg(e) { this.setData({ seg: e.currentTarget.dataset.s }); this.applySeg(); },
   applySeg() {
@@ -39,8 +50,8 @@ Page({
     const t = this.data.shown[Number(e.currentTarget.dataset.i)];
     if (!t) return;
     // 正是来源那一笔：回去，不重复开（防「详情 → 车 → 详情 → 车」无限叠）
-    if (t.id === this._fromId) { wx.navigateBack(); return; }
     const url = '/pages/detail/index?' + (t.kind === 'custstock' ? 'cs=' : 'id=') + t.id;
+    if (t.id === this._fromId) { wx.navigateBack({ fail: () => go('redirectTo', url, { what: '单据详情', hard: true }) }); return; }   // 2026-09-27 U10（第十一轮落实单；Codex E12）：栈里没有来源页就换成那一笔详情
     // 页面栈 ≥ 8 层改 redirectTo（微信上限 10）
     go(getCurrentPages().length >= 8 ? 'redirectTo' : 'navigateTo', url, { what: '单据详情', hard: true });
   },

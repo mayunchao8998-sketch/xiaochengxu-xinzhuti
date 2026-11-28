@@ -1,0 +1,21 @@
+{
+  "usingComponents": {
+    "inconfirm": "/components/inconfirm/index",
+    "unitseg": "/components/unitseg/index",
+    "sheet": "/components/sheet/index",
+    "oksign": "/components/oksign/index",
+    "saleinvoice-sheet": "/pages/add-tool/sheets/saleinvoice-sheet/index",
+    "invoice-sheet": "/pages/add-tool/sheets/invoice-sheet/index",
+    "settle-sheet": "/pages/add-tool/sheets/settle-sheet/index",
+    "arrival-sheet": "/pages/add-tool/sheets/arrival-sheet/index",
+    "manualin-sheet": "/pages/add-tool/sheets/manualin-sheet/index",
+    "inbound-hold-sheet": "/pages/add-tool/sheets/inbound-hold-sheet/index",
+    "lookup-sheet": "/pages/add-tool/sheets/lookup-sheet/index",
+    "sales-pick": "/components/sales-pick/index",
+    "todaycard": "/components/todaycard/index",
+    "ocr-entry": "/components/ocr-entry/index",
+    "ocr-bar": "/components/ocr-bar/index",
+    "ocr-tag": "/components/ocr-tag/index"
+  },
+  "navigationBarTitleText": "入库"
+}

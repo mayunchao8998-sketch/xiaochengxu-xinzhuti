@@ -17,7 +17,12 @@ Object.assign(W, {
   showModal: o => { o && o.success && o.success({ confirm: true, cancel: false, content: '测试' }); },
   showActionSheet: o => { o && o.success && o.success({ tapIndex: 0 }); },
   chooseMedia: o => { o && o.success && o.success({ tempFiles: [{ tempFilePath: '/tmp/a.jpg', size: 100 }] }); },
+  // 压缩在演练中明确走失败回退：产品 upimg.js 会使用原图继续，不能让无回调空桩把上传按钮永远留在 busy。
+  compressImage: o => { o && o.fail && o.fail({ errMsg: 'tapfuzz: use original image' }); },
   chooseImage: o => { o && o.success && o.success({ tempFilePaths: ['/tmp/a.jpg'], tempFiles: [{ path: '/tmp/a.jpg', size: 100 }] }); },
+  // 2026-10-05 终版合并期望值改：wu 0b166603 选图后先 compressImage、再 getFileInfo 量大小（utils/upimg.js），桩补上两个回调（真机这两个接口必回 success/fail）
+  compressImage: o => { o && o.success && o.success({ tempFilePath: o.src }); },
+  getFileSystemManager: () => ({ getFileInfo: o => { o && o.success && o.success({ size: 100 }); } }),
   chooseMessageFile: o => { o && o.fail && o.fail({ errMsg: 'cancel' }); },
   requestSubscribeMessage: o => { o && o.success && o.success({}); },
   getAccountInfoSync: () => ({ miniProgram: { appId: 'wx120bc68c9dac2928', envVersion: 'release' } }),
@@ -138,7 +143,7 @@ const keep = setInterval(() => {}, 1000);
 
 (async () => {
   const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
-  const pages = app.pages.concat(['custom-tab-bar/index']);
+  const pages = require('./apppages.js')(app).concat(['custom-tab-bar/index']);   // 含分包（09-28）
   let taps = 0;
   for (const role of Object.keys(ROLES)) {
     let ids = await seed();
@@ -191,7 +196,7 @@ const keep = setInterval(() => {}, 1000);
   const uniq = errs.filter(e => { const k = e.where.split(' ').slice(0, 3).join(' ') + '|' + e.msg; if (seen.has(k)) return false; seen.add(k); return true; });
   console.log('点了 ' + taps + ' 次；异常 ' + errs.length + ' 条，去重 ' + uniq.length + ' 条');
   uniq.forEach(e => console.log('✗ ' + e.where + '\n    ' + e.msg + (e.stack ? '\n    ' + e.stack : '')));
-  process.exit(0);
+  process.exit(errs.length ? 1 : 0);   // 2026-09-26 审核 X19 第 81 条：有异常非零退出（runall 聚合退出码）
 })();
 
 function realCall(a, d) {

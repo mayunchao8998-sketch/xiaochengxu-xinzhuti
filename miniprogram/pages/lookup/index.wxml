@@ -1,35 +1,41 @@
-<view class="page">
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
 
   <block wx:if="{{!done}}">
-    <view class="btns">
-      <view class="ub" bindtap="chooseFile">
-        <view class="ubt">选 Excel 清单</view>
-      </view>
-      <view class="ub" bindtap="choosePic">
-        <view class="ubt">选清单图片</view>
-      </view>
-    </view>
-    <view class="err" wx:if="{{error}}">{{error}}</view>
+    <view class="err" wx:if="{{error}}"><view class="edot"></view><text class="etx">{{error}}</text></view>
     <ai-note wx:if="{{error && aiTip}}" level="info" tight text="{{aiTip}}" />
+    <view class="entry">
+      <view class="tile"><view class="doc"><view class="up"></view></view></view>
+    </view>
+    <view class="btns">
+      <view class="cap main gcap full" bindtap="chooseFile"><view class="gcap-b"><text class="zi ls gi"></text>选 Excel 清单</view></view>
+      <view class="cap sub gcap full" bindtap="choosePic"><view class="gcap-b"><text class="zi ph gi"></text>选清单图片</view></view>
+    </view>
   </block>
 
   <block wx:if="{{done}}">
     <view class="sf">{{fileName}}</view>
-    <view class="sum">共 {{total}} 项，<text class="sh">{{hit}}</text> 项有货</view>
-    <view class="empty" wx:if="{{!rows.length}}">清单里没认出规格</view>
-    <view class="rlist" wx:else>
+    <view class="nq">
+      <view class="nc"><view class="nl">共</view><view class="nv">{{total}}<text class="nu">项</text></view></view>
+      <view class="nc"><view class="nl">有货</view><view class="nv">{{hit}}<text class="nu">项</text></view></view>
+    </view>
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!rows.length}}" text="清单里没认出规格" />
+    <view class="rlist g3" wx:if="{{rows.length}}">
       <view class="ritem" wx:for="{{rows}}" wx:key="label">
         <view class="rmain">
+          <view class="bead {{item.has ? 'yes' : 'no'}}"></view>
           <text class="rspec">{{item.label}}</text>
-          <text class="rstock {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock + ' 吨' : '无货'}}</text>
+          <text class="rstock {{item.has ? 'yes' : 'no'}}">{{item.has ? item.stock : '无货'}}<text class="nu" wx:if="{{item.has}}">吨</text></text>
         </view>
         <view class="rother" wx:if="{{item.hasOther}}">
-          同直径其他定尺：<text wx:for="{{item.others}}" wx:for-item="o" wx:key="spec" wx:for-index="oi">{{oi > 0 ? ' · ' : ''}}{{o.spec}} {{o.weight}} 吨</text>
+          <view class="rol">同直径其他定尺</view>
+          <view class="nq in">
+            <view class="nc" wx:for="{{item.others}}" wx:for-item="o" wx:key="spec"><view class="nl">{{o.spec}}</view><view class="nv s">{{o.weight}}<text class="nu">吨</text></view></view>
+          </view>
         </view>
       </view>
     </view>
-    <view class="againrow"><view class="again" bindtap="reset">再查一份</view></view>
+    <view class="againrow"><view class="again gcap" bindtap="reset"><view class="gcap-b"><text class="zi rf gi"></text>再查一份</view></view></view>
   </block>
 </view>

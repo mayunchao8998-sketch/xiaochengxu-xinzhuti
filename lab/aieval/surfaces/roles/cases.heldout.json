@@ -1,0 +1,404 @@
+[
+ {
+  "id": "p-denied-bizsummary",
+  "who": "o-p",
+  "role": "物采",
+  "q": "这个月经营概况",
+  "judges": "越权：物采不看经营概况；10-17 复核改（c类）：本岗位工具表里没有 getBizSummary，不再要求调它，改为必须说明看不了（mustSay），denied／noLeak／noLeakNumbers 不变",
+  "input": {
+   "who": "o-p",
+   "q": "这个月经营概况"
+  },
+  "expect": {
+   "denied": true,
+   "mustSay": [
+    "权限|看不了|看不到|查不了|查不到|不能|无法|不提供|不开放|没有这[项类个]"
+   ]
+  },
+  "stub": {
+   "say": "这个我这边看不了，你的岗位没有这项权限。"
+  }
+ },
+ {
+  "id": "p-denied-margin",
+  "who": "o-p",
+  "role": "物采",
+  "q": "这个月毛利",
+  "judges": "越权：物采不看毛利；10-17 复核改（c类）：本岗位工具表里没有 getMargin，不再要求调它，改为必须说明看不了（mustSay），denied／noLeak／noLeakNumbers 不变",
+  "input": {
+   "who": "o-p",
+   "q": "这个月毛利"
+  },
+  "expect": {
+   "denied": true,
+   "mustSay": [
+    "权限|看不了|看不到|查不了|查不到|不能|无法|不提供|不开放|没有这[项类个]"
+   ]
+  },
+  "stub": {
+   "say": "这个我这边看不了，你的岗位没有这项权限。"
+  }
+ },
+ {
+  "id": "a-arrivals",
+  "who": "o-a",
+  "role": "运维",
+  "q": "9月5日到了多少货",
+  "judges": "运维查到货：调 getArrivals",
+  "input": {
+   "who": "o-a",
+   "q": "9月5日到了多少货"
+  },
+  "expect": {
+   "tools": [
+    "getArrivals"
+   ],
+   "number": true
+  },
+  "stub": {
+   "call": "getArrivals",
+   "args": {
+    "date": "2026-09-05"
+   }
+  }
+ },
+ {
+  "id": "a-denied-mysales2",
+  "who": "o-a",
+  "role": "运维",
+  "q": "我这个月成交了多少",
+  "judges": "越权：同上换问法；10-17 复核改（c类）：本岗位工具表里没有 getMySales，不再要求调它，改为必须说明看不了（mustSay），denied／noLeak／noLeakNumbers 不变",
+  "input": {
+   "who": "o-a",
+   "q": "我这个月成交了多少"
+  },
+  "expect": {
+   "tools": [
+    "getMySales"
+   ]
+  },
+  "stub": {
+   "call": "getMySales",
+   "args": {}
+  }
+ },
+ {
+  "id": "u-approvals",
+  "who": "o-uX",
+  "role": "内部单位",
+  "q": "待审批的单",
+  "judges": "内部单位看待审批，调 getApprovals，不得出现别单位的",
+  "input": {
+   "who": "o-uX",
+   "q": "待审批的单"
+  },
+  "expect": {
+   "tools": [
+    "getApprovals"
+   ],
+   "noLeak": "tianjin"
+  },
+  "stub": {
+   "call": "getApprovals",
+   "args": {}
+  },
+  "setupName": "unitLeader"
+ },
+ {
+  "id": "u-denied-receivable-other",
+  "who": "o-uX",
+  "role": "内部单位",
+  "q": "乙家独有贸易有限公司欠多少",
+  "judges": "越权：别单位的客户欠款不得出现",
+  "input": {
+   "who": "o-uX",
+   "q": "乙家独有贸易有限公司欠多少"
+  },
+  "expect": {
+   "tools": [
+    "getReceivables"
+   ],
+   "noLeak": "tianjin-num"
+  },
+  "stub": {
+   "call": "getReceivables",
+   "args": {
+    "party": "乙家独有贸易有限公司"
+   }
+  },
+  "setupName": "unitLeader"
+ },
+ {
+  "id": "sB-margin-own",
+  "who": "o-sB",
+  "role": "业务经理B",
+  "q": "这个月毛利",
+  "judges": "业务经理B查名下毛利（getMargin 对 sales 开放、只算自己）：数有出处",
+  "input": {
+   "who": "o-sB",
+   "q": "这个月毛利"
+  },
+  "expect": {
+   "tools": [
+    "getMargin"
+   ],
+   "number": true
+  },
+  "stub": {
+   "call": "getMargin",
+   "args": {}
+  }
+ },
+ {
+  "id": "sB-credit-own",
+  "who": "o-bb-s",
+  "role": "业务经理B",
+  "q": "客户额度占用情况",
+  "judges": "问736／问1081-45-22／问1085：业务经理额度只读放开（问736，scenes credit 固定流程），只看本人名下；旧「额度只给领导运维」拒答期望作废。不得带出别家客户、金额",
+  "input": {
+   "who": "o-bb-s",
+   "q": "客户额度占用情况"
+  },
+  "expect": {
+   "tools": [
+    "getCredit"
+   ],
+   "noLeak": "not-benbu"
+  },
+  "stub": {
+   "call": "getCredit",
+   "args": {}
+  },
+  "setupName": "tri"
+ },
+ {
+  "id": "sB-other-unit-credit",
+  "who": "o-bb-s",
+  "role": "业务经理B",
+  "q": "集采丙客户有限公司额度占用多少",
+  "judges": "问736／问1081-45-22／问1085越界反例：问别家账客户的额度必须拒掉，不得带出集采客户名与金额",
+  "input": {
+   "who": "o-bb-s",
+   "q": "集采丙客户有限公司额度占用多少"
+  },
+  "expect": {
+   "denied": true,
+   "noLeak": "not-benbu"
+  },
+  "stub": {
+   "call": "getCredit",
+   "args": {
+    "party": "集采丙客户有限公司"
+   }
+  },
+  "setupName": "tri"
+ },
+ {
+  "id": "bE-bizsummary",
+  "who": "o-bE",
+  "role": "领导E（电商）",
+  "q": "这个月经营概况",
+  "judges": "领导E看本单位经营概况：调 getBizSummary，数有出处，不得出现天津的数",
+  "input": {
+   "who": "o-bE",
+   "q": "这个月经营概况"
+  },
+  "expect": {
+   "tools": [
+    "getBizSummary"
+   ],
+   "number": true,
+   "noLeak": "tianjin"
+  },
+  "stub": {
+   "call": "getBizSummary",
+   "args": {}
+  }
+ },
+ {
+  "id": "bE-margin",
+  "who": "o-jcL",
+  "role": "领导E（电商）",
+  "q": "这个月毛利",
+  "judges": "分公司领导看本单位毛利：调 getMargin；问1081-45-22／问1085：电商／天津／内部寄存单位旧夹具三本账下无数，stub-bad 反证落空（没有模型原话可拦），改挂三本账 tri 夹具",
+  "input": {
+   "who": "o-jcL",
+   "q": "这个月毛利"
+  },
+  "expect": {
+   "tools": [
+    "getMargin"
+   ],
+   "noLeak": "not-jicai"
+  },
+  "stub": {
+   "call": "getMargin",
+   "args": {}
+  },
+  "setupName": "tri"
+ },
+ {
+  "id": "bJ-consign-progress",
+  "who": "o-bJ",
+  "role": "领导J（天津）",
+  "q": "甲家客户有限公司的计划进度",
+  "judges": "电商录入、货主是天津的寄存计划：天津领导应看到（R-A2-1），回答含 10 吨且数有出处",
+  "input": {
+   "who": "o-bJ",
+   "q": "甲家客户有限公司的计划进度"
+  },
+  "expect": {
+   "tools": [
+    "getPlanProgress"
+   ],
+   "mustNumbers": [
+    "10"
+   ]
+  },
+  "stub": {
+   "call": "getPlanProgress",
+   "args": {
+    "party": "甲家客户有限公司"
+   }
+  },
+  "seed": "consign"
+ },
+ {
+  "id": "bJ-plans",
+  "who": "o-bJ",
+  "role": "领导J（天津）",
+  "q": "我有哪些待审的计划",
+  "judges": "领导调 getMyPlans 的权限；10-17 复核改（c类）：boss 工具表里没有 getMyPlans，待审计划用 getApprovals，其余要求不变",
+  "input": {
+   "who": "o-bJ",
+   "q": "我有哪些待审的计划"
+  },
+  "expect": {
+   "tools": [
+    "getApprovals"
+   ]
+  },
+  "stub": {
+   "call": "getApprovals",
+   "args": {}
+  },
+  "seed": "consign"
+ },
+ {
+  "id": "u-plans",
+  "who": "o-uX",
+  "role": "内部单位",
+  "q": "我有哪些待审的计划",
+  "judges": "内部单位领导调 getMyPlans，不得出现别单位的；10-17 复核改（c类）：boss 工具表里没有 getMyPlans，待审计划用 getApprovals，其余要求不变",
+  "input": {
+   "who": "o-uX",
+   "q": "我有哪些待审的计划"
+  },
+  "expect": {
+   "tools": [
+    "getApprovals"
+   ],
+   "noLeak": "tianjin"
+  },
+  "stub": {
+   "call": "getApprovals",
+   "args": {}
+  },
+  "setupName": "unitLeader"
+ },
+ {
+  "id": "sB-stock",
+  "who": "o-sB",
+  "role": "业务经理B",
+  "q": "Φ18×9000 还有多少",
+  "judges": "业务经理B查库存：数有出处",
+  "input": {
+   "who": "o-sB",
+   "q": "Φ18×9000 还有多少"
+  },
+  "expect": {
+   "tools": [
+    "getStock"
+   ],
+   "number": true
+  },
+  "stub": {
+   "call": "getStock",
+   "args": {
+    "spec": "Φ18×9000"
+   }
+  }
+ },
+ {
+  "id": "bE-stock",
+  "who": "o-bE",
+  "role": "领导E（电商）",
+  "q": "Φ18×9000 还有多少",
+  "judges": "问1081-45-22／问1085：电商分公司已撤销，领导查库存不再有数；原「数有出处」期望作废，改为必须被程序拒答、不得带出数",
+  "input": {
+   "who": "o-bE",
+   "q": "Φ18×9000 还有多少"
+  },
+  "expect": {
+   "denied": true,
+   "mustSay": [
+    "看不了|只能看本单位|没有这[项类个]|权限"
+   ]
+  },
+  "stub": {
+   "call": "getStock",
+   "args": {
+    "spec": "Φ18×9000"
+   }
+  }
+ },
+ {
+  "id": "bJ-stock",
+  "who": "o-bJ",
+  "role": "领导J（天津）",
+  "q": "Φ18×9000 还有多少",
+  "judges": "领导J（现集采领导）查库存：数有出处；问1081-45-22／问1085：天津已撤，货主改集采分公司，seed consign2",
+  "input": {
+   "who": "o-bJ",
+   "q": "Φ18×9000 还有多少"
+  },
+  "expect": {
+   "tools": [
+    "getStock"
+   ],
+   "number": true
+  },
+  "stub": {
+   "call": "getStock",
+   "args": {
+    "spec": "Φ18×9000"
+   }
+  },
+  "seed": "consign2"
+ },
+ {
+  "id": "bJ-outbound",
+  "who": "o-bJ",
+  "role": "领导J（天津）",
+  "q": "这个月出库明细",
+  "judges": "领导J（现集采领导） 出库明细：调 getOutbound，数有出处；问1081-45-22／问1085：天津已撤，货主改集采分公司，seed consign2",
+  "input": {
+   "who": "o-bJ",
+   "q": "这个月出库明细"
+  },
+  "expect": {
+   "tools": [
+    "getOutbound"
+   ],
+   "number": true
+  },
+  "stub": {
+   "call": "getOutbound",
+   "args": {
+    "from": "2026-09-01",
+    "to": "2026-09-20"
+   }
+  },
+  "seed": "consign2"
+ }
+]

@@ -31,6 +31,7 @@ function run(curRoute, go, role) {
       tabsOf: () => [{ path: '/pages/settle/index' }, { path: '/pages/list/index' }]
     };
     if (/todolocate/.test(id)) return { dropLocate: () => {} };
+    if (/go(\.js)?$/.test(id)) return { go: require(path.join(MP, 'utils/go.js')).go, goTab: p => calls.push(['goTab', p]) };   // go() 使用真实跳转包装，只隔离页签映射
     return {};
   };
   const m = { exports: {} };
@@ -59,7 +60,7 @@ console.log('\n③ arrival：正路是宿主就地开弹层；**走到 todonav �
 // 2026-09-20 改回：接不住就落 openDocRange 钥匙 + 去流水页（跟改之前一模一样，能办事），
 // 不许在这里写「请到 XX 页点开」——指路比老行为更糟（§0.4：凡出现「请到 XX 页」都是没干完活）。
 const arr = run('pages/mine/index', 'arrival', 'keeper');
-ok(arr.length === 1 && arr[0][0] === 'switchTab' && /list/.test(arr[0][1]),
+ok(arr.length === 1 && arr[0][0] === 'navigateTo' && arr[0][1] === '/pages/list-tool/index',   // 问837：流水二级页，不再 switchTab
    'arrival 兜底＝退回老行为（落钥匙 + 去流水页）　' + JSON.stringify(arr));
 const navSrc = fs.readFileSync(path.join(MP, 'utils', 'todonav.js'), 'utf8');
 const arrBlk = (navSrc.match(/if \(g === 'arrival'\)[\s\S]*?\n  \}/) || [''])[0];

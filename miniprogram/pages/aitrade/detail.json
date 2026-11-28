@@ -1,0 +1,5 @@
+{
+  "navigationBarTitleText": "山晋智能体建议",
+  "navigationBarTextStyle": "black",
+  "usingComponents": { "fade-blur": "/components/fade-blur/index", "emptydraw": "/components/emptydraw/index" }
+}

@@ -1,0 +1,13 @@
+/* 问044 小标：胶囊四层（上高光、::after 两侧亮边加 mask、多层阴影、渐变底）。挂在父级 position:relative 的字段右上角；inline 用于行内。 */
+.ot{position:absolute;top:8rpx;right:16rpx;z-index:2;isolation:isolate;overflow:hidden;padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);line-height:1.1;font-weight:600;white-space:nowrap;
+  --oph:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 54%);--oae:rgba(255,255,255,.35);
+  background:var(--oph) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,var(--obg);
+  box-shadow:var(--sh-glass),var(--sh-float);text-shadow:none;}
+.ot.inl{position:relative;top:auto;right:auto;display:block;margin-left:16rpx;}
+.ot::after{content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;
+  box-shadow:var(--kec);
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.ot.ai{color:var(--cel-ink,#4A4F4E);--obg:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);}
+.ot.low{color:var(--warnfg);--obg:linear-gradient(158deg,rgba(214,168,76,.40) 0%,rgba(214,168,76,.20) 52%,rgba(255,255,255,.40) 100%);}
+.ot.edit{color:var(--direct);--obg:linear-gradient(158deg,rgba(120,138,176,.36) 0%,rgba(120,138,176,.18) 52%,rgba(255,255,255,.40) 100%);}
+.ot.miss{color:var(--amber-11);--obg:linear-gradient(158deg,rgba(70,76,82,.16) 0%,rgba(70,76,82,.08) 52%,rgba(255,255,255,.40) 100%);}

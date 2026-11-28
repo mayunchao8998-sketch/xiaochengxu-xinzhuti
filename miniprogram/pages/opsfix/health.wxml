@@ -1,0 +1,16 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="er" wx:if="{{err}}">{{err}}</view>
+  <block wx:if="{{loaded && !err}}">
+    <view class="card">
+      <view class="lb0">封存与积压</view>
+      <view class="grid"><view class="cell" wx:for="{{cells}}" wx:key="l"><view class="cl">{{item.l}}</view><view class="cv {{item.cls}}">{{item.v}}</view></view></view>
+    </view>
+    <view class="card">
+      <view class="lb0">定时任务最近一次成功</view>
+      <view class="jr {{item.state === 'over' ? 'hl-' + item.cls : ''}}" wx:for="{{jobs}}" wx:key="name">
+        <view class="jl"><view class="jn">{{item.name}}</view><view class="jp">{{item.period}}</view></view>
+        <view class="jt"><view class="jw">{{item.last}}</view><view class="jg"><text class="tg {{item.cls}}">{{item.tag}}</text><text class="jo" wx:if="{{item.over}}">超 {{item.over}}</text></view></view>
+      </view>
+    </view>
+  </block>
+</view>

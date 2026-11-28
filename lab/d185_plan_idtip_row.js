@@ -1,5 +1,6 @@
 // d185 · 2026-09-23 返修（设计普查 1.13 查出，审核定）：计划页车辆卡「证件号」那一行
 // .cbg 是 flex 横排，「按规定需经司机本人同意后填写」和报错原来在里面，把证件号输入框挤窄。现在两者移出 .cbg 各占一行。
+require('./rep_gate'); // 问1104-28：反证替换命中闸（.rg＝.replace＋没命中就记红）
 const fs = require('fs'), path = require('path');
 const MP = path.join(__dirname, '..', 'miniprogram', 'pages', 'plan');
 const wxml = fs.readFileSync(path.join(MP, 'index.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
@@ -17,7 +18,9 @@ const endCell = wxml.indexOf('</view></view>', i);
 ok(i > 0 && box > cell && cell > 0 && endCell > i, '证件号输入框在自己那一格（.vc-f > .vc-v）里');
 ok(wxml.slice(box, endCell).indexOf('idtip') < 0 && wxml.slice(box, endCell).indexOf('cberr') < 0, '这一格里只有输入框：同意提示、报错不在框里');
 const after = wxml.slice(endCell, endCell + 300);
-ok(/class="idtip"[^>]*>按规定需经司机本人同意后填写/.test(after), '同意提示紧跟在证件号这一格下面（隐私声明仍在填写处，2026-09-18 口径；1.16 用户定留）');
+// 问267-18 定稿图去掉同意提示这行：证件号这一格后不再有 idtip（提示行没有了，更不会挤窄输入框）；报错仍单独一行
+ok(after.indexOf('idtip') < 0, '证件号这一格后不再有同意提示（问267-18 定稿去掉）');
+ok(/class="idtip"/.test(after.rg('<view class="cberr"', '<view class="idtip">x</view><view class="cberr"')), '撤修反证：加回 idtip 则判据转红');
 ok(/class="cberr"/.test(after), '报错也在下面单独一行');
 ok(!/\.idtip\{[^}]*128rpx/.test(wxss), '.idtip 不带横排里的左缩进');
 

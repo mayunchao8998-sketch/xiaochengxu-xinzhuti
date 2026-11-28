@@ -21,7 +21,7 @@ ok(/actualW: d\.mode === 'out'/.test(detJ), 'G16 只对出库单切（入库单�
 // H18：我方送货时运费要让人看见
 const planJ = R('pages/plan/index.js'), planW = R('pages/plan/index.wxml');
 ok(/freightNote/.test(planJ) && /运费另计/.test(planJ), 'H18 送货时算出运费提示');
-ok(/含运费 \{\{sumAll\}\}/.test(planW), 'H18 页面给出含运费的总数');
+ok(/<text class="nmk">含运费<\/text><text class="nmv">\{\{sumAll\}\}/.test(planW), 'H18 页面给出含运费的总数（数格）');
 ok(!/sumAmt: priced > 0 \? money\(Math\.round\(amt \+ /.test(planJ), 'H18 运费没有混进「单价 × 吨数」那个合计');
 
 // G34：行情条不说「实时」、不吃纵向手势
@@ -35,9 +35,10 @@ const proW = R('pages/profit/index.wxml');
 ok(/压货成本/.test(proW) && !/<view class="bk">资金成本/.test(proW), 'H29 「资金成本」改成「压货成本」');
 
 // H21：电话 11 位、证件号 18 位
-ok(/maxlength="11"[^>]*driverPhone|driverPhone[^>]*maxlength="11"/.test(planW), 'H21 司机电话限 11 位');
+// 2026-10-04 用户定第 3 条期望值改（口径变化）：电话不卡格式——司机电话框不再限 11 位、不再出「电话要 11 位」；证件号 18 位照旧
+ok(!/maxlength="11"[^>]*driverPhone|driverPhone[^>]*maxlength="11"/.test(planW), 'H21 司机电话框不限 11 位');
 ok(/maxlength="18"[^>]*driverIdNo|driverIdNo[^>]*maxlength="18"/.test(planW), 'H21 证件号限 18 位');
-ok(/电话要 11 位/.test(planJ) && /证件号要 18 位/.test(planJ), 'H21 失焦校验并在车卡下给红字');
+ok(!/电话要 11 位/.test(planJ) && /证件号要 18 位/.test(planJ), 'H21 失焦只校验证件号并在车卡下给红字');
 
 // J8：周报月报快切不许串数据
 const repJ = R('pages/report/index.js');

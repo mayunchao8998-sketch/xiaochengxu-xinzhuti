@@ -8,6 +8,7 @@
 const sdk = require('wx-server-sdk');
 const S = sdk.__STORE;
 const { load } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const apiFn = load('cloudfunctions/api/index.js');
 require('./seedstock').inject();
 
@@ -21,7 +22,7 @@ const NAME = { sales: '王业务', keeper: '张库管', purchase: '李物采', b
 function login(role) {
   const oid = 'lab-' + role;
   if (!S.users.some(u => u._openid === oid)) {
-    S.users.push({ _id: 'u-' + oid, _openid: oid, name: NAME[role], role: role, status: 'active' });
+    S.users.push({ _id: 'u-' + oid, _openid: oid, name: NAME[role], role: role, status: 'active', orgUnit: ['sales', 'keeper', 'purchase'].indexOf(role) >= 0 ? '贸易分公司' : undefined });
   }
   sdk.__setOpenid(oid);
 }
@@ -92,7 +93,7 @@ const acts = list => (list || []).map(x => x.act);
     { diameter: 32, category: '螺纹钢', mill: 3175, net: 3550 }
   ] });
   ok(r.ok, '物采录指导价：' + (r.msg || ''));
-  const op = S.oplogs || [];
+  const op = (S.oplogs || []);   // 2026-09-24 F12 取消过渡期：不再有 seenRevMissing 日志
   eq('oplogs 落了一条', op.length, 1);
   eq('动作', op[0].act, '录入指导价');
   eq('谁录的', op[0].by, '李物采');

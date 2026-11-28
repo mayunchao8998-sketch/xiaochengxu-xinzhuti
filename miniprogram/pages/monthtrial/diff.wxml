@@ -1,0 +1,50 @@
+<view class="v11 page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <skel show="{{loading}}" />
+  <view class="tip err" wx:if="{{error}}">{{error}}</view>
+
+  <block wx:if="{{!loading && !error}}">
+  <view class="card fx" wx:if="{{fxName}}">
+    <view class="fx-h"><text class="fx-n">{{fxName}}</text><text class="fx-g">仅本机处理</text></view>
+  </view>
+  <view class="card fx-x" wx:if="{{fxErr}}"><view class="fx-e">{{fxErr}}</view></view>
+  <view class="card" wx:if="{{fxLimit}}">
+    <view class="sec">文件超限</view>
+    <view class="nmg"><view class="nmc" wx:for="{{fxLimit.cells}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.am ? 'am' : ''}}">{{item.v}}</text></view></view>
+  </view>
+  <view class="card" wx:if="{{fx}}">
+    <view class="sec">差异看板<text class="su">本机汇总</text></view>
+    <view class="nmg"><view class="nmc" wx:for="{{fx.cells}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.rd ? 'rd' : ''}} {{item.gn ? 'gn' : ''}}">{{item.v}}</text></view></view>
+  </view>
+  <view class="card" wx:if="{{fx && fx.top.length}}">
+    <view class="sec">差异最大</view>
+    <view class="fx-t" wx:for="{{fx.top}}" wx:key="title"><view class="fx-tt">{{item.title}}</view><view class="nmg"><view class="nmc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv {{c.rd ? 'rd' : ''}}">{{c.v}}</text></view></view></view>
+  </view>
+  <view class="card">
+    <view class="sec">差异清单<text class="su">{{monthText}}</text></view>
+    <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi td">
+    <view class="th"><text class="d0">差异项</text><text class="d1">发生日</text><text class="d1">收到日</text><text class="d1">入账期间</text><text class="d2">金额（元）</text></view>
+    <view class="tr" wx:for="{{list}}" wx:key="index">
+      <view class="d0"><view class="dt">{{item.tag}}</view><view class="dn">{{item.doc}}</view></view>
+      <text class="d1">{{item.occ}}</text>
+      <text class="d1 {{item.recv ? '' : 'am'}}">{{item.recv || '未收'}}</text>
+      <text class="d1">{{item.adj}}</text>
+      <text class="d2">{{item.amount}}</text>
+    </view>
+    </view></scroll-view>
+    <view class="empty" wx:if="{{!list.length}}">本月没有差异项</view>
+  </view>
+
+  <view class="card" wx:if="{{foot}}">
+    <view class="grid3">
+      <view class="g1"><view class="gk">合计</view><view class="gv am">{{foot.amount}}</view></view>
+      <view class="g1"><view class="gk">迟到发票</view><view class="gv">{{foot.late}}<text class="gu">张</text></view></view>
+      <view class="g1"><view class="gk">待收资料</view><view class="gv">{{foot.missing}}<text class="gu">项</text></view></view>
+    </view>
+  </view>
+  </block>
+  <view class="fx-ft" wx:if="{{!loading && !error}}">
+    <view class="gcap full" wx:if="{{!fx}}"><view class="gcap-b fx-b {{fxBusy ? 'off' : ''}}" bindtap="pickFx"><text class="zp gi"></text><text class="fx-bt">选择财务 Excel</text></view></view>
+    <view class="gcap full" wx:if="{{fx}}"><view class="gcap-b fx-b g" bindtap="pickFx"><text class="zb gi"></text>换一份</view><view class="gcap-b fx-b" bindtap="askFx">带去问 AI<text class="zf go"></text></view></view>
+  </view>
+</view>

@@ -1,0 +1,16 @@
+{
+ "说明": "归档云函数名黑名单（preflight【七十五】）：这些名字不许出现在 cloudfunctions/ 一级目录。由 _to_delete_归档/ 下有 index.js / package.json 的目录名（及首个「-」前的原函数名）扫出；本机有归档时 preflight 会重扫比对，新增要先补进这里。",
+ "names": [
+  "checkBills",
+  "closeAll",
+  "fixPay",
+  "fixTodo",
+  "fixdate0911b",
+  "fixdate0911b-已跑完-20260911",
+  "fixdate0911c",
+  "fixdate0911c-已跑完-20260911",
+  "fixparty0911",
+  "fixparty0911-已跑完-20260911",
+  "quickstartFunctions"
+ ]
+}

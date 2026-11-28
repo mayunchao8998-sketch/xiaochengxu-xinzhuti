@@ -24,9 +24,9 @@ const chk = (name, got, want) => {
 };
 function login(role) {
   S.users.length = 0;
-  S.users.push({ _id: 'u' + role, _openid: 'lab', name: role === 'boss' ? '马超' : '张库管',
+  S.users.push({ _id: 'u' + role, _openid: role === 'sales' ? 'lab' : 'lab-' + role, name: role === 'boss' ? '马超' : '张库管',
                  role: role, status: 'active' });
-  sdk.__setOpenid('lab');
+  sdk.__setOpenid(role === 'sales' ? 'lab' : 'lab-' + role);
 }
 const ROWS = [{ cat: '螺纹钢', spec: 'Φ16×12000', grade: 'HRB400E', weight: 10, quotePrice: 3100 }];
 
@@ -50,10 +50,10 @@ async function run(code, extra) {
   const a = await run('P-CREDIT', { payMode: 'credit', salesManager: '张伟' });
   if (a) {
     chk('对外计划回款方式归一为 prepay', a.plan.payMode, 'prepay');
-    chk('计划落库 业务经理', a.plan.salesManager, '张伟');
+    chk('计划落库 业务经理（问1004-62：业务经理提计划只记本人，传别人名字不照收）', a.plan.salesManager, '张库管');
     chk('对外出库单回款状态恒 paid', a.order.payStatus, 'paid');
     chk('回款方式带到单据上（对外归一 prepay）', a.order.payMode, 'prepay');
-    chk('业务经理带到单据上', a.order.salesManager, '张伟');
+    chk('业务经理带到单据上（同上，本人名）', a.order.salesManager, '张库管');
     chk('销售渠道仍是对外', a.order.channel, 'external');
   }
 
@@ -79,18 +79,22 @@ async function run(code, extra) {
   }
 
   console.log('\n══════ ④之二 对内保供 → 未回款、挂应收 ══════');
-  const g = await run('P-INT', { channel: 'internal', payMode: 'credit' });
-  if (g) {
-    chk('对内销售渠道', g.order.channel, 'internal');
-    chk('对内出库单回款状态 = 未回款', g.order.payStatus, 'unpaid');
-  }
+  // 2026-11-23 问1297-17（照问1297「山晋国贸只先款后货、无应收」、问1305-22 服务端硬拒）：演练用户属山晋国贸，对内保供选先货后款在提交处就被拒，
+  //   原「对内未回款、进应收」改钉为「必须被拒、不落任何单」（比原断言更严）；集采、本部的对内保供挂应收由 d8109 及单位口径演练管。
+  const nBefore = S.plans.length;
+  login('sales');
+  const gx = await apiFn.main({ action: 'submitPlan', salesManager: '演练经理', projectName: '演练项目', address: '山西省运城市闻喜县', rows: ROWS, delivery: 'self',
+    schemeCode: 'P-INT', customerName: '西安五创万鑫供应链管理有限公司', channel: 'internal', payMode: 'credit' });
+  chk('山晋国贸对内保供选先货后款被硬拒', gx.ok, false);
+  chk('拒绝话术', /山晋国贸只能先款后货/.test(String(gx.msg || '')), true);
+  chk('被拒不落计划', S.plans.length, nBefore);
 
   console.log('\n══════ ⑤ 应收：照页面上那条公式算一遍 ══════');
   // 三处页面（看板 / 周报 / 库存台账）用的是同一条：mode==='out' 且 payStatus!=='paid' → 计 totalSale
   const recv = S.orders
     .filter(o => o.mode === 'out' && o.voided !== true && o.payStatus !== 'paid')
     .reduce((s, o) => s + Number(o.totalSale || 0), 0);
-  chk('只有对内保供那一张进应收', recv, 31000);            // 10 吨 × 3100
+  chk('山晋国贸无应收（对内保供已被拒，一张都不进应收）', recv, 0);
   const paidCnt = S.orders.filter(o => o.mode === 'out' && o.payStatus === 'paid').length;
   chk('对外四张全 paid、不进应收', paidCnt, 4);
 
@@ -149,7 +153,7 @@ async function run(code, extra) {
   if (e4) chk('对内保供恒挂应收，不受回款方式影响', e4.payStatus, 'unpaid');
   // 拆岗后入库单只能库管建，这里切一下身份再建（业务经理建入库会被服务端拦，那是对的）
   login('keeper');
-  const e5 = await mk({ mode: 'in', channel: '', payMode: 'credit' });
+  const e5 = await mk({ mode: 'in', stockOwner: '', channel: '', payMode: 'credit' });
   if (e5) chk('入库单没有回款方式这回事', e5.payMode, '');
   login('sales');
 
@@ -158,9 +162,11 @@ async function run(code, extra) {
   const st = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'settle', 'index.js'), 'utf8');
   const same = /mode !== 'in' && channel === 'external'\) \? 'paid' : 'unpaid'/.test(st);
   const apiSame = /mode !== 'in' && channel === 'external'\) \? 'paid' : 'unpaid'/.test(src);
-  [['清单导入用的是同一套三元', same],
+  // 2026-09-27 第 74 条（审核 5dv ①）：清单导入 settle outImport 已下线（回「这个功能已停用」），这两条改核「确实下线了」；手工建单那条照旧
+  const off = /if \(_act === 'create' \|\| _act === 'outImport'\) return \{ ok: false, msg: '这个功能已停用' \}/.test(st) && !/event\.action === 'outImport'/.test(st);
+  [['清单导入已下线（不再是第三条建单路子）', off],
    ['手工建单用的是同一套三元', apiSame],
-   ['清单导入对回款方式做了归一', /event\.payMode === 'credit' \? 'credit' : 'prepay'/.test(st)]
+   ['清单导入下线：settle 不再有 outImport 分支', off]
   ].forEach(([n, ok]) => { if (!ok) FAIL++; console.log((ok ? '  ✔ ' : '  ❌ ') + n); });
 
   console.log(FAIL ? `\nd16 不通过：${FAIL} 项` : '\nd16 通过');

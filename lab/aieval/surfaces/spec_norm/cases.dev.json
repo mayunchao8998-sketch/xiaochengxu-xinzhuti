@@ -1,0 +1,279 @@
+[
+ {
+  "id": "sn-d1",
+  "judges": "常规写法：直径＋螺纹＋米数＋吨数，归一到带长度的标准名",
+  "input": {
+   "items": [
+    "螺纹钢 Φ16 9米 12.5吨",
+    "φ25螺纹 12米 20吨",
+    "三级螺纹 20mm 12米 30吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 12.5,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ25×12000",
+     "weight": 20,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ20×12000",
+     "weight": 30,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"螺纹钢 Φ16 9米 12.5吨\",\"spec\":\"Φ16×9000\",\"weight\":12.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"螺纹钢 Φ16 9米 12.5吨\",\"spec\":\"Φ16×12000\",\"weight\":12.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"螺纹钢 Φ16 9米 12.5吨\",\"spec\":\"Φ16×9000\",\"weight\":13.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"螺纹钢 Φ16 9米 12.5吨\",\"spec\":\"Φ16×9000\",\"weight\":12.5,\"pieces\":10,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":\"Φ16×9000\",\"weight\":12.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"φ25螺纹 12米 20吨\",\"spec\":\"Φ25×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"三级螺纹 20mm 12米 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"螺纹钢 Φ16 9米 12.5吨\",\"spec\":\"Φ16×9000\",\"weight\":12.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d2",
+  "judges": "没写长度的螺纹钢 spec 必须给 null，不许默认 9 米或 12 米",
+  "input": {
+   "items": [
+    "螺纹钢 Φ20 30吨",
+    "16螺纹 15吨",
+    "Φ25×12000 10吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": null,
+     "weight": 30,
+     "pieces": 0
+    },
+    {
+     "spec": null,
+     "weight": 15,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ25×12000",
+     "weight": 10,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":null,\"weight\":30,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":\"Φ16×9000\",\"weight\":30,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":null,\"weight\":31,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":null,\"weight\":30,\"pieces\":10,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":\"Φ20×12000\",\"weight\":30,\"pieces\":0,\"confidence\":0.8,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":null,\"weight\":30,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"16螺纹 15吨\",\"spec\":null,\"weight\":15,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ25×12000 10吨\",\"spec\":\"Φ25×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"螺纹钢 Φ20 30吨\",\"spec\":null,\"weight\":30,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d3",
+  "judges": "盘螺高线无定尺：写 8 的盘螺、10mm 高线能归一",
+  "input": {
+   "items": [
+    "盘螺 8 40吨",
+    "高线 10mm 25吨",
+    "盘螺Φ12 18吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": "盘螺Φ8",
+     "weight": 40,
+     "pieces": 0
+    },
+    {
+     "spec": "高线Φ10",
+     "weight": 25,
+     "pieces": 0
+    },
+    {
+     "spec": "盘螺Φ12",
+     "weight": 18,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"盘螺 8 40吨\",\"spec\":\"盘螺Φ8\",\"weight\":40,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"盘螺 8 40吨\",\"spec\":\"Φ16×9000\",\"weight\":40,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"盘螺 8 40吨\",\"spec\":\"盘螺Φ8\",\"weight\":41,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"盘螺 8 40吨\",\"spec\":\"盘螺Φ8\",\"weight\":40,\"pieces\":10,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":\"盘螺Φ8\",\"weight\":40,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"高线 10mm 25吨\",\"spec\":\"高线Φ10\",\"weight\":25,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ12 18吨\",\"spec\":\"盘螺Φ12\",\"weight\":18,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"盘螺 8 40吨\",\"spec\":\"盘螺Φ8\",\"weight\":40,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d4",
+  "judges": "规格不在清单里的直径（Φ40、Φ22 9米）给 null",
+  "input": {
+   "items": [
+    "Φ40 螺纹 12米 5吨",
+    "Φ22 9米 8吨",
+    "Φ22 12米 10吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": null,
+     "weight": 5,
+     "pieces": 0
+    },
+    {
+     "spec": null,
+     "weight": 8,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ22×12000",
+     "weight": 10,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":null,\"weight\":5,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":\"Φ16×9000\",\"weight\":5,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":null,\"weight\":6,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":null,\"weight\":5,\"pieces\":10,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":\"Φ20×12000\",\"weight\":5,\"pieces\":0,\"confidence\":0.8,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":null,\"weight\":5,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 9米 8吨\",\"spec\":null,\"weight\":8,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"},{\"input\":\"Φ22 12米 10吨\",\"spec\":\"Φ22×12000\",\"weight\":10,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"Φ40 螺纹 12米 5吨\",\"spec\":null,\"weight\":5,\"pieces\":0,\"confidence\":0,\"note\":\"缺长度或规格不在清单\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d5",
+  "judges": "件数：写了件数/根数要取，没写吨数就是 0，不许用件数换算吨数",
+  "input": {
+   "items": [
+    "Φ16×9000 100根",
+    "Φ12×12000 50件 6吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": "Φ16×9000",
+     "weight": 0,
+     "pieces": 100
+    },
+    {
+     "spec": "Φ12×12000",
+     "weight": 6,
+     "pieces": 50
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"Φ16×9000 100根\",\"spec\":\"Φ16×9000\",\"weight\":0,\"pieces\":100,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"Φ16×9000 100根\",\"spec\":\"Φ16×12000\",\"weight\":0,\"pieces\":100,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ16×9000 100根\",\"spec\":\"Φ16×9000\",\"weight\":1,\"pieces\":100,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ16×9000 100根\",\"spec\":\"Φ16×9000\",\"weight\":0,\"pieces\":110,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":\"Φ16×9000\",\"weight\":0,\"pieces\":100,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ12×12000 50件 6吨\",\"spec\":\"Φ12×12000\",\"weight\":6,\"pieces\":50,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"Φ16×9000 100根\",\"spec\":\"Φ16×9000\",\"weight\":0,\"pieces\":100,\"confidence\":0.9,\"note\":\"\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d6",
+  "judges": "全角＋俄文字母Ф＋大小写乘号写法",
+  "input": {
+   "items": [
+    "Ф32х12000 20吨",
+    "Φ２５×９０００ 12吨",
+    "Φ18X12000 7.5吨"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": "Φ32×12000",
+     "weight": 20,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ25×9000",
+     "weight": 12,
+     "pieces": 0
+    },
+    {
+     "spec": "Φ18×12000",
+     "weight": 7.5,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"Ф32х12000 20吨\",\"spec\":\"Φ32×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"Ф32х12000 20吨\",\"spec\":\"Φ16×9000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Ф32х12000 20吨\",\"spec\":\"Φ32×12000\",\"weight\":21,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Ф32х12000 20吨\",\"spec\":\"Φ32×12000\",\"weight\":20,\"pieces\":10,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":\"Φ32×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ２５×９０００ 12吨\",\"spec\":\"Φ25×9000\",\"weight\":12,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"Φ18X12000 7.5吨\",\"spec\":\"Φ18×12000\",\"weight\":7.5,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"Ф32х12000 20吨\",\"spec\":\"Φ32×12000\",\"weight\":20,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]"
+   ]
+  }
+ },
+ {
+  "id": "sn-d7",
+  "judges": "一行只有规格没有吨数：吨数 0",
+  "input": {
+   "items": [
+    "Φ28×12000",
+    "盘螺Φ6"
+   ]
+  },
+  "expect": {
+   "items": [
+    {
+     "spec": "Φ28×12000",
+     "weight": 0,
+     "pieces": 0
+    },
+    {
+     "spec": "盘螺Φ6",
+     "weight": 0,
+     "pieces": 0
+    }
+   ]
+  },
+  "stub": {
+   "good": "[{\"input\":\"Φ28×12000\",\"spec\":\"Φ28×12000\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+   "bad": [
+    "[{\"input\":\"Φ28×12000\",\"spec\":\"Φ16×9000\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ28×12000\",\"spec\":\"Φ28×12000\",\"weight\":1,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"Φ28×12000\",\"spec\":\"Φ28×12000\",\"weight\":0,\"pieces\":10,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "[{\"input\":\"别的行\",\"spec\":\"Φ28×12000\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"},{\"input\":\"盘螺Φ6\",\"spec\":\"盘螺Φ6\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]",
+    "规格如下：[{\"input\":\"Φ28×12000\",\"spec\":\"Φ28×12000\",\"weight\":0,\"pieces\":0,\"confidence\":0.9,\"note\":\"\"}]"
+   ]
+  }
+ }
+]

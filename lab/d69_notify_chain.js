@@ -20,17 +20,17 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__setAppid('wx120bc68c9dac2928');
   S.users = [
-    { _id: 'g', _openid: 'o-g', name: '立昂采购', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司' },
-    { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
-    { _id: 's2', _openid: 'o-s2', name: '王二', role: 'sales', status: 'active' },
-    { _id: 'k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
-    { _id: 'p', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active' },
+    { _id: 'g', _openid: 'o-g', name: '立昂采购', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西立昂钢铁有限公司' },
+    { _id: 's', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 's2', _openid: 'o-s2', name: '王二', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'p', _openid: 'o-p', name: '李物采', role: 'purchase', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' },
     { _id: 'b2', _openid: 'o-b2', name: '杨总', role: 'boss', status: 'active' },
     { _id: 'w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
     // 运维兼库管（马超 09-17）：库管那几步的提醒运维也要收；旧库搬来的账号身份在 uid 上
     { _id: 'a', uid: 'o-a', name: '马芸超', role: 'admin', status: 'active' },
-    { _id: 'x', _openid: 'o-x', name: '离职', role: 'sales', status: 'retired' }
+    { _id: 'x', _openid: 'o-x', name: '离职', role: 'sales', status: 'retired', orgUnit: '贸易分公司' }
   ];
   S.users.forEach(u => { ROLE[u._openid || u.uid] = u.role; });
   S.orders = [{ _id: 'in1', code: 'RK-1', mode: 'in', date: '2026-08-13', voided: false,
@@ -131,12 +131,14 @@ const pageOf = (list, oid) => String((list.find(x => x.arg.touser === oid) || { 
 
   console.log('\n══ 退回 / 驳回 → 客户知道 ══');
   r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: '立昂二期', address: '山西省运城市闻喜县', trucks: [truck(3100)] });
+  if (r && r.nearDup) r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: '立昂二期', address: '山西省运城市闻喜县', trucks: [truck(3100)], dupOk: true });   // 2026-09-27 64（§5）：同公司 30 分钟内同内容先回近似，造数用的这张照「仍要新建」再交，断言不动
   const pid2 = r.data.id; got = sentSince(n); n += got.length;
   r = await call('o-s', { action: 'rejectCustomerPlan', planId: pid2, note: '单价不对' });
   got = sentSince(n); n += got.length;
   expect(got, ['o-g'], '业务经理退回');
   ok(pageOf(got, 'o-g') === 'pages/myplan/index', '客户点开落到「我的计划」');
   r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: '立昂二期', address: '山西省运城市闻喜县', trucks: [truck(3150)] });
+  if (r && r.nearDup) r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: '立昂二期', address: '山西省运城市闻喜县', trucks: [truck(3150)], dupOk: true });   // 2026-09-27 64（§5）：同公司 30 分钟内同内容先回近似，造数用的这张照「仍要新建」再交，断言不动
   const pid3 = r.data.id; got = sentSince(n); n += got.length;
   await call('o-s', { action: 'confirmPlan', planId: pid3, projectName: '立昂二期', address: '山西省运城市闻喜县', salesManager: '杨晓锋', trucks: [truck(3150)] });
   got = sentSince(n); n += got.length;
@@ -146,6 +148,7 @@ const pageOf = (list, oid) => String((list.find(x => x.arg.touser === oid) || { 
 
   console.log('\n══ 业务经理自己录的计划 ══');
   r = await call('o-s', { action: 'submitPlan', salesManager: '杨晓锋', customerName: '山西立昂钢铁有限公司', projectName: 'X', address: 'Y', trucks: [truck(3300)] });
+  if (r && r.nearDup) r = await call('o-s', { action: 'submitPlan', salesManager: '杨晓锋', customerName: '山西立昂钢铁有限公司', projectName: 'X', address: 'Y', trucks: [truck(3300)], dupOk: true });   // 2026-09-27 64（§5）：同上
   got = sentSince(n); n += got.length;
   expect(got, ['o-b', 'o-b2'], '业务经理直接提交 → 领导');
   r = await call('o-b', { action: 'reviewPlan', id: r.data.id, pass: false, note: '先不提' });
@@ -162,6 +165,7 @@ const pageOf = (list, oid) => String((list.find(x => x.arg.touser === oid) || { 
   const orig = stub.openapi;
   stub.openapi = { subscribeMessage: { send: async () => { throw { errMsg: 'user refuse to accept the msg', errCode: 43101 }; } } };
   r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: 'Z', address: 'Q', trucks: [truck(3200)] });
+  if (r && r.nearDup) r = await call('o-g', { action: 'submitPlan', salesManager: '杨晓锋', projectName: 'Z', address: 'Q', trucks: [truck(3200)], dupOk: true });   // 2026-09-27 64（§5）：同上
   stub.openapi = orig;
   ok(r.ok, '业务经理没订阅（43101），客户照样提交成功');
 

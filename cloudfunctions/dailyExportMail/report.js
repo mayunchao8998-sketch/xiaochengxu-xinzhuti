@@ -8,26 +8,34 @@ const { expandPrices } = require('./price.js');
 
 const ORDERS = 'orders', PRICES = 'prices', MILL = 'millstock';
 const CONFIG_ID = 'CONFIG';
+const MAILBK = require('./mailbook.js');
 
 // 云函数一次最多取 100 条，必须定序分页——无序 skip 会重复取或漏取（exportCore 同一条教训）。
 async function loadAll(coll, where) {
   const out = [];
   let skip = 0;
+  const q = function () { let c = db.collection(coll); if (where) c = c.where(where); return c; };
   while (true) {
-    let q = db.collection(coll);
-    if (where) q = q.where(where);
-    const r = await q.orderBy('_id', 'asc').skip(skip).limit(100).get();
+    const r = await q().orderBy('_id', 'asc').skip(skip).limit(100).get();
     const d = r.data || [];
     out.push.apply(out, d);
     if (d.length < 100) break;
     skip += 100;
-    if (skip > 20000) break;   // 兜底，别让翻页失控把云函数跑超时
+    if (skip > 20000) {   // 兜底，别让翻页失控把云函数跑超时；2026-10-04 C8/C9 补核（d740）：到顶再探一条，还有就照抛（原来静默截断，日报按部分单据出数）
+      const p1 = await q().orderBy('_id', 'asc').skip(skip).limit(1).get();
+      if ((p1.data || []).length) throw new Error(coll + ' 超过 ' + skip + ' 条没读全');
+      break;
+    }
   }
   return out;
 }
 
-function wan(n) { return (Number(n || 0) / 10000).toFixed(3); }   // 万元三位小数（马超 2026-09-09 定）
+// 2026-10-11 终审 P1-X2：该组钱为 null（先进先出不可靠）时整段写「待核」，不留孤零零的单位
+function yuanU(n) { return (n === null || n === undefined) ? '—' : yuan(n) + ' 元'; }
+function wanU(n) { return (n === null || n === undefined) ? '—' : wan(n) + ' 万元'; }
+function wan(n) { if (n === null || n === undefined) return '—'; return (Number(n || 0) / 10000).toFixed(3); }   // 万元三位小数（马超 2026-09-09 定）
 function yuan(n) {
+  if (n === null || n === undefined) return '—';   // 2026-10-11 终审 P1-X2：FIFO 不可靠时该组钱为 null，写待核，不当 0
   return Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
@@ -36,6 +44,8 @@ function yuan(n) {
 // 端给领导看只会让人怀疑这封信可不可信。但「发之前自检」这条不能撤（用户 2026-09-02 原话：
 // 「给发的时候一定要自检数字」），所以改成：**自检照跑，明细只写进给马的那一版；
 // 没通过就根本不发给领导**（见 index.js）。比印在信上更硬——不合格的信压根出不去。
+// 2026-09-26 审核 5eg ⑤ 76c：自检里未核项计数，抬头写「全部通过（N 项未核）」
+function unTag(b) { const n = (b.checks || []).filter(function (c) { return c.unchecked; }).length; return n ? '（' + n + ' 项未核）' : ''; }
 function renderText(b, forBoss) {
   const L = [];
   L.push('闻喜库 ' + b.day + ' 经营日报');
@@ -47,9 +57,10 @@ function renderText(b, forBoss) {
     L.push('  进货  当日无入库');
   }
   if (b.out.cars) {
-    L.push('  出货  ' + b.out.cars + ' 车 / ' + b.out.tons + ' 吨 / 销售额 ' + yuan(b.out.sale) + ' 元');
-    L.push('        出库成本 ' + yuan(b.out.cost) + ' 元，毛利 ' + yuan(b.out.gross) + ' 元'
-      + (b.out.sale > 0 ? '，毛利率 ' + (b.out.gross / b.out.sale * 100).toFixed(1) + '%' : ''));
+    L.push('  出货  ' + b.out.cars + ' 车 / ' + b.out.tons + ' 吨 / 销售额 ' + yuanU(b.out.sale));
+    // 2026-10-03 V1-2：毛利率分母＝不含待核的收入
+    L.push('        出库成本 ' + yuanU(b.out.cost) + '，毛利 ' + yuanU(b.out.gross)
+      + (b.profitReady !== false && b.out.gSale > 0 ? '，毛利率 ' + (b.out.gross / b.out.gSale * 100).toFixed(1) + '%' : ''));
     if (b.out.noSaleLines) {
       L.push('        注意：其中 ' + b.out.noSaleLines + ' 行没有销售单价，销售额和毛利是少算的。');
     }
@@ -66,12 +77,14 @@ function renderText(b, forBoss) {
   // 这行原来还跟着一句「给厂里的钱，提货就扣，卖掉不还」，2026-09-02 用户否了：
   // 那是内部口径的说明，发给领导的报表上不写。
   L.push('【预付额度】');
-  L.push('  已预付 ' + wan(b.fund.limit) + ' 万，已用 ' + wan(b.fund.used) + ' 万，可用 '
+  // 2026-09-26 76：额度没读上只写「额度暂不可用」
+  if (b.fund.down) L.push('  额度暂不可用');
+  else L.push('  已预付 ' + wan(b.fund.limit) + ' 万，已用 ' + wan(b.fund.used) + ' 万，可用 '
     + wan(b.fund.avail) + ' 万，使用率 ' + b.fund.pct + '%');
   L.push('');
   L.push('【销售累计】');
-  L.push('  累计销售 ' + wan(b.saleAll) + ' 万元，其中应收未回款 ' + wan(b.recv) + ' 万元');
-  L.push('  累计出库成本 ' + wan(b.cum.cost) + ' 万元，累计毛利 ' + wan(b.cum.gross) + ' 万元');
+  L.push('  累计销售 ' + wan(b.saleAll) + ' 万元');
+  L.push('  累计成本 ' + wanU(b.cum.cost) + '，累计毛利 ' + wanU(b.cum.gross));
   L.push('');
   if (b.alerts.length) {
     L.push('【要办的事】');
@@ -80,11 +93,12 @@ function renderText(b, forBoss) {
     L.push('【要办的事】暂无。');
   }
   L.push('');
+  // 2026-09-26 审核 5eg ⑤ 76c：有未核项时抬头写「全部通过（N 项未核）」，不拦信（unTag）
   if (!forBoss) {
-    L.push('【数字自检】' + (b.checksOk ? '全部通过' : '有 '
+    L.push('【数字自检】' + (b.checksOk ? '全部通过' + unTag(b) : '有 '
       + b.checks.filter(function (c) { return !c.ok; }).length + ' 项没通过，这封没有发给领导'));
     b.checks.forEach(function (c) {
-      L.push('  ' + (c.ok ? '✓' : '✗') + ' ' + c.name + (c.detail ? '　' + c.detail : ''));
+      L.push('  ' + (c.unchecked ? '未核' : (c.ok ? '✓' : '✗')) + ' ' + c.name + (c.detail ? '　' + c.detail : ''));   // 2026-09-26 5ea ⑤
     });
     L.push('');
   }
@@ -163,7 +177,7 @@ function renderHtml(b) {
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
     + '<td style="font:400 11px/1.4 ' + SANS + ';color:#8A8175;letter-spacing:1px;">' + esc(cnDay(b.day)) + '</td>'
     + '<td style="font:400 11px/1.4 ' + SANS + ';color:#8A8175;letter-spacing:1px;text-align:right;">'
-    + '山晋国际贸易（海南）有限公司</td>'
+    + esc(require('./mailbook.js').get().org) + '</td>'
     + '</tr></table></td></tr></table>');
 
   // ── 头条：昨日出入库 ────────────────────────────────────
@@ -177,10 +191,10 @@ function renderHtml(b) {
   }
   if (b.out.cars) {
     L.push(bignum(b.out.tons + ' 吨', '出货 ' + b.out.cars + ' 车', CLAY));
-    const rows = [dotline('销售额', yuan(b.out.sale) + ' 元', true),
-                  dotline('出库成本', yuan(b.out.cost) + ' 元'),
-                  dotline('毛利', yuan(b.out.gross) + ' 元'
-                    + (b.out.sale > 0 ? '（' + (b.out.gross / b.out.sale * 100).toFixed(1) + '%）' : ''), true)];
+    const rows = [dotline('销售额', yuanU(b.out.sale), true),
+                  dotline('出库成本', yuanU(b.out.cost)),
+                  dotline('毛利', yuanU(b.out.gross)
+                    + (b.profitReady !== false && b.out.gSale > 0 ? '（' + (b.out.gross / b.out.gSale * 100).toFixed(1) + '%）' : ''), true)];
     if (b.out.noSaleLines) {
       rows.push(dotline('待补单价', b.out.noSaleLines + ' 行（销售额与毛利少算）'));
     }
@@ -210,11 +224,12 @@ function renderHtml(b) {
     + '<td width="50%" valign="top" style="padding:12px 0 12px 12px;border-left:1px solid #E0D8C9;">'
     + '<div style="font:700 11px/1 ' + SANS + ';color:' + (tight ? CLAY : BLUE)
     + ';letter-spacing:4px;padding-bottom:4px;">预付额度</div>'
-    + bignum(wan(b.fund.avail), '万可用', tight ? CLAY : BLUE)
+    + (b.fund.down ? '<div style="font:400 13px/1.5 ' + SANS + ';color:#4A4238;">额度暂不可用</div>'   // 2026-09-26 76
+    : bignum(wan(b.fund.avail), '万可用', tight ? CLAY : BLUE)
     + '<div style="font:400 13px/1.5 ' + SANS + ';color:#4A4238;white-space:nowrap;">已用 '
     + '<span style="font-family:' + SERIF + ';font-weight:700;">' + wan(b.fund.used) + '</span> 万'
     + '（<span style="font-family:' + SERIF + ';font-weight:700;color:'
-    + (tight ? CLAY : '#2A251C') + ';">' + b.fund.pct + '%</span>）</div>'
+    + (tight ? CLAY : '#2A251C') + ';">' + b.fund.pct + '%</span>）</div>')
     + '</td></tr></table>');
 
   // ── 销售累计 ───────────────────────────────────────────
@@ -222,9 +237,8 @@ function renderHtml(b) {
   H.push(head('销 售 累 计', GREEN));
   H.push('<table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
     + dotline('累计销售', wan(b.saleAll) + ' 万元', true)
-    + dotline('应收未回款', wan(b.recv) + ' 万元')
-    + dotline('累计出库成本', wan(b.cum.cost) + ' 万元')
-    + dotline('累计毛利', wan(b.cum.gross) + ' 万元', true)
+    + dotline('累计成本', wanU(b.cum.cost))
+    + dotline('累计毛利', wanU(b.cum.gross), true)
     + '</table>');
 
   // ── 本报提示（要办的事）：实线方框，报纸的「编者按」 ──────
@@ -260,10 +274,14 @@ async function buildDailyReport(day) {
   const [orders, priceDocs, cfgDoc] = await Promise.all([
     loadAll(ORDERS, { voided: _.neq(true) }),
     loadAll(PRICES, null),
-    db.collection(MILL).doc(CONFIG_ID).get().then(function (r) { return r.data || {}; })
-      .catch(function () { return {}; })
+    // 2026-09-26 Codex 第九轮 76：只有 CONFIG 确实不存在才当没配置（期初口径）；读超时、权限错记 fundDown，报表写「额度暂不可用」
+    db.collection(MILL).doc(MAILBK.get().owner ? CONFIG_ID + '#' + MAILBK.get().owner : CONFIG_ID).get().then(function (r) { return r.data || {}; })   // 问1298-04：日报额度按本账配置读（集采／本部 CONFIG#单位名）
+      .catch(function (err) {
+        console.log('[76b] CONFIG 读出错', JSON.stringify({ errCode: err && err.errCode, errMsg: String((err && (err.errMsg || err.message)) || '') }));   // 2026-09-26 审核 76b：只打错误原话，不带业务数据
+        return /document.*(not exist|does not exist)|文档不存在/i.test(String((err && (err.errMsg || err.message)) || err || '')) ? (MAILBK.get().owner ? { fundDown: true } : {}) : { fundDown: true };   // 问1298-04：集采／本部没配额度＝额度暂不可用，不拿自营的 480 万期初顶
+      })
   ]);
-  const b = buildBrief(orders, expandPrices(priceDocs), cfgDoc, day);
+  const b = buildBrief(orders, expandPrices(priceDocs), Object.assign({}, cfgDoc, { book: require('./mailbook.js').get().owner }), day);
   // 两版：text 是发给领导的（干净，不带自检），selfText 是给马的（带自检明细）。
   // 标题上的告警只出现在给马那一版——自检没过的信根本不会发给领导。
   return {

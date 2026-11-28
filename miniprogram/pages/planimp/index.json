@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "导入计划表",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index",
+    "cbook": "/pages/custbook/cbook/index",
+    "bookbar": "/components/bookbar/index"
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "navigationBarTitleText": "客户存货",
-  "enablePullDownRefresh": true,
-  "usingComponents": {
-    "oksign": "/components/oksign/index"
-  }
-}

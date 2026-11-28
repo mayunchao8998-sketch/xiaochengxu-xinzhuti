@@ -112,7 +112,7 @@ function cells(lines) {
   console.log('\n======== 库管：实物那一环 ========');
   console.log('\n-- 登记与核实 --');
   r = await can('keeper', { action: 'addOrder', order: {
-    mode: 'in', date: '2026-08-28', truck: '晋M60001', supplier: '山西建龙实业有限公司',
+    mode: 'in', stockOwner: '', date: '2026-08-28', truck: '晋M60001', supplier: '山西建龙实业有限公司',
     grade: 'HRB400E', ticketNo: 'SFN20260828001',
     items: [{ cat: '螺纹钢', spec: 'Φ32×12000', grade: 'HRB400E', weight: 80, pieces: 32 }]
   } }, '登记入库单');   // 09-06 加库存，够主线 36 吨计划过库存闸
@@ -158,8 +158,8 @@ function cells(lines) {
   await canS('sales', { action: 'planParse', fileID: 'x' }, '解析客户计划单');
   await cannotS('purchase', { action: 'planParse', fileID: 'x' }, '物采解析不了计划单：');
   await canS('sales', { action: 'outParse', fileID: 'x' }, '解析出库清单');
-  await canS('sales', { action: 'outImport', rows: [] }, '导入出库清单');
-  await cannotS('purchase', { action: 'outImport', rows: [] }, '物采导不了出库清单：');
+  // 2026-09-27 第 74 条（审核 5dv ①）：导入出库清单 outImport 已下线，谁调都回「这个功能已停用」（岗位闸之前）
+  for (const who of ['sales', 'purchase']) { login(who); const r0 = await settleFn.main({ action: 'outImport', rows: [] }); ok(!r0.ok && r0.msg === '这个功能已停用', who + ' 调导入出库清单：已停用  ' + (r0.msg || '（居然放行了）')); }
   await canS('sales', { action: 'ocrSaleQuote', fileID: 'x' }, '扫定价单');
   await cannotS('purchase', { action: 'ocrSaleQuote', fileID: 'x' }, '物采扫不了定价单：');
   await canS('sales', { action: 'ocrSaleInvoice', fileID: 'x' }, '扫销项发票');

@@ -7,7 +7,11 @@ Component({
     // 对勾下面那行字。不传就只有一个对勾——有些场合不需要再说一遍
     text: { type: String, value: '已提交' }
   },
-  data: { show: false, out: false },
+  data: { show: false, out: false, classic: false },
+  // 2026-10-10 P075：定稿成功层为深色玻璃盒；冻结任务页保持原白盒，不随全局改
+  attached() {
+    try { const ps = getCurrentPages(); const r = ps.length ? ps[ps.length - 1].route : ''; if (r === 'pages/wxtask/index') this.setData({ classic: true }); } catch (e) {}
+  },
   methods: {
     noop() {},   // 走查 V3：动画期间拦住滑动
     play(text, done) {

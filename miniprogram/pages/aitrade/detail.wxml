@@ -1,0 +1,149 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <!-- 失效／无权／旧链接：同一屏，不先闪别人的缓存 -->
+  <view class="gone" wx:if="{{state === 'gone'}}">
+    <emptydraw v2="{{true}}" lite="{{lite}}" show="{{true}}" text="这次定位已失效" />
+    <view class="gb"><view class="pill" bindtap="toList">去所属列表</view><view class="pill" bindtap="refresh">重试</view></view>
+  </view>
+  <view class="off" wx:if="{{state === 'off'}}"><text class="gbr">山晋</text>智能体建议暂未开放</view>
+
+  <!-- 读取失败：不出任何数字，按钮禁用，保留重试 -->
+  <block wx:if="{{state === 'fail'}}">
+    <view class="note bad" bindtap="refresh"><text>加载失败，重试</text></view>
+    <view class="skel"><view class="sk h1"></view><view class="sk"></view><view class="sk"></view></view>
+    <view class="dock"><view class="gap"></view><view class="btn off2">暂缓</view><view class="btn main off2">确认方案</view></view>
+  </block>
+
+  <block wx:if="{{state === 'ok'}}">
+    <view class="note stale" wx:if="{{staleAt}}"><text>数据截至 {{staleAt}}</text><text class="rf" bindtap="refresh">刷新</text></view>
+
+    <view class="headc {{staleAt ? 'dim' : ''}}">
+      <view class="hs"><text class="gbr">山晋</text>智能体建议<text wx:if="{{scopeLabel}}">　{{scopeLabel}}</text></view>
+      <view class="ht">{{d.finished ? '已处理' : ''}}{{d.headline || d.title}}</view>
+      <view class="hch"><text class="hc" wx:if="{{d.deadlineText}}">{{d.deadlineText}}</text><text class="hc" wx:if="{{d.nextReviewAt}}">{{d.nextReviewAt}}</text><text class="hc" wx:if="{{verOn}}">版本 {{d.version}}</text></view>
+    </view>
+    <view class="note stale" wx:if="{{d.stale}}"><text>这条建议已有新版本</text><text class="rf" bindtap="refresh">刷新</text></view>
+
+    <!-- 10-29 用户令：已结束的给处理人、结果、时间；别人派来的给「已派给谁、什么时候」 -->
+    <view class="sec" wx:if="{{hrows.length}}">{{d.handled.label}}</view>
+    <view class="ev" wx:if="{{hrows.length}}"><view class="er" wx:for="{{hrows}}" wx:key="k"><text class="ek">{{item.label}}</text><text class="evv">{{item.display}}</text></view></view>
+
+    <!-- 岗位块（10-04 待办 T07，22-AI贸易详情-岗位）：块、行、行内按钮都在页内，一次改一项 -->
+    <block wx:if="{{rb}}">
+      <view class="sec" wx:if="{{rb.grid}}">{{rb.grid.t}}</view>
+      <view class="ng" wx:if="{{rb.grid}}"><view class="gc" wx:for="{{rb.grid.items}}" wx:key="k"><text class="gl">{{item.label}}</text><text class="gv">{{item.display}}</text></view></view>
+      <view class="sec" wx:if="{{rb.unit && rb.rows}}">{{rb.rows.t}}</view>
+      <view class="ev" wx:if="{{rb.unit && rb.rows}}"><view class="er rw" wx:for="{{rb.rows.items}}" wx:key="k"><text class="ek">{{item.label}}</text><text class="evv">{{item.display}}</text></view></view>
+      <view class="sec" wx:if="{{rb.unit && rb.progT && rb.prog.length}}">{{rb.progT}}</view>
+      <view class="pg" wx:if="{{rb.unit && rb.prog.length}}"><view class="pr" wx:for="{{rb.prog}}" wx:key="t"><view class="pd"></view><view class="pt"><text>{{item.t}}</text><text class="ps" wx:if="{{item.sub}}">{{item.sub}}</text></view></view></view>
+      <view class="sec" wx:if="{{rb.seg}}">确认需求</view>
+      <view class="seg" wx:if="{{rb.seg}}"><view class="sg {{seg === 'need' ? 'on' : ''}}" data-k="need" bindtap="segTap">有需求</view><view class="sg {{seg === 'none' ? 'on' : ''}}" data-k="none" bindtap="segTap">暂无需求</view><view class="sg {{seg === 'other' ? 'on' : ''}}" data-k="other" bindtap="segTap">其他</view></view>
+      <!-- 2026-10-10 Codex 0003 第 12 项（P049）：「暂无需求／其他」只选原因、不出数量字段（22 号定稿注 2）；「其他」一层原因面板，选一项后坞「反馈需求」提交 -->
+      <view class="tiers rsn" wx:if="{{rb.seg && seg === 'other'}}"><view class="tier {{sub === item.k ? 'on' : ''}}" wx:for="{{others}}" wx:key="k" data-k="{{item.k}}" bindtap="subTap"><text class="tl">{{item.t}}</text></view></view>
+      <view class="sec" wx:if="{{rb.rows && !rb.unit && (!rb.seg || seg === 'need')}}">{{rb.rows.t}}</view>
+      <view class="ev" wx:if="{{rb.rows && !rb.unit && (!rb.seg || seg === 'need')}}">
+        <view class="er rw" wx:for="{{rb.rows.items}}" wx:key="k" data-i="{{index}}" data-e="{{item.edit}}" bindtap="rowTap">
+          <text class="ek">{{item.label}}</text>
+          <picker wx:if="{{ei === index && item.kind === 'date'}}" mode="date" bindchange="rowSet"><text class="evv">选择日期 <text class="zf"></text></text></picker>
+          <picker wx:elif="{{ei === index && item.kind === 'cust'}}" mode="selector" range="{{rb.custNames}}" bindchange="rowSet"><text class="evv">{{item.display}} <text class="zf"></text></text></picker>
+          <input wx:elif="{{ei === index}}" class="fi" focus="{{true}}" type="{{item.kind === 'text' ? 'text' : item.kind === 'int' ? 'number' : 'digit'}}" maxlength="40" cursor-spacing="120" bindblur="rowSet" bindconfirm="rowSet" />
+          <text wx:else class="evv">{{item.display}}<text class="ch" wx:if="{{item.edit}}"> <text class="zf"></text></text></text>
+        </view>
+        <view class="er rw" wx:if="{{pend}}"><text class="ek">{{pend.label}}</text>
+          <picker wx:if="{{pend.kind === 'date'}}" mode="date" bindchange="pendSet"><text class="evv">{{pend.val || '选择日期'}} <text class="zf"></text></text></picker>
+          <input wx:else class="fi" focus="{{true}}" type="digit" maxlength="12" cursor-spacing="120" bindblur="pendSet" bindconfirm="pendSet" />
+        </view>
+        <view class="er rw" wx:if="{{d.verifyReq}}"><text class="ek">说明</text><input class="fi" value="{{vnote}}" maxlength="200" cursor-spacing="120" bindinput="noteIn" /></view>
+      </view>
+      <view class="sec" wx:if="{{!rb.unit && rb.progT && rb.prog.length}}">{{rb.progT}}</view>
+      <view class="pg" wx:if="{{!rb.unit && rb.prog.length}}"><view class="pr" wx:for="{{rb.prog}}" wx:key="t"><view class="pd"></view><view class="pt"><text>{{item.t}}</text><text class="ps" wx:if="{{item.sub}}">{{item.sub}}</text></view></view></view>
+      <view class="acts" wx:if="{{rb.btns.length}}"><view class="pill" wx:for="{{rb.btns}}" wx:key="t" data-a="{{item.a}}" bindtap="rowBtn">{{item.t}}</view></view>
+    </block>
+
+    <view class="sec" wx:if="{{d.scenarios.length && !rb.unit && d.viewRole === 'boss'}}">方案</view>
+    <view wx:if="{{!rb.unit && d.viewRole === 'boss'}}" class="scn {{staleAt ? 'dim' : ''}} {{pick === sc.id ? 'on' : ''}}" wx:for="{{d.scenarios}}" wx:for-item="sc" wx:for-index="si" wx:key="id" data-id="{{sc.id}}" bindtap="pickScn">
+      <view class="sr"><view class="rd {{pick === sc.id ? 'on' : ''}}"></view><text class="sn">{{sc.label}}</text><text class="sl">方案 {{sc.letter}}{{si === 0 ? '　推荐' : ''}}</text></view>
+      <view class="grid"><view class="gc" wx:for="{{sc.grid}}" wx:key="key"><text class="gl">{{item.label}}</text><text class="gv">{{item.num}}</text></view></view>
+      <view class="chips" wx:if="{{sc.chips.length || sc.note}}"><text class="chip" wx:for="{{sc.chips}}" wx:key="key">{{item.label}} {{item.display}}</text><text class="chip warn" wx:if="{{sc.note}}">{{sc.note}}</text></view>
+      <view class="why" wx:if="{{si === 0 && d.why}}"><text class="wt">{{d.why}}</text><text class="ws" wx:if="{{d.whySrc}}">来源　{{d.whySrc}}</text></view>
+    </view>
+
+    <view class="ops" wx:if="{{(canAct && !rb.unit) || vok || dpOn}}">
+      <view class="op" wx:if="{{canAct && !rb.unit}}" bindtap="reject"><text class="zx"></text>拒绝</view>
+      <view class="op" wx:if="{{dpOn}}" bindtap="dpOpen"><text class="zu"></text>派人处理</view>
+      <view class="op" wx:if="{{vok}}" bindtap="vfOpen"><text class="zk"></text>{{d.verify.reverify ? '重新核实' : '安排核实'}}</view>
+      <view class="op" wx:if="{{canAct && !rb.unit}}" bindtap="askAdvice"><text class="zs"></text>问AI</view>
+    </view>
+
+    <view class="res-slot"></view>
+
+    <view class="sec evidence-head" wx:if="{{(d.evidence.length || d.sources.length) && !rb.unit}}"><text>依据</text><text class="evidence-link" bindtap="showEvidence">查看依据 <text class="zf"></text></text></view>
+    <view id="trade-evidence" class="ev" wx:if="{{(d.evidence.length || d.sources.length) && !rb.unit}}">
+      <view class="er" wx:for="{{d.evidence}}" wx:key="key"><text class="ek">{{item.label}}</text><text class="evv">{{item.display}}</text></view>
+      <view class="er" wx:for="{{d.sources}}" wx:key="route" data-r="{{item.route}}" bindtap="openSource"><text class="ek">来源</text><text class="evv">{{item.label}}</text><text class="chv"><text class="zf"></text></text></view>
+    </view>
+
+    <view class="sec" wx:if="{{d.missing.length && d.role !== 'admin'}}">缺项</view>
+    <view class="ev" wx:if="{{d.missing.length && d.role !== 'admin'}}"><view class="er" wx:for="{{d.missing}}" wx:key="index"><text class="ek">{{item}}</text><text class="evv">缺</text></view></view>
+
+    <view class="toast" wx:if="{{saved}}" bindtap="refresh">经营安排已保存，业务仍按原审批流程办理</view>
+    <view class="toast" wx:if="{{dtip}}">{{dtip}}</view>
+    <view class="prog" wx:if="{{d.decision}}"><view class="pd"></view><view class="pt"><text>{{d.decisionText}}</text><text class="ps" wx:if="{{d.decision.decision === 'defer' && d.reviewText}}">{{d.reviewText}}</text></view></view>
+    <view class="prog" wx:if="{{d.verify.track}}"><view class="pd"></view><view class="pt"><text>{{d.verify.track.label}}　{{d.verify.track.targetName}}</text><text class="ps" wx:if="{{d.verify.track.outcome}}">{{d.verify.track.outcome}}{{d.verify.track.reason ? '：' + d.verify.track.reason : ''}}</text></view></view>
+    <view class="msg" wx:if="{{msg}}">{{msg}}</view>
+
+
+    <view class="dock" wx:if="{{showDock}}">
+      <view class="sel"></view>
+      <view class="btn {{(dockL === '有界重试' ? scanOk : dockL === '进入原计划' ? srcOk : canFb) && !busy ? '' : 'off2'}}" wx:if="{{dockL}}" data-t="{{dockL}}" bindtap="dockTap">{{dockL}}</view>
+      <view class="btn main {{canFb && !busy ? '' : 'off2'}}" data-t="{{dockR}}" bindtap="dockTap">{{dockR}}</view>
+    </view>
+
+    <view class="dock" wx:if="{{d.taskKind === 'decide'}}">
+      <view class="sel"><text class="s1" wx:if="{{canAct && !rb.unit}}">方案 {{pickLetter}}</text></view>
+      <view class="btn {{canAct && !busy ? '' : 'off2'}}" bindtap="defer">暂缓</view>
+      <view class="btn main {{canAct && !busy ? '' : 'off2'}}" bindtap="confirm">确认方案</view>
+    </view>
+  </block>
+
+  <!-- 暂缓半屏：复查日四档＋原因，一步提交 -->
+  <view class="mask" wx:if="{{df}}" bindtap="dfClose" catchtouchmove="noop"></view>
+  <view class="sxh sheet" wx:if="{{df}}">
+    <view class="sxb" bindtap="dfClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">暂缓</view>
+    <view class="tiers">
+      <view class="tier {{df.tier === item.k ? 'on' : ''}}" wx:for="{{df.tiers}}" wx:key="k" data-k="{{item.k}}" bindtap="dfTier"><text class="tl">{{item.t}}</text><text class="tv">{{item.day}}</text></view>
+      <picker class="tpk" mode="date" start="{{df.min}}" bindchange="dfPick"><view class="tier {{df.tier === 'pick' ? 'on' : ''}}"><text class="tl">选日期</text><text class="tv">{{df.pickShow || '—'}}</text></view></picker>
+    </view>
+    <input class="ri" value="{{df.reason}}" placeholder="暂缓原因" maxlength="200" cursor-spacing="120" bindinput="dfIn" />
+    <view class="msg" wx:if="{{df.err}}">{{df.err}}</view>
+    <view class="fb"><view class="btn" bindtap="dfClose">取消</view><view class="btn main {{busy ? 'off2' : ''}}" bindtap="dfOk">暂缓</view></view>
+  </view>
+
+  <!-- 2026-10-09 §三：安排核实半屏——库管单选＋核实说明（重新核实多一行原因），照暂缓半屏的件 -->
+  <view class="mask" wx:if="{{vf}}" bindtap="vfClose" catchtouchmove="noop"></view>
+  <view class="sxh sheet" wx:if="{{vf}}">
+    <view class="sxb" bindtap="vfClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">{{vf.re ? '重新核实' : '安排核实'}}</view>
+    <view class="tiers">
+      <view class="tier {{vf.pick === item.id ? 'on' : ''}}" wx:for="{{d.verify.targets}}" wx:key="id" data-id="{{item.id}}" bindtap="vfPick"><text class="tl">{{item.name}}</text></view>
+    </view>
+    <input class="ri" value="{{vf.note}}" placeholder="核实说明" maxlength="200" cursor-spacing="120" bindinput="vfNote" />
+    <input class="ri" wx:if="{{vf.re}}" value="{{vf.reason}}" placeholder="重新核实原因" maxlength="200" cursor-spacing="120" bindinput="vfWhy" />
+    <view class="msg" wx:if="{{vf.err}}">{{vf.err}}</view>
+    <view class="fb"><view class="btn" bindtap="vfClose">取消</view><view class="btn main {{busy ? 'off2' : ''}}" bindtap="vfOk">安排</view></view>
+  </view>
+
+  <!-- 10-29 用户令：派人处理半屏——候选单选，提交走 tradeAssign -->
+  <view class="mask" wx:if="{{dp}}" bindtap="dpClose" catchtouchmove="noop"></view>
+  <view class="sxh sheet" wx:if="{{dp}}">
+    <view class="sxb" bindtap="dpClose" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">派给{{d.dispatch.role}}</view>
+    <view class="tiers">
+      <view class="tier {{dp.pick === item.id ? 'on' : ''}}" wx:for="{{d.dispatch.targets}}" wx:key="id" data-id="{{item.id}}" bindtap="dpPick"><text class="tl">{{item.name}}</text></view>
+    </view>
+    <view class="msg" wx:if="{{dp.err}}">{{dp.err}}</view>
+    <view class="fb"><view class="btn" bindtap="dpClose">取消</view><view class="btn main {{busy ? 'off2' : ''}}" bindtap="dpOk">派出</view></view>
+  </view>
+
+  <fade-blur wx:if="{{!df && !vf && !dp && (state === 'fail' || (state === 'ok' && (d.taskKind === 'decide' || showDock)))}}" anchor="136" />
+</view>

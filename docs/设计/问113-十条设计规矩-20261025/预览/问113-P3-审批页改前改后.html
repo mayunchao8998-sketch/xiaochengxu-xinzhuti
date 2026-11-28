@@ -1,0 +1,217 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>问113-P3 审批页改前改后</title><style>:root{--n1:#FDFDFC;--na1:rgba(85,85,0,0.012);--c1:#FAFEFE;--ca1:rgba(0,204,204,0.02);--n2:#F9F9F8;--na2:rgba(37,37,0,0.027);--c2:#F4FAFB;--ca2:rgba(21,149,170,0.047);--n3:#F1F0EF;--na3:rgba(32,16,0,0.063);--c3:#E3F6F7;--ca3:rgba(25,181,189,0.122);--n4:#E9E8E6;--na4:rgba(31,21,0,0.098);--c4:#D1F1F1;--ca4:rgba(25,185,185,0.2);--n5:#E2E1DE;--na5:rgba(31,24,0,0.129);--c5:#BEE7E8;--ca5:rgba(22,169,172,0.278);--n6:#DAD9D6;--na6:rgba(25,19,0,0.161);--c6:#A9DADC;--ca6:rgba(22,155,160,0.369);--n7:#CFCECA;--na7:rgba(25,20,0,0.208);--c7:#8EC9CB;--ca7:rgba(23,144,148,0.486);--n8:#BCBBB5;--na8:rgba(25,21,1,0.29);--c8:#5CAAAC;--ca8:rgba(13,129,132,0.675);--n9:#8D8D86;--na9:rgba(15,15,0,0.475);--c9:#429296;--ca9:rgba(52,138,142,0.929);--n10:#82827C;--na10:rgba(12,12,0,0.514);--c10:#307578;--ca10:rgba(37,110,113,0.949);--n11:#63635E;--na11:rgba(8,8,0,0.631);--c11:#1F5A5C;--ca11:rgb(31 90 92);--n12:#21201C;--na12:rgba(6,5,0,0.89);--c12:#1F3738;--ca12:rgba(19,44,45,0.949);--r1:#FFFCFC;--r2:#FFF7F7;--r3:#FEEBEC;--r4:#FFDBDC;--r5:#FFCDCE;--r9:#E5484D;--r11:#CE2C31;--r12:#641723;--ra3:rgba(243,0,13,0.078);--ra4:rgba(255,0,8,0.141);--ra5:rgba(255,0,6,0.196);--ra6:rgba(248,0,4,0.259);--y1:#FEFDFB;--y2:#FEFBE9;--y3:#FFF7C2;--y4:#FFEE9C;--y5:#FBE577;--y9:#FFC53D;--y11:#AB6400;--y12:#4F3422;--ya3:rgba(255,222,0,0.239);--ya4:rgba(255,212,0,0.388);--ya5:rgba(248,207,0,0.533);--ya6:rgba(234,181,0,0.549);--sh-ring:0 0 0 0.5px var(--na5);--sh-glass:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--na5),0 8px 24px -8px var(--na4);--sh-sheet:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--na5),0 -8px 32px -8px var(--na5);--sh-float:inset 0 1px 0 rgba(255,255,255,.85),0 0 0 0.5px var(--na6),0 12px 32px -8px var(--na6);--dur:250ms;--ease:ease-out;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9E8E6}
+body{font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;color:#222}
+.sbar{display:flex;justify-content:space-between;align-items:center;height:44px;padding:8px 28px 0;font-size:15px;font-weight:600;position:relative;z-index:3}
+.sbar svg{fill:currentColor;vertical-align:middle;margin-left:6px}
+.phone{position:relative;width:375px;overflow:hidden;border-radius:44px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 24px 60px -12px rgba(0,0,0,.25)}
+.scr{position:relative;z-index:1}
+.blob{position:absolute;border-radius:50%;pointer-events:none;z-index:0}
+.fill{height:132px}
+.cap{font-size:15px;font-weight:600;margin:14px 0 4px}
+
+body{padding:0}
+.stage{padding:32px 40px 40px}
+.h1{font-size:22px;font-weight:700;color:#21201c}
+.sub{font-size:14px;color:#63635e;margin-top:6px;line-height:1.6}
+.row{display:flex;align-items:flex-start;gap:0;margin-top:24px}
+.col{position:relative;padding:0 52px}
+.badge{position:absolute;width:24px;height:24px;border-radius:50%;background:#1F5A5C;color:#fff;font-size:12px;font-weight:700;line-height:24px;text-align:center;z-index:50}
+.bl{position:absolute;height:0;border-top:0.5px solid #1F5A5C;z-index:49}
+.leg{width:420px;margin-left:20px;font-size:13px;color:#21201c;line-height:1.55}
+.leg h3{font-size:15px;margin-bottom:8px}
+.leg table{border-collapse:collapse;width:100%}
+.leg td,.leg th{padding:7px 8px;text-align:left;vertical-align:top;border-bottom:0.5px solid #cfceca}
+.leg th{font-size:12px;color:#63635e;font-weight:600}
+.leg td.n{width:30px}
+.leg td.n b{display:inline-block;width:22px;height:22px;border-radius:50%;background:#1F5A5C;color:#fff;text-align:center;line-height:22px;font-size:12px}
+.capb{font-size:14px;font-weight:600;color:#21201c;text-align:center;margin-top:14px}
+.caps{font-size:12px;color:#63635e;text-align:center;margin-top:2px}
+
+.B{background:#F6F5F2;color:#1F1E1D;--gray:#766F65;--gray2:#8C867C;--numink:#2A251C;--ink2:#3D3A35;--line:#EBE6DD;--in:#436E4D;--red:#B24A38;--warnfg:#96601F;--v2-ink:#25272A;--v2-ink2:#43464A;--v2-ink3:#5F6368;--v2-chip:rgba(70,76,82,.10);--v2-line:rgba(60,66,72,.12);--v2-warn:#7A6540;--v2-out:#8F4F43}
+.B .blob.b1{left:-90px;top:40px;width:300px;height:300px;background:radial-gradient(circle,rgba(214,200,170,.35),transparent 68%)}
+.B .blob.b2{right:-110px;top:520px;width:330px;height:330px;background:radial-gradient(circle,rgba(190,200,205,.35),transparent 68%)}
+.B .blob.b3{left:-60px;top:980px;width:300px;height:300px;background:radial-gradient(circle,rgba(214,200,170,.28),transparent 68%)}
+.B .sbar{color:#1F1E1D}
+.B .page{padding:0 16px}
+.B .seg5{display:flex;padding:4px;margin:8px 0 12px;border-radius:499.5px;background:var(--v2-chip);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 0.5px rgba(255,255,255,.5)}
+.B .sg{flex:1;display:flex;align-items:center;justify-content:center;height:36px;border-radius:499.5px;font-size:13px;color:var(--v2-ink3);position:relative}
+.B .sg.on{color:var(--v2-ink);font-weight:600;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.52));box-shadow:inset 0 0.5px 0 rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.08)}
+.B .sn{margin-left:4px;padding:0 4px;border-radius:499.5px;font-size:10px;background:var(--v2-chip);color:var(--v2-ink2)}
+.B .sred{position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:50%;background:#B0584A}
+.B .tc{position:relative;margin-bottom:16px;padding:12px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.40));backdrop-filter:blur(30px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,1),0 6px 18px rgba(60,66,72,.08)}
+.B .tct{font-size:13px;color:#5F6368}
+.B .tcg{display:flex;margin:8px 0 4px}
+.B .tcc{flex:1;text-align:center;padding:8px 0;border-right:0.5px solid rgba(60,66,72,.12)}
+.B .tcc:last-child{border-right:0}
+.B .tcl{font-size:11px;color:#5F6368;white-space:nowrap}
+.B .tcn{margin-top:4px;font-size:22px;font-weight:600;color:#7A6540;font-variant-numeric:tabular-nums}
+.B .card{position:relative;margin-bottom:12px;border-radius:18px;padding:16px 16px 12px;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.18));box-shadow:inset 0 0.5px 0 rgba(255,255,255,.85),inset 0.5px 0 0 rgba(255,255,255,.45),0 0 0 0.5px rgba(255,255,255,.45),0 6px 16px rgba(0,0,0,.07);overflow:hidden}
+.B .card.apc{border-radius:22px;padding:0}
+.B .card.apc>*:not(.band){margin-left:20px;margin-right:20px}
+.B .sec{font-size:13px;font-weight:500;color:var(--v2-ink3)}
+.B .tagw{margin-left:8px;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:400;color:#5A6679;background:var(--v2-chip)}
+.B .pmeta{margin-top:4px;font-size:12px;color:var(--v2-ink3)}
+.B .pby{color:var(--numink);font-weight:600}
+.B .wdrow{display:flex;padding:8px 0;border-bottom:0.5px solid var(--line)}
+.B .wdk{width:75px;flex-shrink:0;font-size:12px;color:var(--gray)}
+.B .wdv{flex:1;font-size:13px;color:var(--ink2)}
+.B .wdreason{position:relative;overflow:hidden;margin-top:8px;padding:8px 12px;border-radius:6px;background:var(--v2-chip);font-size:12px;line-height:1.6;color:var(--ink2)}
+.B .wdreason::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gray2);border-radius:6px 0 0 6px}
+.B .wdwarn{margin-top:8px;font-size:11px;color:var(--v2-warn);line-height:1.6}
+.B .c1act{display:flex;align-items:center;justify-content:space-between;padding-top:12px;gap:8px}
+.B .c1go{font-size:14px;color:var(--v2-ink2);padding:8px 0;margin-right:auto;white-space:nowrap}
+.B .pbtn{text-align:center;font-size:15px;font-weight:500;padding:12px 0;border-radius:22px;background:var(--v2-chip);box-shadow:inset 0 0 0 0.5px rgba(255,255,255,.7);color:var(--v2-ink)}
+.B .pbtn.c1pass{width:120px;color:#1F5A5C;background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.40));box-shadow:inset 0 0 0 1px rgba(66,146,150,.36);font-weight:600}
+.B .pbtn.rej{width:100px;flex-shrink:0;color:#F5F1EA;background:linear-gradient(180deg,rgba(150,72,58,.99),rgba(108,42,32,.99));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.50),inset 0 -1px 0 rgba(48,14,10,.34),0 8px 18px rgba(60,30,26,.18)}
+.B .abn-g{display:flex;margin:0 0 8px;padding:12px 16px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.44));box-shadow:0 8px 24px rgba(60,66,90,.1);backdrop-filter:blur(24px)}
+.B .nmc{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:0 12px}
+.B .nmc:first-child{padding-left:0}
+.B .nmc+.nmc{border-left:0.5px solid rgba(90,78,62,.12)}
+.B .nmk{font-size:11px;color:var(--gray);white-space:nowrap}
+.B .nmv{margin-top:4px;font-size:14px;font-weight:600;color:#1F1E1D;font-variant-numeric:tabular-nums;white-space:nowrap}
+.B .nmv.ve{color:#8A3A32}
+.B .abn-lb{display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:13px;font-weight:600;color:#1F1E1D}
+.B .abn-lb span+span{margin-left:auto}
+.B .band{position:relative;padding:20px 20px 16px;border-radius:22px 22px 0 0;color:#FBFBF9;background:linear-gradient(180deg,rgba(92,100,107,.78),rgba(92,100,107,.58));box-shadow:inset 0 0.5px 0 rgba(255,255,255,.55),inset 0.5px 0 0 rgba(255,255,255,.3),0 0 0 0.5px rgba(60,66,72,.16)}
+.B .ap-code{font-size:11px;color:rgba(255,255,255,.72);letter-spacing:0.5px}
+.B .abn-tg{margin-left:8px;padding:0 8px;border-radius:12px;font-size:11px;line-height:24px;font-weight:600;color:#8A3A32;background:linear-gradient(158deg,rgba(196,84,72,.26),rgba(255,255,255,.72));box-shadow:inset 0 0 0 1px rgba(165,72,60,.38)}
+.B .ap-cust{margin-top:4px;font-size:20px;font-weight:700}
+.B .ap-kv{display:flex;margin-top:12px}
+.B .ap-k{flex:1;min-width:0;padding-right:12px}
+.B .ap-k:nth-child(2){flex:1.6}
+.B .ap-k:nth-child(3){flex:0 0 auto;padding-right:0}
+.B .ap-l{font-size:10px;color:rgba(255,255,255,.7)}
+.B .ap-n{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap}
+.B .ap-v{font-size:14px;font-weight:600;margin-top:8px}
+.B .ap-by{font-size:11px;color:rgba(255,255,255,.62);margin-top:12px}
+.B .ap-sp{margin-top:12px}
+.B .ap-spr{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:0.5px solid var(--v2-line);font-size:14px;color:var(--v2-ink);column-gap:12px}
+.B .ap-spw{font-size:11px;color:var(--v2-ink3);margin-left:8px}
+.B .ap-spp{font-weight:600;font-variant-numeric:tabular-nums}
+.B .ap-spu{font-size:10px;font-weight:400;color:var(--v2-ink3);margin-left:4px}
+.B .ap-spm{font-size:11px;color:var(--v2-ink3);padding-top:4px}
+.B .c1sum{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 12px;border-bottom:0.5px solid var(--v2-line)}
+.B .c1g-row{display:flex;align-items:baseline;gap:8px;color:var(--v2-out);width:100%}
+.B .c1g-label{font-size:12px;font-weight:500}
+.B .c1g-num{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.B .c1g-unit{font-size:10px;font-weight:400;margin-left:4px}
+.B .c1g-est{margin-left:8px;padding:4px 8px;border-radius:499.5px;font-size:11px;color:var(--v2-warn);background:var(--v2-chip)}
+.B .c1g-rate{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.B .card.apc>.c1act{padding-bottom:20px}
+.B .abn-fold,.B .abn-one{display:flex;align-items:center;min-height:48px;margin-top:8px;padding:0 16px;border-radius:24px;font-size:14px;color:#1F1E1D;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 0.5px rgba(60,50,40,.12)}
+.B .abn-fold span+span{margin-left:auto;color:var(--gray)}
+.B .abn-one{justify-content:center;font-weight:600;color:#1F5A5C;background:linear-gradient(158deg,rgba(92,170,172,.3),rgba(255,255,255,.52));box-shadow:inset 0 0 0 1px rgba(66,146,150,.36)}
+.B .icwrap{position:relative;width:23px;height:23px}
+.B .dot{position:absolute;top:-4px;right:-7px;min-width:8px;height:14px;padding:0 4px;box-sizing:border-box;border-radius:7px;background:linear-gradient(180deg,rgba(204,128,114,.95),rgba(165,88,74,.88));color:#fff;font-size:11px;line-height:14px;text-align:center;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,30,20,.25),0 0 0 1px rgba(255,255,255,.45)}
+.B .bar{position:absolute;left:20px;right:20px;bottom:20px;height:58px;border-radius:29px;display:flex;z-index:20;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.50));backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 2.5px 1px -1px #fff,inset -1.5px -2.5px 1px -1px rgba(255,255,255,.85),inset 0 0 16px 2px rgba(255,255,255,.30),0 0 0 0.5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.B .pillw{position:absolute;left:0;top:0;bottom:0;width:25%;padding:4px}
+.B .pillg{height:100%;border-radius:25px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.08)}
+.B .it{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.B .it img{width:23px;height:23px}
+.B .tx{font-size:11px;line-height:1.15;color:#766F65;margin-top:3px}
+.B .tx.on{color:#1F1E1D;font-weight:600}
+
+.A{background:#F6F5F2;color:var(--n12);--v2-chip:rgba(70,76,82,.10)}
+.A .blob.b1{left:-90px;top:40px;width:300px;height:300px;background:radial-gradient(circle,rgba(214,200,170,.35),transparent 68%)}
+.A .blob.b2{right:-110px;top:520px;width:330px;height:330px;background:radial-gradient(circle,rgba(190,200,205,.35),transparent 68%)}
+.A .blob.b3{left:-60px;top:980px;width:300px;height:300px;background:radial-gradient(circle,rgba(214,200,170,.28),transparent 68%)}
+.A .sbar{color:var(--n12)}
+.A .page{padding:0 16px}
+.A .seg{display:flex;padding:4px;margin:8px 0 12px;border-radius:499.5px;background:var(--v2-chip);box-shadow:var(--sh-ring);backdrop-filter:blur(24px)}
+.A .sg{flex:1;display:flex;align-items:center;justify-content:center;height:36px;border-radius:499.5px;font-size:14px;color:var(--n11);position:relative}
+.A .sg.on{color:var(--n12);font-weight:600;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6));box-shadow:var(--sh-ring),inset 0 1px 0 #fff}
+.A .sn{margin-left:4px;font-size:12px;color:var(--n11)}
+.A .sred{position:absolute;top:6px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--r9)}
+.A .tc{padding:12px 16px;margin-bottom:12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.40));backdrop-filter:blur(30px) saturate(1.5);box-shadow:var(--sh-glass)}
+.A .tct{font-size:14px;color:var(--n11)}
+.A .tcg{display:flex;margin-top:8px}
+.A .tcc{flex:1;padding:4px 0 4px 12px;border-left:0.5px solid var(--na6)}
+.A .tcc:first-child{padding-left:0;border-left:0}
+.A .tcl{font-size:12px;color:var(--n11);white-space:nowrap}
+.A .tcn{margin-top:4px;font-size:28px;line-height:32px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--n12)}
+.A .card{position:relative;margin-bottom:12px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.18));box-shadow:var(--sh-glass);overflow:hidden}
+.A .cb{padding:16px}
+.A .sec{display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--n12)}
+.A .tagw{margin-left:8px;padding:0 8px;height:24px;display:inline-flex;align-items:center;border-radius:499.5px;font-size:12px;font-weight:400;color:var(--n11);background:var(--v2-chip);box-shadow:var(--sh-ring)}
+.A .meta{margin-top:4px;font-size:12px;color:var(--n11)}
+.A .nmg{display:grid;margin-top:8px}
+.A .nmg.g3{grid-template-columns:1fr 1fr 1fr}
+.A .nmg.g2{grid-template-columns:1fr 1fr}
+.A .nmc{padding:0 12px;border-left:0.5px solid var(--na6)}
+.A .nmc:first-child{padding-left:0;border-left:0}
+.A .nmk{display:block;font-size:12px;color:var(--n11);white-space:nowrap}
+.A .nmv{display:block;margin-top:4px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--n12);white-space:nowrap}
+.A .nmv.neg{color:var(--r11)}
+.A .nmh{display:grid;padding-top:8px}
+.A .note{display:flex;align-items:flex-start;margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--v2-chip);font-size:14px;color:var(--n12)}
+.A .note .dt{flex:0 0 auto;width:8px;height:8px;margin:6px 8px 0 0;border-radius:50%;background:var(--n9)}
+.A .warn{margin-top:8px;font-size:12px;color:var(--y11)}
+.A .act{display:flex;align-items:center;gap:8px;padding:12px 0 0}
+.A .go{margin-right:auto;font-size:14px;color:var(--n11);min-height:44px;display:flex;align-items:center}
+.A .pbtn{height:44px;display:flex;align-items:center;justify-content:center;border-radius:499.5px;font-size:14px;font-weight:600;transition:transform var(--dur) var(--ease)}
+.A .pbtn.pass{width:120px;color:var(--c11);background:linear-gradient(180deg,var(--ca5),var(--ca3));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--ca8)}
+.A .pbtn.rej{width:100px;color:var(--r11);background:linear-gradient(180deg,var(--ra5),var(--ra3));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--ra6)}
+.A .abn{margin-bottom:8px;padding:12px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.44));box-shadow:var(--sh-glass);backdrop-filter:blur(24px)}
+.A .abn .nmg{margin-top:0}
+.A .nmv.ve{color:var(--r11)}
+.A .lb{display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:14px;font-weight:600;color:var(--n12)}
+.A .lb span+span{margin-left:auto;font-weight:400;color:var(--n11)}
+.A .band{position:relative;padding:16px;color:#fff;background:linear-gradient(180deg,rgba(92,100,107,.78),rgba(92,100,107,.58));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -0.5px 0 rgba(255,255,255,.2)}
+.A .band .code{display:flex;align-items:center;font-size:12px;color:rgba(255,255,255,.78)}
+.A .abn-tg{margin-left:8px;padding:0 8px;height:24px;display:inline-flex;align-items:center;border-radius:499.5px;font-size:12px;font-weight:600;color:var(--r11);background:linear-gradient(158deg,var(--ra5),rgba(255,255,255,.78));box-shadow:0 0 0 0.5px var(--ra6)}
+.A .band .cust{margin-top:4px;font-size:20px;font-weight:600;line-height:28px}
+.A .band .nmg{margin-top:12px}
+.A .band .nmc{border-left-color:rgba(255,255,255,.28)}
+.A .band .nmk{color:rgba(255,255,255,.78)}
+.A .band .nmv{color:#fff;font-size:20px;line-height:24px;font-weight:600}
+.A .band .nmv.t{font-size:14px;line-height:24px}
+.A .band .by{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:rgba(255,255,255,.78)}
+.A .gross{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:0.5px solid var(--na6)}
+.A .gross .nmc{border-left:0}
+.A .gross .nmc+.nmc{border-left:0.5px solid var(--na6)}
+.A .est{display:inline-flex;align-items:center;height:24px;margin-top:4px;padding:0 8px;border-radius:499.5px;font-size:12px;color:#7A6540;background:var(--v2-chip)}
+.A .spg{padding:8px 16px 0}
+.A .sph{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;font-size:12px;color:var(--n11)}
+.A .spr{display:grid;grid-template-columns:1.3fr 1fr 1.3fr;padding:6px 0;font-size:14px;font-variant-numeric:tabular-nums;border-bottom:0.5px solid var(--na6)}
+.A .spm{padding:6px 0;font-size:12px;color:var(--n11);min-height:28px}
+.A .card .cf{padding:0 16px 16px}
+.A .fold{display:flex;align-items:center;min-height:48px;margin-top:8px;padding:0 16px;border-radius:499.5px;font-size:14px;color:var(--n12);background:rgba(255,255,255,.6);box-shadow:var(--sh-glass);transition:opacity var(--dur) var(--ease)}
+.A .fold span+span{margin-left:auto;color:var(--n11)}
+.A .one{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:8px;border-radius:499.5px;font-size:14px;font-weight:600;color:var(--c11);background:linear-gradient(158deg,var(--ca5),var(--ca3));box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0.5px var(--ca8)}
+.A .icwrap{position:relative;width:23px;height:23px}
+.A .dot{position:absolute;top:-4px;right:-7px;min-width:8px;height:14px;padding:0 4px;box-sizing:border-box;border-radius:7px;background:linear-gradient(180deg,rgba(204,128,114,.95),rgba(165,88,74,.88));color:#fff;font-size:11px;line-height:14px;text-align:center;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,30,20,.25),0 0 0 1px rgba(255,255,255,.45)}
+.A .bar{position:absolute;left:20px;right:20px;bottom:20px;height:58px;border-radius:29px;display:flex;z-index:20;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.50));backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 2.5px 1px -1px #fff,inset -1.5px -2.5px 1px -1px rgba(255,255,255,.85),inset 0 0 16px 2px rgba(255,255,255,.30),0 0 0 0.5px rgba(60,50,40,.12),0 8px 22px -4px rgba(40,30,20,.16)}
+.A .pillw{position:absolute;left:0;top:0;bottom:0;width:25%;padding:4px}
+.A .pillg{height:100%;border-radius:25px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.08)}
+.A .it{flex:1;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.A .it img{width:23px;height:23px}
+.A .tx{font-size:11px;line-height:1.15;color:#766F65;margin-top:3px}
+.A .tx.on{color:#1F1E1D;font-weight:600}
+</style></head><body><div class="stage"><div class="h1">问113-P3　审批页　改前｜改后（十条全落）</div><div class="sub">改前照实机当前样式；改后同一屏、同一批数据。圆标编号＝规矩编号，只在屏外。示例数为编的示意，毛利由吨×单价−FIFO 批次成本算出。</div><div class="row"><div class="col" data-side="left"><div class="phone B"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="seg5"><div class="sg on">待我办<span class="sn">3</span></div><div class="sg">已完成<span class="sn">12</span></div></div><div class="tc"><div class="tct">今天要处理</div><div class="tcg"><div class="tcc"><div class="tcl">待批（张）</div><div class="tcn" data-n="8">3</div></div><div class="tcc"><div class="tcl">撤回（件）</div><div class="tcn">1</div></div><div class="tcc"><div class="tcl">超 3 天（张）</div><div class="tcn">1</div></div></div></div><div class="card" data-n="5"><div class="sec">PL-202610-0409<span class="tagw">撤回申请</span></div><div class="pmeta" data-n="1"><span class="pby">赵国强</span>（业务经理） 提交 · 10-25 08:40</div><div class="wdrow"><span class="wdk">吨数</span><span class="wdv">12.000 吨 → 9.000 吨</span></div><div class="wdrow"><span class="wdk">提货日期</span><span class="wdv">10-27 → 10-29</span></div><div class="wdreason" data-n="10">客户车辆未到位，晚两天提货</div><div class="wdwarn" data-n="2">已出提货申请单，批准撤回后提货申请单同时作废</div><div class="c1act"><div class="c1go">看详情 ›</div><div class="pbtn c1pass">同意撤回</div></div></div><div class="abn-g"><div class="nmc"><span class="nmk">待批（张）</span><span class="nmv">3</span></div><div class="nmc"><span class="nmk">异常（张）</span><span class="nmv ve">1</span></div><div class="nmc"><span class="nmk">正常（张）</span><span class="nmv">2</span></div></div><div class="abn-lb"><span>异常单</span><span>1 张</span></div><div class="card apc" data-n="5"><div class="band" data-n="4"><div class="ap-code">PL-202610-0417<span class="abn-tg">低于保本</span></div><div class="ap-cust">山西翔恒商贸有限公司</div><div class="ap-kv" data-n="8"><div class="ap-k"><div class="ap-l">合计（吨）</div><div class="ap-n">31.205</div></div><div class="ap-k"><div class="ap-l">金额（元）</div><div class="ap-n">105,979.97</div></div><div class="ap-k"><div class="ap-l">付款</div><div class="ap-v">先款后货</div></div></div><div class="ap-by" data-n="1">刘建国 提交 · 10-25 09:12 · 业务经理 杨晓锋</div></div><div class="ap-sp" style="margin-top:0"><div class="ap-spr"><span>Φ16×12米<span class="ap-spw">7.800 吨</span></span><span class="ap-spp">3,400.00<span class="ap-spu">元/吨</span></span></div><div class="ap-spr"><span>Φ22×12米<span class="ap-spw">8.205 吨</span></span><span class="ap-spp">3,395.00<span class="ap-spu">元/吨</span></span></div><div class="ap-spm">另 2 个规格 ›</div></div><div class="c1sum" data-n="9"><div class="c1g-row"><span class="c1g-label">毛利</span><span class="c1g-num">−2,120.18<span class="c1g-unit">元</span></span><span class="c1g-est">暂估</span><span class="c1g-rate">−2.00%</span></div></div><div class="c1act" data-n="4"><div class="c1go" data-n="3">看详情 ›</div><div class="pbtn rej">驳回</div><div class="pbtn c1pass">通过</div></div></div><div class="abn-fold" data-n="7"><span>正常单 2 张</span><span>展开 ›</span></div><div class="abn-one">逐张看</div><div class="fill"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">改前（实机当前）</div></div><div class="col" data-side="right"><div class="phone A"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="scr"><div class="sbar"><span class="st">9:41</span><span class="si"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x="0.5" y="0.5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2"/></svg></span></div><div class="page"><div class="seg"><div class="sg on">待我办<span class="sn">3</span></div><div class="sg">已完成<span class="sn">12</span></div></div><div class="tc"><div class="tct">今天要处理</div><div class="tcg"><div class="tcc"><div class="tcl">待批（张）</div><div class="tcn" data-n="8">3</div></div><div class="tcc"><div class="tcl">撤回（件）</div><div class="tcn">1</div></div><div class="tcc"><div class="tcl">超 3 天（张）</div><div class="tcn">1</div></div></div></div><div class="card" data-n="5"><div class="cb"><div class="sec">PL-202610-0409<span class="tagw">撤回申请</span></div><div class="meta" data-n="1">赵国强（业务经理）提交于 10-25 08:40</div><div class="nmh" style="grid-template-columns:1.2fr 1fr 1fr;font-size:12px"><span class="nmk">项目</span><span class="nmk">原值</span><span class="nmk">改为</span></div><div class="nmh" style="grid-template-columns:1.2fr 1fr 1fr;padding-top:4px;font-size:14px;font-variant-numeric:tabular-nums"><span>吨数（吨）</span><span>12.000</span><span>9.000</span></div><div class="nmh" style="grid-template-columns:1.2fr 1fr 1fr;padding-top:6px;font-size:14px;font-variant-numeric:tabular-nums"><span>提货日期</span><span>10-27</span><span>10-29</span></div><div class="note" data-n="10"><i class="dt"></i><span>客户车辆未到位，晚两天提货</span></div><div class="warn" data-n="2">已出提货申请单，批准撤回后提货申请单同时作废</div><div class="act"><div class="go">查看 ›</div><div class="pbtn pass">同意撤回</div></div></div></div><div class="abn"><div class="nmg g3"><div class="nmc"><span class="nmk">待批（张）</span><span class="nmv">3</span></div><div class="nmc"><span class="nmk">异常（张）</span><span class="nmv ve">1</span></div><div class="nmc"><span class="nmk">正常（张）</span><span class="nmv">2</span></div></div></div><div class="lb"><span>异常单</span><span>1 张</span></div><div class="card" data-n="5"><div class="band" data-n="4"><div class="code">PL-202610-0417<span class="abn-tg">低于保本</span></div><div class="cust">山西翔恒商贸有限公司</div><div class="nmg g3" data-n="8"><div class="nmc"><span class="nmk">合计（吨）</span><span class="nmv">31.205</span></div><div class="nmc" style="grid-column:span 1"><span class="nmk">金额（元）</span><span class="nmv">105,979.97</span></div><div class="nmc"><span class="nmk">付款</span><span class="nmv t">先款后货</span></div></div><div class="by" data-n="1"><span>刘建国 提交于 10-25 09:12</span><span>业务经理 杨晓锋</span></div></div><div class="gross" data-n="9"><div class="nmc"><span class="nmk">毛利（元）</span><span class="nmv neg">−2,120.18</span></div><div class="nmc"><span class="nmk">毛利率（%）</span><span class="nmv neg">−2.00</span></div><div class="nmc"><span class="nmk">口径</span><span class="est">暂估</span></div></div><div class="spg"><div class="sph"><span>规格</span><span>计划（吨）</span><span>单价（元/吨）</span></div><div class="spr"><span>Φ16×12米</span><span>7.800</span><span>3,400.00</span></div><div class="spr"><span>Φ22×12米</span><span>8.205</span><span>3,395.00</span></div><div class="spm">另 2 个规格 ›</div></div><div class="cf"><div class="act" data-n="4"><div class="go" data-n="3">查看 ›</div><div class="pbtn rej">驳回</div><div class="pbtn pass">通过</div></div></div></div><div class="fold" data-n="7"><span>正常单 2 张</span><span>展开 ›</span></div><div class="one">逐张看</div><div class="fill"></div></div></div><div class="bar"><div class="pillw"><div class="pillg"></div></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEVJNmtJNmtJNmtJNmtJNmtJNmtJNmsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABJ4OHBAAAADXRSTlMA/0/QuS6LAAAAAAAAQ9rT5wAAAVlJREFUeNrtmEmOxCAMRYOn+x+5QyWhQAwx4JJ64b+MwpPBBr45DpfL5fq3YgBgUx5hQDJjfnhRSGLBBLl5NxP2eaHUyeSN6Va8LebJw9AWrjAHvCVmSu9AM8V08oJGqEw8C2JQClUFCmpeRIITnThDpGx/WhARmFkMiRci/bNPpIuQNv428QbaxfgAmYzW8Rn+Tcw0kSQ/yBvAWWI8/KCaINNyhd+FQgOgkkitSmkDU650xAcSP7TW8EPU3ArfKFL1EXWAOuIhdf31gEF0Xgc7y1QDUXe95rd1jqyBusQU087HcMMWiNJTFPuQoA9ErZksp3chW8Cgt7yl74nIphPSrmJ9/qA0nSnCjNsTxT04Z/P53e/RpM19RdK0b35xpbTQhQyjpKVuYZCe1d6LO+0Crjdz3Cls3uricLFBUIdp0RLnYW4HmErz6a9teD94A/jFO4XL5XIZ6w/Rugqh3iGDFQAAAABJRU5ErkJggg=="><div class="dot">3</div></div><span class="tx on">审批</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEV5k8F5k8F5k8F5k8F5k8F5k8EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAII6HDAAAADXRSTlMA/4vQUXMAAAAAAAAAl3b3+QAAALlJREFUeNrtmNsOgyAQRGGA///lNsZYkCnrZW00nfM68cREmQVCEEKIO5BTrEloUqzSvFv4plZiHdrKXlgr0YeWkgk/SrDQUFJhjGUKCw/T0MifmV8SX1IZZZTxz4zpgHHcPfyhuQJ5eUaE3cqlU6kS1ljAqKSJEvbowqj1OyW2jNeChnaM5DYs2o08Gvdv7f4/uq8Z93Xt3z3+/ajJJaOMMh7em504F/qfXf3P1xfcAVxwTyGEED/gBXA2CeUghCpGAAAAAElFTkSuQmCC"></div><span class="tx">看板</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWoj1yoj1yoj1yoj1yoj1yoj1yoj1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADxjkQuAAAADXRSTlMA/9CiRS5zAAAAAAAA3NrH4AAAAH1JREFUeNrt14sNgCAMAFHox/1HdgPbkgbF3BvgQiBUHAMAgKNpVRicVdodjJKyUJTNRVso2vNGWnWVYtFhu9U4Fw4ncanyKFgfFL559swVm9fYv4/9Zw18bJx1f6Wzb4orHUxf52yyMCj8rWL+javZw9HuYPpfgakIAPiLG9XpBuxDL++gAAAAAElFTkSuQmCC"></div><span class="tx">流水</span></div><div class="it"><div class="icwrap"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAMAAACdUboEAAAAM1BMVEWvgaWvgaWvgaWvgaWvgaWvgaWvgaWvgaUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABthdzTAAAADXRSTlMA/y7Qc1yLogAAAAAARcg1wQAAAOdJREFUeNrtllsOhSAMRO0D3f+OTa5+aK5KSwcjSc8CTmaKFqYpSZLkmzCrEJEoM0b4022IIgIqHdFwzCJ0RkowIf0TS6kXRkULQ0qWS6MwdIqxSeqNUcGlA7XvSrfXHsIInyP+rDt8j/h/Bv9fd9g9HfbjRUj93D3T4S7scV9vUkbqBnn47KBsevh2otb9lE9rInLiXG52T2HQIyr4nOIHYVPMR19LzKrQqzQIfUqT0KM0Cu1Ks9CsXMjO4lzZhpAK7WzsPZOP+X2jitNYnaQ3Yj0k3OguXa3tj1gLOYIRP8ckSZJXWAEljgfi8iXbhAAAAABJRU5ErkJggg=="></div><span class="tx">我的</span></div></div></div><div class="capb">改后（十条全落）</div></div><div class="leg"><h3>十条规矩在图上的落点（编号对应两边屏外圆标）</h3><table><tr><th></th><th>规矩 / 改前</th><th>改后落点</th></tr><tr><td class="n"><b>1</b></td><td><b style="background:none;color:#21201c;width:auto">不用中点「·」</b><br><span style="color:#63635e">撤回卡「提交 · 时间」、封面带「提交 · 时间 · 业务经理」共 3 处「·」</span></td><td>改成「提交于 10-25 08:40」；业务经理另放右侧，不串</td></tr><tr><td class="n"><b>2</b></td><td><b style="background:none;color:#21201c;width:auto">不加冗余解释</b><br><span style="color:#63635e">本屏已无教人怎么填的灰字；仅剩撤回卡的后果警示</span></td><td>后果警示按 1.16 原样保留，不新增、不删减；本条在本屏无新落点</td></tr><tr><td class="n"><b>3</b></td><td><b style="background:none;color:#21201c;width:auto">文案贴人群、不造词</b><br><span style="color:#63635e">「看详情 ›」</span></td><td>本屏只落一处：「查看 ›」；整张对照表待审核裁，不扩范围</td></tr><tr><td class="n"><b>4</b></td><td><b style="background:none;color:#21201c;width:auto">全部换 Radix 色并按规范</b><br><span style="color:#63635e">封面带 #5C646B 自配灰、琥珀 #7A6540 等散色；驳回键近不透明深红渐变</span></td><td>页面、卡片、封面带底色一律保持改前实机原色；文字与线用 sand 阶；通过取青瓷 Alpha 阶；驳回取 red Alpha 阶玻璃，字 red-11</td></tr><tr><td class="n"><b>5</b></td><td><b style="background:none;color:#21201c;width:auto">嵌套同心圆角</b><br><span style="color:#63635e">卡 36/44、内块 12、数格卡 40，没有对应关系</span></td><td>六档 44/32/999/16/24/8：卡 44、内块 16、今日卡和数格卡 32、药丸 999；内=外−边距</td></tr><tr><td class="n"><b>6</b></td><td><b style="background:none;color:#21201c;width:auto">线条 0.5px</b><br><span style="color:#63635e">多处 1rpx 实线（折线、数格竖线、分隔线）</span></td><td>分隔线与竖线统一 0.5px，取 sand Alpha 阶；无实心粗线</td></tr><tr><td class="n"><b>7</b></td><td><b style="background:none;color:#21201c;width:auto">少动画；要加 250ms ease-out</b><br><span style="color:#63635e">静态图无落点</span></td><td>「展开 ›」折叠行、药丸按压：新增一律 250ms ease-out；已定稿动效不动</td></tr><tr><td class="n"><b>8</b></td><td><b style="background:none;color:#21201c;width:auto">字号 ≤4 种，最小 12px</b><br><span style="color:#63635e">20/22/24/26/28/30/32/40/44rpx 共 9 档，最小 20rpx（10px）</span></td><td>24/28/32/40 四档＋56 展示数字；最小 24rpx（12px）；底栏完全照改前实机（22rpx 字、徽标、药丸），不改</td></tr><tr><td class="n"><b>9</b></td><td><b style="background:none;color:#21201c;width:auto">少让用户做判断</b><br><span style="color:#63635e">毛利排在规格行之后，要往下找</span></td><td>毛利、毛利率前置到封面带下方；驳回键仍留卡上（E5d P001 定稿），不挪</td></tr><tr><td class="n"><b>10</b></td><td><b style="background:none;color:#21201c;width:auto">少圆角阴影；左色条改圆点</b><br><span style="color:#63635e">撤回原因左 6rpx 色条；每层各写一套阴影</span></td><td>色条改 8px 圆点；阴影收成 --sh-glass 材质变量，装饰阴影清零；底栏不动</td></tr></table></div></div></div>
+<script>
+(function(){
+  var cs=document.querySelectorAll('.col');
+  cs.forEach(function(col){
+    var ph=col.querySelector('.phone'); if(!ph) return;
+    var side=col.getAttribute('data-side')||'right';
+    var pr=ph.getBoundingClientRect(), cr=col.getBoundingClientRect();
+    var els=[].slice.call(ph.querySelectorAll('[data-n]'));
+    var items=els.map(function(e){var r=e.getBoundingClientRect();return {n:e.getAttribute('data-n'),y:r.top+r.height/2-cr.top,x0:r.left-cr.left,x1:r.right-cr.left}});
+    items.sort(function(a,b){return a.y-b.y});
+    var last=-99;
+    items.forEach(function(it){
+      var y=Math.max(it.y,last+30); last=y;
+      var b=document.createElement('div'); b.className='badge'; b.textContent=it.n;
+      var bx=side==='right'?(pr.right-cr.left+20):(pr.left-cr.left-44);
+      b.style.left=bx+'px'; b.style.top=(y-12)+'px'; col.appendChild(b);
+      var ln=document.createElement('div'); ln.className='bl';
+      var x1=side==='right'?(pr.right-cr.left+4):(pr.left-cr.left-4);
+      var xa=side==='right'?(pr.right-cr.left+20):(pr.left-cr.left-20);
+      ln.style.left=Math.min(x1,xa)+'px'; ln.style.width=Math.abs(x1-xa)+'px'; ln.style.top=(y)+'px';
+      col.appendChild(ln);
+    });
+  });
+})();
+</script>
+</body></html>

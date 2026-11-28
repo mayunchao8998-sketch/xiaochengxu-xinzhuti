@@ -1,5 +1,5 @@
 // d186 · 2026-09-23 待办 1.14 + 1.15（总表 D15 / D14，用户定）：每日指导价 · 报价；客户今日报价；领导看板看库存。
-// ① 算法（utils/dailyquote.js，与 api 逐字镜像）：自提 = 建龙价 + 加价（默认 15）、送货 = 自提 + 地区运费；未更新 / 节假日口径
+// ① 算法（utils/dailyquote.js，与 api 逐字镜像）：自提 = 建龙价 − 90 + 加价（默认 15）、送货 = 建龙价 + 加价 + 地区运费（09-29 用户令改，数由 d477 钉）；未更新 / 节假日口径
 // ② 客户接口 qGuestQuotes：只给算好的自提价 / 送货价 / 涨跌——**没有建龙价和加价**；地区可选、没选按地址带出
 // ③ 看板真本（mkPage）：领导、业务经理、运维有这块，库管 / 物采没有；调加价只在页面内存（不存、不发），测算中琥珀提示，离开看板回 +15
 // ④ D14：首屏没动（preflight【三十九】另钉）；1.15 规格结存领导看得到、没有导出钮
@@ -22,10 +22,10 @@ const bj = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   let info = DQ.latest([P('2026-09-22', '螺纹钢', 12, 3540), P('2026-09-23', '螺纹钢', 12, 3560), P('2026-09-23', '螺纹钢', 14, 3500), P('2026-09-23', '盘螺', 8, 3700)], '2026-09-23');
   let rs = DQ.rows(info, '螺纹钢', null, 5);
   ok(info.date === '2026-09-23' && !info.stale, '今天的价录了：不算未更新');
-  ok(rs[0].dia === 12 && rs[0].p1 === 3575 && rs[0].p2 === 3580 && rs[0].chg === 20, 'Φ12：自提 = 3560 + 15 = 3575，送货再 +5 = 3580，较昨日 +20');
+  ok(rs[0].dia === 12 && rs[0].p1 === 3485 && rs[0].p2 === 3580 && rs[0].chg === 20, 'Φ12：自提 = 3560 − 90 + 15 = 3485，送货 = 3560 + 15 + 5 = 3580，较昨日 +20');
   ok(rs[1].dia === 14 && rs[1].chg === 0, 'Φ14 只有一期：涨跌不瞎算');
   rs = DQ.rows(info, '螺纹钢', dia => (dia === 12 ? 100 : -20), 0);
-  ok(rs[0].p1 === 3660 && rs[1].p1 === 3480, '加价按规格给、可正可负（+100 / −20）');
+  ok(rs[0].p1 === 3570 && rs[1].p1 === 3390, '加价按规格给、可正可负（+100 / −20，自提再减 90）');
   info = DQ.latest([P('2026-09-21', '螺纹钢', 12, 3530), P('2026-09-22', '螺纹钢', 12, 3540)], '2026-09-23');
   ok(info.stale && info.date === '2026-09-22' && DQ.rows(info, '螺纹钢', null, 0)[0].chg === 0, '工作日今天没录：未更新、显示最近一期、涨跌不给');
   ok(H.isWorkday('2026-09-26') === false && H.prevWorkday('2026-09-26') === '2026-09-24', '（日历：09-26 非工作日，归 09-24）');
@@ -54,7 +54,7 @@ const bj = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const dq = r.data && r.data.dq;
   const row = dq && dq.cats[0].rows[0];
   ok(r.ok && dq && dq.region === '忻州市 忻府区', '地区按本公司最近一张计划的地址带出：' + (dq && dq.region));
-  ok(row && row.p1 === '3,576' && row.p2 === '3,581' && row.chg === '+21' && row.up === true, '客户看到的：自提 3561+15 = 3,576、送到忻府 +5 = 3,581、较昨日 +21');
+  ok(row && row.p1 === '3,486' && row.p2 === '3,581' && row.chg === '+21' && row.up === true, '客户看到的：自提 3561−90+15 = 3,486、送到忻府 3561+15+5 = 3,581、较昨日 +21');
   const js = JSON.stringify(dq);
   ok(!/"(mill|add|base|spread)"/.test(js) && js.indexOf('3561') < 0 && js.indexOf('3,561') < 0 && js.indexOf('3707') < 0,
      '★ 下发里没有建龙价、加价、价差字段，建龙价数值本身也不出现');
@@ -108,7 +108,7 @@ const bj = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   ok(!vis(views.keeper) && !vis(views.purchase), '库管、物采：没有（库管不看钱；物采的进货价格照旧）');
   const b = views.boss;
   const r12 = (b.data.dp.rows || []).find(x => x.dia === 12) || {};
-  ok(r12.base === '3,561' && r12.add === '+15' && r12.p1 === '3,576' && r12.p2 === '3,576', '内部看得到指导价、默认加价 +15、自提 = 送货（默认客户自提、运费 0）');
+  ok(r12.base === '3,561' && r12.add === '+15' && r12.p1 === '3,486' && r12.p2 === '3,576', '内部看得到指导价、默认加价 +15、自提 3,486（减 90）、送货 3,576（默认客户自提、运费 0）');
   b.onDpRegion({ detail: { value: FREIGHT.findIndex(x => x.label === '忻州市 忻府区') } });
   await sleep(10);
   ok(((b.data.dp.rows || []).find(x => x.dia === 12) || {}).p2 === '3,581' && /\+5/.test(b.data.dp.frText), '切地区：送货价按那里的运费');
@@ -122,13 +122,13 @@ const bj = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   b.applyDpAdd();
   await sleep(10);
   const a12 = (b.data.dp.rows || []).find(x => x.dia === 12) || {};
-  ok(a12.add === '−10' && a12.p1 === '3,551' && b._dpAdd && b._dpAdd.cat['螺纹钢'] === 40, '规格覆盖品类（Φ12 −10 → 3,551）');
+  ok(a12.add === '−10' && a12.p1 === '3,461' && b._dpAdd && b._dpAdd.cat['螺纹钢'] === 40, '规格覆盖品类（Φ12 −10 → 3561−90−10 = 3,461）');
   ok(!Object.keys(store).some(k => /^dp|^dq|quote|加价/.test(k)) && !JSON.stringify(store).includes('"螺纹钢":40'), '★ 只在页面内存：本地存储里没有加价（键：' + Object.keys(store).join('、') + '）');
   ok(b.data.dp.trying && /正在按 调过的加价测算$/.test(b.data.dp.dateText) && b.data.dp.act === '恢复默认 +15', '测算中：标题右侧琥珀字、底部按钮变「恢复默认 +15」：' + b.data.dp.dateText);
   ok(sent === 0, '★ 调加价一个请求都没发（不上服务端、不影响别人和客户）');
   as('o-g');
   r = await api.main({ action: 'qGuestQuotes' });
-  ok(r.data.dq.cats[0].rows[0].p1 === '3,576', '领导本机调了加价，客户看到的还是 建龙价 + 15');
+  ok(r.data.dq.cats[0].rows[0].p1 === '3,486', '领导本机调了加价，客户看到的还是 建龙价 − 90 + 15');
   b.onDpAct();   // 测算中底部按钮 = 恢复默认
   await sleep(10);
   ok(!b._dpAdd && !b.data.dp.trying && b.data.dp.act === '调加价' && ((b.data.dp.rows || []).find(x => x.dia === 12) || {}).add === '+15', '点「恢复默认 +15」：回到默认、按钮变回「调加价」');
@@ -142,7 +142,7 @@ const bj = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
   const snap = fs.readFileSync(path.join(__dirname, '_快照', 'stock-首屏-D14.wxml'), 'utf8');
   ok(w.indexOf(snap) === 0, 'D14：文件头到在库合计与快照逐字一致');
   ok(w.indexOf('class="card dp"') > w.indexOf('class="kpiwrap"') && w.indexOf('class="card dp"') < w.indexOf('<view class="grid"'), '报价块在利润卡之后、快捷入口之前');
-  ok(/<view class="card speccard">/.test(w) && /class="expbtn" wx:if="\{\{!bossOnly\}\}"/.test(w), '1.15：规格结存领导看得到（原位原样），导出按钮领导不给');
+  ok(/<view class="card speccard">/.test(w) && /<view class="expbtn" bindtap="exportCard">/.test(w) && !/class="expbtn"[^>]*wx:if/.test(w), '1.15：规格结存领导看得到（原位原样）；问879 用户令：导出按钮人人有、不挂条件');
 
   console.log(bad ? '\n❌ d186 有 ' + bad + ' 处不对' : '\n✅ d186 全过');
   process.exit(bad ? 1 : 0);

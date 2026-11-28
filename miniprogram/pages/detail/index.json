@@ -1,12 +1,24 @@
 {
   "usingComponents": {
+    "fade-blur": "/components/fade-blur/index",
+    "ocr-entry": "/components/ocr-entry/index",
+    "ocr-bar": "/components/ocr-bar/index",
+    "ocr-tag": "/components/ocr-tag/index",
     "oksign": "/components/oksign/index",
+    "loss-confirm": "/components/loss-confirm/index",
+    "remind-strip": "/components/remind-strip/index",
     "brandload": "/components/brandload/index",
-    "docchain": "/components/docchain/index",
-    "ai-status": "/components/ai-status/index",
+    "docchain": "./docchain/index",
+    "ai-status": "./ai-status/index",
     "ai-note": "/components/ai-note/index",
     "ai-confirm": "/components/ai-confirm/index",
-    "sheet": "/components/sheet/index"
+    "sheet": "/components/sheet/index",
+    "price-sheet": "/components/price-sheet/index",
+    "xsheet": "/components/xsheet/index",
+    "roll-num": "/components/roll-num/index",
+    "pg-digest": "./digest/index",
+    "plan-check": "/components/plan-check/index",
+    "pick-board": "./pickboard/index"
   },
-  "navigationBarTitleText": "单据详情"
+  "navigationBarTitleText": ""
 }

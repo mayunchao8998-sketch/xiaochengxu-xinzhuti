@@ -1,0 +1,11 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="gp mg">
+    <view class="gr" wx:if="{{bill}}" bindtap="goSaleBill"><view class="mic gbill"></view><view class="gt">开销售结算单</view></view>
+    <view class="gr" wx:if="{{sfc}}" bindtap="goSfc"><view class="mic grep"></view><view class="gt">收发存报表</view></view>
+    <view class="gr" wx:if="{{sfc}}" bindtap="goBinder"><view class="mic gbinder"></view><view class="gt">装订清单</view></view>
+    <view class="gr" wx:if="{{trial}}" bindtap="goMonthTrial"><view class="mic grpt"></view><view class="gt">月末试结</view></view>
+    <view class="gr" wx:if="{{fundV}}" bindtap="goClimit"><view class="mic gclimit"></view><view class="gt">预付额度</view></view>
+    <view class="gr" wx:if="{{report}}" bindtap="goReport"><view class="mic grpt"></view><view class="gt">经营报告</view></view>
+    <view class="gr" wx:if="{{quote}}" bindtap="goQuote"><view class="mic gquote"></view><view class="gt">出库定价</view></view><!-- 问423：出库定价收进这里；有出库定价的岗位寄存货挪回我的页主格 -->
+  </view>
+</view>

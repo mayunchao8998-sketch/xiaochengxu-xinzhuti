@@ -1,0 +1,25 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="ttl">设置</view>
+  <view class="off" wx:if="{{state === 'off'}}"><text class="gbr">山晋</text>智能体建议暂未开放</view>
+  <view class="note bad" wx:if="{{state === 'fail'}}" bindtap="reload"><text>加载失败，重试</text></view>
+  <block wx:if="{{state === 'ok'}}">
+    <view class="sec">个人偏好</view>
+    <view class="grp">
+      <view class="row"><text class="k">微信通知</text>
+        <text class="go" wx:if="{{!authed}}" bindtap="openAuth">去开启 <text class="zf"></text></text>
+        <view wx:else class="swt" catchtap="onExt"><switch checked="{{ext}}" color="#46594E" /></view></view>
+      <view class="row"><text class="k2">免打扰</text><text class="v">{{quiet}}</text></view>
+    </view>
+    <view class="grp" wx:if="{{wOn}}">
+      <view class="row" bindtap="goRemind"><view class="wic"><text>✦</text></view><text class="k">提醒</text><text class="ar"><text class="zf"></text></text></view>
+    </view>
+    <block wx:if="{{isAdmin}}">
+      <view class="sec">技术配置</view>
+      <view class="grp">
+        <view class="row" bindtap="pickMode"><text class="k2">模型方式</text><text class="v">{{modeText}}</text><text class="ar"><text class="zf"></text></text></view>
+      </view>
+      <view class="bigbtn" bindtap="scan">手动扫描</view>
+    </block>
+    <view class="msg" wx:if="{{msg}}">{{msg}}</view>
+  </block>
+</view>

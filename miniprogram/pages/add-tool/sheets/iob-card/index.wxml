@@ -1,0 +1,21 @@
+<!-- 问600（预览 问600-1-集采-物采-回填后）：集采「出入库单」——最近两批，三格数＋两个下载钮；「查看全部 N 批」新页（问600-4）要在 app.json 登记分包页才能做，待裁；落地前不画「›」，免得留一个点不动的箭头 -->
+<block wx:if="{{iob && iob.total}}">
+  <view class="glabel">出入库单</view>
+  <view class="card iob {{lite ? 'lite' : ''}} {{mo}}">
+    <view class="iob-b" wx:for="{{iob.top}}" wx:key="id">
+      <view class="iob-h"><text class="iob-t">{{item.title}}</text><text class="iob-d">{{item.md}}</text></view>
+      <view class="nmg iob-n"><view class="nmc" wx:for="{{item.cells}}" wx:for-item="c" wx:key="k"><text class="nmk">{{c.k}}</text><text class="nmv iob-v">{{c.v}}</text></view></view>
+      <view class="iob-bs">
+        <view class="iob-btn" data-id="{{item.id}}" data-k="in" bindtap="ioDl" aria-role="button"><text class="iob-ic">↓</text><text>入库单</text></view>
+        <view class="iob-btn" data-id="{{item.id}}" data-k="out" bindtap="ioDl" aria-role="button"><text class="iob-ic">↓</text><text>实提出库单</text></view>
+      </view>
+    </view>
+    <view class="iob-all" wx:if="{{iob.total > 2}}">查看全部 {{iob.total}} 批</view>
+  </view>
+</block>
+<block wx:if="{{iob && iob.fail}}">
+  <view class="glabel">出入库单</view>
+  <view class="card iob {{lite ? 'lite' : ''}}">
+    <view class="iob-all iob-fail" bindtap="load" aria-role="button">暂时取不到，点一下重取</view>
+  </view>
+</block>

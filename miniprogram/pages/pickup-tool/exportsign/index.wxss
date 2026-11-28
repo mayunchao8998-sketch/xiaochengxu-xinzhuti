@@ -1,0 +1,66 @@
+.es{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(240,237,231,.42);
+  backdrop-filter:blur(8rpx) saturate(1.2); -webkit-backdrop-filter:blur(8rpx) saturate(1.2);
+  animation:esfade .18s linear; }
+@keyframes esfade{ from{opacity:0} to{opacity:1} }
+.esbox{ position:relative; width:220rpx; height:280rpx; }
+.receipt-card{ box-sizing:border-box; width:430rpx; min-height:330rpx; padding:40rpx 40rpx; border-radius:44rpx; text-align:center; color:var(--cel-ink); background:linear-gradient(145deg,rgba(105,118,123,.87),rgba(60,70,73,.93)); border:1rpx solid var(--white-a8); box-shadow:var(--sh-glass),var(--sh-sheet); }
+.receipt-seal{ display:block; font-size:var(--fs-num); font-weight:600; line-height:1.2; }
+.receipt-title{ margin-top:24rpx; font-size:var(--fs-2); font-weight:600; }
+.receipt-cells{ display:flex; justify-content:center; gap:48rpx; margin-top:32rpx; }
+.receipt-cell{ display:flex; flex-direction:column; min-width:0; }
+.receipt-k{ font-size:var(--fs-1); color:var(--sand-a3); }
+.receipt-v{ font-size:var(--fs-2); font-weight:600; font-variant-numeric:tabular-nums; }
+.receipt-u{ font-size:var(--fs-1); font-weight:400; margin-left:8rpx; }
+.receipt-card.hit{ animation:eshit .26s cubic-bezier(.3,0,.2,1) both; }
+.lite.es{ backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(240,237,231,.72); }
+.lite .receipt-card{ background:#59616A; box-shadow:none; }
+/* 章砸下来，纸得跟着挨一下。整张单据（画布 + 章 + 晕）一起震，
+   只震 .26 秒、幅度 3rpx —— 再大就成了摇晃，不是被砸 */
+.esbox.hit{ animation:eshit .26s cubic-bezier(.3,0,.2,1) both; }
+@keyframes eshit{
+  0%{ transform:translateY(0) scale(1); }
+  30%{ transform:translateY(5rpx) scale(.985); }
+  62%{ transform:translateY(-2rpx) scale(1.004); }
+  100%{ transform:translateY(0) scale(1); } }
+.escv{ width:220rpx; height:280rpx; display:block; }
+/* 章落定以后，一道光顺着纸面掠过去 —— 纸是有反光的，这一下把「它是张实物」说完。
+   带子和纸同宽，靠 translateX(-100% → 100%) 走完整张，不写死像素 */
+.esgloss{ position:absolute; left:0; top:0; bottom:0; width:100%; pointer-events:none; overflow:hidden; }
+.esgloss::after{ content:''; position:absolute; left:0; top:0; bottom:0; width:100%;
+  background:linear-gradient(104deg,
+    rgba(255,255,255,0) 36%, rgba(255,255,255,.62) 50%, rgba(255,255,255,0) 64%);
+  animation:esgl .72s cubic-bezier(.3,0,.3,1) 1.42s both; }
+@keyframes esgl{ from{ transform:translateX(-100%); } to{ transform:translateX(100%); } }
+/* 章落在单据的右下——真盖章就是盖在右下角，不是正中间。
+   用的是**用户自己那张** seal-logo.png，不是画的方块（§11 第 24 条：拟物件一律用他给的原件）。 */
+.esseal{ position:absolute; right:14rpx; bottom:34rpx; width:104rpx; display:block;
+  animation:esstamp .42s cubic-bezier(.2,.9,.3,1.02) both; }
+@keyframes esstamp{
+  0%{ opacity:0; transform:translateY(-52rpx) scale(1.5) rotate(-11deg); }
+  72%{ opacity:1; transform:translateY(4rpx) scale(.96) rotate(2deg); }
+  100%{ opacity:1; transform:translateY(0) scale(1) rotate(-4deg); } }
+/* 砸下去震出的一圈晕 */
+.esring{ position:absolute; right:22rpx; bottom:42rpx; width:96rpx; height:96rpx; border-radius:16rpx;
+  animation:esrg .6s cubic-bezier(0,0,0,1) .3s both; }
+@keyframes esrg{
+  0%{ opacity:.65; box-shadow:none; }
+  100%{ opacity:0; box-shadow:var(--sh-ring); } }
+/* 文字在章落定之后才浮起来：先出单、再盖章、最后才告诉你盖的是什么 */
+.esinfo{ margin-top:32rpx; display:flex; flex-direction:column; align-items:center;
+  animation:esrise .38s cubic-bezier(.05,.7,.1,1) 1.42s both; }
+.est{ font-size:var(--fs-2); color:var(--ink2); }
+.est1{ font-size:var(--fs-3); font-weight:600; color:var(--numink); margin-top:16rpx; }
+/* 数格：同 pages/unitstock 的 18 批次明细那套（.cells/.cell/.cl/.cv），标签上、数字下，列等宽、左细线 */
+.cells{ display:flex; margin-top:16rpx; }
+.cell{ flex:1; min-width:150rpx; display:flex; flex-direction:column; align-items:flex-start; padding:0 24rpx; border-left:1rpx solid var(--sand-a4); }
+.cell:first-child{ border-left:none; }
+.cl{ font-size:var(--fs-1); color:var(--gray); }
+.cv{ font-size:var(--fs-3); font-weight:600; color:var(--numink); white-space:nowrap; }
+.cu{ font-size:var(--fs-1); color:var(--gray); margin-left:4rpx; }  /* 2026-10-10 审核代定 49（P109）：定稿 exportsign 单位紧贴数字 2px */
+@keyframes esrise{ from{ opacity:0; transform:translateY(12rpx); } to{ opacity:1; transform:translateY(0); } }
+/* 收场：整张单据往上抬一点淡出，不是「啪」地没了 */
+.es.out{ animation:esout .3s cubic-bezier(.3,0,.8,.15) both; }
+@keyframes esout{ to{ opacity:0; transform:translateY(-16rpx); } }
+@media (prefers-reduced-motion:reduce){view,text,image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;}}

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "AI 授权",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index"
+  }
+}

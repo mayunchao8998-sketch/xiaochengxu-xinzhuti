@@ -1,0 +1,91 @@
+# -*- coding: utf-8 -*-
+# 改后 = 改前同一份真渲染 html + 注入（只做三件事：识别值染青瓷、把握低的染琥珀并标待核对、加识别状态条／入口）
+import io, os
+R = '/private/tmp/claude-501/wc44/real/'
+A = '/private/tmp/claude-501/wc44/aft/'
+CSS = r'''<style>
+.t-ai{background:linear-gradient(180deg,rgba(92,170,172,.30),rgba(92,170,172,.14))!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.7)!important}
+.t-low{background:linear-gradient(180deg,rgba(214,168,76,.36),rgba(214,168,76,.18))!important;box-shadow:inset 0 0 0 2px rgba(176,136,58,.40)!important}
+.t-edit{background:linear-gradient(180deg,rgba(120,138,176,.30),rgba(120,138,176,.14))!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.7)!important}
+.t-miss{background:rgba(70,76,82,.07)!important;box-shadow:inset 0 0 0 2px rgba(70,76,82,.24)!important}
+.rowt{margin-left:-16px!important;margin-right:-16px!important;padding-left:16px!important;padding-right:16px!important;border-radius:24px}
+.rowt .rtag{top:6px;font-size:18px;padding:5px 10px}
+.sin.skl,.sinw.skl{width:160px!important}
+.rtag{position:absolute;top:12px;right:14px;font-size:20px;line-height:1;padding:6px 12px;border-radius:999px;white-space:nowrap;z-index:2;font-weight:500}
+.itag{font-size:20px;line-height:1;padding:6px 12px;border-radius:999px;white-space:nowrap;font-weight:500;margin:0 0 0 12px;flex-shrink:0;align-self:center}
+.rtag.ai,.itag.ai{color:#2F6F72;background:rgba(92,170,172,.32)}
+.rtag.low,.itag.low{color:#7A5A1E;background:rgba(214,168,76,.42)}
+.rtag.edit,.itag.edit{color:#3F4F78;background:rgba(120,138,176,.34)}
+.rtag.miss,.itag.miss{color:#43464A;background:rgba(70,76,82,.15)}
+.sbar{margin:16px 32px 0;padding:20px 24px;border-radius:40px;display:flex;align-items:center;gap:20px;background:linear-gradient(180deg,rgba(92,170,172,.30),rgba(92,170,172,.14));box-shadow:inset 0 2px 0 rgba(255,255,255,.85),0 12px 36px rgba(66,146,150,.16);font-size:28px;line-height:1.4;color:#25272A;position:relative}
+.sbar.in{margin:16px 0 16px}
+.sbar.fail{background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.32));box-shadow:inset 0 2px 0 #fff,0 12px 36px rgba(60,66,72,.10),inset 6px 0 0 rgba(176,136,58,.7);flex-wrap:wrap}
+.sbar .sth{width:72px;height:88px;border-radius:16px;background:linear-gradient(135deg,#CFCABE,#A9A394);position:relative;overflow:hidden;flex-shrink:0}
+.sbar .sth i{position:absolute;left:0;right:0;top:46%;height:6px;background:rgba(255,255,255,.95);box-shadow:0 0 16px 4px rgba(92,170,172,.9)}
+.sbar .sbm{flex:1;min-width:0}.sbar .s1{font-size:28px;font-weight:600}.sbar .s2{font-size:24px;color:#43464A;margin-top:6px}
+.sbar .sx{font-size:26px;color:#43464A;padding:16px 8px;flex-shrink:0}
+.sbar .sbr{height:8px;border-radius:4px;background:rgba(66,146,150,.18);margin-top:14px;overflow:hidden}.sbar .sbr i{display:block;width:46%;height:100%;background:rgba(66,146,150,.8);border-radius:4px}
+.sbar .pl{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;padding:8px 20px;border-radius:999px;font-size:24px;font-weight:600;white-space:nowrap}
+.pill.ai{background:rgba(92,170,172,.30);color:#2F6F72}.pill.low{background:rgba(214,168,76,.40);color:#7A5A1E}.pill.edit{background:rgba(120,138,176,.32);color:#3F4F78}.pill.miss{background:rgba(70,76,82,.14);color:#43464A}
+.sbar .acts{display:flex;gap:20px;width:100%;margin-top:4px}
+.bt{flex:1;min-width:0;height:88px;border-radius:44px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;white-space:nowrap}
+.bt.m{color:#fff;background:linear-gradient(180deg,rgba(92,170,172,.82),rgba(66,146,150,.74));box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 12px 32px rgba(66,146,150,.28)}
+.bt.s{color:#25272A;background:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.52));box-shadow:inset 0 2px 0 #fff,0 6px 20px rgba(60,66,72,.10)}
+.entry{display:flex;gap:20px;margin:16px 32px 0}.entry .bt{flex:1}
+.skl{background:linear-gradient(90deg,rgba(92,170,172,.14),rgba(92,170,172,.38),rgba(92,170,172,.14))!important;border-radius:20px!important;height:44px!important;width:46%!important;min-height:0!important;color:transparent!important;flex:none!important}
+.skl::placeholder{color:transparent!important}
+.wsc{background:linear-gradient(180deg,rgba(92,170,172,.30),rgba(92,170,172,.14))!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 8px 24px rgba(66,146,150,.16)!important}
+</style>'''
+PRE = r'''<script>
+function Q(s,r){return (r||document).querySelector(s)}function QA(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function inp(f){return Q("input",f)}
+function rtag(f,cls,txt){f.style.position="relative";var s=document.createElement("span");s.className="rtag "+cls;s.textContent=txt;s.setAttribute("data-new","1");f.appendChild(s)}
+function itag(line,cls,txt){var s=document.createElement("span");s.className="itag "+cls;s.textContent=txt;s.setAttribute("data-new","1");var k=Q(".k",line);k.parentNode.insertBefore(s,k.nextSibling)}
+function tint(f,cls,txt,inline){f.classList.add("t-"+cls);if(txt){if(inline)itag(f,cls,txt);else rtag(f,cls,txt)}}
+function skl(f){var i=inp(f);if(i){i.value="";i.placeholder="";i.classList.add("skl")}else{var v=Q(".v",f);if(v)v.classList.add("skl")}}
+function clr(f){var i=inp(f);if(i)i.value=""}
+function mk(html,cls){var d=document.createElement("div");d.className=cls;d.setAttribute("data-new","1");d.innerHTML=html;return d}
+var PLb='<span class="pill ai">已识别 @A@</span>';
+function pills(a,l,e,m){return '<div class="pl">'+(a!=null?'<span class="pill ai">已识别 '+a+'</span>':'')+(l?'<span class="pill low">待核对 '+l+'</span>':'')+(e?'<span class="pill edit">已改 '+e+'</span>':'')+(m?'<span class="pill miss">未识别 '+m+'</span>':'')+'</div>'}
+function sb(t1,t2,x,cls,extra){return mk('<div class="sth"><i></i></div><div class="sbm"><div class="s1">'+t1+'</div>'+(t2||'')+(extra||'')+'</div>'+(x?'<div class="sx">'+x+'</div>':''),"sbar "+(cls||""))}
+function addTop(el){var p=Q(".page");p.insertBefore(el,p.firstChild)}
+var ADD={plate:function(){return Q(".fplate")},tk:function(){return Q(".f-ticket")},pt:function(){return Q(".f-party")},dr:function(){return Q(".f-driver")},
+ sp:function(i){return QA(".card.item")[i].querySelector(".f-spec .field")},pc:function(i){return QA(".card.item")[i].querySelector(".f-pc")},wt:function(i){return QA(".card.item")[i].querySelector(".f-wt")}};
+</script>'''
+def js(body): return '<script>(function(){%s})()</script>' % body
+SCN = {}
+# ---- 入库登记页（pages/add） ----
+SCN['a1'] = ('addf_a', js('''var e=mk('<div class="bt m">拍照识别</div><div class="bt s">相册</div>',"entry");addTop(e);'''))
+SCN['a9'] = ('addf_a', js('''addTop(sb("识别中",'<div class="s2">车牌号　发货单号　件数　理论重量</div>','取消','in','<div class="sbr"><i></i></div>'));
+[ADD.plate(),ADD.tk(),ADD.pc(0),ADD.wt(0),ADD.pc(1),ADD.wt(1)].forEach(function(f){skl(f)});'''))
+SCN['a10'] = ('addf_a', js('''addTop(sb("已回填",pills(5,4),"重拍","in"));
+[ADD.plate(),ADD.tk(),ADD.pt()].forEach(function(f){tint(f,"ai","识别")});[0,1].forEach(function(i){tint(ADD.sp(i),"ai","识别")});
+[0,1].forEach(function(i){tint(ADD.pc(i),"low","待核对");tint(ADD.wt(i),"low","待核对")});'''))
+SCN['a5'] = ('addf_b', js('''addTop(sb("已回填",pills(5,3,1),"重拍","in"));
+[ADD.plate(),ADD.tk(),ADD.pt()].forEach(function(f){tint(f,"ai","识别")});[0,1].forEach(function(i){tint(ADD.sp(i),"ai","识别")});
+tint(ADD.pc(0),"low","待核对");tint(ADD.pc(1),"low","待核对");tint(ADD.wt(0),"edit","识别 12.480");tint(ADD.wt(1),"low","待核对");'''))
+SCN['a11'] = ('addf_a', js('''addTop(mk('<div class="sth"><i></i></div><div class="sbm"><div class="s1">只认出车牌</div><div class="s2">没看清的留空，手工补填</div></div><div class="acts"><div class="bt s">重拍</div><div class="bt s">手工填写</div></div>',"sbar fail in"));
+tint(ADD.plate(),"ai","识别");tint(ADD.tk(),"miss","看不清");clr(ADD.tk());
+[0,1].forEach(function(i){clr(ADD.pc(i));clr(ADD.wt(i));tint(ADD.pc(i),"miss","未识别");tint(ADD.wt(i),"miss","未识别")});
+QA(".ihm-value").forEach(function(v){var u=Q(".ihm-unit",v);var n=v.firstChild;n.nodeValue=(v.parentNode.className.indexOf("prominent")>=0?"0.000":"0")});
+var sn=Q(".smn");if(sn)sn.textContent="0.000";'''))
+# ---- 出库详情页（pages/detail 出库单卡） ----
+def detail_lines(): return 'var L=QA(".card .line");var W=Q(".wbscan");var NO=Q("input.sin",W.parentNode).parentNode;var SP=QA(".sinw")[0].parentNode;var TT=QA(".card .line.last")[0];'
+SCN['d6'] = ('detail', js('''Q(".wbscan").classList.add("wsc");'''))
+SCN['d2'] = ('detail', js(detail_lines()+'''W.parentNode.insertBefore(sb("识别中",'<div class="s2">单据编号　实发吨数</div>','取消',"in",'<div class="sbr"><i></i></div>'),W.nextSibling);
+skl(NO);skl(SP);var tv=Q(".v",TT);tv.classList.add("skl");'''))
+SCN['d3'] = ('detail', js(detail_lines()+'''W.parentNode.insertBefore(sb("已回填",pills(1,1),"重拍","in"),W.nextSibling);
+NO.classList.add("rowt");SP.classList.add("rowt");tint(NO,"ai","识别");tint(SP,"low","待核对");'''))
+SCN['d4'] = ('detailtip', js(detail_lines()+'''W.parentNode.insertBefore(mk('<div class="sth"><i></i></div><div class="sbm"><div class="s1">只认出车牌</div></div><div class="acts"><div class="bt s">重拍</div><div class="bt s">手工填写</div></div>',"sbar fail in"),W.nextSibling);
+clr(NO);clr(SP);NO.classList.add("rowt");SP.classList.add("rowt");tint(NO,"miss","看不清");tint(SP,"miss","未识别");Q(".v",TT).textContent="0.000 吨";'''))
+# 核对弹层（pages/detail 加 components/ai-confirm）
+SCN['c3'] = ('cf', js('''var R=QA(".acf-row");function t(row,cls,txt){row.classList.add("t-"+cls);var s=document.createElement("span");s.className="itag "+cls;s.textContent=txt;s.setAttribute("data-new","1");var k=Q(".acf-k",row);k.parentNode.insertBefore(s,k.nextSibling)}
+t(R[1],"ai","识别");t(R[2],"low","待核对");'''))
+
+def build(key, w=750):
+    base, body = SCN[key]
+    h = io.open(R + base + '.html', encoding='utf-8').read()
+    fn = A + key + ('_%d' % w if w != 750 else '') + '.html'
+    io.open(fn, 'w', encoding='utf-8').write(h + CSS + PRE + body)
+    return fn

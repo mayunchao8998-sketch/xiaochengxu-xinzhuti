@@ -14,8 +14,8 @@ function seed() {
   S.users = [
     { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active' },
     { _id: 'a', _openid: 'o-a', name: '马芸超', role: 'admin', status: 'active' },
-    { _id: 'k', _openid: 'o-k', name: '张库管', role: 'keeper', status: 'active' },
-    { _id: 'p', _openid: 'o-p', name: '物采', role: 'purchase', status: 'active' }
+    { _id: 'k', _openid: 'o-k', name: '张库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'p', _openid: 'o-p', name: '物采', role: 'purchase', status: 'active', orgUnit: '贸易分公司' }
   ];
   S.requests = []; S.plans = []; S.counters = []; S.oplogs = [];
   // 照 RK20260912-001 的真实形状：建龙发货表导入、凭证缺、已结算、进项票没核销
@@ -46,12 +46,13 @@ const fs = require('fs'), path = require('path');
   seed();
   let kt = JSON.stringify(await titlesFor('o-k'));
   let pt = JSON.stringify(await titlesFor('o-p'));
-  ok(/核实到货/.test(kt), '库管待办里有「入库单还没核实到货」');
+  // 2026-09-29 审核（用户：「库管不需要再拍照核实到货」）：核实到货那条撤了，这里改成反证
+  ok(!/核实到货/.test(kt), '★ 库管待办不再出现「核实到货」（09-29 撤）');
   ok(/进项发票还没核销/.test(pt), '物采待办里有「已结算，进项发票还没核销」');
 
   console.log('\n══ ② 谁能关：服务端拦，不只靠界面藏 ══');
   let r = await call('o-k', { action: 'sealTodo', id: 'RK1', why: '库管来关' });
-  ok(!r.ok && /领导或运维/.test(r.msg || ''), '库管关不了：' + r.msg);
+  ok(!r.ok && /领导(或|、)运维/.test(r.msg || ''), '库管关不了：' + r.msg);
   r = await call('o-p', { action: 'sealTodo', id: 'RK1', why: '物采来关' });
   ok(!r.ok, '物采也关不了');
   r = await call('o-b', { action: 'sealTodo', id: 'RK1' });
@@ -66,7 +67,6 @@ const fs = require('fs'), path = require('path');
   ok(ord('RK1').todoSealedBy === '杨晓锋' && !!ord('RK1').todoSealedAt, '谁关的、何时，都记下来');
   kt = JSON.stringify(await titlesFor('o-k'));
   pt = JSON.stringify(await titlesFor('o-p'));
-  ok(!/核实到货/.test(kt), '★ 库管那条没了');
   ok(!/进项发票还没核销/.test(pt), '★ 物采那条也没了（**过滤放在 live 那一行，十二类一次覆盖**）');
   ok((ord('RK1').logs || []).some(l => /封账关闭/.test(l.act || '')), '单上留痕');
 
@@ -75,7 +75,7 @@ const fs = require('fs'), path = require('path');
   // 只要 chainPending 在 live 那一行之后**再也没碰过原始 orders**，就说明十二类共用同一个过滤。
   // 这比逐类造数据可靠：新增第十三类时，它要么用 live（自动被覆盖），要么就会让这条演练变红。
   const src = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');
-  const cpStart = src.indexOf('function chainPending(orders, plans)');
+  const cpStart = src.indexOf('function chainPending(orders, plans');
   ok(cpStart > 0, '找得到 chainPending');
   // 函数体到下一个顶格 function 为止
   const cpEnd = src.indexOf('\nfunction ', cpStart + 10);
@@ -86,7 +86,7 @@ const fs = require('fs'), path = require('path');
   const afterLive = cp.slice(liveAt + 200).replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/\borders\b/.test(afterLive), '★ live 之后整个函数再没碰过原始 orders —— 十二类只能从 live 派生');
   const packs = (cp.match(/\n\s+pack\(/g) || []).length;
-  ok(packs === 12, '正好十二类（pack 调用 ' + packs + ' 处）——数变了就要回来重念一遍这段话');
+  ok(packs === 11, '正好十一类（09-29 撤核实到货）（pack 调用 ' + packs + ' 处）——数变了就要回来重念一遍这段话');
 
   console.log('\n══ ③c ★ 边界：有三条待办也是从单据来的，但它们**故意不被封账关闭盖住** ══');
   // 这三条不走 chainPending，所以 todoSealed 管不到它们。**这是有意的，不是漏网**：
@@ -102,7 +102,7 @@ const fs = require('fs'), path = require('path');
   const bt = JSON.stringify(await titlesFor('o-b'));
   ok(/解封后还没改/.test(bt), '★ 封了也照样提「解封后还没改」（账开着就得有人管）');
   ok(/实发和计划对不上/.test(bt), '★ 封了也照样提「实发和计划对不上」（它自己有「知道了」那条出口）');
-  ok(!/核实到货/.test(bt), '而链路那十二类里的，确实被关掉了（对照组，证明这一屏本身是有效的）');
+  ok(!/进项发票还没核销/.test(bt), '而链路那十一类里的，确实被关掉了（对照组，证明这一屏本身是有效的）');
 
   console.log('\n══ ④ ★ 账上的字段一个字没动（这是这件事的底线）══');
   const after = JSON.stringify({ s: ord('RK1').settleStatus, i: ord('RK1').invoiceStatus,
@@ -117,8 +117,8 @@ const fs = require('fs'), path = require('path');
   ok(r.ok && ord('RK1').todoSealed !== true, '领导能重新打开');
   ok(ord('RK1').todoReopenBy === '杨晓锋' && !!ord('RK1').todoReopenAt, '★ 开这个动作也留痕（否则关和开一来一回就没影了）');
   ok((ord('RK1').logs || []).some(l => /重新打开/.test(l.act || '')), '日志里两头都有');
-  kt = JSON.stringify(await titlesFor('o-k'));
-  ok(/核实到货/.test(kt), '★ 打开之后它又回到待办里');
+  pt = JSON.stringify(await titlesFor('o-p'));
+  ok(/进项发票还没核销/.test(pt), '★ 打开之后它又回到待办里');
   r = await call('o-b', { action: 'unsealTodo', id: 'RK1' });
   ok(!r.ok && /没有被封账关闭/.test(r.msg || ''), '没关过的不给开（不造点了必被拒的按钮）');
 
@@ -127,6 +127,8 @@ const fs = require('fs'), path = require('path');
   S.orders.push({ _id: 'RK2', mode: 'in', voided: false, verified: false, photos: [], date: '2026-08-13',
     code: 'RK20260813-01', party: '山西建龙实业有限公司', totalWeight: 36.442, items: [], logs: [] });
   r = await call('o-a', { action: 'qSealable', kind: 'inNoPhoto' });
+  ok(r.ok && r.data.total === 0, '★ 没有核实这一步了，「凭证缺、核实不了」一笔不列　得 ' + (r.data && r.data.total));
+  r = await call('o-a', { action: 'qSealable', kind: 'all' });
   ok(r.ok && r.data.total === 2, '候选逐笔列出来（单号/日期/客户/吨数）　得 ' + (r.data && r.data.total));
   ok((r.data.rows || []).every(x => x.code && x.date && x.weight), '每一行都带得出他要看的字段');
   r = await call('o-p', { action: 'qSealable' });
@@ -146,7 +148,7 @@ const fs = require('fs'), path = require('path');
   ok(/wx:if="\{\{isAdmin\}\}"[\s\S]{0,120}setSeal/.test(mW), '「我的」页入口只剩运维（领导那边按用户要求收起来了）');
   ok(/关闭这 ' \+ sealRows\.length \+ ' 笔|关闭这 \{\{sealRows\.length\}\} 笔|'关闭这 ' \+ sealRows\.length/.test(mW.replace(/\s+/g, ' ')), '★ 数字写在按钮上（点之前就看见规模）');
   ok(/sealrow/.test(mW) && /item\.code/.test(mW) && /item\.weight/.test(mW), '逐笔列出来，不是"一键关掉全部"');
-  ok(/账上的数一个不动/.test(mW), '第一句先说"账上的数一个不动"——他最担心的就是这个');
+  ok(!/账上的数一个不动/.test(mW), '封账说明小字已删（2026-09-29 用户：说明性小字全删）');
   // ★ 2026-09-20 审核定：原因框摆在清单**上面**。这一批有 46 笔，清单撑得老长——
   // 原因框在底下，他得先划过 46 行才看见「这里还有个必填」，而按钮上写着「关闭这 46 笔」，看着像点了就能走。
   const sheetBlk = (mW.match(/<sheet[^>]*title="封账关闭"[\s\S]*?<\/sheet>/) || [''])[0];

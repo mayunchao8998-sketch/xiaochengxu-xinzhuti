@@ -8,17 +8,18 @@ let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 // 样表：优先用桌面上马给的原件；他整理桌面把原件收走后，退回 lab/_ref 里那份冻结副本
 // （2026-09-18 从当天已跟原件逐格对过的输出冻结下来，用来防以后有人悄悄改表头、合并和排版）
-const TPL0 = '/Users/machao/Desktop/9月收发存报表.xlsx';
+const { KU, need } = require('./extdata');
+const TPL0 = process.env.SFC_TPL || path.resolve(__dirname, '..', '..', '9月收发存报表.xlsx');
 const TPL_REF = path.join(__dirname, '_ref', '收发存报表-样表-20260918.xlsx');
 const TPL = fs.existsSync(TPL0) ? TPL0 : TPL_REF;
-const SNAP = '/private/tmp/claude-501/-Users-machao-Desktop--------/b9f82261-099f-45d4-a0b5-0f59d920a435/scratchpad/live_now.json';
+const SNAP = process.env.D81_SNAP || path.join(KU, '_上线备份', 'live_now.json');   // 线上快照（含客户与价格，不进仓库），位置可用 D81_SNAP 改
 const { sfcRows, sheetSfc } = exp._t;
 
 (async () => {
   console.log('\n【d81】收发存报表');
   // ① 先进先出、每次出库一行、期初期末、暂估、超出
   const lot = (id, date, spec, w, p, settled) => ({ _id: id, code: id, mode: 'in', date, items: [{ spec, weight: w, grade: 'HRB400E', settled: settled !== false, costPrice: settled !== false ? p : 0, costAmount: settled !== false ? w * p : 0 }] });
-  const out = (id, date, spec, w) => ({ _id: id, code: id, mode: 'out', date, items: [{ spec, weight: w }] });
+  const out = (id, date, spec, w) => ({ _id: id, code: id, mode: 'out', wxStatus: 'done', date, items: [{ spec, weight: w }] });
   const orders = [
     lot('RK-A', '2026-08-01', 'Φ16×9000', 10, 3000), lot('RK-B', '2026-08-05', 'Φ16×9000', 10, 3100),
     lot('RK-C', '2026-09-03', '盘螺Φ8', 5, 0, false), lot('RK-D', '2026-07-01', 'Φ12×9000', 3, 2900),
@@ -56,8 +57,8 @@ const { sfcRows, sheetSfc } = exp._t;
   const c2 = sfcRows([
     { _id: 'L1', mode: 'in', date: '2026-09-02', code: 'RK-X',
       items: [{ spec: 'Φ25×12000', weight: 36.358, settled: true, costPrice: 3022, costAmount: 109873.90 }] },
-    { _id: 'O1', mode: 'out', date: '2026-09-10', code: 'CK-X1', items: [{ spec: 'Φ25×12000', weight: 20 }] },
-    { _id: 'O2', mode: 'out', date: '2026-09-11', code: 'CK-X2', items: [{ spec: 'Φ25×12000', weight: 16.358 }] }
+    { _id: 'O1', mode: 'out', wxStatus: 'done', date: '2026-09-10', code: 'CK-X1', items: [{ spec: 'Φ25×12000', weight: 20 }] },
+    { _id: 'O2', mode: 'out', wxStatus: 'done', date: '2026-09-11', code: 'CK-X2', items: [{ spec: 'Φ25×12000', weight: 16.358 }] }
   ], [], '2026-09-01', '2026-09-30');
   const sumOut = c2.rows.reduce((a2, r) => a2 + (r.outAmt || 0), 0);
   const sumClose = c2.rows.reduce((a2, r) => a2 + (r.closeAmt || 0), 0);
@@ -65,7 +66,7 @@ const { sfcRows, sheetSfc } = exp._t;
      '一车分两次出清：出库金额合计 = 入库金额，期末 0（' + sumOut.toFixed(2) + ' / ' + sumClose.toFixed(2) + '）');
   // 期前就超卖的，期末不能虚高，提示里要有
   const c3 = sfcRows([
-    { _id: 'O0', mode: 'out', date: '2026-08-20', code: 'CK-Y', items: [{ spec: 'Φ12×9000', weight: 3 }] },
+    { _id: 'O0', mode: 'out', wxStatus: 'done', date: '2026-08-20', code: 'CK-Y', items: [{ spec: 'Φ12×9000', weight: 3 }] },
     { _id: 'L3', mode: 'in', date: '2026-09-05', code: 'RK-Y', items: [{ spec: 'Φ12×9000', weight: 10, settled: true, costPrice: 3000, costAmount: 30000 }] }
   ], [], '2026-09-01', '2026-09-30');
   ok(c3.over['Φ12×9000'] === 3 || c3.rows.reduce((a2, r) => a2 + (r.closeW || 0), 0) === 7,
@@ -73,25 +74,33 @@ const { sfcRows, sheetSfc } = exp._t;
 
   // ② 表头、合并、样式照样表
   const ws = sheetSfc(c, '2026-09-01', '2026-09-30');
-  const tplWs = XLSX.readFile(TPL).Sheets['Sheet1'];
+  // 2026-10-15 报表版式换新样表（20 列 A–T）：② 对新样表副本；③ ④ 仍用旧样表，那是 8 月线上数据对账与上传认表，与导出版式无关
+  const newTpl = XLSX.readFile(path.join(__dirname, '_ref', '收发存报表-样表-20261015.xlsx')).Sheets['Sheet1'];
+  const tplWs = XLSX.readFile(TPL).Sheets['Sheet1'];   // 旧样表：③ ④ 用
   const cellv = (w, a) => (w[a] ? String(w[a].v) : '');
-  const heads = ['A2', 'B2', 'F2', 'I2', 'L2', 'P2'].concat('ABCDEFGHIJKLMNOPQR'.split('').map(x => x + '4'));
+  const heads = ['A2', 'B2', 'I2', 'M2', 'Q2'].concat('ABCDEFGHIJKLMNOPQRST'.split('').map(x => x + '4'));
   // 2026-09-18 马超：「表格里的任何固定内容不要修改」——表头一个字不动，O 列下面填出库日期区间
-  ok(heads.every(a => cellv(ws, a) === cellv(tplWs, a)), '表头 24 格与样表逐字一致（固定内容一个字不改）');
+  ok(heads.every(a => cellv(ws, a) === cellv(newTpl, a)), '表头 25 格与新样表逐字一致（固定内容一个字不改）');
   const spanRow = c.rows.find(r => r.outW && String(r.outDate).indexOf('至') > 0);
   ok(!!spanRow || c.rows.filter(r => r.outW).every(r => /^\d{4}-\d{2}-\d{2}$/.test(String(r.outDate))),
      '出库日期：分几天拉走的写「起 至 止」，只出一次就写那一天');
-  const t = cellv(ws, 'A1'), t0 = cellv(tplWs, 'A1');
+  const t = cellv(ws, 'A1'), t0 = cellv(newTpl, 'A1');
   ok(t.replace(/日期：.*$/, '') === t0.replace(/日期：.*$/, '') && /日期：2026年9月30日$/.test(t), '标题（含空格排版）与样表一致，日期取结束日');
   const mg = x => x.map(m => XLSX.utils.encode_range(m)).sort().join(',');
   // 两边都只比表头那几处合并（样表副本里还有表尾注释行的合并）
-  ok(mg(ws['!merges'].filter(m => m.s.r < 3)) === mg((tplWs['!merges'] || []).filter(m => m.s.r < 3)), '表头合并单元格与样表一致');
+  ok(mg(ws['!merges'].filter(m => m.s.r < 3)) === mg((newTpl['!merges'] || []).filter(m => m.s.r < 3)), '表头合并单元格与样表一致');
   const sumRow = Object.keys(ws).find(k => ws[k] && ws[k].v === '合计');
-  ok(sumRow && ws['E' + sumRow.slice(1)].f === 'SUM(E5:E' + (Number(sumRow.slice(1)) - 1) + ')', '合计行用 SUM 公式：' + (sumRow && ws['E' + sumRow.slice(1)].f));
+  ok(sumRow && ws['F' + sumRow.slice(1)].f === 'SUM(F5:F' + (Number(sumRow.slice(1)) - 1) + ')', '合计行用 SUM 公式：' + (sumRow && ws['F' + sumRow.slice(1)].f));
 
   // ③ 线上真数据：8 月入库行 = 样表 45 行，逐格一致
-  if (fs.existsSync(SNAP)) {
-    const snap = JSON.parse(fs.readFileSync(SNAP, 'utf8'));
+  // 快照 2026-10-02 拼（只读，不进仓库）：orders = 用户 09-28 控制台导出 厂边库/_上线备份/20260928/orders.json（按行 JSON，91 单，
+  //   ≤09-18 的 78 单当天用 cloudbase MCP readNoSqlDatabaseContent 只读核过与线上全等）；prices = 同日 readNoSqlDatabaseContent
+  //   collectionName=prices、limit=100 只读拉全集 67 条。文件形如 { _meta, orders: [...], prices: [...] }。超 30 天只提示、不报红。
+  {
+    const SNAP_DATE = '2026-10-02';
+    const age = Math.floor((Date.now() - Date.parse(SNAP_DATE + 'T00:00:00+08:00')) / 86400000);
+    if (age > 30) console.log('  ⚠️ 快照过期：' + SNAP_DATE + ' 拉的，已 ' + age + ' 天');
+    const snap = JSON.parse(fs.readFileSync(need(SNAP), 'utf8'));
     const { expandPrices } = require('../miniprogram/utils/price.js');
     const aug = sfcRows(snap.orders, expandPrices(snap.prices), '2026-08-01', '2026-08-31');
     const raw = XLSX.utils.sheet_to_json(tplWs, { header: 1, defval: '' });
@@ -103,7 +112,7 @@ const { sfcRows, sheetSfc } = exp._t;
     const s = (x, k) => Number(x.rows.reduce((a, r) => a + (r[k] || 0), 0).toFixed(3));
     ok(s(aug, 'closeW') === s(sep, 'openW'), '8 月期末 = 9 月期初（' + s(sep, 'openW') + ' 吨）');
     ok(Math.abs(s(sep, 'openW') + s(sep, 'inW') - s(sep, 'outW') - s(sep, 'closeW')) < 0.002, '9 月：期初 + 入库 − 出库 = 期末（出库比在库多的 ' + JSON.stringify(sep.over) + ' 单列提示，不计入）');
-  } else console.log('  （没有线上快照，跳过真数据核对）');
+  }
 
   // ④ 认表 + 权限
   const raw = XLSX.utils.sheet_to_json(tplWs, { header: 1, defval: '' });

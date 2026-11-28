@@ -1,0 +1,11 @@
+const assert = require('assert'), fs = require('fs'), vm = require('vm'), path = require('path');
+const base = path.join(__dirname, '../miniprogram/pages/vehicle/index');
+const w = fs.readFileSync(base + '.wxml', 'utf8');
+assert(/wx:for="\{\{shown\}\}"[^>]*wx:for-index="tripIndex"/.test(w), '外层车次必须保留独立索引');
+assert(/src="\{\{p\}\}"[^>]*data-i="\{\{tripIndex\}\}"/.test(w), '照片不能把自己的索引当作车次索引');
+let p, opened;
+vm.runInNewContext(fs.readFileSync(base + '.js', 'utf8'), { Page: x => { p = x; }, require: () => ({}), wx: { previewImage: o => { opened = o; } } });
+p.data.shown = [{ photos: ['a0', 'a1'] }, { photos: ['b0', 'b1'] }];
+p.preview({ currentTarget: { dataset: { i: 1, src: 'b0' } } });
+assert.strictEqual(opened.current, 'b0'); assert.deepStrictEqual(opened.urls, p.data.shown[1].photos);
+console.log('d1013：车辆记录照片使用车次索引，不串到别的车次照片');

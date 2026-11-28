@@ -1,0 +1,3 @@
+const assert=require('assert');const {mkPage}=require('./mpload');
+for(const bad of [{price:'Infinity'},{pieces:'-1'},{pieces:'1.5'},{pieces:'NaN'}]){const writes=[];const p=mkPage('pages/aiask/index.js',{call:a=>{writes.push(a);return Promise.resolve({intentId:'synthetic'});}});const form={cars:[{rows:[Object.assign({spec:'Φ12×9000',weight:'0.980',price:'3050',pieces:'40'},bad)]}],salesManager:'合成经理',projectName:'合成项目',address:'合成地址'};p._form=()=>({i:0,m:{},form});p.mine=()=>true;p._put=()=>{};p.onDraftSubmit({currentTarget:{dataset:{id:'synthetic'}}});assert.strictEqual(writes.length,0,'非法单价/件数不能开意图提交');assert(form.err);}
+console.log('d1069 AI草稿：无限价、负件、分数件、非数字件一律不提交');

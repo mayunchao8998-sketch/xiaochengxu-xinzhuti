@@ -1,0 +1,41 @@
+/* 问111-A/B/C：讲解层。字号 24/28/32/40，圆角六档，细线 0.5px，青瓷只用于文字、细线和染色阶，不做实心块。 */
+.xp-k{ margin-top:32rpx;font-size:var(--fs-1);line-height:32rpx;color:var(--kink,#1F5A5C);font-weight:600; }
+.xp-eq{ margin-top:16rpx;padding:24rpx 16rpx;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box; }
+.xp-c{ flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center; }
+.xp-l{ font-size:var(--fs-1);line-height:32rpx;color:var(--gray,#5F6368); }
+.xp-v{ margin-top:8rpx;font-size:var(--fs-2);line-height:40rpx;color:var(--ink,#25272A);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap; }
+.xp-c.res .xp-v{ font-size:var(--fs-3);color:var(--kink,#1F5A5C); }
+.xp-op{ flex:0 0 auto;width:40rpx;text-align:center;font-size:var(--fs-2);color:var(--gray,#5F6368); }
+.xp-ws{ margin-top:8rpx;font-size:var(--fs-2);line-height:40rpx;color:var(--ink2,#43464A); }
+.xp-bar{ margin-top:16rpx;padding:24rpx;box-sizing:border-box; }
+.xp-track{ height:16rpx;border-radius:999rpx;background:rgba(60,66,72,.08);overflow:hidden;display:flex; }
+.xp-seg{ height:16rpx; }
+.xp-seg.s0{ background:rgba(62,124,126,.55);color:var(--cel-ink);} .xp-seg.s1{ background:rgba(62,124,126,.32);color:var(--cel-ink);} .xp-seg.s2{ background:rgba(95,99,104,.34); } .xp-seg.s3{ background:rgba(95,99,104,.20); }
+.xp-seg.neg{ background:rgba(143,79,67,.50);margin-left:auto; }
+.xp-leg{ margin-top:16rpx;display:flex;flex-wrap:wrap; }
+.xp-lg{ display:flex;align-items:center;margin-right:32rpx;min-height:40rpx; }
+.xp-dot{ width:16rpx;height:16rpx;border-radius:999rpx;margin-right:8rpx; }
+.xp-dot.s0{ background:rgba(62,124,126,.55);color:var(--cel-ink);} .xp-dot.s1{ background:rgba(62,124,126,.32);color:var(--cel-ink);} .xp-dot.s2{ background:rgba(95,99,104,.34); } .xp-dot.s3{ background:rgba(95,99,104,.20); }
+.xp-ll{ font-size:var(--fs-1);line-height:32rpx;color:var(--gray,#5F6368); }
+.xp-lv{ margin-left:8rpx;font-size:var(--fs-1);line-height:32rpx;color:var(--ink,#25272A);font-variant-numeric:tabular-nums; }
+.xp-dv{ display:flex;align-items:center;height:16rpx; }
+.xp-dvl{ flex:1;height:16rpx;display:flex;border-radius:999rpx 0 0 999rpx;background:rgba(60,66,72,.08);overflow:hidden; }
+.xp-dvr{ flex:1;height:16rpx;border-radius:0 999rpx 999rpx 0;background:rgba(60,66,72,.08); }
+.xp-axis{ width:1px;height:32rpx;background:rgba(60,66,72,.32); }
+.xp-rk + .xp-rk{ margin-top:16rpx; }
+.xp-rkh{ display:flex;justify-content:space-between;margin-bottom:8rpx; }
+.xp-pg{ display:flex;align-items:center; }
+.xp-st{ display:flex;flex-direction:column;align-items:center; }
+.xp-bead{ width:24rpx;height:24rpx;border-radius:999rpx;background:rgba(60,66,72,.16);box-shadow:var(--sh-ring); }
+.xp-st.on .xp-bead{ background:rgba(62,124,126,.55);box-shadow:var(--sh-glass);color:var(--cel-ink);}
+.xp-st .xp-ll{ margin-top:8rpx; }
+.xp-ln{ flex:1;height:2rpx;margin:0 16rpx 40rpx;background:rgba(60,66,72,.16); }
+.xp-ln.on{ background:rgba(62,124,126,.55);color:var(--cel-ink);}
+.xp-doc{ margin-top:16rpx;display:inline-flex;align-items:center;min-height:64rpx;padding:0 24rpx;border-radius:999rpx;background:rgba(255,255,255,.5);box-shadow:var(--sh-ring);font-size:var(--fs-1);line-height:32rpx;color:var(--ink2,#43464A);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px); }
+.xp-docico{ width:16rpx;height:24rpx;margin-right:16rpx;border-radius:8rpx;box-shadow:var(--sh-ring);
+  background:linear-gradient(rgba(31,90,92,.6),rgba(31,90,92,.6)) 4rpx 6rpx/8rpx 2rpx no-repeat,linear-gradient(rgba(31,90,92,.6),rgba(31,90,92,.6)) 4rpx 12rpx/8rpx 2rpx no-repeat,linear-gradient(rgba(31,90,92,.6),rgba(31,90,92,.6)) 4rpx 18rpx/4rpx 2rpx no-repeat;color:var(--cel-ink);}  /* 单据图标：外框＋三行字线，不再是空框 */
+/* 薄玻璃块在组件里自带一份（组件样式隔离，页面和半屏壳的同名类进不来） */
+.gs-pane{ border-radius:24rpx;background:rgba(255,255,255,.38);
+  box-shadow:var(--sh-glass),var(--sh-float);
+  backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4); }
+.gs-pane.lite,.xp-doc.lite{ background:#F4F3F0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none; }

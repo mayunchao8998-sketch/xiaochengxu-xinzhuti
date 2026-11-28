@@ -11,9 +11,9 @@ const ord = id => S.orders.find(o => o._id === id);
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active' },
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active' },
-    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active' }
+    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', orgUnit: '公司领导' },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'k', _openid: 'o-k', name: '库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司' }
   ];
   S.requests = []; S.counters = []; S.oplogs = []; S.prices = [];
   // 一张**已结算并封账**的出库单：settled=true 且日志里没有结算动作 → settleFrozen 认它封账

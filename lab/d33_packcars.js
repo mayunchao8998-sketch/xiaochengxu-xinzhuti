@@ -4,7 +4,7 @@
 //   ② 「要自动分配车辆，按照一车 35 吨左右分配」
 // 这条演练用他真实那单（SJTH-202608-007，5 行 70.371 吨）钉死两件事。
 const fs = require('fs'), vm = require('vm');
-const MP = require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram';
+const MP = require('path').resolve(__dirname, '..') + '/miniprogram';
 const src = fs.readFileSync(MP + '/pages/planexport/index.js', 'utf8');
 
 // 从真本里抠纯函数出来跑，不另写一份逻辑

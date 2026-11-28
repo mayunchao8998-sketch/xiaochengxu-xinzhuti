@@ -1,0 +1,48 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+    <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}<view class="rty" bindtap="retry">重试</view></view>
+  <view class="lempty" wx:if="{{!loading && !error && !ok}}">暂不可算</view>
+  <view class="gl" wx:if="{{!loading && ok}}">
+    <view class="gh"><text class="ght"></text><view class="shs" bindtap="toggleSrc">出处 <text class="zf"></text></view></view>
+    <view class="ly" wx:if="{{srcOpen}}">
+      <block wx:if="{{unit}}">
+        <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi ta">
+        <view class="nmg th"><view class="nmc cs"><text class="nmk">规格</text></view><view class="nmc cu"><text class="nmk">吨</text></view><view class="nmc cb"><text class="nmk">库龄档</text></view><view class="nmc cd"><text class="nmk">每日利息 元</text></view><view class="nmc cy"><text class="nmk">依据</text></view></view>
+        <view class="nmg tr" wx:for="{{rows}}" wx:key="spec"><view class="nmc cs"><text class="nmv">{{item.spec}}</text></view><view class="nmc cu"><text class="nmv">{{item.tons}}</text></view><view class="nmc cb"><text class="nmv bdp">{{item.band}}</text></view><view class="nmc cd"><text class="nmv">{{item.daily}}</text></view><view class="nmc cy"><text class="nmv">{{item.basis}}</text></view></view>
+        </view></scroll-view>
+      </block>
+      <block wx:else>
+        <block wx:for="{{rows}}" wx:key="spec">
+          <view class="lys">{{item.spec}} {{item.basis}}</view>
+          <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tb">
+          <view class="nmg th"><view class="nmc cl"><text class="nmk">账面成本层</text></view><view class="nmc ci"><text class="nmk">单据</text></view><view class="nmc cp"><text class="nmk">进价 元/吨</text></view><view class="nmc cu"><text class="nmk">剩余 吨</text></view></view>
+          <view class="nmg tr" wx:for="{{item.layers}}" wx:for-item="l" wx:key="k"><view class="nmc cl"><text class="nmv">{{l.k}}</text></view><view class="nmc ci"><text class="nmv id">{{l.id}}</text></view><view class="nmc cp"><text class="nmv">{{l.price}}</text></view><view class="nmc cu"><text class="nmv">{{l.tons}}</text></view></view>
+          </view></scroll-view>
+        </block>
+      </block>
+    </view>
+    <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi tc">
+    <view class="nmg th"><view class="nmc cs"><text class="nmk">规格</text></view><view class="nmc cu"><text class="nmk">建议 吨</text></view><view class="nmc cb"><text class="nmk">库龄档</text></view><view class="nmc cd"><text class="nmk">每日利息 元</text></view></view>
+    <block wx:for="{{rows}}" wx:key="spec">
+      <view class="nmg tr" data-i="{{item.i}}" bindtap="toggle">
+        <view class="nmc cs"><text class="nmv">{{item.spec}}</text></view>
+        <view class="nmc cu"><text class="nmv">{{item.tons}}</text></view>
+        <view class="nmc cb"><text class="nmv bdp">{{item.band}}</text></view>
+        <view class="nmc cd"><text class="nmv">{{item.daily}}</text></view>
+      </view>
+    </block>
+    </view></scroll-view>
+  </view>
+  <block wx:if="{{!loading && ok && !unit}}" wx:for="{{rows}}" wx:key="spec">
+    <view class="gl gx" wx:if="{{open === item.i}}">
+      <view class="gh"><text class="ght">{{item.layers.length ? item.spec + ' 展开' : '展开'}}</text></view>
+      <block wx:if="{{item.layers.length}}">
+        <scroll-view class="tbw" scroll-x enhanced show-scrollbar="{{false}}"><view class="tbi td">
+        <view class="nmg th"><view class="nmc cs"><text class="nmk">账面成本层</text></view><view class="nmc cp"><text class="nmk">进价 元/吨</text></view><view class="nmc cu"><text class="nmk">剩余 吨</text></view></view>
+        <view class="nmg tr" wx:for="{{item.layers}}" wx:for-item="l" wx:key="k"><view class="nmc cs"><text class="nmv">{{l.k}}</text></view><view class="nmc cp"><text class="nmv">{{l.price}}</text></view><view class="nmc cu"><text class="nmv">{{l.tons}}</text></view></view>
+        </view></scroll-view>
+      </block>
+      <view class="tbi td" wx:else><view class="nmg tr"><view class="nmc cs"><text class="nmv">{{item.spec}}</text></view><view class="nmc ci"><text class="nmv">库龄档 {{item.band}}</text></view></view></view>
+    </view>
+  </block>
+</view>

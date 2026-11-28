@@ -1,0 +1,7 @@
+/* 05 数字翻滚：每位一条竖带（0～9），只动 transform；过渡只在不减弱动态效果时有 */
+.rn{ display:inline-flex;height:1.25em;line-height:1.25em;vertical-align:bottom;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.dg{ display:inline-block;height:1.25em;overflow:hidden; }
+.st{ display:block; }
+.st view{ height:1.25em;line-height:1.25em; }
+@media (prefers-reduced-motion:no-preference){ .st.ch{ transition:transform 760ms cubic-bezier(.2,.8,.2,1); } }
+.lite .st.ch, .lite .st{ transition:none !important; }   /* 2026-10-19 P094：降级帧直接落末值（组件隔离，根上读自己的 data.lite） */

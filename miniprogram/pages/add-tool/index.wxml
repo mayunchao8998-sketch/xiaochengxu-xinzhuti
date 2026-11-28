@@ -1,0 +1,414 @@
+<!-- 2026-09-23 待办 1.13 F3 入库入口：menucard → mcards，色块直接落在底上、液态玻璃、白描边图标（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="v7 page v2 {{pin}} {{tabOn ? 'tabon' : ''}} {{lite ? 'lite' : ''}} {{mo}} {{saving ? 'ro' : ''}} {{keyboardHeight ? 'keyboard-open' : ''}}">
+  <!-- 2026-10-04 用户定 A（按 abc）：库管「出入库」一个页签，页内分段 提货｜入库 -->
+  <!-- 10-09：分段收进「今天要处理」卡，同提货段（定稿 送用户-库管出入库A 入库段） -->
+  <todaycard wx:if="{{segK}}" seg="{{['提货', '入库']}}" on="{{1}}" ok="{{todayOk}}" cells="{{todayCells}}" row="{{todayRow}}" bind:seg="goSeg" bind:cell="onTodayCell" bind:row="onTodayRow" />
+
+
+
+  <!-- Step 3：段控去掉，add 页只做入库。出库/直发走计划流程（outimport、plan 页）。
+       入口网格不再按 mode 过滤——纯按角色显示，所有岗进来就能看到自己的入口。 -->
+
+  <!-- 入口菜单行（09-10 替换图标网格，方案 A 竖排） -->
+  <view class="mcards" wx:if="{{!fromSettle}}">
+    <view class="hero2" wx:if="{{canPlan}}">
+      <view class="mrow big" bindtap="goPlanSubmit">
+        <view class="mic gplan"></view>
+        <view class="mt">录入计划</view>
+      </view>
+      <!-- 直发录入（马超 2026-09-11）：业务经理直录，不走出入库，提交即计入销售 -->
+      <view class="mrow big" bindtap="goDirect">
+        <view class="mic gplan"></view>
+        <view class="mt">直发录入</view>
+      </view>
+    </view>
+    <view class="gh" wx:if="{{canInImport || canOutImport || canManual}}">导入</view>
+    <view class="gl nb2" wx:if="{{canInImport || canOutImport || canManual}}">
+      <view class="mrow" wx:if="{{canInImport}}" bindtap="goImport">
+        <view class="mic gimp"></view>
+        <view class="mt">导入建龙发货表</view>
+        <view class="marr"><text class="zf"></text></view>
+      </view>
+      <view class="mrow" wx:if="{{canManual}}" bindtap="openManual">
+        <view class="mic gnew"></view>
+        <view class="mt">手动录入</view>
+        <view class="marr"><text class="zf"></text></view>
+      </view>
+      <view class="mrow" wx:if="{{canOutImport}}" bindtap="goOutImport">
+        <view class="mic gimp"></view>
+        <view class="mt">出库清单导入</view>
+        <view class="marr"><text class="zf"></text></view>
+      </view>
+    </view>
+    <view class="gh" wx:if="{{canPlan || canArrival || canPlanExport}}">{{canPlan ? '收件与导出' : '导出'}}</view>
+    <view class="gl nb2" wx:if="{{canPlan || canArrival || canPlanExport}}">
+      <!-- 计划池（09-09 用户定）：客户提的计划等业务经理认领，红点是池里几张 -->
+      <view class="mrow" wx:if="{{canPlan}}" bindtap="goPlanPool">
+        <view class="mic gpool"></view>
+        <view class="mt">客户提交的计划</view>
+        <view class="mbadge" wx:if="{{planPool}}">{{planPool}}</view>
+        <view class="marr"><text class="zf"></text></view>
+      </view>
+      <!-- 到货通知单（2026-09-11 马超定）：库管要导出这张发给闻喜承岳库。
+           2026-09-19 弹层化：就地开弹层导出，不跳页 → 无 `›`（规格见 docs/规格-到货通知单就地弹层-20260919.md） -->
+      <view class="mrow" wx:if="{{canArrival}}" bindtap="goArrival">
+        <view class="mic gexp"></view>
+        <view class="mt">导出到货通知单</view>
+      </view>
+      <view class="mrow" wx:if="{{canPlanExport}}" bindtap="goPlanExport">
+        <view class="mic gwait"></view>
+        <view class="mt">待导出提货申请单</view>
+        <view class="mbadge" wx:if="{{planExport}}">{{planExport}}</view>
+        <view class="marr"><text class="zf"></text></view>
+      </view>
+    </view>
+  </view>
+
+  <view class="settle-tip" wx:if="{{directOpen && !fromSettle}}">
+    <view class="st0" bindtap="closeDirect"><text class="zb"></text> 收起直发录入</view>
+    <view class="st1">直发录入</view>
+    <view class="st2">车牌号</view><!-- 2026-09-24 口径审查（审核定 4）：「选填」不写 -->
+  </view>
+
+  <!-- 补录提交完：原地留一条路，他点了才回结算页（2026-09-20 撤掉 setTimeout 自动退） -->
+  <view class="settle-tip done" wx:if="{{backHint}}">
+    <view class="st1">已提交{{doneCode ? '　' + doneCode : ''}}，已生效</view>
+    <view class="st0" bindtap="backToSettle">回结算页继续对账 <text class="zf"></text></view>
+  </view>
+  <view class="settle-tip" wx:if="{{fromSettle}}">
+    <view class="st0" bindtap="backToSettle"><text class="zb"></text> 返回结算对账</view>
+    <view class="st1">结算单补录</view>
+    <view class="st2">结算金额 {{settleAmount}} 元</view>
+    <view class="st3" bindtap="clearPrefill">清空重新填写</view>
+  </view>
+
+  <!-- ── C-25 业务经理视角 ── -->
+  <block wx:if="{{isSalesView}}">
+    <!-- 2026-09-20：这一块的数据和红点走同一个 qPageBoot。红点取不到当 0 是有意的（不拦建单），
+         但这一块是**内容**，拉不回来是一片空白 —— 空白和"没拉到"必须分得开。 -->
+    <view class="s-boot-err" wx:if="{{bootErr}}" bindtap="loadBoot">加载失败，重试</view>
+
+  <!-- Hero：主角大数 + 辅助缀右（方案 A） -->
+  <view class="sa-hero sa-skeleton" wx:if="{{bootLoading}}"><view class="sk-label"></view><view class="sk-value"></view><view class="sk-line"></view></view>
+  <view class="sa-hero" wx:if="{{!bootLoading && !bootErr}}">
+    <view class="sa-main">
+      <view class="sa-aux-item sa-mainc">
+        <view class="sa-label">本月出货（吨）</view>
+        <text class="sa-big">{{heroTons}}</text>
+      </view>
+      <view class="sa-aux">
+        <view class="sa-aux-item">
+          <view class="sa-aux-label">车次（车）</view>
+          <view class="sa-aux-num">{{heroCars}}</view>
+        </view>
+        <view class="sa-aux-item">
+          <view class="sa-aux-label">客户（家）</view>
+          <view class="sa-aux-num">{{heroClients}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 待办卡片栈：2026-10-06 wfi 照预览 14 帧 5（业务经理）——后一张压前一张、露上沿 80rpx（40px），最前一张展开；
+       点后面露边的卡展开全部，展开后照原 goTodoDetail 跳转；标题前玻璃珠，计数「N 笔」；data-* 不变 -->
+  <wxs module="sx">module.exports = { gap: function (s) { return s ? s.replace(getRegExp('\\s*×\\s*', 'g'), ' × ') : ''; } };</wxs>
+  <wxs module="sk">module.exports = { tone: function (t) { return (t || '').indexOf('确认') >= 0 ? 'd-e' : 'd-w'; } };</wxs>
+  <view class="s-stack {{sOpen ? 's-open' : ''}} {{sClose ? 's-close' : ''}}" wx:if="{{salesTodo.length}}">
+    <view class="s-card s-card-{{item.colorClass}} {{index === salesTodo.length - 1 ? 'fr' : 'bk'}}" wx:for="{{salesTodo}}" wx:key="go"
+          style="{{sOpen ? '' : (index === salesTodo.length - 1 ? 'margin-top:' + index * 80 + 'rpx' : 'top:' + index * 80 + 'rpx')}};z-index:{{index + 1}}"
+          bindtap="sTap" data-f="{{index === salesTodo.length - 1}}" data-go="{{item.go}}" data-from="{{item.dateFrom}}" data-to="{{item.dateTo}}"
+          data-items="{{item.items}}" data-n="{{item.n}}">
+      <view class="s-card-head">
+        <view class="s-dot {{sk.tone(item.title)}}"></view>
+        <view class="s-card-title">{{item.title}}</view>
+        <view class="s-card-count {{item.countColor}}">{{item.n}} 笔</view>
+      </view>
+      <view class="s-card-body">
+        <view class="s-card-row" wx:for="{{item.preview}}" wx:for-item="p" wx:key="party">
+          <text class="s-card-party">{{p.party}}</text>
+          <text class="s-card-info">{{p.info}}</text>
+        </view>
+        <view class="s-card-more" wx:if="{{item.more > 0}}">还有 {{item.more}} 条</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 最近流水 -->
+  <view class="s-recent" wx:if="{{!bootLoading && !bootErr && salesRecent.length}}">
+    <view class="s-sec-title">
+      <text>最近流水</text>
+      <text class="s-sec-more" bindtap="goAllFlow">全部 <text class="zf"></text></text>
+    </view>
+    <view class="gl nb2 s-flows"><view class="s-flow-row" wx:for="{{salesRecent}}" wx:key="code">
+      <view class="s-flow-left">
+        <text class="s-flow-arrow {{item.arrowClass}}">{{item.arrow}}</text>
+        <view class="s-flow-main">
+          <view class="s-flow-top">
+            <text class="s-flow-party">{{item.party}}</text>
+            <text class="s-flow-weight">{{item.weight}} 吨</text>
+          </view>
+          <view class="s-flow-bottom">
+            <text class="s-flow-spec">{{item.specLine}}</text>
+            <text class="s-flow-status {{item.statusClass}}" wx:if="{{item.status}}">{{item.status}}</text>
+          </view>
+        </view>
+      </view>
+    </view></view>
+  </view>
+
+  </block>
+
+  <block wx:if="{{showForm}}">
+  <!-- 10-10 wp2 P083：结果未明＝页内状态条（弹窗仍按共用层原样弹） -->
+  <view class="s-boot-err" wx:if="{{unknownBar}}">还没确认是否提交上</view>
+  <!-- 2026-09-24 第 1-2 批 F4（规格-F3F4 §81）：草稿恢复条（同提计划页） -->
+  <view class="dbar" wx:if="{{draftBar}}"><text class="dbar-t">{{draftBar}}</text><text class="dbar-b" bindtap="draftClear" aria-role="button">清除</text></view>
+  <view class="dbar" wx:if="{{undoBar}}"><text class="dbar-t">已清除</text><text class="dbar-b" bindtap="undoClear" aria-role="button">撤销</text></view>
+  <!-- 问044 拍照识别：入库登记，库管（含运维）才有入口，与原页同一判断（canIn）；识别条出来后入口让位给条上的「重拍」 -->
+  <ocr-entry wx:if="{{canIn && mode === 'in' && !fromSettle && !ocrSt}}" lite="{{lite}}" bind:pick="onOcrPick" />
+  <ocr-bar wx:if="{{canIn && mode === 'in' && !fromSettle && ocrSt}}" inner lite="{{lite}}" state="{{ocrSt}}" thumb="{{ocrThumb}}" title="{{ocrTitle}}" cnt="{{ocrCnt}}"
+           bind:cancel="ocrCancel" bind:retake="ocrRetake" bind:manual="ocrManual" bind:preview="ocrPreview" />
+  <view class="card basic-card {{mode === 'in' ? 'in-basic' : ''}}">
+    <!-- 销售渠道 / 回款方式 / 交货地区 三行同构：标签一条轴、段控右边界一条轴、行高一致。
+         原来渠道段控整宽贴页边、回款段控被标签推右、交货地区在卡里，三种排法三条左轴。 -->
+    <view class="field wide" wx:if="{{mode !== 'in'}}">
+      <text class="k">销售渠道</text>
+      <view class="fseg">
+        <view class="fs {{channel === 'internal' ? 'on' : ''}}" data-c="internal" bindtap="setChannel">对内保供</view>
+        <view class="fs {{channel === 'external' ? 'on' : ''}}" data-c="external" bindtap="setChannel">对外销售</view>
+      </view>
+    </view>
+    <view class="field wide" wx:if="{{mode !== 'in'}}">
+      <text class="k">回款方式</text>
+      <text class="v fixv" wx:if="{{!owners[ownerIdx].pt}}">先款后货</text>
+      <view class="fseg" wx:else>
+        <view class="fs {{payMode === 'credit' ? '' : 'on'}}" data-m="prepay" bindtap="setPayMode">先款后货</view>
+        <view class="fs warn {{payMode === 'credit' ? 'on' : ''}}" data-m="credit" bindtap="setPayMode">先货后款</view>
+      </view>
+    </view>
+    <picker range="{{freightLabels}}" value="{{fri}}" bindchange="onRegion" wx:if="{{mode !== 'in'}}">
+      <view class="field">
+        <text class="k">交货地区</text>
+        <view class="v">{{region}}</view>
+        <text class="arrow"><text class="zf"></text></text>
+      </view>
+    </picker>
+    <view class="field nou fplate ocf ocf-{{ocr.truck.st}} {{ocrSt === 'run' ? 'skr' : ''}} {{errKey === 'truck' ? 'err' : ''}} {{mode !== 'in' ? 'fp-half' : ''}}">
+      <text class="k">车牌号</text>
+      <ocr-tag inline m="{{ocr.truck}}" />
+      <!-- 2026-09-23 占位字统一（§85-3）：本文件 placeholder 只写字段名，不写举例 / 样例值 / 必填选填 / 规则说明 -->
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{truck}}" data-field="truck" bindinput="onField"
+             placeholder="车牌号" placeholder-class="ph" />
+    </view>
+    <!-- 2026-09-23 待办 5.3：车牌输完整后的建议行，点「带入」才填司机（不自动填） -->
+    <view class="thint" wx:if="{{truckHint && mode !== 'direct'}}"><view class="thl"><view class="thcopy"><view>{{truckHint.line1}}</view><view wx:if="{{truckHint.line2}}">{{truckHint.line2}}</view></view><text class="thb" bindtouchstart="useTruckHint">带入</text></view></view>
+    <!-- 直发（马超 2026-09-11）：业务经理直录，只填金额、规格、数量、项目地点、对方公司——提货通知单号、司机不要 -->
+    <view class="field nou f-ticket ocf ocf-{{ocr.ticketNo.st}} {{ocrSt === 'run' ? 'skr' : ''}}" wx:if="{{mode !== 'direct'}}">
+      <text class="k">{{m.ticketLabel}}</text>
+      <ocr-tag inline m="{{ocr.ticketNo}}" />
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{ticketNo}}" data-field="ticketNo" bindinput="onField"
+             placeholder="单号" placeholder-class="ph" />
+    </view>
+    <view class="field nou f-party ocf ocf-{{ocr.party.st}} {{errKey === 'party' ? 'err' : ''}} {{mode === 'direct' ? 'fp-full' : ''}}">
+      <text class="k">{{m.party}}</text>
+      <ocr-tag inline m="{{ocr.party}}" />
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{party}}" data-field="party" bindinput="onField"
+             placeholder="{{mode === 'out' ? '项目或客户' : '对方单位'}}" placeholder-class="ph" />
+    </view>
+    <sales-pick mru="{{mruSales}}" wx:if="{{isAdmin && mode !== 'in'}}" people="{{salesPeople}}" uid="{{salesUid}}" bind:change="onSalesPick" />
+    <block wx:if="{{mode === 'direct'}}">
+      <view class="field nou">
+        <text class="k">项目名称</text>
+        <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{projectName}}" data-field="projectName" bindinput="onField"
+               placeholder="项目名称" placeholder-class="ph" />
+      </view>
+      <view class="field nou {{errKey === 'address' ? 'err' : ''}}">
+        <text class="k">项目地点</text>
+        <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{address}}" data-field="address" bindinput="onField"
+               placeholder="项目地点" placeholder-class="ph" />
+      </view>
+    </block>
+    <view class="field nou f-driver" wx:if="{{mode !== 'direct'}}">
+      <text class="k">司机</text>
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{driver}}" data-field="driver" bindinput="onField"
+             placeholder="司机姓名" placeholder-class="ph" />
+    </view>
+    <picker class="f-warehouse" range="{{warehouses}}" value="{{whIndex}}" bindchange="onWarehouse" wx:if="{{mode !== 'direct'}}">
+      <view class="field">
+        <text class="k">库房</text>
+        <view class="v">{{warehouse}}</view>
+        <text class="arrow"><text class="zf"></text></text>
+      </view>
+    </picker>
+    <!-- 走查 G24：日期不给选到未来。选了明天，这张单在今天的流水、看板、收发存里整个消失，
+         月底对账才发现少一车（end 取今天，随页面每次显示刷新，别用模块加载时算死的那个） -->
+    <picker class="f-date" mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDateChange">
+      <view class="field">
+        <text class="k">{{m.dateLabel}}</text>
+        <view class="v">{{date}}</view>
+        <text class="arrow"><text class="zf"></text></text>
+      </view>
+    </picker>
+    <picker class="f-time" mode="time" value="{{opTime}}" bindchange="onTimeChange">
+      <view class="field last">
+        <text class="k">{{m.timeLabel}}</text>
+        <view class="v">{{opTime}}</view>
+        <text class="arrow"><text class="zf"></text></text>
+      </view>
+    </picker>
+  </view>
+
+
+  <!-- 2026-10-10 Pd P016：定稿 14 常用客户胶囊无小标签，删 -->
+  <scroll-view class="pills" scroll-x enable-flex wx:if="{{mode !== 'in' && recentParties.length}}">
+    <view class="pill2 segc {{party === item ? 'on' : ''}}" wx:for="{{recentParties}}" wx:key="*this"
+          data-p="{{item}}" bindtap="pickParty">
+      <view class="pdot"></view>{{item}}
+    </view>
+  </scroll-view>
+
+  <view class="items-head">
+    <view class="items-heading"><text class="items-title">货物明细</text><text class="grade" wx:if="{{mode === 'in'}}">{{grade}}</text></view>
+    <view class="items-head-metrics">
+      <view class="ihm-cell" wx:if="{{pcsOn}}"><text class="ihm-label">件数</text><text class="ihm-value">{{ocrCnt.gap ? '—' : totalPieces}}<text class="ihm-unit" wx:if="{{!ocrCnt.gap}}">件</text></text></view>
+      <view class="ihm-cell" wx:if="{{mode !== 'in' && totalSale > 0}}"><text class="ihm-label">金额</text><text class="ihm-value">{{totalSale}}<text class="ihm-unit">元</text></text></view>
+      <view class="ihm-cell prominent"><text class="ihm-label">吨数</text><text class="ihm-value">{{ocrCnt.gap ? '—' : totalWeight}}<text class="ihm-unit" wx:if="{{!ocrCnt.gap}}">吨</text></text></view>
+    </view>
+  </view>
+
+  <view class="card item" wx:for="{{items}}" wx:key="uid" wx:for-index="i">
+    <view class="item-top">
+      <text class="no">第 {{i + 1}} 项</text>
+      <text class="del-row" data-i="{{i}}" bindtap="delItem" wx:if="{{items.length > 1}}">删除</text>
+    </view>
+
+    <picker class="f-spec" range="{{specNames}}" value="{{item.specIndex}}" data-i="{{i}}" bindchange="onSpecChange">
+      <view class="field ocf ocf-{{ocr['rows_' + i + '_spec'].st}} {{errKey === 's' + i ? 'err' : ''}}">
+        <text class="k">规格</text>
+        <ocr-tag inline m="{{ocr['rows_' + i + '_spec']}}" />
+        <view class="v {{item.spec ? '' : 'ph'}}">{{sx.gap(item.spec) || '请选择'}}</view>
+        <text class="arrow"><text class="zf"></text></text>
+      </view>
+    </picker>
+
+    <view wx:if="{{!item.coil}}" class="field f-pc ocf ocf-{{ocr['rows_' + i + '_pieces'].st}} {{ocrSt === 'run' ? 'skr' : ''}}">
+      <text class="k">件数</text>
+      <ocr-tag inline m="{{ocr['rows_' + i + '_pieces']}}" />
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" type="number" value="{{item.pieces}}"
+             data-i="{{i}}" data-field="pieces" bindinput="onItemInput"
+             placeholder="件数" placeholder-class="ph" />
+      <text class="unit">件</text>
+    </view>
+
+    <view class="field f-wt ocf ocf-{{ocr['rows_' + i + '_weight'].st}} {{ocrSt === 'run' ? 'skr' : ''}} {{errKey === 'w' + i ? 'err' : ''}}">
+      <text class="k">理论重量</text>
+      <ocr-tag inline m="{{ocr['rows_' + i + '_weight']}}" />
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" type="digit" value="{{item.weight}}"
+             data-i="{{i}}" data-field="weight" bindinput="onItemInput"
+             placeholder="理论重量" placeholder-class="ph" />
+      <text class="unit">吨</text>
+    </view>
+
+    <view class="field f-price {{errKey === 'p' + i ? 'err' : ''}}" wx:if="{{mode !== 'in'}}">
+      <text class="k">销售单价</text>
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" type="digit" value="{{item.salePrice}}"
+             data-i="{{i}}" data-field="salePrice" bindinput="onItemInput"
+             placeholder="售价" placeholder-class="ph" />
+      <text class="unit">元/吨</text>
+    </view>
+    <view class="qhint" wx:if="{{mode !== 'in' && item.spec}}">
+      <block wx:if="{{item.suggest}}">
+        <text class="qs">建议售价 {{item.suggest}}（{{region}}）</text>
+        <text class="qfill" data-i="{{i}}" catchtap="fillSuggest">填入</text>
+      </block>
+      <text class="qno" wx:else>暂无建龙价，请先录入当日指导价</text>
+      <view class="qrec" wx:if="{{item.rec}}">
+        <view class="qrec-head"><text class="qrl {{item.rec.loss ? 'loss' : 'gain'}}">{{item.rec.loss ? '亏' : '赚'}} {{item.rec.margin}} 元/吨</text><text class="qrec-batch">荐批 {{item.rec.code}}</text></view>
+        <view class="qrd-metrics"><view class="qrd-cell"><text class="qrd-label">入库</text><text class="qrd-value">{{item.rec.date}}</text></view><view class="qrd-cell"><text class="qrd-label">进价</text><text class="qrd-value">{{item.rec.unitP}}<text class="qrd-unit">元/吨</text></text></view><view class="qrd-cell"><text class="qrd-label">余量</text><text class="qrd-value">{{item.rec.remain}}<text class="qrd-unit">吨</text></text></view></view>
+      </view>
+      <text class="qbelow" wx:elif="{{item.below}}">低于进货成本 {{item.cost}}，（无现货，按当期指导价估算）</text>
+    </view>
+
+    <view class="field last nou f-heat ocf ocf-{{ocr['rows_' + i + '_heat'].st}}" wx:if="{{mode !== 'direct'}}">
+      <text class="k">炉批号</text>
+      <ocr-tag inline m="{{ocr['rows_' + i + '_heat']}}" />
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{item.heat}}"
+             data-i="{{i}}" data-field="heat" bindinput="onItemInput"
+             placeholder="炉批号" placeholder-class="ph" />
+    </view>
+  </view>
+
+  <view class="add-item" bindtap="addItem"><text class="zp"></text> 添加货物</view>
+
+  <view class="card photo-card">
+    <view class="photo-head">
+      <text class="k">单据照片</text>
+      <!-- 2026-09-20：原来 :else 写「未上传将标记为缺少凭证」——**系统里根本没有这个标**。
+           去核三处：api:1605 只写 verified（拍了即已核实）；真后果是 api:6110 变成库管的一条
+           「入库单还没核实到货」待办；装订（api:6191）只数出库单，根本不看入库单。
+           §0.3「视觉错 ＝ 数据错」：说一个不存在的机制比啰嗦严重，先改这个。
+           fromSettle 那支留（服务端 api:1539 真拦），但改成直接说拦，不摆规则口气。 -->
+      <!-- 2026-09-23 待办 1.16 D12 曾删「不传的话这车货算没核实…」，§72 已回补这句（现在照常显示）；结算补录那支是真拦，照旧（2026-09-24 注释对齐现状，文字不动） -->
+    </view>
+    <view class="photos">
+      <view class="thumb" wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-src="{{item}}" bindtap="previewPhoto" aria-label="单据照片，点击查看大图" />
+        <view class="del" data-i="{{index}}" catchtap="delPhoto" aria-role="button" aria-label="删除这张照片"><text class="zx"></text></view>
+      </view>
+      <view class="thumb add-thumb" bindtap="addPhoto" wx:if="{{photos.length < 3}}" aria-role="button" aria-label="添加照片"><text class="zp"></text></view>
+    </view>
+    <!-- §18.3 第 1 条（2026-09-05）：备注并进这张卡。
+         照片和备注都是「这一单额外补充的东西」，是同一组；原来各占一张卡，
+         整页就成了四张框，超过 §13.2 说的「一屏一到两张」。现在正好三组：
+         基本信息 / 货物明细 / 凭证与备注。 -->
+    <view class="field last prmk nou">
+      <text class="k">备注</text>
+      <input adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeight" bindfocus="onInputFocus" cursor-spacing="100" class="v input" value="{{remark}}" data-field="remark" bindinput="onField"
+             placeholder="备注" placeholder-class="ph" />
+    </view>
+  </view>
+
+  <!-- 补录没传凭证：按钮先不亮、原因就写在按钮上（服务端 api:1539 本来就拦，别让他白点一次被拒）。
+       只对 fromSettle 这一支生效——现场登记可以后补，那一支照常能提交。 -->
+  <view class="dock" wx:if="{{showForm && formSeen}}" style="{{keyboardHeight ? 'bottom:' + (keyboardHeight + 8) + 'px' : ''}}">
+    <view class="sm smg">
+      <view class="smgc"><text class="smgl">总重 吨</text><view class="smb"><text class="smn">{{ocrCnt.gap ? '—' : totalWeight}}</text></view></view>
+      <view class="smgc"><text class="smgl">项数</text><text class="smgv">{{items.length}}</text></view>
+      <view class="smgc"><text class="smgl">登记人</text><text class="smgv">{{operator || '未填写'}}</text></view>
+    </view>
+    <button class="save {{mode}} {{fromSettle && !photos.length ? 'off' : ''}}" wx:if="{{showForm}}"
+            loading="{{saving}}" disabled="{{saving || invLoading || (fromSettle && !photos.length)}}" bindtap="save">
+      {{fromSettle && !photos.length ? '先拍一张凭证才能交' : '提交'}}
+    </button>
+  </view>
+  </block>
+
+  <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
+  <oksign id="ok" />
+</view>
+
+<!-- 销项发票导入弹层（2026-09-19 弹层化）：add 也渲染待办卡，同样就地开 -->
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />
+<!-- 进项发票核销弹层（2026-09-19 弹层化） -->
+<invoice-sheet show="{{ivOpen}}" can-write="{{ivWrite}}" bind:close="closeIv" bind:done="onIvDone" bind:gosettle="onIvGoSettle" />
+<!-- 结算对账弹层（2026-09-20 A 第一段）：进项票弹层里「去导入结算单」就地换成这个，
+     不再 reLaunch 去结算整页（reLaunch 清栈，回不来）。settle 整页保留不删。 -->
+<settle-sheet show="{{seOpen}}" can-write="{{seWrite}}" bind:close="closeSe" bind:done="onSeDone" />
+
+
+<!-- 到货通知单：2026-09-20 抽成 components/arrival-sheet（同一件事以前有两个界面：本页弹层 vs 待办跳流水页）。
+     from/to 是这批入库单的日期跨度（马超 2026-09-13 的口径），本页手点时为空＝退回今天。 -->
+<manualin-sheet wx:if="{{canManual}}" show="{{manualOpen}}" lite="{{lite}}" warehouses="{{warehouses}}" suppliers="{{manualSuppliers}}" bind:close="closeManual" bind:done="onManualDone" />
+<arrival-sheet show="{{arrOpen}}" from="{{arrFrom}}" to="{{arrTo}}" bind:close="closeArrival" bind:done="onArrivalDone" />
+
+<!-- 核实到货弹层（2026-09-20）：库管待办点开就是那一张单，不再是"去流水页自己找"。
+     detail:397 那个按钮保留不动——弹层是新增的近路，不是替换。 -->
+<inbound-hold-sheet show="{{ihOpen}}" list="{{ihList}}" bind:close="closeHold" bind:done="onVerifyDone" />
+
+<lookup-sheet show="{{lkOpen}}" bind:close="closeLookup" />
+
+<!-- 问1015／问1027 入库提交前确认：单位大块＋规格｜吨，确认后才提交 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{cfOpen}}" title="{{cfKind === 'out' ? '确认出库' : '确认入库'}}" has-foot="{{false}}" bind:close="cfBack">
+  <inconfirm kind="{{cfKind}}" unit="{{cfUnit}}" rows="{{cfRows}}" busy="{{saving}}" lite="{{lite}}" bind:back="cfBack" bind:ok="cfOk" />
+</sheet>
+

@@ -43,9 +43,12 @@ function order(o) { return Object.assign({ mode: 'out', voided: false, items: []
      '补单后：仍显示已标记（不自动改）+ 提示有新增（3 现在 / 2 标记时）：' + JSON.stringify(r.data.out));
 
   // ④ 运维撤销 → 留痕（history 有 mark + unmark），状态回未标记
+  // 问1004-51 起装订标记按账本分（_id＝年月_类型_账本）：运维的账本是「all」，不是库管标的「self」那本——运维撤库管那本被拒，库管撤自己标的那本成功
   as('o-a'); r = await api.main({ action: 'unmarkBinder', ym: '2026-09', type: 'out' });
-  ok(r.ok, '运维撤销出库单本装订标记成功');
-  const mk = S.binder_marks.find(x => x._id === '2026-09_out');
+  ok(r.ok === true, '问1300-18：运维跟所选账（未切＝自营），和库管同一本自营账——运维撤库管标的那本成功');
+  as('o-k'); r = await api.main({ action: 'unmarkBinder', ym: '2026-09', type: 'out' });
+  ok(r.ok === false && /还没标过/.test(String(r.msg)), '已撤过：库管再撤被拒');
+  const mk = S.binder_marks.find(x => x._id === '2026-09_out_self');
   ok(mk && mk.marked === false && Array.isArray(mk.history) && mk.history.length === 2
      && mk.history[0].action === 'mark' && mk.history[1].action === 'unmark',
      '撤销留痕：history 记了 mark→unmark 两条：' + JSON.stringify(mk && mk.history.map(h => h.action)));

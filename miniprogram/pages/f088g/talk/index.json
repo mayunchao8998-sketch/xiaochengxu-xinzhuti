@@ -1,0 +1,6 @@
+{
+  "usingComponents": {
+    "fade-blur": "/components/fade-blur/index"
+  },
+  "navigationBarTitleText": "话术草稿"
+}

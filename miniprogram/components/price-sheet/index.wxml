@@ -1,0 +1,20 @@
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="补价" sub="{{code}}" mask-close="{{false}}" confirm-close="{{dirty}}" bind:close="onClose">
+  <view class="ps-head">
+    <text class="ps-hk ps-spec">规格</text>
+    <text class="ps-hk ps-w">计划（吨）</text>
+    <text class="ps-hk ps-p">单价（元/吨）</text>
+  </view>
+  <view class="ps-row" wx:for="{{list}}" wx:key="spec">
+    <text class="ps-spec ps-v">{{item.disp}}</text>
+    <text class="ps-w ps-v">{{item.w}}</text>
+    <input class="ps-in" type="digit" value="{{item.price}}" data-i="{{index}}" bindinput="onInput" placeholder="单价" />
+  </view>
+  <view class="ps-sum">
+    <view class="ps-c"><text class="ps-ck">合计（吨）</text><text class="ps-cv">{{sumW}}</text></view>
+    <view class="ps-c"><text class="ps-ck">金额（元）</text><text class="ps-cv">{{sumAmt || '—'}}</text></view>
+  </view>
+  <view slot="foot" class="ps-foot">
+    <view class="ps-btn ghost" bindtap="onClose" aria-role="button">取消</view>
+    <view class="ps-btn main {{ready && !busy ? '' : 'off'}}" bindtap="onSubmit" aria-role="button">提交，等领导确认</view>
+  </view>
+</sheet>

@@ -1,0 +1,56 @@
+{
+ "说明": "问1091-07：每条反证登记：拦在哪一层、撤闸自检的凭据、末行格式。revgate.js 逐条跑并核。新增反证卷必须在此登记。",
+ "entries": [
+  {
+   "drill": "lab/d2480_r44_fixes.js",
+   "issue": "问1081-38-36",
+   "layer": "工具描述层＋选工具词表层＋程序硬拦",
+   "revert": "mutants 逐个撤，必须各自变红",
+   "tail": "反证 (\\d+)/(\\d+) 全红",
+   "same": true
+  },
+  {
+   "drill": "lab/d7911_q1091_05_descwatch.js",
+   "issue": "问1091-05",
+   "layer": "收尾程序闸",
+   "revert": "MUTS 逐条放松，必须有断言变红",
+   "tail": "共 \\d+ 项，通过 \\d+，失败 0"
+  },
+  {
+   "drill": "lab/d7912_q1081_38_25_29_cases.js",
+   "issue": "问1081-38-25～29",
+   "layer": "判分器层",
+   "revert": "每条含一份必须红的错答案",
+   "tail": "共 \\d+ 项，通过 \\d+，失败 0"
+  },
+  {
+   "drill": "lab/d7913_q1081_38_30.js",
+   "issue": "问1081-38-30",
+   "layer": "判分器层",
+   "revert": "每条含一份必须红的错答案；系统侧撤闸见头注",
+   "tail": "共 \\d+ 项，通过 \\d+，失败 0"
+  },
+  {
+   "drill": "lab/d7914_q1091_06_narrow.js",
+   "issue": "问1091-06",
+   "layer": "选工具词表层",
+   "revert": "4 个变体，各自至少一项红",
+   "tail": "反证 (\\d+)/(\\d+) 全红",
+   "same": true
+  },
+  {
+   "drill": "lab/d7915_q1091_07_cloneclean.js",
+   "issue": "问1091-07",
+   "layer": "收尾程序核",
+   "revert": "撤闸变体抓不到残留，正脚本必须不同",
+   "tail": "共 \\d+ 项，通过 \\d+，失败 0"
+  },
+  {
+   "drill": "lab/d7908_q907_export.js",
+   "issue": "问907",
+   "layer": "服务端导出程序",
+   "revert": "Q907_UNDO=iso|tax|fifo|tpl|rate|s3|price 各自重跑必须红",
+   "tail": "结果：✅ 全过（共 \\d+ 条）"
+  }
+ ]
+}

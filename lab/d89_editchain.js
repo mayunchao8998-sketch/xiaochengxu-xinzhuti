@@ -9,7 +9,7 @@ const exp = load('cloudfunctions/export/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
 const call = async (openid, ev) => { as(openid); return await api.main(ev); };
-const snap = o => JSON.stringify(Object.assign({}, o, { logs: undefined }));
+const snap = o => JSON.stringify(Object.assign({}, o, { logs: undefined, rev: undefined, reqId: undefined, lastReqId: undefined, doneReqId: undefined, reqTrail: undefined, doneReqs: undefined }));   // 2026-09-25 5as 50d：演练默认带编号以后，单上多了提交编号记账（F11），也不算单据内容   // 2026-09-24 第 1-2 批 F12：rev 是版本号（每次写 +1），不算单据内容
 
 function seed(sealed) {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
@@ -28,7 +28,7 @@ function seed(sealed) {
   S.orders = [
     { _id: 'in1', code: 'RK-1', mode: 'in', voided: false, date: '2026-09-01', verified: true, totalWeight: 100,
       items: [{ spec: 'Φ16×9000', weight: 100, pieces: 40, settled: true, costPrice: 3000, costAmount: 300000 }] },
-    { _id: 'o25', code: 'SJTH-202609-025', ticketNo: 'SJTH-202609-025', mode: 'out', voided: false, date: '2026-09-17',
+    { _id: 'o25', code: 'SJTH-202609-025', ticketNo: 'SJTH-202609-025', mode: 'out', wxStatus: 'done', voided: false, date: '2026-09-17',
       party: '山西立昂钢铁有限公司', salesOpenid: 'o-s', salesManager: '李杰', channel: 'external', payStatus: 'paid',
       truck: '晋L65333', driver: '段冲', driverPhone: '13850000012', driverIdNo: '142623199001015206',
       exported: true, exportBy: '库管', planId: 'pl25', wbRequired: true,

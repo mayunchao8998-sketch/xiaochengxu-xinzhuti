@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "待我确认",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "bookbar": "/components/bookbar/index",
+    "skel": "/components/skel/index",
+    "loss-confirm": "/components/loss-confirm/index",
+    "xsheet": "/components/xsheet/index"
+  }
+}

@@ -1,0 +1,48 @@
+{
+ "说明": "云函数白名单（preflight【七十五】WL）：cloudfunctions/ 一级目录只许是 functions 里这些，多一个、少一个、名字不是纯 ASCII 字母数字下划线都红。placeholders 是本机微信开发者工具按云端函数列表建的空目录（git 不跟踪），必须保持为空，里面有任何文件就红；没登记的空目录照红。 10-03（【七十五】F1，LOCK）：active 是天天改、不锁的函数；functions 里不在 active 的（migrate* 一次性迁移）整个目录逐文件锁 sha256 在 locked，改一个字、多一个 / 少一个文件都红，真要改先同步改这里；active 缺了也红。",
+ "functions": [
+  "ai",
+  "aitrade",
+  "api",
+  "briefDesk",
+  "dailyExportMail",
+  "expertIngest",
+  "export",
+  "marketBrief",
+  "migrateCompanyKey0923",
+  "migrateLineIds0924",
+  "migrateOrgUnit0923",
+  "migrateSalesOwner0923",
+  "settle"
+ ],
+ "placeholders": [
+  "checkShort",
+  "fixLA105",
+  "fixliang0904"
+ ],
+ "active": [
+  "ai",
+  "aitrade",
+  "api",
+  "briefDesk",
+  "dailyExportMail",
+  "expertIngest",
+  "export",
+  "marketBrief",
+  "settle"
+ ],
+ "locked": {
+  "migrateCompanyKey0923/config.json": "4cb20fec2b6399a75ac63dc1c37266613c07c9bf942bb1299aefd08faeec70f6",
+  "migrateCompanyKey0923/index.js": "24cd0c3ac3588d73c404673436432458b3ebf39f6ef24fd152c8ab22eb0f50f4",
+  "migrateCompanyKey0923/package.json": "63cbd6ed184e2326f978cffc39f54fea5a248dec2be3acd37e5bee32584df50a",
+  "migrateLineIds0924/config.json": "4cb20fec2b6399a75ac63dc1c37266613c07c9bf942bb1299aefd08faeec70f6",
+  "migrateLineIds0924/index.js": "028ee1be1f1cd0d46a5c526b0e2d6fe941bce3bd697aff781db296e80da4a9a1",
+  "migrateLineIds0924/package.json": "7973f929ac25a4ebb78eea94c562c8cf1bf3a867f0863d5281601f0ca8cf7391",
+  "migrateOrgUnit0923/config.json": "4cb20fec2b6399a75ac63dc1c37266613c07c9bf942bb1299aefd08faeec70f6",
+  "migrateOrgUnit0923/index.js": "b80108f42597fa494e09dd0822554df6d5d293daec98228c85ba4e725075d948",
+  "migrateOrgUnit0923/package.json": "53b385244d59280a2ea305ec1b72bc521eff7dd24620a2b8fb0a4df6afe24eaf",
+  "migrateSalesOwner0923/config.json": "4cb20fec2b6399a75ac63dc1c37266613c07c9bf942bb1299aefd08faeec70f6",
+  "migrateSalesOwner0923/index.js": "61cabaeb4bbc17be066d13f8bd68abe5b79648c57e668443daf3dc6d551b2d3c",
+  "migrateSalesOwner0923/package.json": "a4644c09eeb3077115e75b721637f62af25ae4c9a065a4d2145ce489576e20d3"
+ }
+}

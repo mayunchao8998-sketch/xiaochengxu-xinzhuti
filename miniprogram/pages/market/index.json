@@ -1,1 +1,1 @@
-{ "navigationBarTitleText": "行情详情", "usingComponents": {} }
+{ "navigationBarTitleText": "行情详情", "usingComponents": { "emptydraw": "/components/emptydraw/index" } }

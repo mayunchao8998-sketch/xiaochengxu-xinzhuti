@@ -1,0 +1,28 @@
+2026-10-07 本机额度只读访问路径检查（没有读取密钥值，没有数据库写入或部署）
+
+command -v tcb / cloudbase / tccli：均无可执行程序。
+@cloudbase/node-sdk：根目录、tools、cloudfunctions/api 均无法解析。
+@cloudbase/cli：根目录、tools、cloudfunctions/api 均无法解析。
+TENCENTCLOUD_SECRETID / TENCENTCLOUD_SECRETKEY：仅检测存在性，均 absent。
+
+/Applications/wechatwebdevtools.app/Contents/MacOS/cli islogin
+退出码 0，末段原文：
+{"login":true}
+✔ islogin
+
+/Applications/wechatwebdevtools.app/Contents/MacOS/cli cloud env list --project /private/tmp/codex-claude-finish-20261007
+退出码 0，末段原文：
+✔ query env list
+* cloud1-d8gm4yyok2f032df9
+
+cli cloud --help 公开命令仅 env / functions。
+cli cloud env --help 仅 list。
+cli cloud functions --help 提供 list/info/deploy/inc-deploy/download，没有数据库读取或函数调用命令。
+未调用 deploy/inc-deploy/download。
+
+miniprogram/app.js:13 为 wx.cloud.init({ traceUser: true })，没有显式环境ID；因此环境列表可确认访问环境，不能单凭此确认截图运行时的默认环境。
+tools/cust_ledger_check.js:117-123 的 initDb 只接受显式环境ID和两个只读子账号环境变量；不会自动复用开发者工具登录会话。
+
+现成数据库聚合命令：node tools/fund_config_readonly.js --env cloud1-d8gm4yyok2f032df9
+前提：tools 的锁定SDK依赖已安装，并由本机安全注入只读子账号凭据；当前前提不具备，未发数据库请求。
+可继续使用已经登录的微信开发者工具原生云开发控制台查看 millstock/CONFIG；只记录 fundLimit、批次数、正数/待核计数与总额，不导出经办人、凭证或其他PII。

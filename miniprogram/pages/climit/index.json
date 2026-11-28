@@ -4,6 +4,7 @@
   "enablePullDownRefresh": true,
   "usingComponents": {
     "oksign": "/components/oksign/index",
-    "brandload": "/components/brandload/index"
+    "skel": "/components/skel/index",
+    "sheet": "/components/sheet/index"
   }
 }

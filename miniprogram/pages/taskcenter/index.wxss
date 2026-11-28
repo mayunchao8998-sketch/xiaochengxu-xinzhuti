@@ -1,0 +1,247 @@
+/* 2026-10-12 任务中心（照定稿预览 25-任务中心-A，逐块对 _src/25-任务中心-A.html；1px = 2rpx；底色用页面实机底色，不带手机框光斑） */
+.page{min-height:100vh;box-sizing:border-box;padding:8rpx 32rpx calc(48rpx + env(safe-area-inset-bottom));background:transparent;color:var(--sand-12);}
+/* 玻璃：噪点 + 渐变 + blur(18px) saturate(1.7) + 内高光（预览 .gl） */
+.gl{position:relative;border-radius:32rpx;margin-top:16rpx;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMjAnIGhlaWdodD0nMTIwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nLjknIG51bU9jdGF2ZXM9JzInIHN0aXRjaFRpbGVzPSdzdGl0Y2gnLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9JzAgMCAwIDAgLjI1IDAgMCAwIDAgLjI1IDAgMCAwIDAgLjI1IDAgMCAwIC4wNiAwJy8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9JzEwMCUnIGhlaWdodD0nMTAwJScgZmlsdGVyPSd1cmwoI24pJy8+PC9zdmc+"), linear-gradient(180deg, rgba(255,255,255,.46), rgba(255,255,255,.22));border:2rpx solid var(--white-a8);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+/* PURE-OK 玻璃卡上沿高光（同其他玻璃卡） */
+.gl::after{content:'';position:absolute;left:0;right:0;top:0;height:42%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none;}
+/* 红染玻璃（预览 .gr） */
+.gl.gr{background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPScxMjAnIGhlaWdodD0nMTIwJz48ZmlsdGVyIGlkPSduJz48ZmVUdXJidWxlbmNlIHR5cGU9J2ZyYWN0YWxOb2lzZScgYmFzZUZyZXF1ZW5jeT0nLjknIG51bU9jdGF2ZXM9JzInIHN0aXRjaFRpbGVzPSdzdGl0Y2gnLz48ZmVDb2xvck1hdHJpeCB2YWx1ZXM9JzAgMCAwIDAgLjI1IDAgMCAwIDAgLjI1IDAgMCAwIDAgLjI1IDAgMCAwIC4wNiAwJy8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9JzEwMCUnIGhlaWdodD0nMTAwJScgZmlsdGVyPSd1cmwoI24pJy8+PC9zdmc+"), linear-gradient(180deg,rgba(190,104,90,.36),rgba(176,88,72,.18));border-color:var(--red-a3);box-shadow:var(--sh-glass),var(--sh-sheet);}
+/* 五格数格：高 58px 圆角 16px，间距 6px；标签 11px 在上、数 21px 在下 */
+.strip{display:flex;gap:16rpx;margin-top:16rpx;}
+.tile{flex:1;height:104rpx;margin-top:0;border-radius:52rpx;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.tile .tl{font-size:var(--fs-1);font-weight:600;color:var(--sand-11);}
+.tile .tn{font-size:var(--fs-4);font-weight:400;line-height:1.15;margin-top:8rpx;}
+.tile.on{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.66));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+/* PURE-OK 选中格上沿高光 */
+.tile.on .tl{color:var(--sand-12);font-weight:600;}
+.tile.er .tl,.tile.er .tn{color:var(--red);}
+.tile.er.on{box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.gh{display:flex;align-items:center;padding:32rpx 32rpx 16rpx;}
+.gt{font-size:var(--fs-2);font-weight:600;margin-left:16rpx;}
+.gn{margin-left:auto;font-size:var(--fs-1);font-weight:600;color:var(--sand-11);}
+/* 类型色（预览 .t-*；color-mix 换算成定值，wxss 不依赖 color-mix） */
+.t-plan{--m:#8E9964;--d:#3E4800;--m45:rgba(142,153,100,.45);--m80:rgba(142,153,100,.8);--dn:#B0B892;--cu:#8B9166;--ct:#A7AF86;--cb:#7D8758;}
+.t-io{--m:#B9846B;--d:#683012;--m45:rgba(185,132,107,.45);--m80:rgba(185,132,107,.8);--dn:#CEA997;--cu:#A48371;--ct:#C89F8C;--cb:#A3745E;}
+.t-set{--m:#57A19C;--d:#004D4A;--m45:rgba(87,161,156,.45);--m80:rgba(87,161,156,.8);--dn:#89BDBA;--cu:#669492;--ct:#7CB6B2;--cb:#4D8E89;}
+.t-app{--m:#9789BB;--d:#49366B;--m45:rgba(151,137,187,.45);--m80:rgba(151,137,187,.8);--dn:#B6ACCF;--cu:#9286A6;--ct:#AEA3CA;--cb:#8579A5;}
+.t-inv{--m:#7993C1;--d:#274172;--m45:rgba(121,147,193,.45);--m80:rgba(121,147,193,.8);--dn:#A1B3D4;--cu:#7D8DAA;--ct:#96ABCF;--cb:#6A81AA;}
+.t-quo{--m:#A88F5C;--d:#563E00;--m45:rgba(168,143,92,.45);--m80:rgba(168,143,92,.8);--dn:#C2B18D;--cu:#9A8B66;--ct:#BBA880;--cb:#947E51;}
+/* 类型图标：染色方块里的线形图标，定稿图的 symbol 原样（stroke 2、round） */
+.ci{flex:none;width:68rpx;height:68rpx;border-radius:24rpx;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-right:24rpx;background:linear-gradient(180deg,var(--ct),var(--cb));border:2rpx solid var(--white-a8);box-shadow:var(--sh-glass),var(--sh-float);}
+.ci::before{content:'';position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));}
+.ci::after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;border-radius:inherit;box-shadow:var(--sh-glass);}
+.ci.s{width:60rpx;height:60rpx;border-radius:16rpx;margin-right:24rpx;}
+.gi{position:relative;z-index:1;width:36rpx;height:36rpx;background-size:100% 100%;background-repeat:no-repeat;filter:drop-shadow(0 2rpx 2rpx rgba(0,0,0,.25));}
+.ci.s .gi{width:32rpx;height:32rpx;}
+.ic-doc{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTcgM2g3bDQgNHYxNEg3eiIvPjxwYXRoIGQ9Ik0xNCAzdjRoNE0xMCAxMmg1TTEwIDE2aDUiLz48L3N2Zz4=");}
+.ic-truck{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgN2gxMXY5SDN6TTE0IDEwaDRsMyAzdjNoLTciLz48Y2lyY2xlIGN4PSI3LjUiIGN5PSIxNy41IiByPSIxLjgiLz48Y2lyY2xlIGN4PSIxNyIgY3k9IjE3LjUiIHI9IjEuOCIvPjwvc3ZnPg==");}
+.ic-scale{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDR2MTZNNSAyMGgxNE02IDhoMTJNNiA4bC0zIDZhMyAzIDAgMDA2IDB6TTE4IDhsLTMgNmEzIDMgMCAwMDYgMHoiLz48L3N2Zz4=");}
+.ic-check{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDNsNyAzdjVjMCA1LTMgOC03IDEwLTQtMi03LTUtNy0xMFY2eiIvPjxwYXRoIGQ9Ik05IDEybDIuMiAyLjJMMTUgMTAiLz48L3N2Zz4=");}
+.ic-box{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgOGw5LTQgOSA0LTkgNHpNMyA4djhsOSA0IDktNFY4TTEyIDEydjgiLz48L3N2Zz4=");}
+.ic-tag{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgMTJWNGg4bDEwIDEwLTggOHoiLz48Y2lyY2xlIGN4PSI3LjUiIGN5PSI4LjUiIHI9IjEuMyIvPjwvc3ZnPg==");}
+.ic-pen{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTQgMjBsMS00TDE2IDVsMyAzTDggMTl6TTE0IDdsMyAzIi8+PC9zdmc+");}
+/* 红点 / 圆点（预览 .dot） */
+.dot{flex:none;width:18rpx;height:18rpx;border-radius:50%;--c1:#A9C6B4;--c2:#4F7360;--gl:rgba(111,140,123,.45);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 16%,rgba(255,255,255,0) 17%), radial-gradient(circle at 50% 55%,var(--c1),var(--c2));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);}
+.dot.e{--c1:#D78A7B;--c2:#A5483C;--gl:rgba(176,88,72,.55);}
+/* 归属章（预览 .own） */
+.own{flex:none;display:inline-flex;align-items:center;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;box-sizing:border-box;}
+/* 数格（预览 .ng / .gc）：标签在上、数字在下，列间细线 */
+.ng{display:flex;flex-wrap:wrap;row-gap:16rpx;}
+/* 问113-H：≤4 格列宽按内容分配（预览 P4 处理②），标签整行不折行 */
+.gc{flex:1 1 auto;padding:0 8rpx;display:flex;flex-direction:column;align-items:center;}
+.gc + .gc{border-left:1rpx solid var(--sand-a5);}
+/* 问113-H：5～6 格一行 3 列、多的排第二行；每格等宽所以两行列对齐，每行首格不带分隔线 */
+.ng.w3 .gc{flex:0 0 33.3333%;box-sizing:border-box;}
+.ng.w3 .gc:nth-child(3n+1){border-left:0;}
+.ck{font-size:var(--fs-1);color:var(--sand-10);white-space:nowrap;}
+.cv{margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--sand-12);white-space:nowrap;}
+.cu{text-decoration:none;font-size:var(--fs-1);font-weight:400;color:var(--sand-10);margin-left:8rpx;}
+/* 步骤条（预览 .stp）：高 6px 间距 4px；走过的取类型色，当前取深色带光 */
+.stp{display:flex;gap:8rpx;height:12rpx;}
+.sg{flex:1;border-radius:8rpx;background:rgba(60,66,72,.13);box-shadow:var(--sh-glass);}
+.sg.dn{background:linear-gradient(180deg,var(--dn),var(--m));box-shadow:var(--sh-glass);}
+.sg.cu{background:linear-gradient(180deg,var(--cu),var(--d));box-shadow:var(--sh-glass),var(--sh-float);}
+/* 深绿胶囊钮（预览 .pill） */
+.pill{position:relative;overflow:visible;display:inline-flex;align-items:center;font-size:var(--fs-2);font-weight:600;color:var(--sand-1);text-shadow:var(--ts-dark);white-space:nowrap;background:linear-gradient(180deg,rgba(98,128,112,.96),rgba(48,74,60,.96));box-shadow:var(--sh-glass),var(--sh-float);}
+.pill::before{content:'';position:absolute;left:2rpx;right:2rpx;top:2rpx;height:48%;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));}
+.pill .pb{position:relative;font-weight:600;}
+.pill .ar{position:relative;font-size:var(--fs-3);margin-left:8rpx;}
+.pill.s{font-size:var(--fs-1);}
+.pill:active{opacity:.8;}
+.l1{display:flex;align-items:center;}
+.mx{flex:1;min-width:0;}
+.stl{flex:1;min-width:0;font-size:var(--fs-1);font-weight:600;color:var(--d);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.l3{display:flex;align-items:center;justify-content:space-between;}
+/* 该我办首条：全信息卡 */
+.c1{border-radius:44rpx;padding:32rpx;margin-bottom:24rpx;}
+.c1 .ci{margin-right:24rpx;}
+.c1 .tp{flex:1;font-size:var(--fs-1);font-weight:600;color:var(--sand-11);}
+.c1 .sp{font-size:var(--fs-4);font-weight:600;margin-top:8rpx;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.c1 .pt{font-size:var(--fs-1);color:var(--sand-11);margin-top:16rpx;display:flex;align-items:center;min-width:0;white-space:nowrap;}
+.c1 .ng{margin-top:24rpx;padding:16rpx 0;border-top:1rpx solid var(--sand-a6);border-bottom:1rpx solid var(--sand-a6);}
+.c1 .stp{margin-top:24rpx;}
+.c1 .l3{margin-top:24rpx;}
+/* 紧凑卡 */
+.c2{border-radius:32rpx;padding:24rpx 32rpx;margin-bottom:16rpx;}
+.sp.s{font-size:var(--fs-3);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sp.s .sm{font-size:var(--fs-1);font-weight:600;color:var(--sand-11);margin-right:16rpx;}
+.pt.s{font-size:var(--fs-1);color:var(--sand-11);margin-top:8rpx;display:flex;align-items:center;min-width:0;white-space:nowrap;}
+.tnr{flex:none;margin-left:16rpx;text-align:right;}
+.tnr .tb{font-size:var(--fs-3);font-weight:600;}
+.tnr .tu{font-size:var(--fs-1);font-weight:400;color:var(--sand-10);margin-left:8rpx;}
+.tnr .td{font-size:var(--fs-1);color:var(--sand-10);margin-top:8rpx;}
+.c2 .stp.s{margin-top:16rpx;height:10rpx;}
+.c2 .l3{margin-top:16rpx;}
+.c2 .own{margin-left:16rpx;}
+/* 有异常 */
+.ex{border-radius:32rpx;padding:24rpx 32rpx;margin-bottom:16rpx;}
+.ex .gc{flex:none;margin-left:16rpx;align-items:flex-end;}
+.ex .rs{display:flex;align-items:center;margin-top:16rpx;font-size:var(--fs-1);font-weight:600;color:var(--red);}
+.ex .rs text{margin-left:16rpx;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ex .l3{margin-top:16rpx;}
+/* 2026-10-16 N01b/N02b 运维专属卡（照 _src 预览 .tk）：染色玻璃，标题行＋数格＋底行 */
+.ox{border-radius:44rpx;padding:24rpx 32rpx;margin-bottom:24rpx;}
+.ox.am{background:linear-gradient(165deg,rgba(176,136,58,.24),rgba(255,255,255,.40) 62%);box-shadow:var(--sh-glass),var(--sh-sheet);}
+.ox .ot{display:flex;align-items:center;}
+.ox .otx{margin-left:16rpx;font-size:var(--fs-2);font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ox .otm{flex:none;font-size:var(--fs-1);color:var(--sand-11);font-variant-numeric:tabular-nums;}
+.ox .og{margin-top:16rpx;padding:16rpx 0 8rpx;}
+.ox .cv{font-size:var(--fs-4);font-variant-numeric:tabular-nums;}
+.ox .cv.ov{color:var(--red);}
+.ox.am .cv.ov{color:var(--warnfg);}
+.ox .cs{font-size:var(--fs-1);color:var(--sand-10);margin-top:8rpx;}
+.ox .l3{margin-top:16rpx;}
+.ox .ofs{font-size:var(--fs-1);color:var(--sand-11);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pb2{flex:none;display:inline-flex;align-items:center;justify-content:center;height:64rpx;padding:0 32rpx;border-radius:32rpx;font-size:var(--fs-2);font-weight:600;color:var(--sand-12);background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.52));border:2rpx solid var(--white-a10);box-shadow:var(--sh-glass),var(--sh-float);}
+/* PURE-OK 按钮上沿高光 */
+.dot.a{--c1:#E0BE7C;--c2:#B0883A;--gl:rgba(176,136,58,.55);}
+.lite .ox.am{background:#F2EBDD;box-shadow:none;}
+.lite .pb2{background:#FAFAF8;box-shadow:none;border:1rpx solid var(--sand-6);}
+.lite .ox .cv.ov{color:var(--sand-12);}
+/* 折叠成条的其余分组 */
+.bar{display:flex;align-items:center;height:100rpx;padding:0 32rpx;border-radius:32rpx;margin-bottom:16rpx;}
+.bn{margin-left:24rpx;font-size:var(--fs-2);font-weight:600;flex:1;}
+.bc{font-size:var(--fs-3);font-weight:600;margin-left:auto;}
+.chev{margin-left:8rpx;font-size:var(--fs-4);line-height:1;font-weight:400;color:var(--sand-10);}
+.emp{text-align:center;padding-top:192rpx;}
+.emp.sm{padding:64rpx 0;}
+.emp .tt{font-size:var(--fs-3);font-weight:600;color:var(--ink2);}
+.emp.fail{min-height:100vh;box-sizing:border-box;padding-top:304rpx;}
+.more{text-align:center;padding:8rpx 0 24rpx;}
+.bt{display:inline-flex;align-items:center;height:60rpx;margin-top:32rpx;padding:0 32rpx;border-radius:999rpx;font-size:var(--fs-2);font-weight:600;color:var(--sand-12);background:rgba(255,255,255,.85);box-shadow:var(--sh-glass),var(--sh-float);}
+/* PURE-OK 按钮上沿高光 */
+/* 低端机降级（预览 .lite）：玻璃换不透明近似色，去模糊去阴影去高光，结构不变 */
+.lite .gl{background:#FAF8F4;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:2rpx solid var(--sand-6);}
+.lite .gl::after,.lite .ci::before,.lite .ci::after,.lite .pill::before{display:none;}
+.lite .gl.gr{background:#F0D6CF;border-color:var(--red-6);}
+.lite .tile.on{background:#FEFEFC;box-shadow:var(--sh-ring);}
+.lite .ci{background:var(--d);border:0;box-shadow:none;}
+.lite .gi{filter:none;}
+.lite .pill{text-shadow:none;}
+.lite .dot{background:var(--c2);box-shadow:none;color:var(--cel-ink);}
+.lite .sg.dn{background:var(--m);box-shadow:none;}
+.lite .sg.cu{background:var(--d);box-shadow:none;}
+.lite .bglow{display:none;}
+.page.lite{background:#FAFAF8;}
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 26 视觉对齐：›箭头视觉重心上提 1rpx */
+.ar{position:relative;top:-1rpx;}
+.chev{position:relative;top:-1rpx;}
+/* 10-17 间距：视觉 64/56rpx 的胶囊热区撑到 88rpx（竖向伪元素，不改视觉） */
+.pill::after,.pb2::after{content:'';position:absolute;left:0;right:0;top:50%;height:88rpx;transform:translateY(-50%);border:none;}
+.pb2{position:relative;}
+/* ==== 问088 L392 我让 AI 盯的｜系统自动的、L393 AI 多步任务清单（照预览 L392/L393；1px = 2rpx） ==== */
+.pc{position:relative;display:inline-flex;align-items:center;justify-content:center;height:64rpx;padding:0 32rpx;border-radius:32rpx;font-size:var(--fs-2);color:var(--in);white-space:nowrap;flex-shrink:0;background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.56));box-shadow:var(--sh-glass),var(--sh-float);}
+/* PURE-OK 胶囊上沿高光 */
+.pc::after{content:'';position:absolute;left:-8rpx;right:-8rpx;top:50%;height:88rpx;transform:translateY(-50%);}
+.pc.cel{color:var(--cel-ink);font-weight:600;background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.pc.dim{opacity:.45;}
+.pc:active{opacity:.8;}
+.seg{margin:16rpx 0;}
+.bdg{display:inline-flex;align-items:center;height:64rpx;padding:0 24rpx;border-radius:32rpx;font-size:var(--fs-1);font-weight:600;color:var(--cel-ink);flex-shrink:0;position:relative;background:linear-gradient(158deg,rgba(92,170,172,.30) 0%,rgba(66,146,150,.15) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring);}
+.bdg::after{content:'';position:absolute;left:0;right:0;top:50%;height:88rpx;transform:translateY(-50%);}
+.lite .pc{background:#FAFAF8;box-shadow:none;border:1rpx solid var(--sand-a6);}
+.lite .pc.cel,.lite .bdg{background:#CDE5E4;border:0;box-shadow:var(--sh-ring);}
+.tile2{display:flex;gap:16rpx;margin-top:16rpx;}
+.tl2{flex:1;height:112rpx;margin-top:0;border-radius:32rpx;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.tl2 .tl{font-size:var(--fs-1);font-weight:600;color:var(--sand-11);}
+.tl2 .tn{font-size:var(--fs-4);font-weight:600;margin-top:8rpx;}
+.gh2{padding:32rpx 32rpx 8rpx;font-size:var(--fs-2);font-weight:600;color:var(--sand-12);}
+.wc{border-radius:32rpx;padding:24rpx 32rpx;margin-bottom:16rpx;--ct:#7CB6B2;--cb:#4D8E89;--m45:rgba(87,161,156,.45);}
+.wc.dm .l1,.wc.dm .ng{opacity:.45;}
+.wc .pc{margin-left:16rpx;}
+.wc .wg{margin-top:16rpx;padding-top:16rpx;border-top:1rpx solid var(--sand-a5);}
+.wc .cv{font-size:var(--fs-3);font-variant-numeric:tabular-nums;}
+.ic-clock{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTEyIDRhOCA4IDAgMTAwIDE2IDggOCAwIDAwMC0xNnpNMTIgOHY0bDMgMiIvPjwvc3ZnPg==");}
+.ic-eye{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkVGRUZDIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTUgNGgxNHYxNkg1ek05IDloNk05IDEzaDQiLz48L3N2Zz4=");}
+.emp .pc{margin-top:32rpx;}
+.jc1 .cl{display:flex;align-items:center;margin-top:24rpx;min-height:88rpx;}
+.jc1 .hdr{font-size:var(--fs-2);font-weight:600;color:var(--sand-12);margin-right:24rpx;}
+.cnt3{display:flex;flex-direction:column;align-items:center;margin-right:24rpx;}
+.cnt3 .ck{font-size:var(--fs-1);}
+.cnt3 .cv{font-size:var(--fs-2);margin-top:0;}
+.chv{margin-left:auto;width:40rpx;height:40rpx;background-size:100% 100%;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNUY2MzY4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTkgNWw3IDctNyA3Ii8+PC9zdmc+");}
+.chv.dn{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNUY2MzY4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTUgOWw3IDcgNy03Ii8+PC9zdmc+");}
+.fls{margin-top:8rpx;}
+.fl3{display:flex;align-items:center;min-height:64rpx;}
+.jc{flex:none;width:40rpx;height:40rpx;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--fs-1);font-weight:600;color:var(--sand-11);background:rgba(70,76,82,.10);margin-right:16rpx;}
+.jc.done{color:var(--cel-ink);background:linear-gradient(180deg,#5CAAAC,#2F7F82);}
+.jc.now{color:var(--cel-ink);background:rgba(66,146,150,.18);box-shadow:var(--sh-ring);}
+.fl3 .t{font-size:var(--fs-2);color:var(--sand-12);font-weight:600;}
+.fl3 .t.dn{color:var(--sand-11);font-weight:400;}
+.fl3 .t.nx{color:var(--sand-10);font-weight:400;}
+.lite .jc.done{background:#2F7F82;color:var(--cel-ink);}
+.lite .jc.now{background:#DCEBEA;box-shadow:none;border:2rpx solid var(--cel-9);}
+/* 2026-10-19 问088 L406-2：待你审批超时——标题行琥珀「超时」胶囊（染色玻璃）、「已等待（小时）」琥珀数、状态字转琥珀 */
+.ovp{flex:none;display:inline-flex;align-items:center;margin-right:16rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;}
+/* PURE-OK 琥珀染色玻璃胶囊上沿高光 */
+.ovp.s{margin:0 0 0 16rpx;}
+.cv.am{color:var(--warnfg);}
+.stl.am{color:var(--warnfg);}
+.c2 .ng.wt{margin-top:16rpx;padding:8rpx 0;}
+.c2 .ng.wt .gc{align-items:flex-start;}
+.lite .ovp{background:#F2EBDD;box-shadow:none;}
+/* 问285／问287-03 优先块：一块玻璃，细线分行，行高 ≥88rpx */
+.pri{margin-top:32rpx;margin-bottom:8rpx;padding:0 32rpx;box-sizing:border-box;}
+.pri .ph{display:flex;align-items:center;min-height:88rpx;}
+.pri .pt1{font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+/* 2026-10-31 问287-03：「优先」标题深色（墨色，不用灰阶） */
+.pri .pk{margin-left:16rpx;padding:0 16rpx;height:48rpx;line-height:48rpx;border-radius:24rpx;font-size:var(--fs-1);font-weight:600;color:var(--cel-ink);background:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass);}
+/* 2026-10-31 问287-03：青瓷字＋青瓷染色玻璃底 */
+.pri .pr{display:flex;align-items:center;min-height:136rpx;padding:16rpx 0;box-sizing:border-box;border-top:1rpx solid var(--sand-a6);}
+.pri .pri-ic{flex:none;width:32rpx;height:32rpx;filter:brightness(0) opacity(.5);}
+.pri .px{flex:1;min-width:0;margin-left:24rpx;display:flex;flex-direction:column;font-size:var(--fs-2);color:var(--sand-12);}
+.pri .pn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-3);font-weight:600;}
+.pri .pw{flex:none;display:flex;align-items:center;margin-top:8rpx;font-size:var(--fs-1);color:var(--sand-11);white-space:nowrap;}
+.pri .bl-ip{margin-left:16rpx;margin-right:0;}
+.pri .pwt{flex:none;display:flex;flex-direction:column;align-items:flex-end;margin-left:16rpx;}
+.pri .pwk{font-size:var(--fs-1);color:var(--sand-11);}
+.pri .pwv{margin-top:8rpx;font-size:var(--fs-3);font-weight:600;color:var(--sand-12);}
+.pri .pwd{margin-top:8rpx;font-size:var(--fs-1);color:var(--sand-10);}
+.pri .prh .pwd{display:none;}
+.pri .bl-ip{margin-right:16rpx;}   /* 问1123fe 退回二 A：优先块账标与右侧吨数留 16 */
+.pri .pd{flex:none;margin-left:16rpx;font-size:var(--fs-1);color:var(--sand-10);}
+.lite .pri .pk{background:#DCEBEA;box-shadow:none;}
+/* 2026-10-31 问287-03b 按下帧：行底变亮、右侧出「›」（日期让位） */
+.pri .pa{display:none;flex:none;width:32rpx;height:32rpx;margin-left:16rpx;background-size:100% 100%;background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNUY2MzY4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTkgNWw3IDctNyA3Ii8+PC9zdmc+");}
+.pri .prh{background:rgba(255,255,255,.72);border-radius:24rpx;}
+.pri .prh .pd{display:none;}
+.pri .prh .pa{display:block;}
+.lite .pri .prh{background:var(--card);}
+/* 问1044：按钮统一中性液态玻璃胶囊 */
+.pill.pill{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;}
+.pill,.pill.s{height:88rpx;border-radius:999rpx;padding:0 32rpx;}
+.pill::before{display:none;}
+.pill.er{background:var(--g1);color:var(--red);}
+.lite .pill,.lite .pill.er{background:#FFFEFC;box-shadow:var(--sh-ring);color:var(--cel-ink);}
+.lite .pill.er{color:var(--red);}
+/* 问1044：归属章、超时标签改纯字 */
+.own,.own.me,.own.er,.lite .own.me,.lite .own.er{background:none;border:none;box-shadow:none;padding:0;height:auto;color:var(--cel-ink);}
+.own.er{color:var(--red);}
+.ovp,.ovp.s{background:none;border:none;box-shadow:none;padding:0;height:auto;color:var(--red);}
+
+.bl-ip{display:inline-flex;align-items:center;flex:none;height:56rpx;box-sizing:border-box;margin-left:16rpx;padding:0 24rpx;border-radius:28rpx;font-size:var(--fs-1);font-weight:600;white-space:nowrap;color:var(--cel-ink);
+  background:linear-gradient(158deg,rgba(92,170,172,.34),rgba(66,146,150,.17) 52%,rgba(255,255,255,.4));box-shadow:var(--ksht);}
+
+/* 问1190：胶囊的阴影不许被父级 overflow:hidden 裁成方影——省略号挪到名字文本上，父级不再裁 */
+.pt .ptn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

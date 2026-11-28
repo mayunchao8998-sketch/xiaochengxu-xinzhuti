@@ -1,0 +1,8 @@
+{
+  "name": "shanjin-tools",
+  "private": true,
+  "description": "上线前只读核对脚本的依赖（规格-73 §一 条件 1）。装法：cd tools && npm ci",
+  "dependencies": {
+    "@cloudbase/node-sdk": "3.18.3"
+  }
+}

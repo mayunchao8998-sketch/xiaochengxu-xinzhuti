@@ -85,6 +85,9 @@ console.log('  ④ 又补录一张更早的历史单，再重导 →', JSON.stri
 ok(no3===no, '还是没变：'+no3);
 
 // ⑤ 销售单的单据编号
+// 10-10 随 M2（8fcb2bf2）：库管不看钱，salebill 只给业务经理／领导／运维，这一步换运维身份导（业务经理另有按 salesOpenid 的归属闸，与本演练验的编号无关）
+S.users.push({_id:'u4',_openid:'o-s',name:'运维',role:'admin',status:'active',phoneVerified:true});
+stub.__setOpenid('o-s');
 CAP=null;
 const rs = await ex.main({ type:'salebill', orderId:'A' });
 console.log('  销售单文件名：', (rs&&rs.fileName)||'(未回名)');

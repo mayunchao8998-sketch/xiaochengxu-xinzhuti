@@ -50,7 +50,7 @@ const reset = (orders) => { Object.keys(S).forEach(k => { if (!/^__/.test(k)) de
   // ⑤ 端到端：settle.shipImport 一批建多单，全批盖同一个 DH 号，且返回该号
   const settle = load('cloudfunctions/settle/index.js');
   reset([]);
-  S.users = [{ _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active' }];
+  S.users = [{ _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active', orgUnit: '贸易分公司' }];
   S.counters = [];
   as('o-p');
   // shipParse 之后的行结构（跳过 xlsx 解析，直接喂已解析行）：一批两张发货通知单 = 两车

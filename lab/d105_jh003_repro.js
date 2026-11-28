@@ -87,8 +87,12 @@ async function trial(name, orderOver, upOver) {
   async function forceErr(name, rejectVal, wantKind) {
     S.orders = [mkOrder({ truck: '晋L65338' })];
     db.runTransaction = function () { return Promise.reject(rejectVal); };
-    const r = await call('o-k', mkUpload({ truck: '晋L65338' }));
+    // 2026-09-25 审核 5br 58f ③：带编号的写动作出意外一律回结果未明（不分类）——分类器只管不带编号的请求，这里按不带编号的旧前端调（闻喜库 / 库房上传是现场事实类，旧前端照常放行）
+    const r = await call('o-k', mkUpload({ truck: '晋L65338', _fv: undefined }));
+    S.orders = [mkOrder({ truck: '晋L65338' })];
+    const rk = await call('o-k', mkUpload({ truck: '晋L65338' }));
     db.runTransaction = origRT;
+    ok(!rk.ok && rk.unknown && rk.msg === '还没确认是否提交上', name + '：带编号的同一种意外 → 结果未明，不带内部错误串（58f）');
     const hitKind = !r.ok && r.msg.indexOf(wantKind) >= 0;
     const carriesRaw = !r.ok && /发管理员/.test(r.msg);
     ok(hitKind, name + '：分类为「' + wantKind + '」　得 ' + JSON.stringify(r.msg));

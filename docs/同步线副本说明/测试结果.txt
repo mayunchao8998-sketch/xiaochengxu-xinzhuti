@@ -1,0 +1,189 @@
+# 第六版·补二（09-24 晚：S4/S7/S13 + 补空格冲突 + 审核定三件 + 口径审核员 7 条 + T6 根因）完整输出
+$ cd tests && python3 run_tests.py ../new   （第 10 遍）
+== new：91 过 / 0 败（共 91）==
+  T1   过 
+  T2   过 
+  T3   过 
+  T3b  过 
+  T3c  过 
+  T4   过 
+  T4b  过 
+  T4c  过 
+  T3d  过 
+  T3e  过 
+  T4d  过 
+  T5   过 
+  T6   过 
+  T7   过 
+  T8   过 
+  T8b  过 
+  T9   过 
+  T10  过 
+  T11  过 
+  T12  过 
+  T13  过 
+  T14  过 
+  R1   过 
+  R2   过 
+  R3   过 
+  T15  过 
+  T16  过 
+  T17  过 
+  T17b 过 
+  T17c 过 
+  T18  过 
+  T19  过 
+  T20  过 
+  T21  过 
+  T22  过 
+  T22b 过 
+  T23  过 
+  T24  过 
+  T24b 过 
+  T25  过 
+  T26  过 
+  T27  过 
+  T27b 过 
+  T28  过 
+  T28b 过 
+  T29  过 
+  T29b 过 
+  T30  过 
+  T30b 过 
+  T30c 过 
+  T31  过 
+  T31b 过 
+  T31c 过 
+  T32  过 
+  T32b 过 
+  T32c 过 
+  T32d 过 
+  T32e 过 
+  T33  过 
+  T33b 过 
+  T34  过 
+  T34b 过 
+  T34c 过 
+  T35  过 
+  T36  过 
+  T37  过 
+  T38  过 
+  T39  过 
+  T40  过 
+  T41  过 
+  T42  过 
+  T43  过 
+  T44  过 
+  T45  过 
+  T46  过 
+  T47  过 
+  T48  过 
+  T49  过 
+  T50  过 
+  T51  过 
+  T52  过 
+  T53  过 
+  T54  过 
+  T55  过 
+  T56  过 
+  T57  过 
+  T58  过 
+  T59  过 
+  T60  过 
+  T61  过 
+  T62  过 
+
+$ python3 run_tests.py ../orig
+== orig：6 过 / 85 败（共 91）==
+  T1   败 — 总表多了 1 行
+  T2   败 — 总表多了行
+  T3   败 — R 列='已回款'
+  T3b  败 — 有付款凭证就补成了已回款
+  T3c  败 — 没有付款凭证却补了
+  T4   败 — 对内单没凭证却补了
+  T4b  败 — credit 单没凭证却补了
+  T4c  败 — AssertionError
+  T3d  败 — 付款凭证='缺' 被当成有凭证
+  T3e  败 — AssertionError
+  T4d  败 — 没给对内/对外却补了
+  T5   败 — 输出没有「整批停」
+  T6   败 — 输出没有「整批停」
+  T7   败 — sync_prices_from_mp 退出码仍是 0
+  T8   败 — 退出码 0 ≠ 2
+  T8b  败 — rc=0
+  T9   败 — 临时副本没留下
+  T10  过 
+  T11  败 — 应报 1 行晋LC1554，实际：
+  T12  败 — 应报 2 行，实际：
+  T13  败 — ['--apply'] 退出码 0 ≠ 3
+  T14  过 
+  R1   过 
+  R2   败 — NONE
+  R3   败 — 没报出晋LC1554：
+  T15  败 — 没报【待核·车牌不符】
+  T16  败 — sync_from_flow 退出码 0 ≠ 2
+  T17  败 — 退出码 0 ≠ 4：-09-22 SJTH-202609-099 Φ18×9000         35.280 吨  晋MT0001  测试客户有限公司
+  T17b 败 — 退出码 0 ≠ 4：-09-22 SJTH-202609-099 Φ18×9000         35.280 吨  晋MT0001  测试客户有限公司
+  T17c 败 — 退出码 0 ≠ 4：-09-22 SJTH-202609-099 Φ18×9000         35.280 吨  晋MT0001  测试客户有限公司
+  T18  败 — 退出码 1 ≠ 2：Traceback (most recent call last):
+  T19  败 — 退出码 0 ≠ 4：4-库存台账/山晋国贸出入库总表.xlsx   # 补回被占用的指导价待用行
+  T20  败 — 退出码 0 ≠ 1
+  T21  败 — 退出码 0 ≠ 2
+  T22  败 — Traceback (most recent call last):
+  T22b 败 — AssertionError
+  T23  败 — 只看模式 rc=2 或改了表
+  T24  败 — 退出码 2 ≠ 5
+  T24b 败 — 总表被改了
+  T25  败 — 退出码 2 ≠ 7：usage: sync_prices_from_mp.py [-h] [--src SRC] [--apply] ledger
+  T26  败 — 补指导价：小程序是正本，缺哪期补哪期
+  T27  败 — rc=2 或表被改：/Library/Developer/CommandLineTools/usr/bin/python3: can't open file '/Users/machao/Desktop/小程序-新主体/_备份/S2新脚本-20260924/tests/_runs/orig/T27/厂边库/04-库存台
+  T27b 败 — rc=2
+  T28  败 — {'sync_from_flow': 0, 'import_prices': 0, 'sync_prices_from_mp': 0, 'daily_sync': 0}
+  T28b 败 — /Library/Developer/CommandLineTools/usr/bin/python3: can't open file '/Users/machao/Desktop/小程序-新主体/_备份/S2新脚本-20260924/tests/_runs/orig/T28b/厂边库/04-库存台账/expand_
+  T29  过 
+  T29b 败 — 没报回款不一致：
+  T30  败 — 表开着 rc=0、锁被占 rc=0
+  T30b 过 
+  T30c 败 — rc=0：{
+  T31  败 — 锁被占 rc=0、表开着 rc=0
+  T31b 过 
+  T31c 败 — rc=0：收尾完成：看板已建、只读列已隐藏、fullCalcOnLoad=True、已统一保护。
+  T32  败 — 备份=[]：────────────────────────────────────────────────────────────
+  T32b 败 — 留下的=['山晋国贸出入库总表-整表备份-20260901-000000-000000-开头.xlsx', '山晋国贸出入库总表-整表备份-20260902-000000-000000-开头.xlsx', '山晋国贸出入库总表-整表备份-20260903-000000-000000-开头.xlsx', '山晋国贸出入库
+  T32c 败 — 退出码 0 ≠ 9：吨
+  T32d 败 — rc=0 ran=['sync_prices_from_mp.py', 'recalc.py', 'finalize_ledger.py']
+  T32e 败 — rc=0 ran=['recalc.py', 'finalize_ledger.py']
+  T33  败 — PRICE_ROW_MIN, PRICE_ROW_MAX = 2, 200   # 引用范围已放宽到 200，加行不用再改
+  T33b 败 — rc=2：/Library/Developer/CommandLineTools/usr/bin/python3: can't open file '/Users/machao/Desktop/小程序-新主体/_备份/S2新脚本-20260924/tests/_runs/orig/T33b/厂边库/04-库存台账/ex
+  T34  败 — 锁被占 rc=0、表开着 rc=0
+  T34b 败 — 预置行取价公式：=IFERROR(LOOKUP(2,1/((指导价!$D$2:$D$200=Q48)*(指导价!$B$2:$B$200=R48)*(指导价!$N$2:$N$200<=S48)*(指导价!$N$2:$N$200<>"")),指导价!$J$2:$J$200),"")
+  T34c 败 — rc=0：入库表：第 47 行后预置 50 条待用行
+  T35  败 — 预置行 R 列=['已回款']
+  T36  败 — TMP False 这台机器上没装 LibreOffice
+  T37  败 — rc=2：usage: sync_prices_from_mp.py [-h] [--src SRC] [--apply] ledger
+  T38  败 — [2, 2, 2]
+  T39  败 — rc=1：Traceback (most recent call last):
+  T40  败 — (0, 0)
+  T41  败 — [0, 0, 0]
+  T42  败 — rc=0：6-06-25 至 2026-09-24　制表人：定时任务　制表日期：2026-09-24
+  T43  败 — usage: sync_prices_from_mp.py [-h] [--src SRC] [--apply] ledger
+  T44  败 — 异常 IndexError('list index out of range')
+  T45  败 — 补价 4 → daily_sync 0：吨
+  T46  败 — 终端输出没打码
+  T47  败 — 第6列：rc=1 Traceback (most recent call last):
+  T48  败 — 异常 ModuleNotFoundError("No module named 'photo_archive'")
+  T49  败 — 异常 ModuleNotFoundError("No module named 'photo_archive'")
+  T50  败 — Traceback (most recent call last):
+  T51  败 — 异常 ModuleNotFoundError("No module named 'sync_status'")
+  T52  败 — 异常 ModuleNotFoundError("No module named 'sync_status'")
+  T53  败 — 闻喜库 每日一致性同步　2026-09-24 21:48
+  T54  败 — 异常 ValueError('substring not found')
+  T55  败 — 异常 AttributeError("module 'cols' has no attribute 'daily_unmatched'")
+  T56  败 — rc=0 指导价正本：03-导出对账表/2026-09/闻喜库-指导价-20260924.xlsx（2026-09-24 21:48）
+  T57  败 — /闻喜库-指导价-20260924.xlsx（2026-09-24 21:48）
+  T58  败 — 异常 ModuleNotFoundError("No module named 'photo_archive'")
+  T59  败 — 异常 ValueError('substring not found')
+  T60  败 — 已登行有数的格被改了：['2026-09-15', 3405, 3305]
+  T61  败 — 异常 ValueError('substring not found')
+  T62  败 — {'mdworker_shared': 'Traceback (most recent call last):\n  File "<string>", line 1, in <module>\nModuleNotFoundError: No module named \'safe_save\'\n', 'soffice
+exit=1

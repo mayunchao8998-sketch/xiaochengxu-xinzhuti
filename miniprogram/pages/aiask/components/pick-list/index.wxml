@@ -1,0 +1,31 @@
+<view class="qc" wx:if="{{pk && pk.questions && pk.questions.length && !selT && cur}}">
+  <view class="qc-h">
+    <text class="qc-q">{{cur.lead}}</text>
+    <view class="qc-pg" wx:if="{{multiN}}">
+      <view class="qc-ar l {{prevOff ? 'off' : ''}}" data-d="-1" bindtap="go" aria-role="button" aria-label="上一题"><view class="qc-ai"></view></view>
+      <text class="qc-n">{{step}}</text>
+      <view class="qc-ar r {{nextOff ? 'off' : ''}}" data-d="1" bindtap="go" aria-role="button" aria-label="下一题"><view class="qc-ai"></view></view>
+    </view>
+  </view>
+  <view class="qc-r {{r.on ? 'on' : ''}}" wx:for="{{cur.rows}}" wx:for-item="r" wx:key="oid" data-oid="{{r.oid}}" bindtap="choose" aria-role="radio">
+    <view class="qc-o"></view>
+    <view class="qc-b">
+      <text class="qc-t">{{r.t}}</text>
+      <text class="qc-d" wx:if="{{r.desc}}">{{r.desc}}</text>
+      <input class="qc-i" wx:if="{{r.input && r.on}}" focus="{{true}}" value="{{otherTxt}}" placeholder="{{r.ph}}" placeholder-class="qc-ph" maxlength="200" cursor-spacing="160" bindinput="typing" />
+    </view>
+  </view>
+  <view class="qc-f">
+    <view class="qc-bt sk" wx:if="{{cur.hasSkip}}" bindtap="skip" aria-role="button"><text>{{cur.skipT}}</text></view>
+    <view class="qc-bt nx {{canNext ? '' : 'off'}}" bindtap="next" aria-role="button"><text>下一步</text></view>
+  </view>
+</view>
+<view class="pk-done" wx:elif="{{pk && pk.questions && pk.questions.length && selT}}">{{selT}}</view>
+<view class="pk" wx:elif="{{pk && pk.opts.length && !(pk.questions && pk.questions.length)}}">
+  <view class="pk-lead" wx:if="{{pk.lead}}">{{pk.lead}}</view>
+  <view class="pk-st" wx:for="{{steps}}" wx:key="i"><text class="pk-n">{{item.i}}</text><text class="pk-t">{{item.t}}</text></view>
+  <view class="pk-done" wx:if="{{selT}}">{{selT}}</view>
+  <block wx:else>
+    <view class="pk-r {{o.tone}} {{off && o.act === 'confirm' ? 'off' : ''}}" wx:for="{{pk.opts}}" wx:for-item="o" wx:for-index="i" wx:key="oid" data-oid="{{o.oid}}" bindtap="tap" aria-role="button"><text class="pk-n">{{i + 1}}</text><text class="pk-t">{{o.t}}</text><text class="pk-g"><text class="zf"></text></text></view>
+  </block>
+</view>

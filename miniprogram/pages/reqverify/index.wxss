@@ -1,0 +1,32 @@
+/* 2026-09-25 审核 5ak 50b：结果未明核实页——骨架同装订清单（L2 磨砂卡、卡内按钮 92 / 46 / 30rpx） */
+.page{ min-height:100vh; box-sizing:border-box; padding:16rpx 32rpx calc(64rpx + env(safe-area-inset-bottom)); background:transparent; }
+.card{ position:relative; border-radius:44rpx; padding:40rpx; margin-bottom:32rpx; background:linear-gradient(180deg, rgba(255,255,255,.72) 0%, rgba(255,255,255,.54) 55%, rgba(255,255,255,.46) 100%); backdrop-filter:blur(30px) saturate(1.5); -webkit-backdrop-filter:blur(30px) saturate(1.5); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet); }
+.card.grp{ padding:8rpx 40rpx; }
+.stale{ opacity:.55; }
+.it{ padding:32rpx 0; border-bottom:1rpx solid var(--line); }
+.it:last-child{ border-bottom:none; }
+.t{ display:flex; align-items:baseline; justify-content:space-between; font-size:var(--fs-3); font-weight:600; color:var(--numink); margin-bottom:16rpx; }
+.tt{flex:1; min-width:0; color:var(--c-ink); font-weight:600;}
+.code{margin-left:16rpx; flex-shrink:0; font-size:var(--fs-1); font-weight:400; color:var(--c-indigo);}
+.row{font-size:var(--fs-2); color:var(--c-ink2); line-height:1.7; word-break:break-all;}
+.gray{color:var(--c-ink3);}
+.btns{ display:flex; margin-top:24rpx; }
+.b{ flex:1; height:92rpx; line-height:92rpx; text-align:center; border-radius:999rpx; font-size:var(--fs-3); font-weight:600; color:var(--ink2); background:linear-gradient(180deg,#FFFEFC,rgba(255,255,255,.78)); box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float); }
+.b + .b{ margin-left:24rpx; }
+/* 问205-76：确认钮不做深绿实心，改青瓷染色玻璃 */
+.b.ok{ color:var(--cel-ink); text-shadow:var(--ts,0 1rpx 0 rgba(255,255,255,.6)); background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); position:relative; isolation:isolate; overflow:hidden; border:none; }
+.b.ok::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;width:auto;height:auto;transform:none;border-radius:inherit;pointer-events:none;box-shadow:var(--kec);-webkit-mask-image:var(--kmask);mask-image:var(--kmask);}
+.b.off{ opacity:.45; pointer-events:none; }
+.b:active{ transform:scale(.985); transition:var(--pr); }
+.empty{ text-align:center; color:var(--gray); font-size:var(--fs-2); padding:120rpx 0; }
+.err{ display:flex; align-items:center; margin-bottom:24rpx; padding:24rpx 32rpx; border-radius:32rpx; font-size:var(--fs-2); color:var(--red); background:linear-gradient(180deg, rgba(178,74,56,.16), rgba(178,74,56,.10)); box-shadow:var(--sh-glass),var(--sh-ring); min-height:88rpx; box-sizing:border-box; }
+.edot{ width:16rpx; height:16rpx; border-radius:50%; flex-shrink:0; margin-right:16rpx; background:var(--red); }
+.gh{font-size:var(--fs-2); font-weight:600; color:var(--cel-ink); margin:16rpx 8rpx 24rpx;}   /* 2026-09-27 T2：分组标题 */
+.lite .card{ background:#F6F6F4; border:1rpx solid var(--sand-6); box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.lite .err{ background:#F0D6CF; box-shadow:none; }
+.lite .b{ background:#FFFEFC; box-shadow:none; border:1rpx solid var(--sand-7); }
+.lite .b.ok{ color:var(--cel-ink); text-shadow:none; background:var(--kbp); box-shadow:var(--kshp); -webkit-backdrop-filter:none; backdrop-filter:none; }
+/* 问071：弹回曲线统一 */
+.b{transition:var(--rl)}
+/* 问1143 颜色规范落地（预览 q1140-02__reqverify）：只引令牌 */
+.row.tr{color:var(--amber-11);}

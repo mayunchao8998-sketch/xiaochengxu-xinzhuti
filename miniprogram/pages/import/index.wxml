@@ -1,30 +1,34 @@
-<view class="page">
+<wxs src="./fn.wxs" module="fn" />
+<view class="v13 page {{lite ? 'lite' : ''}} {{mo}}">
   <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
 
 
   <!-- 2026-09-23 待办 4.3：库房台账对不上的（已照实记下，不拦任何单）。库管查清一条写一句怎么处理的就销号 -->
+  <view class="rxcard" wx:if="{{rxFail}}" bindtap="loadRx"><view class="rxhd">加载失败，重试</view></view>
   <view class="rxcard" wx:if="{{rxList.length}}">
     <view class="rxhd">库房台账对不上 {{rxList.length}} 处</view>
     <view class="rxrow" wx:for="{{rxList}}" wx:key="_id">
-      <view class="rxt">{{item.dirText}} · {{item.date}} · {{item.truck || '车号未记'}}</view>
-      <view class="rxk">{{item.kindText}}：台账 {{item.ledgerText}} 吨 / 系统 {{item.systemText}} 吨</view>
+      <view class="rxt">{{item.dirText}}　{{item.date}}　{{item.truck || '车号未记'}}</view>
+      <view class="rxk">{{item.kindText}}</view>
+      <view class="rxk-metrics"><view class="rxk-cell"><text class="rxk-label">台账吨数</text><text class="rxk-value">{{item.ledgerText}}</text></view><view class="rxk-cell"><text class="rxk-label">系统吨数</text><text class="rxk-value">{{item.systemText}}</text></view></view>
       <view class="rxa">
-        <text class="rxlink" wx:if="{{item.orderIds.length}}" data-id="{{item.orderIds[0]}}" bindtap="openRxOrder">看那张单 ›</text>
-        <text class="rxbtn" wx:if="{{rxCanResolve}}" data-id="{{item._id}}" bindtap="openRx">处理完</text>
+        <text class="rxlink" wx:if="{{item.orderIds.length}}" data-id="{{item.orderIds[0]}}" bindtap="openRxOrder">看那张单 <text class="zf"></text></text>
+        <view class="rxbtn gcap" wx:if="{{rxCanResolve}}" data-id="{{item._id}}" bindtap="openRx"><view class="gcap-b"><text class="zk gi"></text>处理完</view></view>
       </view>
     </view>
   </view>
 
-  <view class="pick">
+  <view class="pick">   <!-- 10-04 待办 T07（23 import）：选择文件＝玻璃卡＋绿胶囊＋白胶囊 -->
     <view class="pmain" bindtap="choose">
       <view class="pn" wx:if="{{!fileName}}">选择文件：发货表 / 每日报价 / 结算单</view>
-      <view class="pn" wx:else>{{fileName}}</view>
-      <view class="pd">{{fileName ? '重新选择' : ''}}</view>
+      <view class="pn pn-f" wx:else><text class="pn-h">{{fn.head(fileName)}}</text><text class="pn-t">{{fn.tail(fileName)}}</text></view>
+      <view class="pd gcap {{step === 'pick' ? 'blk' : ''}}"><view class="gcap-b"><text class="zi ls gi"></text>{{fileName ? '重新选择' : '选择文件'}}</view></view>
     </view>
-    <view class="plink" bindtap="choosePic">拍照识别报价单</view>
+    <view class="plink gcap" bindtap="choosePic"><view class="gcap-b"><text class="zi ph gi"></text>拍照识别报价单</view></view>   <!-- 10-04 待办 T07（23 import）：白玻璃胶囊 -->
   </view>
 
-  <view class="err" wx:if="{{error}}">{{error}}</view>
+  <view class="err qa-over" wx:if="{{qaOver}}"><view class="qa-oh">{{qaOver.head}}</view><view class="qa-oc"><view class="qa-ocell" wx:for="{{qaOver.cells}}" wx:key="k"><text class="qa-ok">{{item.k}}</text><text class="qa-ov">{{item.v}}</text></view></view></view>
+  <view class="err" wx:if="{{error}}"><view class="edot"></view><text>{{error}}</text><view class="x88ai" catchtap="x88Ask" aria-role="button">让 AI 看看</view></view>   <!-- 10-04 待办 T07（23 import）：读取失败＝淡红玻璃条 -->
   <ai-note wx:if="{{error && aiKindTip}}" level="info" tight text="{{aiKindTip}}" />
 
   <!-- 传成结算单了 -->
@@ -33,11 +37,9 @@
     <!-- 2026-09-20：行为改成就地开弹层了（js goSettle 不再 navigateTo），这张卡的话和箭头要跟着改——
          ① 原来写「结算单请在「结算」页上传」，**行为已经就地了，话还在指路**；
          ② `›` 是"点了会跳走"的承诺，不跳了还留着就是骗人（跳转总则第 4 条）。
-         下面这句留着：他要是本想入库、传错了表，这是在告诉他该用哪张表——
-         那属于「你走错了地方」，不是「没干完活的指路」，该留。
+         原来下面还有一句「入库请使用建龙发货明细表」——2026-09-24 灰字复扫 #220 删，原「留」作废，别加回。
          另外两张卡（收发存 → binder、提货计划 → plan）仍是真 navigateTo，它们的 `›` 是对的，别一起删。 -->
-    <view class="kd">入库请使用建龙发货明细表</view>
-    <view class="kbtn" bindtap="goSettle">现在对结算</view>
+    <view class="kbtn gcap" bindtap="goSettle"><view class="gcap-b"><text class="zk gi"></text>现在对结算</view></view>
   </view>
 
   <!-- 传成收发存报表了。2026-09-19 撤自动跳（用户原话：「给人一种莫名奇妙就弹出一个页面的感觉」）：
@@ -46,14 +48,17 @@
        官方《设计指南》2.1（告诉用户当前在哪、如何往下）。照上面结算单那张卡的规格：卡 + 一句认出来是什么 + 一个按钮。 -->
   <view class="card kind" wx:if="{{kind === 'sfc'}}">
     <view class="kt">这是一张收发存报表</view>
-    <view class="kbtn" bindtap="goSfc">去生成报表 ›</view>
+    <view class="kbtn" bindtap="goSfc">去生成报表 <text class="zf"></text></view>
   </view>
 
   <!-- 传成提货计划了。同上，撤自动跳。文件已经传上云，fileID 照旧交给计划页，点过去不用再选一遍。 -->
   <view class="card kind" wx:if="{{kind === 'plan'}}">
     <view class="kt">这是一张提货计划</view>
-    <view class="kbtn" bindtap="goPlan">去录入计划 ›</view>
+    <view class="kbtn" bindtap="goPlan">去录入计划 <text class="zf"></text></view>
   </view>
+
+  <!-- 问162-03：对方对账单逐行对（照 162-03a/03b 定稿图，件在 components/stmt-check） -->
+  <stmt-check wx:if="{{kind === 'stmt'}}" fid="{{stmtFid}}" file-name="{{fileName}}" peek="{{stmtPeek}}" lite="{{lite}}"></stmt-check>
 
   <view class="card kind" wx:if="{{kind === 'warehouseRecon' && !reconResult}}">
     <view class="kt">这是一份库房台账</view>
@@ -65,20 +70,21 @@
     <block wx:if="{{reconResult.out}}">
       <view class="card kind">
         <view class="kt">出库比对（{{reconResult.out.dateMin}} 至 {{reconResult.out.dateMax}}）</view>
-        <view class="kd">一致 {{reconResult.out.matched.length}} 组 · 库房有系统没有 {{reconResult.out.ledgerOnly.length}} · 系统有库房没有 {{reconResult.out.systemOnly.length}} · 明细不同 {{reconResult.out.detailDiff.length}} · 疑似同车 {{reconResult.out.suspect.length}}<text wx:if="{{reconResult.out.cust.length}}"> · 客户存货 {{reconResult.out.cust.length}} 车（单列，不算差额）</text></view><!-- 2026-09-23 待办 4.9 -->
-        <view class="kd">台账合计 {{reconResult.out.summary.ledgerTotal}} 吨 · 系统合计 {{reconResult.out.summary.systemTotal}} 吨 · 差额 {{reconResult.out.summary.diff}} 吨</view>
+        <view class="ng"><view class="gc"><text class="gk">一致（组）</text><text class="gv">{{reconResult.out.matched.length}}</text></view><view class="gc"><text class="gk">库房有系统没有</text><text class="gv">{{reconResult.out.ledgerOnly.length}}</text></view><view class="gc"><text class="gk">系统有库房没有</text><text class="gv">{{reconResult.out.systemOnly.length}}</text></view><view class="gc"><text class="gk">明细不同</text><text class="gv">{{reconResult.out.detailDiff.length}}</text></view><view class="gc"><text class="gk">疑似同车</text><text class="gv">{{reconResult.out.suspect.length}}</text></view><view class="gc" wx:if="{{reconResult.out.cust.length}}"><text class="gk">客户存货（车，单列不算差额）</text><text class="gv">{{reconResult.out.cust.length}}</text></view></view><!-- 2026-09-23 待办 4.9 -->
+        <view class="ng"><view class="gc"><text class="gk">台账合计（吨）</text><text class="gv">{{reconResult.out.summary.ledgerTotal}}</text></view><view class="gc"><text class="gk">系统合计（吨）</text><text class="gv">{{reconResult.out.summary.systemTotal}}</text></view><view class="gc"><text class="gk">差额（吨）</text><text class="gv">{{reconResult.out.summary.diff}}</text></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.out.ledgerOnly}}" wx:key="index">
+      <view class="glist" wx:if="{{reconResult.out.ledgerOnly.length || reconResult.out.systemOnly.length || reconResult.out.detailDiff.length || reconResult.out.suspect.length}}">   <!-- 10-04 待办 T07（23 import 退回）：对账差异并成一张分组列表（图第 3 帧） -->
+      <view class="grow" wx:for="{{reconResult.out.ledgerOnly}}" wx:key="index">
         <view class="kt" style="color:var(--warnfg)">库房有、系统没有</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
-        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨 {{it.pieces}}件</view>
+        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index"><text>{{it.spec}}</text><view class="kd-metrics"><view class="kd-metric"><text class="kd-value">{{it.weight}}</text><text class="kd-label">吨</text></view><view class="kd-metric" wx:if="{{!it.coil}}"><text class="kd-value">{{it.pieces}}</text><text class="kd-label">件</text></view></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.out.systemOnly}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.out.systemOnly}}" wx:key="index">
         <view class="kt" style="color:var(--red)">系统有、库房没有</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
-        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨 {{it.pieces}}件</view>
+        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index"><text>{{it.spec}}</text><view class="kd-metrics"><view class="kd-metric"><text class="kd-value">{{it.weight}}</text><text class="kd-label">吨</text></view><view class="kd-metric" wx:if="{{!it.coil}}"><text class="kd-value">{{it.pieces}}</text><text class="kd-label">件</text></view></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.out.detailDiff}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.out.detailDiff}}" wx:key="index">
         <view class="kt" style="color:var(--warnfg)">同日同车、明细不同</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
         <view class="kd">台账：</view>
@@ -86,30 +92,32 @@
         <view class="kd">系统：</view>
         <view class="kd" wx:for="{{item.system}}" wx:for-item="it" wx:key="index">  {{it.spec}} {{it.weight}}吨</view>
       </view>
-      <view class="card" wx:for="{{reconResult.out.suspect}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.out.suspect}}" wx:key="index">
         <view class="kt" style="color:var(--red)">疑似同一车、车牌或日期对不上</view>
         <view class="kd">台账：{{item.ledger.date}} {{item.ledger.truck}}</view>
         <view class="kd">系统：{{item.system.date}} {{item.system.truck}}</view>
         <view class="kd" wx:for="{{item.ledger.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨</view>
+      </view>
       </view>
     </block>
     <block wx:if="{{reconResult.inn}}">
       <view class="card kind">
         <view class="kt">入库比对（{{reconResult.inn.dateMin}} 至 {{reconResult.inn.dateMax}}）</view>
-        <view class="kd">一致 {{reconResult.inn.matched.length}} 组 · 库房有系统没有 {{reconResult.inn.ledgerOnly.length}} · 系统有库房没有 {{reconResult.inn.systemOnly.length}} · 明细不同 {{reconResult.inn.detailDiff.length}} · 疑似同车 {{reconResult.inn.suspect.length}}<text wx:if="{{reconResult.inn.cust.length}}"> · 客户存货 {{reconResult.inn.cust.length}} 车（单列，不算差额）</text></view><!-- 2026-09-23 待办 4.9 -->
-        <view class="kd">台账合计 {{reconResult.inn.summary.ledgerTotal}} 吨 · 系统合计 {{reconResult.inn.summary.systemTotal}} 吨 · 差额 {{reconResult.inn.summary.diff}} 吨</view>
+        <view class="ng"><view class="gc"><text class="gk">一致（组）</text><text class="gv">{{reconResult.inn.matched.length}}</text></view><view class="gc"><text class="gk">库房有系统没有</text><text class="gv">{{reconResult.inn.ledgerOnly.length}}</text></view><view class="gc"><text class="gk">系统有库房没有</text><text class="gv">{{reconResult.inn.systemOnly.length}}</text></view><view class="gc"><text class="gk">明细不同</text><text class="gv">{{reconResult.inn.detailDiff.length}}</text></view><view class="gc"><text class="gk">疑似同车</text><text class="gv">{{reconResult.inn.suspect.length}}</text></view><view class="gc" wx:if="{{reconResult.inn.cust.length}}"><text class="gk">客户存货（车，单列不算差额）</text><text class="gv">{{reconResult.inn.cust.length}}</text></view></view><!-- 2026-09-23 待办 4.9 -->
+        <view class="ng"><view class="gc"><text class="gk">台账合计（吨）</text><text class="gv">{{reconResult.inn.summary.ledgerTotal}}</text></view><view class="gc"><text class="gk">系统合计（吨）</text><text class="gv">{{reconResult.inn.summary.systemTotal}}</text></view><view class="gc"><text class="gk">差额（吨）</text><text class="gv">{{reconResult.inn.summary.diff}}</text></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.inn.ledgerOnly}}" wx:key="index">
+      <view class="glist" wx:if="{{reconResult.inn.ledgerOnly.length || reconResult.inn.systemOnly.length || reconResult.inn.detailDiff.length || reconResult.inn.suspect.length}}">   <!-- 10-04 待办 T07（23 import 退回）：对账差异并成一张分组列表（图第 3 帧） -->
+      <view class="grow" wx:for="{{reconResult.inn.ledgerOnly}}" wx:key="index">
         <view class="kt" style="color:var(--warnfg)">库房有、系统没有</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
-        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨 {{it.pieces}}件</view>
+        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index"><text>{{it.spec}}</text><view class="kd-metrics"><view class="kd-metric"><text class="kd-value">{{it.weight}}</text><text class="kd-label">吨</text></view><view class="kd-metric" wx:if="{{!it.coil}}"><text class="kd-value">{{it.pieces}}</text><text class="kd-label">件</text></view></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.inn.systemOnly}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.inn.systemOnly}}" wx:key="index">
         <view class="kt" style="color:var(--red)">系统有、库房没有</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
-        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨 {{it.pieces}}件</view>
+        <view class="kd" wx:for="{{item.items}}" wx:for-item="it" wx:key="index"><text>{{it.spec}}</text><view class="kd-metrics"><view class="kd-metric"><text class="kd-value">{{it.weight}}</text><text class="kd-label">吨</text></view><view class="kd-metric" wx:if="{{!it.coil}}"><text class="kd-value">{{it.pieces}}</text><text class="kd-label">件</text></view></view></view>
       </view>
-      <view class="card" wx:for="{{reconResult.inn.detailDiff}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.inn.detailDiff}}" wx:key="index">
         <view class="kt" style="color:var(--warnfg)">同日同车、明细不同</view>
         <view class="kd">{{item.date}} {{item.truck}}</view>
         <view class="kd">台账：</view>
@@ -117,11 +125,12 @@
         <view class="kd">系统：</view>
         <view class="kd" wx:for="{{item.system}}" wx:for-item="it" wx:key="index">  {{it.spec}} {{it.weight}}吨</view>
       </view>
-      <view class="card" wx:for="{{reconResult.inn.suspect}}" wx:key="index">
+      <view class="grow" wx:for="{{reconResult.inn.suspect}}" wx:key="index">
         <view class="kt" style="color:var(--red)">疑似同一车、车牌或日期对不上</view>
         <view class="kd">台账：{{item.ledger.date}} {{item.ledger.truck}}</view>
         <view class="kd">系统：{{item.system.date}} {{item.system.truck}}</view>
         <view class="kd" wx:for="{{item.ledger.items}}" wx:for-item="it" wx:key="index">{{it.spec}} {{it.weight}}吨</view>
+      </view>
       </view>
     </block>
   </block>
@@ -130,41 +139,33 @@
   <block wx:if="{{step === 'ocrConfirm'}}">
     <view class="card sum">
       <view class="okline">已识别</view>
-      <view class="sall">
-        识别自 {{fileName}} · 共 {{priceRows.length}} 行
-      </view>
-      <view class="smiss" wx:if="{{ocrNoHeader}}">
-        未识别到建龙价列，请逐行确认，点灰色数字可替换
-      </view>
+      <view class="ng"><view class="gc"><text class="gk">识别自</text><text class="gv">{{fileName}}</text></view><view class="gc"><text class="gk">共</text><text class="gv">{{priceRows.length}} 行</text></view></view>
     </view>
 
-    <view class="card">
+    <view class="card gfl">   <!-- 10-04 待办 T07（23 import 退回）：生效日期／价差＝玻璃分组行（图第 2 帧），绑定不动 -->
       <view class="field">
         <text class="k">生效日期</text>
         <picker mode="date" value="{{priceDate}}" bindchange="onPriceDate">
-          <view class="v">{{priceDate}} ›</view>
+          <view class="v">{{priceDate}} <text class="zf"></text></view>
         </picker>
       </view>
       <view class="field">
         <text class="k">价差（元/吨）</text>
         <input cursor-spacing="100" class="v pin" type="digit" value="{{spread}}" bindinput="onSpreadOcr" />
       </view>
-      <view class="smiss" wx:if="{{!dateFromSheet}}">
-        未识别到报价日期，已填今天，请按原件修改
-      </view>
     </view>
 
     <view class="card list">
       <view class="lh2">
-        <text class="oc1">品类 · 直径</text>
+        <text class="oc1">品类　直径</text>
         <text class="oc2">建龙价</text>
         <text class="oc3">入库价</text>
         <text class="oc4"></text>
       </view>
-      <view class="or" wx:for="{{priceRows}}" wx:key="uid">
+      <view class="or{{item.warn ? ' orw' : ''}}" wx:for="{{priceRows}}" wx:key="uid">
         <view class="oc1">
           <picker class="ocat" range="{{cats}}" value="{{item.catIndex}}" data-i="{{index}}" bindchange="onOcrCat">
-            <view class="ocatv">{{item.category}} ›</view>
+            <view class="ocatv">{{item.category}} <text class="zf"></text></view>
           </picker>
           <view class="odia">
             <text class="odiap">Φ</text>
@@ -182,18 +183,20 @@
         <text class="oc3">{{item.price === '' ? '—' : item.price}}</text>
         <view class="oc4" data-i="{{index}}" catchtap="delRow">删</view>
       </view>
-      <view class="addrow" bindtap="addRow">＋ 添加一行</view>
+      <view class="addrow" bindtap="addRow"><text class="zp"></text> 添加一行</view>
     </view>
 
-    <button class="submit" loading="{{busy}}" bindtap="confirmOcr">核对无误 · 入库</button>
-    <view class="dbtn ghost" bindtap="reset">重新选</view>
+    <view class="import-dock">
+      <view class="dbtn ghost" bindtap="reset">重新选</view>
+      <button class="submit" loading="{{busy}}" disabled="{{busy}}" bindtap="confirmOcr">核对无误　入库</button>
+    </view>
   </block>
 
   <!-- 每日报价：已自动保存，这里只是给你核对 -->
   <block wx:if="{{step === 'done' && result.isPrice}}">
     <view class="card sum">
-      <view class="okhead"><text class="okic">✓</text>指导价已保存</view>
-      <view class="okline">{{result.priceDate}} 这一期 · 共 {{result.priceCount}} 条</view>
+      <view class="okhead"><text class="okic"><text class="zk"></text></text>指导价已保存</view>
+      <view class="price-count"><view class="price-date">{{result.priceDate}} 这一期</view><view class="price-count-cell"><text class="price-count-value">{{result.priceCount}}</text><text class="price-count-label">条数</text></view></view>
       <view class="okwk" wx:if="{{result.mirrorDates}}">后面的非工作日 {{result.mirrorDates}} 已按同价一并存好</view>
       <view class="srow" wx:if="{{priceStat}}">
         <block wx:for="{{priceStat.cats}}" wx:key="cat">
@@ -208,11 +211,11 @@
       </view>
     </view>
 
-    <view class="card">
+    <view class="card gfl">   <!-- 10-04 待办 T07（23 import 退回）：生效日期／价差＝玻璃分组行（图第 2 帧），绑定不动 -->
       <view class="field">
         <text class="k">生效日期</text>
         <picker mode="date" value="{{priceDate}}" bindchange="onPriceDate">
-          <view class="v">{{priceDate}} ›</view>
+          <view class="v">{{priceDate}} <text class="zf"></text></view>
         </picker>
       </view>
       <view class="field">
@@ -224,13 +227,13 @@
 
     <view class="card list">
       <view class="lh2">
-        <text class="c1">品类 · 规格</text>
+        <text class="c1">品类　规格</text>
         <text class="c2">建龙价</text>
         <text class="c3">入库价</text>
       </view>
       <view class="pr" wx:for="{{priceRows}}" wx:key="uid">
         <view class="c1">
-          <view class="prn">{{item.category}} · Φ{{item.diameter}}</view>
+          <view class="prn">{{item.category}}　Φ{{item.diameter}}</view>
           <view class="prl">{{item.label}}</view>
         </view>
         <text class="c2">{{item.mill}}</text>
@@ -244,27 +247,40 @@
 
   <!-- 发货明细预览 -->
   <block wx:if="{{step === 'preview' && kind === 'shipment'}}">
+    <view class="card ckup" wx:if="{{ck}}">
+      <view class="ck-h"><text class="kt"><text class="ic warn"></text>导入前体检</text><text class="ck-n">共 {{ck.total}} 行</text></view>
+      <view class="sa-cells"><view class="sa-c" wx:for="{{ck.cells}}" wx:key="k"><text class="sa-k">{{item.k}}</text><text class="sa-v {{ck.pass ? 'ok' : ''}}">{{item.v}}</text></view></view>
+      <text class="ck-pass" wx:if="{{ck.pass}}">体检通过</text>
+      <view class="sa-b" wx:if="{{!ck.pass}}"><view class="sa-g" bindtap="ckOpen">看明细</view><view class="sa-g m" bindtap="ckGo">剔除 {{ck.bad}} 行后导入</view></view>
+    </view>
+    <view class="card shipatt" wx:if="{{att.total}}">
+      <view class="kt"><text class="ic grid"></text>这是一张发货表</view>
+      <view class="sa-cells"><view class="sa-c"><text class="sa-k">缺车号（行）</text><text class="sa-v">{{att.miss}}</text></view><view class="sa-c"><text class="sa-k">吨位对不上（行）</text><text class="sa-v">{{att.weight}}</text></view><view class="sa-c"><text class="sa-k">单价异常（行）</text><text class="sa-v">{{att.price}}</text></view></view>
+      <view class="sa-r" wx:for="{{att.groups}}" wx:key="key"><text class="sa-l">{{item.label}}</text><text class="sa-t">{{item.text}}</text></view>
+      <view class="sa-b"><view class="sa-g" bindtap="viewSpot">逐处查看</view><view class="sa-g m" bindtap="confirm">开始导入</view></view>
+    </view>
     <view class="card sum">
       <view class="srow">
         <view class="si">
+          <view class="sl">可入库（车）</view>
           <view class="sv">{{stat.fresh}}</view>
-          <view class="sl">可入库(车)</view>
         </view>
-        <view class="sbar"></view>
-        <view class="si">
+        <view class="sbar" wx:if="{{stat.pcsOn}}"></view>
+        <view class="si" wx:if="{{stat.pcsOn}}">
+          <view class="sl">件数（件）</view>
           <view class="sv">{{stat.pieces}}</view>
-          <view class="sl">件数</view>
         </view>
         <view class="sbar"></view>
         <view class="si">
+          <view class="sl">重量（吨）</view>
           <view class="sv">{{stat.weight}}</view>
-          <view class="sl">吨</view>
         </view>
       </view>
       <view class="sdup" wx:if="{{stat.dup}}">
         另有 {{stat.dup}} 车已入账，导入时自动跳过
       </view>
-      <view class="sall">表内共 {{stat.total}} 车 / {{stat.allWeight}} 吨</view>
+      <view class="sdup" wx:if="{{stat.ovrApproved}}">已审批不覆盖 {{stat.ovrApproved}} 车</view>
+      <view class="sall-metrics"><view class="sall-cell"><text class="sall-label">表内车辆（车）</text><text class="sall-value">{{stat.total}}</text></view><view class="sall-cell"><text class="sall-label">表内吨数（吨）</text><text class="sall-value">{{stat.allWeight}}</text></view></view>
       <view class="smiss" wx:if="{{missPriceDates.length}}">
         {{missPriceText}} 无指导价
       </view>
@@ -274,22 +290,23 @@
       <view class="field">
         <text class="k">入库库房</text>
         <picker range="{{warehouses}}" value="{{whIndex}}" bindchange="pickWh">
-          <view class="v">{{warehouses[whIndex]}} ›</view>
+          <view class="v">{{warehouses[whIndex]}} <text class="zf"></text></view>
         </picker>
       </view>
     </view>
 
     <view class="card list">
-      <view class="lh">明细（{{rows.length}} 行）</view>
-      <view class="n {{item.dupCode ? 'dup' : ''}}" wx:for="{{rows}}" wx:key="uid">
+      <view class="lh"><text class="ic tag"></text>明细（{{rows.length}} 行）</view>
+      <view id="shr{{index}}" class="n {{item.dupCode ? 'dup' : ''}}" wx:for="{{rows}}" wx:key="uid">
         <view class="n1">
           <text class="nt2">{{item.ticketNo}}</text>
           <text class="plate n1p" wx:if="{{item.truck}}">{{item.truck}}</text>
           <text class="nw">{{item.w}}<text class="nu">吨</text></text>
         </view>
         <view class="n2">
-          <text class="n2l">{{item.spec}} · {{item.pieces}} 件</text>
-          <text class="ndup" wx:if="{{item.dupCode}}">已入账</text>
+          <text class="n2l">{{item.spec}}</text>
+          <view class="nmg n2g" wx:if="{{!item.coil}}"><view class="nmc"><text class="nmk">件数</text><text class="nmv">{{item.pieces}}<text class="nmu">件</text></text></view></view>
+          <text class="ndup" wx:if="{{item.dupCode}}">{{item.dupMsg || '已入账'}}</text>
           <text class="npend" wx:elif="{{!item.priceDate}}">待定价</text>
           <text class="nok" wx:else>已计价</text>
         </view>
@@ -302,24 +319,38 @@
   <!-- 完成 -->
   <block wx:if="{{step === 'done' && !result.isPrice}}">
     <view class="card done">
-      <block>
-        <view class="dt">导入完成</view>
-        <view class="dv"><text class="nb">{{result.created}} 车</text> · <text class="nb">{{result.weight}} 吨</text></view>
-        <view class="dd">已入「{{result.warehouse}}」，全部标为待核实{{result.skipped ? '；跳过重复 ' + result.skipped + ' 车' : ''}}</view>
-        <view class="dbad" wx:if="{{result.badDate.length}}">有 {{result.badDate.length}} 车发货日期无法识别，已跳过<text class="dbadb">没有入账</text>：{{result.badDateText}}。请按 2026-08-21 格式修正后重新上传</view>
-        <view class="dd" wx:if="{{result.noticeNo}}">到货通知单号 <text class="nb">{{result.noticeNo}}</text></view>
-      </block>
+      <view class="dt">导入完成</view>
+      <view class="dd dsub">已入「{{result.warehouse}}」{{result.skipped ? '；跳过重复 ' + result.skipped + ' 车' : ''}}</view>
+      <view class="ng dng dn1"><view class="gc"><text class="gk">入库单位</text><text class="gv">{{result.unitName}}</text></view><view class="gc"><text class="gk">到货（车）</text><text class="gv nb">{{result.created}}</text></view><view class="gc"><text class="gk">到货（吨）</text><text class="gv nb">{{result.weight}}</text></view></view>
+      <view class="ng dng" wx:if="{{result.showOvr}}"><view class="gc"><text class="gk">已覆盖（行）</text><text class="gv nb">{{result.ovrRows}}</text></view><view class="gc"><text class="gk">已新增（行）</text><text class="gv nb">{{result.addRows}}</text></view><view class="gc"><text class="gk">已跳过（行）</text><text class="gv nb">{{result.skipRows}}</text></view></view>
+      <view class="dbad" wx:if="{{result.badDate.length}}">有 {{result.badDate.length}} 车发货日期无法识别，已跳过<text class="dbadb">没有入账</text>：{{result.badDateText}}。请按 2026-08-21 格式修正后重新上传</view>
+      <view class="dd" wx:if="{{result.noticeNo}}">到货通知单号 <text class="nb">{{result.noticeNo}}</text></view>
       <view class="dbtn" wx:if="{{result.noticeNo}}" bindtap="exportArrival">导出到货通知单 · 发闻喜库</view>
-      <view class="dbtn" bindtap="goInventory">去库存页看</view>
-      <view class="dbtn ghost" bindtap="reset">再传一份</view>
+      <view class="dbtn" wx:else bindtap="goInventory">去库存页看</view>
+      <view class="d2"><view class="d2b" wx:if="{{result.noticeNo}}" bindtap="goInventory">去库存页看</view><view class="d2b" bindtap="reset">再传一份</view></view>
     </view>
   </block>
 
 
   <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
   <oksign id="ok" />
+  <view class="ovr-mask" wx:if="{{ovrShow}}" catchtap="onOvrCancel" catchtouchmove="noop"></view>
+  <view class="sxh ovr-sheet" wx:if="{{ovrShow}}">
+    <view class="sxb" bindtap="onOvrCancel" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="ovr-t sxt">将覆盖 {{ovrN}} 行</view>
+    <view class="ng"><view class="gc"><text class="gk">覆盖（行）</text><text class="gv nb">{{ovrN}}</text></view><view class="gc"><text class="gk">新增（行）</text><text class="gv nb">{{ovrAdd}}</text></view><view class="gc"><text class="gk">跳过（行）</text><text class="gv nb">{{ovrSkip}}</text></view></view>
+    <view class="ovr-h"><text class="ovr-c1">磅单号</text><text class="ovr-c2">原（吨）</text><text class="ovr-c2">新（吨）</text></view>
+    <view class="ovr-r" wx:for="{{ovrLines}}" wx:key="ticketNo"><text class="ovr-c1">{{item.ticketNo}}</text><text class="ovr-c2 nb">{{item.oldW}}</text><text class="ovr-c2 nb">{{item.newW}}</text></view>
+    <view class="ovr-ap" wx:if="{{stat.ovrApproved}}"><text class="gk">已审批不覆盖（行）</text><text class="gv nb">{{stat.ovrApproved}}</text></view>
+    <view class="ovr-b"><view class="ovr-bn" bindtap="onOvrCancel">取消</view><view class="ovr-bn ok" bindtap="onOvrOk">确认覆盖 {{ovrN}} 行</view></view>
+  </view>
   <ai-confirm show="{{cfShow}}" fields="{{cfFields}}" kind="price" file-id="{{cfFile}}" bindconfirm="onCfConfirm" bindedit="onCfClose" bindclose="onCfClose" />
 </view>
+<!-- 问1015／问1027 导入前确认：单位大块＋规格｜吨 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{cfOpen}}" title="确认入库" has-foot="{{false}}" bind:close="cfBack">
+  <inconfirm unit="{{cfUnit}}" rows="{{cfRows}}" busy="{{busy}}" lite="{{lite}}" bind:back="cfBack" bind:ok="cfOk" />
+</sheet>
+<fade-blur wx:if="{{step === 'ocrConfirm' && !ovrShow}}" anchor="160" />
 
 <!-- 结算对账弹层（2026-09-20 A 第一段）：认出是建龙结算单，就地比对回填，不跳结算整页。
      file-id 把已经传上云的那份交进去，打开直接比对，不用再选一遍文件。 -->
@@ -327,10 +358,17 @@
               bind:close="closeSe" bind:done="onSeDone" />
 
 <!-- 2026-09-23 待办 4.3：处理完——必须写一句怎么处理的（留痕），点遮罩不关 -->
-<sheet show="{{rxOpen}}" title="处理完" sub="写一句怎么处理的，会一直留在记录里" mask-close="{{false}}" confirm-close="{{!!rxNote}}" bind:close="closeRx">
-  <textarea class="rxnote" cursor-spacing="160" maxlength="100" value="{{rxNote}}" placeholder="说明" placeholder-class="sph" bindinput="onRxNote" />
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{rxOpen}}" title="处理完" mask-close="{{false}}" confirm-close="{{!!rxNote}}" bind:close="closeRx">
+  <textarea disable-default-padding class="rxnote" cursor-spacing="160" maxlength="100" value="{{rxNote}}" placeholder="说明" placeholder-class="sph" bindinput="onRxNote" />
   <view class="rxerr" wx:if="{{rxErr}}">{{rxErr}}</view>
   <view slot="foot" class="foot">
     <view class="rxsave {{rxBusy || !rxNote ? 'off' : ''}}" bindtap="resolveRx">{{rxBusy ? '提交中…' : '销号'}}</view>
   </view>
+</sheet>
+
+<!-- 2026-10-17 W12：货主半屏单选，外部货主显示外部全称加小标「寄存」（原生 picker 画不出小标） -->
+
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{ckSheet}}" title="体检明细" has-foot="{{true}}" bind:close="ckClose">
+  <view class="ck-r" wx:for="{{ck.rows}}" wx:key="row"><view class="ck-m"><text class="ck-t">第 {{item.row}} 行</text><text class="ck-d">{{item.text}}</text></view><text class="ck-tag">{{item.tag}}</text></view>
+  <view slot="foot" class="ows-f"><view class="ows-b" bindtap="ckClose">返回</view><view class="ows-b m" bindtap="ckGo">剔除这 {{ck.bad}} 行</view></view>
 </sheet>

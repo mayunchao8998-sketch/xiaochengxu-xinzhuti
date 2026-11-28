@@ -5,7 +5,7 @@
 // 整组被丢掉。旧数据里这种写法真实存在（utils/cars.js 的注释里就记着
 // 「晋M05377D 晋 M06865D」）。修法是切词前先把省份简称和后面那截粘回去。
 const fs = require('fs');
-const src = fs.readFileSync(require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram/pages/planexport/index.js', 'utf8');
+const src = fs.readFileSync(require('path').resolve(__dirname, '..') + '/miniprogram/pages/planexport/index.js', 'utf8');
 const head = src.slice(0, src.indexOf('function blankCar'));
 const parse = new Function(head.replace(/^const (\{[^}]*\}|\w+) = require\([^)]*\);?.*$/gm, '') + '; return parseDriverList;')();
 

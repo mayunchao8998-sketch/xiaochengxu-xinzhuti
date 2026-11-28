@@ -1,0 +1,14 @@
+/* 2026-10-19 问088 L410-1 疑似重复半屏：两格并排数格（标签在上、数在下），白玻璃钮＋青瓷染色玻璃主钮 */
+.cmp{ display:flex; gap:16rpx; padding:8rpx 0 16rpx; }
+.cc{ flex:1; min-width:0; padding:24rpx; border-radius:24rpx; background:rgba(255,255,255,.52); border:2rpx solid var(--white-a9); }
+.ch{ font-size:var(--fs-1); color:var(--ink2); margin-bottom:16rpx; }
+.k{ font-size:var(--fs-1); color:var(--sand-11); margin-top:8rpx; }
+.v{ font-size:var(--fs-3); font-weight:600; color:var(--sand-12); margin-top:8rpx; font-variant-numeric:tabular-nums; }
+.dfoot{ width:100%; display:flex; gap:16rpx; }
+.wbtn,.cbtn{ flex:1; min-height:88rpx; padding:0 24rpx; display:flex; align-items:center; justify-content:center; border-radius:999rpx; font-size:var(--fs-2); font-weight:600; }
+.wbtn{ color:var(--sand-12); background:rgba(255,255,255,.72); border:2rpx solid var(--white-a11); box-shadow:var(--sh-float); }
+.cbtn{ flex:1.6; color:var(--cel-ink); background:linear-gradient(180deg, rgba(184,214,206,.42), rgba(150,192,182,.36)); border:2rpx solid var(--white-a9); box-shadow:var(--sh-glass),var(--sh-float); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+.cbtn.off{ opacity:.48; }
+.lite .cc,.cmp.lite .cc{ background:#FFFFFF; border:2rpx solid var(--sand-5); }   /* PURE-OK 低端机降级白格 */
+.dfoot.lite .wbtn{ background:#F4F3EF; border:2rpx solid var(--sand-5); box-shadow:none; }   /* PURE-OK */
+.dfoot.lite .cbtn{ background:#CFE3DD; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }   /* PURE-OK */

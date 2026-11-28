@@ -1,0 +1,93 @@
+/* N13-v4 审批空状态 AI 建议三张卡：照预览 CSS（px 按 2 倍换 rpx）；颜色染在玻璃里；.lite 与减弱动态效果一律静止，显示落定后的数 */
+.aisug{ display:block; margin-bottom:32rpx; }
+.an{ animation:fu3 .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d,0s); }
+@keyframes fu3{ from{ opacity:0; transform:translateY(36rpx) scale(.97); } to{ opacity:1; transform:none; } }
+.sl{ display:flex; align-items:center; margin:32rpx 40rpx 0; font-size:var(--fs-1); color:var(--ink2); font-weight:600; }
+.ait{ display:inline-block; font-size:var(--fs-1); font-weight:600; line-height:1; padding:8rpx 16rpx; border-radius:999rpx; color:var(--ondark,#FDFBF7); background:linear-gradient(135deg,#3E6FD8,#8B5CF6); margin-left:8rpx; }
+.sg{ --tc:168,128,66; --td:122,92,42; margin:16rpx 24rpx 0; padding:24rpx 32rpx; border-radius:32rpx; position:relative; overflow:hidden;
+  background:radial-gradient(120% 90% at 0% 0%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),radial-gradient(90% 120% at 100% 100%,rgba(var(--tc),.34),rgba(var(--tc),0) 70%),linear-gradient(160deg,rgba(var(--tc),.26),rgba(var(--tc),.10) 55%,rgba(255,255,255,.30));
+  border:2rpx solid var(--white-a9); backdrop-filter:blur(24px) saturate(1.25); -webkit-backdrop-filter:blur(24px) saturate(1.25);
+  box-shadow:var(--sh-glass),var(--sh-sheet); }
+.sg > view{ position:relative; z-index:1; }
+.sg::after{ z-index:0; content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 28%,rgba(255,255,255,.88) 50%,rgba(255,255,255,0) 72%);
+  transform:translateX(-115%); animation:shn 7s linear infinite; animation-delay:var(--sd,0s); }
+@keyframes shn{ 0%{ transform:translateX(-115%); } 17%,100%{ transform:translateX(115%); } }
+.t{ font-size:var(--fs-2); font-weight:600; line-height:1.35; color:var(--sand-12); }
+.cells{ display:flex; margin:8rpx 0 0; }
+.ce{ flex:1; text-align:center; padding:8rpx 0; border-right:1rpx solid var(--sand-a4); }
+.ce:last-child{ border-right:0; }
+.l{ font-size:var(--fs-1); color:var(--sand-11); }
+.n{ display:flex; justify-content:center; align-items:baseline; font-size:var(--fs-3); font-weight:600; margin-top:2rpx; line-height:1.25; font-variant-numeric:tabular-nums; color:var(--sand-12);
+  animation:stl .45s ease-out both; animation-delay:calc(var(--d,0s) + 1.55s); }
+@keyframes stl{ 0%{ transform:scale(1); } 40%{ transform:scale(1.06); } 100%{ transform:scale(1); } }
+.u{ font-size:var(--fs-1); font-weight:400; color:var(--sand-11); margin-left:4rpx; }
+.dg{ display:inline-block; height:1.25em; line-height:1.25em; overflow:hidden; vertical-align:top; font-variant-numeric:tabular-nums; }
+.dc{ display:block; transform:translateY(calc(var(--k,0) * -1.25em)); animation:rl 1.1s cubic-bezier(.16,.84,.3,1) both; }
+.db{ display:block; height:1.25em; font-weight:inherit; }
+@keyframes rl{ from{ transform:translateY(0); } }
+.days{ display:flex; gap:16rpx; align-items:flex-end; height:92rpx; margin:12rpx 12rpx 0; padding-top:28rpx; }
+.days > view{ flex:1; text-align:center; font-size:var(--fs-1); color:var(--sand-11); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%;
+  animation:lblr .5s ease-out both; animation-delay:calc(var(--b,0s) + var(--i,0) * .12s); }
+.days > view.td{ color:var(--sand-12); font-weight:600; }
+.dn{ font-size:var(--fs-1); color:var(--ink2); font-variant-numeric:tabular-nums; }
+.bar{ flex:none; display:block; width:100%; max-width:52rpx; border-radius:8rpx 8rpx 8rpx 8rpx; margin-bottom:4rpx;
+  background:linear-gradient(rgba(var(--td),.55),rgba(var(--tc),.40));
+  animation:gh .55s cubic-bezier(.2,.85,.3,1.12) both; animation-delay:calc(var(--b,0s) + var(--i,0) * .12s); }
+.days > view.mx .bar{ background:linear-gradient(rgb(var(--td)),rgba(var(--tc),.7));
+  animation:gh .55s cubic-bezier(.2,.85,.3,1.12) both,glw .8s ease-out both; animation-delay:calc(var(--b,0s) + var(--i,0) * .12s),calc(var(--b,0s) + var(--i,0) * .12s + .45s); }
+.days > view.mx{ animation:lbl .8s ease-out both; animation-delay:calc(var(--b,0s) + var(--i,0) * .12s + .35s); }
+@keyframes gh{ from{ height:0; } }
+@keyframes glw{ 0%{ box-shadow:none; } 40%{ box-shadow:var(--sh-float); } 100%{ box-shadow:none; } }
+@keyframes lbl{ 0%{ color:var(--sand-11); } 50%{ color:var(--ink); text-shadow:none; } 100%{ color:var(--sand-11); text-shadow:none; } }
+@keyframes lblr{ from{ opacity:.3; } }
+.prop{ position:relative; display:flex; height:16rpx; border-radius:8rpx; overflow:hidden; margin:12rpx 0 0; gap:4rpx; }
+.pi{ display:block; transform-origin:0 50%; animation:fx var(--fd,0s) linear both; animation-delay:var(--fs,0s); }
+@keyframes fx{ from{ transform:scaleX(0); } }
+.prop::after{ content:''; position:absolute; top:0; bottom:0; left:0; width:26%; pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.9),rgba(255,255,255,0));
+  transform:translateX(-130%); animation:psw .55s ease-in-out both; animation-delay:calc(var(--b,0s) + 1.1s); }
+@keyframes psw{ from{ transform:translateX(-130%); } to{ transform:translateX(420%); } }
+.k3 .ce{ animation:lit .45s ease-out both; animation-delay:calc(var(--b,0s) + var(--ci,0) * .22s); }
+@keyframes lit{ 0%{ opacity:.18; } 55%{ opacity:1; text-shadow:none; } 100%{ opacity:1; text-shadow:none; } }
+.k3::before{ content:''; position:absolute; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; z-index:0; opacity:0;
+  background:radial-gradient(90% 110% at 22% 18%,rgba(var(--tc),.62),rgba(var(--tc),0) 70%),radial-gradient(70% 90% at 85% 90%,rgba(var(--td),.38),rgba(var(--td),0) 70%);
+  animation:wb 4.6s ease-in-out infinite; animation-delay:calc(var(--b,0s) + .9s); }
+@keyframes wb{ 0%,100%{ opacity:0; } 50%{ opacity:1; } }
+.ft{ display:flex; align-items:center; margin-top:16rpx; font-size:var(--fs-1); color:var(--sand-11); }
+.ft > text{ flex:1; }
+.bt{ display:inline-flex; align-items:center; height:56rpx; padding:0 24rpx; border-radius:999rpx; font-size:var(--fs-1); font-weight:600; color:var(--ondark,#FDFBF7);
+  background:linear-gradient(180deg,rgba(var(--td),.92),rgba(var(--td),.78)); box-shadow:var(--sh-glass),var(--sh-float); }
+/* 降级：减弱动态效果与 .lite 一律静止，直接显示落定后的数；.lite 实底、无模糊、0.5px 细线、彩色降为浅灰 */
+@media (prefers-reduced-motion:reduce){
+  .an,.sg::after,.k3::before,.n,.dc,.bar,.pi,.prop::after,.k3 .ce,.days > view{ animation:none !important; }
+  .sg::after,.k3::before,.prop::after{ display:none; }
+}
+.lite .an,.lite .sg::after,.lite .k3::before,.lite .n,.lite .dc,.lite .bar,.lite .pi,.lite .prop::after,.lite .k3 .ce,.lite .days > view{ animation:none !important; }
+.lite .sg::after,.lite .k3::before,.lite .prop::after{ display:none; }
+.lite .sg{ background:#FAFAF8 !important; backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:none !important; border:1rpx solid var(--sand-a6) !important; }
+.lite .bt{ background:#43464A !important; box-shadow:none !important; }
+.lite .ait{ background:#43464A; }
+.lite .bar,.lite .days > view.mx .bar{ background:#5F6368; }
+
+/* 问001 K 系列青瓷：K04-5 去处理 主档（token 见 app.wxss；亮边走 ::before，不动热区 ::after） */
+.bt{ position:relative; isolation:isolate; color:var(--cel-ink) !important; text-shadow:none !important; background:var(--kbp) !important; box-shadow:var(--kshp) !important; -webkit-backdrop-filter:var(--kbd); backdrop-filter:var(--kbd); }
+.bt::before{ display:var(--af,block); content:''; position:absolute; z-index:-1; left:0; top:0; right:0; bottom:0; border-radius:inherit; pointer-events:none; box-shadow:var(--kep); -webkit-mask-image:var(--kmask); mask-image:var(--kmask); }
+.lite .bt{ background:var(--kbp) !important; box-shadow:var(--kshp) !important; color:var(--cel-ink) !important; border-color:transparent; }
+
+/* 问854：真建议行——结论在前、依据的数在句里；每行热区 ≥ 88rpx，行间不画横线 */
+.srw{ padding:8rpx 32rpx; }
+.sr{ display:flex; align-items:center; min-height:88rpx; padding:8rpx 0; }
+.sr:active{ opacity:.6; }
+.srt{ flex:1; font-size:var(--fs-2); font-weight:600; line-height:1.4; color:var(--sand-12); }
+.sr .zf{ flex:none; margin-left:16rpx; }
+
+/* 问841：本期尚无业务——头像行＋一句 17px/600＋青瓷玻璃入口（不套卡，无灰字说明） */
+.tpe{ padding:0 0 8rpx; margin-bottom:32rpx; }
+.tpa{ display:flex; align-items:center; margin:0 0 16rpx; }
+.tpi{ width:48rpx; height:48rpx; }
+.tpn{ margin-left:16rpx; font-size:var(--fs-1); font-weight:600; color:var(--sand-11); }
+.tps{ font-size:var(--fs-3); font-weight:600; line-height:1.5; color:var(--sand-12); }
+.tpb{ display:inline-flex; align-items:center; height:88rpx; margin-top:24rpx; padding:0 32rpx; border-radius:999rpx; font-size:var(--fs-2); font-weight:600; color:var(--cel-ink); background:var(--kbp); box-shadow:var(--kshp); }
+.tpb .zf{ margin-left:8rpx; }
+.gbr{ background:linear-gradient(90deg,#F0647A 0%,#F59A57 32%,#C86BD6 66%,#5B6CF0 100%); -webkit-background-clip:text; background-clip:text; color:var(--ink); -webkit-text-fill-color:transparent; }   /* 问1093-14（问916）：「山晋」彩色字，取问700 落地值，无发光无描边 */

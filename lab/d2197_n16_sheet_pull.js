@@ -1,0 +1,31 @@
+// d2197 N16 帧 6 半屏组件 pull 款：抓手上拉到最高（顶部留 36px、遮罩略深）、下拉收回再下拉关闭、默认款不变、0.32s
+require('./rep_gate'); // 问1104-28：反证替换命中闸（.rg＝.replace＋没命中就记红）
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+let bad = 0, n = 0;
+const ok = (name, c) => { n++; if (!c) { console.log('✗ ' + name); bad++; } };
+const sj = rd('miniprogram/components/sheet/index.js'), sw = rd('miniprogram/components/sheet/index.wxml'), ss = rd('miniprogram/components/sheet/index.wxss');
+let comp; new Function('Component', 'require', sj)(o => { comp = o; }, () => ({ modal() {} }));
+const mkc = (pull) => { const c = { data: Object.assign({}, comp.data, { pull }), _ev: [], setData(o) { Object.assign(this.data, o); }, triggerEvent(n) { this._ev.push(n); } }; Object.keys(comp.methods).forEach(k => { c[k] = comp.methods[k]; }); return c; };
+const T = (y) => ({ touches: [{ clientY: y }], changedTouches: [{ clientY: y }] });
+const c = mkc(true);
+c.pStart(T(500)); c.pEnd(T(420));
+ok('上拖 80px：到最高', c.data.tall === true && c._ev.length === 0);
+c.pStart(T(300)); c.pEnd(T(400));
+ok('最高态下拖：先收回，不关', c.data.tall === false && c._ev.length === 0);
+c.pStart(T(300)); c.pEnd(T(400));
+ok('再下拖：关闭', c._ev.join() === 'close');
+c.pStart(T(300)); c.pEnd(T(320));
+ok('小幅拖动：不动', c._ev.length === 1 && c.data.tall === false);
+const d = mkc(false); d.pStart(T(300)); d.pEnd(T(420));
+ok('默认款（非 pull）下拖不关，旧半屏行为不变', d._ev.length === 0 && d.data.tall === false);
+ok('wxml：抓手带触摸事件，tall/pull 类', /sheet-band" bindtouchstart="pStart" bindtouchend="pEnd"/.test(sw) && /pull \? 'pull'/.test(sw) && /tall \? 'tall'/.test(sw));
+ok('最高：顶部留 36px 看得见原页', /\.sheet\.pull\.tall\{ max-height:calc\(100vh - 36px\)/.test(ss));
+ok('最高：遮罩也不压暗（问142 半屏无遮罩）', !/\.sheet-mask\.tall\{[^}]*rgba\(36,40,44/.test(ss) && !/\.sheet-mask\s*\{[^}]*rgba\(36,40,44/.test(ss));
+ok('pull 款升起 0.32 秒', /\.sheet\.pull\{ animation-duration:320ms/.test(ss));
+ok('再次打开重置为非最高', /this\.data\.tall\) this\.setData\(\{ vis: true, out: false, tall: false \}/.test(sj));
+ok('反证：不判上拖 → 到最高检查失败', (() => { let cc; new Function('Component', 'require', sj.rg('if (dy < -40)', 'if (false)'))(o => { cc = o; }, () => ({ modal() {} })); const x = { data: Object.assign({}, cc.data, { pull: true }), _ev: [], setData(o) { Object.assign(this.data, o); }, triggerEvent(n) { this._ev.push(n); } }; Object.keys(cc.methods).forEach(k => { x[k] = cc.methods[k]; }); x.pStart(T(500)); x.pEnd(T(420)); return x.data.tall !== true; })());
+ok('反证：36px 改 60px → 检查失败', !/calc\(100vh - 36px\)/.test(ss.rg('calc(100vh - 36px)', 'calc(100vh - 60px)').rg('calc(100vh - 36px - 240rpx', 'calc(100vh - 60px - 240rpx')));
+console.log(bad ? '失败 ' + bad : '全部通过 ' + n);
+process.exit(bad ? 1 : 0);

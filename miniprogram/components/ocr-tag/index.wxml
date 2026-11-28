@@ -1,0 +1,1 @@
+<view class="ot {{m.st}} {{inline ? 'inl' : ''}}" wx:if="{{m && m.st}}">{{m.tx || L[m.st]}}</view>

@@ -1,0 +1,20 @@
+
+【d313】63 预付额度并发不丢笔
+  ✅ ★ 63-1 两位领导同时各记一笔：两笔都在、合计 1000300（实际 3 笔、合计 1000300、fundLimit 1000300）
+  ✅ 63-1b CONFIG 里别的配置原样留着
+  ✅ ★ 63-2 一人删、一人记同时：记的那笔不丢，fundLimit 等于逐笔合计（["FB0","FB1790402420804o06i"] / 1000500）；删那边：删掉后总额度为 0。请先把实际的打款批次记上，再删这条
+  ✅ ★ 63-3 五笔同时：回成功的都在账上，没成的明说「刚有人同时在改」（成 4 笔、合计 1000010）
+  ✅ 63-4 CONFIG 还没建时运维设额度照常（ok）
+[api] addFundBatch Error: database request timeout
+    at Object.get (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:196:133)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async fundWrite (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:12692:17)
+    at async actAddFundBatch (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:12743:13)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14221:37
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d313_63_fund_concurrent.js:52:14 {
+  errCode: -501001
+}
+  ✅ 63-5 读 CONFIG 超时：不按「还没有配置」从头写（还没确认是否提交上）
+
+✅ d313 全部通过

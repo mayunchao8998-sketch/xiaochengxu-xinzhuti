@@ -1,0 +1,96 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#D6D3CD;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;color:#2A251C;-webkit-font-smoothing:antialiased;padding:20px 24px}
+.hdr{font-size:15px;font-weight:700;margin-bottom:4px}
+.sub{font-size:12px;color:#6B665E;margin-bottom:14px}
+.pair{display:flex;gap:28px;align-items:flex-start}
+.col .cap{font-size:12px;font-weight:600;color:#4A463F;margin-bottom:6px}
+.ph{width:375px;position:relative;overflow:hidden;border-radius:28px;padding:16px 16px 20px;background:
+ radial-gradient(78% 46% at 14% 18%, rgba(150,170,202,.30) 0%, rgba(150,170,202,0) 58%),
+ radial-gradient(72% 46% at 90% 40%, rgba(212,162,120,.26) 0%, rgba(212,162,120,0) 58%),
+ radial-gradient(64% 42% at 46% 88%, rgba(90,130,170,.18) 0%, rgba(90,130,170,0) 55%),
+ linear-gradient(120deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 44%),
+ linear-gradient(165deg, #F2F0EC 0%, #EAE7E2 58%, #E3DFD8 100%);
+ --numink:#2A251C;--gray:#766F65;--gray2:#8C867C;--line:#EBE6DD;--red:#B24A38;--warnfg:#96601F;--kink:#1F5A5C;
+ --kgf:linear-gradient(158deg,rgba(92,170,172,.26) 0%,rgba(66,146,150,.12) 52%,rgba(255,255,255,.42) 100%);
+ --kgd:linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);}
+.card{position:relative;padding:20px;border-radius:22px;
+ background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.54) 55%,rgba(255,255,255,.46) 100%);
+ backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,1),inset 0 0 0 1px rgba(255,255,255,.78),inset 0 -10px 20px -12px rgba(255,255,255,.6),0 0 0 .5px rgba(120,108,92,.16),0 1px 2px rgba(60,50,40,.04),0 10px 30px -6px rgba(60,50,40,.10)}
+.fhead{font-size:15px;font-weight:600;color:var(--numink)}
+.fring{display:flex;align-items:center;margin:12px 0 4px}
+.ringw{position:relative;width:72px;height:72px;flex-shrink:0;margin-right:20px}
+.ringc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rpn{font-size:15px;font-weight:600;line-height:1}.rpk{font-size:11px;color:var(--gray);margin-top:2px;line-height:1}
+.rds{flex:1}
+.rd{display:flex;align-items:baseline;padding:6px 0;border-bottom:.5px solid var(--line);font-size:12px;color:var(--gray)}
+.rd:last-child{border:0}.rd span{flex:1}.rd b{font-size:15px;font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums}.rd i{font-style:normal;font-size:11px;color:var(--gray);margin-left:4px}
+.fwarn{margin-top:10px;font-size:12px;color:var(--warnfg)}
+.fwarn b{font-weight:600}.fwarn em{font-style:normal;float:right;color:var(--kink)}
+/* ---- 改前（现状复刻）---- */
+.covtoggle{margin-top:8px;font-size:11px;color:var(--gray);text-align:center;padding:8px 0;border-top:.5px dashed var(--line)}
+.diag{margin-top:8px;padding-top:8px;border-top:.5px dashed var(--line)}
+.diagt,.diagt2{font-size:11px;color:var(--gray);font-weight:600;margin:4px 0}
+.diagt2{margin-top:8px}.diagt2.amber{color:var(--warnfg)}
+.diagr{display:flex;align-items:baseline;font-size:11px;color:#3D3A35;line-height:1.6}
+.diagd{width:100px;flex-shrink:0;color:var(--gray)}.diags{flex:1;min-width:0}
+.diagp{font-size:11px;color:var(--gray);line-height:1.6;margin-bottom:4px}
+.diagpd{color:var(--numink);font-weight:600;margin-right:8px}.diagps{word-break:break-all}
+/* ---- 改后 ---- */
+.tg{height:44px;margin-top:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--kink);border-top:.5px solid rgba(120,108,92,.18)}
+.gl{background:var(--kgf);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+ box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(31,90,92,.12),inset 0 0 0 1px rgba(255,255,255,.6),0 6px 14px rgba(48,120,124,.14);position:relative}
+.gl::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%)}
+.ga{display:grid;grid-template-columns:repeat(4,1fr);border-radius:14px;margin-top:4px}
+.ga>div{position:relative;padding:8px 4px 8px 10px;min-width:0}
+.ga>div+div::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.95),rgba(255,255,255,0));box-shadow:-1px 0 0 rgba(31,90,92,.10)}
+.lb{font-size:11px;line-height:14px;color:var(--gray);white-space:nowrap}.un{font-size:10px;line-height:13px;color:var(--gray2);white-space:nowrap}
+.nm{font-size:15px;line-height:22px;font-weight:600;color:var(--numink);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px;position:relative}
+.nm.red{color:var(--red)}.nm.mut{color:var(--gray2);font-weight:500}
+.bd{position:absolute;right:0;top:-1px;font-size:9px;line-height:12px;padding:0 4px;border-radius:6px;color:var(--warnfg);font-weight:600;background:linear-gradient(180deg,rgba(255,238,200,.85),rgba(246,218,160,.55));box-shadow:inset 0 .5px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(150,96,31,.35);white-space:nowrap}
+.gb{margin-top:10px}
+.cols{display:grid;grid-template-columns:54px 66px 66px 56px 61px;align-items:end}
+.cols>div{text-align:right;padding:0 3px}
+.cols .dcol{border-radius:10px;padding-top:4px;padding-bottom:2px}
+.sec{border-top:.5px solid rgba(120,108,92,.16);margin-top:4px;padding-top:6px}
+.sech{display:flex;align-items:baseline;justify-content:space-between;height:20px}
+.sech b{font-size:13px;font-weight:600}.sech span{font-size:11px;color:var(--gray)}
+.sech .amb{color:var(--warnfg);font-weight:600}.sech .rt{display:flex;gap:10px}
+.rowv{display:grid;grid-template-columns:54px 66px 66px 56px 61px;align-items:center;height:34px;padding-top:6px}
+.rowv>div{text-align:right;padding:0 3px;position:relative;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rowv .dcell{height:26px;line-height:26px;border-radius:9px}
+.rowv .red{color:var(--red)}.rowv .mut{color:var(--gray2);font-weight:500}.rowv .chk{color:var(--warnfg);font-size:11px}
+.rowv .bd{top:-9px;right:3px}
+.ga .bd{top:-15px;right:6px}
+.ga .r2{border-top:1px solid rgba(255,255,255,.75);margin-top:0}.ga .r2.f::after,.ga .r2.e::after{display:none}
+.lite .ga .r2{border-top-color:rgba(24,88,92,.22)}
+.gc{margin-top:10px;border-top:.5px solid rgba(120,108,92,.16);padding-top:6px}
+.c2{display:grid;grid-template-columns:1fr 1fr}
+.c2 .r{height:28px;line-height:28px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.c2 .h{height:auto;line-height:14px;font-size:11px;font-weight:400;color:var(--gray);margin-bottom:2px}
+.pj{display:flex;align-items:center;min-height:56px;margin-top:6px;border-top:.5px solid rgba(120,108,92,.16);padding-top:4px}
+.pj .t{flex:1;font-size:13px;font-weight:600;color:var(--kink)}
+.pj .c{width:104px;padding-left:10px;position:relative}
+.pj .c+.c::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:rgba(31,90,92,.14)}
+.pj .c .nm{font-size:13px}
+.emp .nm{color:var(--gray2);font-weight:500}
+/* ---- lite 降级：无模糊，半透明浅底 + 1px 线 ---- */
+.lite .card{background:rgba(255,253,250,.90);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 0 0 1px rgba(120,108,92,.22)}
+.lite .gl{background:rgba(234,242,242,.86);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:inset 0 0 0 1px rgba(24,88,92,.28)}
+.lite .gl::before{display:none}.lite .ga>div+div::after{background:rgba(24,88,92,.22);box-shadow:none}
+.lite .bd{background:rgba(250,236,204,.9);box-shadow:inset 0 0 0 1px rgba(150,96,31,.35)}
+.ov{display:grid;grid-template-columns:repeat(3,auto);gap:22px 20px;align-items:start}
+.ov .it .cap{font-size:12px;font-weight:600;margin-bottom:5px;color:#4A463F}
+</style><body><div class=hdr>问093-F9　折叠收起态　改前｜改后</div><div class=sub>看板资金卡展开的用价对账区 · 演示数</div><div class=pair><div class="col before"><div class=cap>改前</div><div class="ph"><div class=card><div class=fhead>资金</div><div class=fring><div class=ringw><svg width=72 height=72 viewBox="0 0 72 72"><circle cx=36 cy=36 r=30 fill=none stroke="rgba(118,112,104,.16)" stroke-width=6 /><circle cx=36 cy=36 r=30 fill=none stroke="#B8704E" stroke-width=6 stroke-linecap=round stroke-dasharray="165.9 188.5" transform="rotate(-90 36 36)"/></svg><div class=ringc><div class=rpn>88%</div><div class=rpk>已用</div></div></div><div class=rds><div class=rd><span>已预付</span><b>795.000</b><i>万元</i></div><div class=rd><span>已用</span><b>697.244</b><i>万元</i></div><div class=rd><span>存货占用</span><b>89.964</b><i>万元</i></div></div></div><div class=covtoggle>用价对账 · 2 行按指导价预估 ▼</div></div></div></div><div class="col after"><div class=cap>改后</div><div class="ph"><div class=card><div class=fhead>资金</div><div class=fring><div class=ringw><svg width=72 height=72 viewBox="0 0 72 72"><circle cx=36 cy=36 r=30 fill=none stroke="rgba(118,112,104,.16)" stroke-width=6 /><circle cx=36 cy=36 r=30 fill=none stroke="#B8704E" stroke-width=6 stroke-linecap=round stroke-dasharray="165.9 188.5" transform="rotate(-90 36 36)"/></svg><div class=ringc><div class=rpn>88%</div><div class=rpk>已用</div></div></div><div class=rds><div class=rd><span>已预付</span><b>795.000</b><i>万元</i></div><div class=rd><span>已用</span><b>697.244</b><i>万元</i></div><div class=rd><span>存货占用</span><b>89.964</b><i>万元</i></div></div></div><div class=tg>用价对账 ▼</div></div></div></div></div><script>
+window.addEventListener('load',function(){var o={ovf:0,misalign:0,glass:0,forbid:0};
+var ph=document.querySelectorAll('.col.after .ph, .it .ph');
+ph.forEach(function(p){
+ p.querySelectorAll('.nm,.rowv>div,.cols>div,.c2 .r').forEach(function(e){if(e.scrollWidth>e.clientWidth+1)o.ovf++;});
+ var hdr=p.querySelectorAll('.cols>div');
+ if(hdr.length){var hr=[].map.call(hdr,function(e){return Math.round(e.getBoundingClientRect().right)});
+  p.querySelectorAll('.rowv').forEach(function(r){[].forEach.call(r.children,function(e,i){if(Math.abs(Math.round(e.getBoundingClientRect().right)-hr[i])>1)o.misalign++;});});}
+ var g=p.querySelector('.gl');if(g&&!p.classList.contains('lite')){var bf=getComputedStyle(g).backdropFilter||getComputedStyle(g).webkitBackdropFilter;if(bf&&bf!=='none')o.glass++;}
+ if(/[×＝·]/.test(p.innerText.replace(/Φ\d+×\d+米/g,'')))o.forbid++;
+});
+document.body.setAttribute('data-chk',JSON.stringify(o));});</script></body>

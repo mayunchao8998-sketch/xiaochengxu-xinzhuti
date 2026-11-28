@@ -16,11 +16,11 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'u-b', _openid: 'o-b', name: '马超', role: 'boss', status: 'active' },
     { _id: 'u-w', _openid: 'o-w', name: '承岳库房', role: 'wenxi', status: 'active' },
-    { _id: 'u-g', _openid: 'o-g', name: '山西立昂钢铁有限公司', role: 'guest', status: 'active', company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' },
+    { _id: 'u-g', _openid: 'o-g', name: '山西立昂钢铁有限公司', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西立昂钢铁有限公司', companyKey: '山西立昂钢铁有限公司' },
     { _id: 'u-a', _openid: 'o-a', name: '运维', role: 'admin', status: 'active' }
   ];
   S.orders = [
@@ -82,7 +82,7 @@ const findSent = (pred) => sent().filter(x => x.api === 'subscribeMessage.send' 
   stub.__clearSent();
   r = await call('o-s', { action: 'confirmPlan', planId: p0._id, rows: [{ cat: '螺纹钢', spec: 'Φ14×9000', pieces: 9, weight: 23.427, quotePrice: 0 }] });
   ok(r.ok === false && /单价/.test(r.msg || ''), '把价清空提交被拒（每行必须有价）：' + (r.msg || ''));
-  r = await call('o-s', { action: 'confirmPlan', planId: p0._id, channel: 'internal', payMode: 'credit', planDate: '2026-09-04', salesManager: '杨晓锋',
+  r = await call('o-s', { action: 'confirmPlan', planId: p0._id, channel: 'internal', payMode: 'prepay', planDate: '2026-09-04', salesManager: '杨晓锋',
     rows: [{ cat: '螺纹钢', spec: 'Φ14×9000', pieces: 9, weight: 23.427, quotePrice: 3200 }] });
   ok(r.ok === true, '补价后确认成功');
   ok(S.plans[0].status === 'pending' && S.plans[0].salesOpenid === 'o-s', '进领导队列，记下确认的业务经理');
@@ -96,7 +96,7 @@ const findSent = (pred) => sent().filter(x => x.api === 'subscribeMessage.send' 
   ok(r.ok === true, '领导批准：' + JSON.stringify(r.data || r.msg));
   const out1 = S.orders.find(o => o.mode === 'out');
   ok(out1 && out1.date === '2026-09-04', '出库单业务日期 = 下计划日期 2026-09-04（不是今天）');
-  ok(out1 && out1.channel === 'internal' && out1.payStatus === 'unpaid', '对内保供 + 赊销 → 未回款');
+  ok(out1 && out1.channel === 'internal' && out1.payStatus === 'unpaid', '对内保供（山晋只能先款后货，问1305-22）→ 仍挂未回款');
   ok(out1 && out1.items[0].pieces === 9 && Math.abs(out1.totalWeight - 23.427) < 0.001, '9 件 23.427 吨');
   const audience = findSent(() => true).map(x => x.arg.touser);
   ok(audience.indexOf('o-k') >= 0 && audience.indexOf('o-g') >= 0 && audience.indexOf('o-s') >= 0, '批准通知发给 库管+客户+业务经理：' + audience.join(','));

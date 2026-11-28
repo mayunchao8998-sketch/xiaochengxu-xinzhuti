@@ -15,14 +15,21 @@ const CN = { boss: '领导', admin: '运维', keeper: '库管', purchase: '物�
 // 2026-09-23 待办 3.3 第五类：qCustStockDoc 放客户（动作里按本公司限、白名单下发，审核认可）
 // 2026-09-23 待办 5.3：qVehicle / qTruckHint 放客户（动作里只取本公司的趟）
 // 2026-09-23 返修 B4 追加：resubmitPlan 放客户（被退回的计划改吨数重提；动作里只许本公司、只收 rejected）
-const GUEST_ALLOW = ['resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans',
-  'updateMyPlan', 'cancelMyPlan', 'setCompany', 'fillLockTrucks', 'issuePickup',
+const GUEST_ALLOW = ['openIntent', 'qMyIntents', 'seenIntent',   // 2026-09-27 第 64 条：规格-U 预付计划防重 §10「openIntent、qMyIntents 两个都要进 GUEST_ALLOW（客户提计划）」；seenIntent 是 §3.4 顶条「知道了」记 seenAt 用的（只认本人）
+  'custStockLedger',   // 2026-09-24 第 7 批 D7：我的存货台账流水（动作里按本公司限，不出批次号）
+  'resubmitPlan', 'qVehicle', 'qTruckHint', 'qCustStockDoc', 'qGuestStock', 'qGuestQuotes', 'qSalesNames', 'qPlanSuggest', 'submitPlan', 'myPlans',
+  'updateMyPlan', 'cancelMyPlan', 'setCompany', 'fillLockTrucks', 'fillPlanPrice', 'issuePickup',   // 2026-11-07 问734：待定价锁货单补价（客户自己的单；动作里 ownsLock 判，非提交人拦）
+ 
   // 2026-09-23 待办 0.3：Codex 09-22 加的四个，核过都是客户该有的——补资料申请/查自己的申请、看自己的存货/提交存货申请
   'applyOrgProfile', 'myProfileReq', 'custStockList', 'submitCustStock',
+  'cancelCustStock',   // 2026-09-24 第 1-2 批 D8：客户撤没导出的存货单
+  'resolveBiz',   // 2026-09-24 C2 批 1-1：客户进详情前核权（只回能不能看、当前是哪张、父列表，不回内容）
   // 2026-09-23 待办 1.4：公司成员、主账号批/拒/移除员工、申请人撤回加入（主账号独有的那几个服务端再判）
   'qCompanyStaff', 'reviewCompanyJoin', 'removeCompanyStaff', 'cancelJoin',
   'qPlanDoc',   // 2026-09-23 待办 3.3：计划详情（服务端按公司判能不能看）
-  'applyPlanWithdraw', 'cancelRequest'];
+  'applyPlanWithdraw', 'cancelRequest',
+  // E14 与全站搜索：服务端按本人/公司裁剪，不是全公司广播。
+  'qNotices', 'qNoticeCount', 'markNoticeRead', 'qSearch'];
 const WENXI_ALLOW = ['qWenxiTasks', 'uploadWenxiBill', 'qWenxiStock', 'applyRetake', 'cancelRetake'];
 // 三个入口人人可调（认身份 / 落地页 / 首屏）
 const OPEN = ['qBoot', 'getConfig', 'qPageBoot'];
@@ -53,7 +60,18 @@ const ACTIONS = Array.from(new Set((src.match(/case '([a-zA-Z]+)'/g) || []).map(
 
   // 铁律一：客户只能碰白名单里的
   const guestPassed = ACTIONS.filter(a => grid.guest[a] !== '拒');
-  const guestExtra = guestPassed.filter(a => GUEST_ALLOW.indexOf(a) < 0 && OPEN.indexOf(a) < 0);
+  // 2026-10-25 红基线 A（W14 6dde3c39）：外部货主的三个接口在白名单里，但真闸在服务端的身份判（绑货主 + 外部岗位），
+  // 参数不全时先回「缺编号／分段不对」会让空参矩阵误当放行。这里不是放宽：只豁免这三个，且必须用齐全参数实打实证明普通客户被「无权限或不存在」拦住。
+  const EXT_GATED = ['qExtPlans', 'extApprovePlan', 'extRejectPlan'];
+  const extFull = { qExtPlans: { seg: 'todo' }, extApprovePlan: { reqId: 'd84-ext-approve-0001', planId: 'P-x', rev: 0 }, extRejectPlan: { reqId: 'd84-ext-reject-0001', planId: 'P-x', rev: 0, reason: '不要了' } };
+  const extProof = {};
+  as('o-guest');
+  for (const a of EXT_GATED) {
+    let r; try { r = await api.main(Object.assign({ action: a }, extFull[a])); } catch (e) { r = { ok: false, msg: '抛错' }; }
+    extProof[a] = !!r && r.ok === false && /无权限或不存在/.test(String(r.msg || ''));
+    ok(extProof[a], '普通客户（没绑外部货主）调 ' + a + ' 带齐参数仍被「无权限或不存在」拦住（' + JSON.stringify(r).slice(0, 80) + '）');
+  }
+  const guestExtra = guestPassed.filter(a => GUEST_ALLOW.indexOf(a) < 0 && OPEN.indexOf(a) < 0 && !(EXT_GATED.indexOf(a) >= 0 && extProof[a]));
   ok(!guestExtra.length, '客户只能调白名单里的接口，多出来的：' + (guestExtra.join('、') || '无'));
 
   // 铁律二：闻喜库同理
@@ -69,7 +87,7 @@ const ACTIONS = Array.from(new Set((src.match(/case '([a-zA-Z]+)'/g) || []).map(
 
   // 铁律四：只有领导/运维能审批、改岗、改额度
   const bossOnly = ['reviewPlan', 'reviewRequest', 'reviewUser', 'setUserRole', 'removeUser', 'retireUsers',
-    'setFundLimit', 'addFundBatch', 'delFundBatch', 'unsettleSale', 'unsettleOrder', 'fixOrderRows', 'qTrace', 'resetPwd'];
+    'setFundLimit', 'addFundBatch', 'delFundBatch', 'unsettleSale', 'unsettleOrder', 'fixOrderRows', 'qTrace', 'resetPwd', 'qBatchPnl'];   // 2026-09-24 批次价格涨跌：只公司领导 / 运维
   const leak4 = [];
   bossOnly.forEach(a => {
     if (ACTIONS.indexOf(a) < 0) return;

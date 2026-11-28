@@ -61,7 +61,10 @@ ok(inst2.data.stacked === true, '栈深 2（navigateTo 钻进来）→ stacked=t
 console.log('\n④ 页签条玻璃：补一条早就定过的走查（X5 厚玻璃，正文从下面滚过不压字）');
 ok(!/blur\(2px\)/.test(ws), '四处 blur(2px) 都没了');
 ok((ws.match(/blur\(16px\)/g) || []).length === 4, '四处都是 16px（含 -webkit- 前缀）　得 ' + (ws.match(/blur\(16px\)/g) || []).length);
-ok(/blur\(16px\)/.test(R('pages/salesplan/index.wxss')), '和 .bottom-entry 对齐（同属 L1 浮层液态玻璃）');
+// 问1044 主包压缩把 .bottom-entry 基础规则(16px)与被它完全覆盖的 .v2 版(26px)合并成一条，现行唯一生效值＝26px（改前 .v2 生效值同为 26px）
+const be = (R('pages/salesplan/index.wxss').match(/\.bottom-entry\{[^}]*\}/g) || []).join('');
+const beBlur = (be.match(/(?:^|[^-])backdrop-filter:blur\((\d+)px\)/) || [])[1];
+ok(Number(beBlur) >= 16 && /-webkit-backdrop-filter:blur\(\d+px\)/.test(be), '和 .bottom-entry 对齐（同属 L1 浮层液态玻璃）：入口圆玻璃 ≥ 页签条 16px，现行 ' + beBlur + 'px 且带 -webkit- 前缀');
 ok(/rgba\(255,255,255,\.62\)/.test(ws) || /rgba\(255,255,255,\.62\),/.test(ws),
    '**背景不透明度这一轮没动** —— 一次只改一个变量，不然分不清是哪个起的作用');
 

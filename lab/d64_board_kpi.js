@@ -10,7 +10,8 @@ const eq = (m, got, want) => ok(String(got) === String(want), m + '　得 ' + go
 
 const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 const ym = today.slice(0, 7);
-const d = n => ym + '-' + String(n).padStart(2, '0');
+// 2026-09-25 审核 5c（全 lab 同类扫一遍）：「本月第 n 天」不能晚于今天——月初头几天跑，原来 d(10) 落在未来、那张出库单不算本月（夹具的日子，不是产品的错）
+const d = n => ym + '-' + String(Math.min(n, Number(today.slice(8, 10)))).padStart(2, '0');
 
 // 本月：进 100 吨（含税 300,000 → 均价 3000/吨），出 40 吨（售价 3500 → 销售额 140,000）
 // 出库成本 = 40 × 3000 = 120,000 → 毛利 20,000，毛利率 14.3%
@@ -18,7 +19,7 @@ const d = n => ym + '-' + String(n).padStart(2, '0');
 const orders = [
   { _id: 'i1', mode: 'in', voided: false, date: d(2), code: 'RK-1', party: '山西建龙实业', totalWeight: 100,
     items: [{ spec: 'Φ12×9000', weight: 100, settled: true, costAmount: 300000, costPrice: 3000 }] },
-  { _id: 'o1', mode: 'out', voided: false, date: d(10), code: 'SJTH-1', party: '超跃', totalWeight: 40,
+  { _id: 'o1', mode: 'out', wxStatus: 'done', voided: false, date: d(10), code: 'SJTH-1', party: '超跃', totalWeight: 40,
     items: [{ spec: 'Φ12×9000', weight: 40, salePrice: 3500, saleAmount: 140000 }] }
 ];
 const config = {
@@ -43,7 +44,7 @@ const handlers = { call: async (act) => (act === 'qBoot' ? boot : {}), loadPrice
   ok(page.data.kpiReady === true, '算出来了');
   eq('毛利 2.0 万（14 万销售 − 12 万出库成本）', k.gross, '2.000');
   eq('销售额 14.0 万', k.sale, '14.000');
-  ok(/14\.3%|14\.2%/.test(String(k.rate)), '毛利率 14.3%　得 ' + k.rate);
+  ok(/^14\.[23]%?$/.test(String(k.rate)), '毛利率 14.3%（2026-11-11 问954：问335 起单位写进标签，数里不带 %）　得 ' + k.rate);
 
   console.log('\n══ ② 周转次数与天数（同一个基准：平均库存）══');
   eq('周转次数 40 ÷ 30 = 1.33', k.turns, '1.33');
@@ -67,8 +68,8 @@ const handlers = { call: async (act) => (act === 'qBoot' ? boot : {}), loadPrice
   console.log('\n══ ④ 曲线图已经换掉，代码里不再有它 ══');
   const wx0 = fs.readFileSync(path.join(ROOT, 'pages', 'stock', 'index.wxml'), 'utf8');
   ok(!/class="trend"/.test(wx0), '首页不再有那条曲线图');
-  ok(/kpiwrap/.test(wx0) && /kmeter/.test(wx0) && /fbcard/.test(wx0) && !/conic-gradient/.test(wx0),
-     '看板 KPI 改为数字卡（利润宽卡+细毛利率条、周转两张），无圆环（马超 2026-09-16 圆圈太多）+ 额度分批');
+  ok(/kpiwrap/.test(wx0) && !/kmeter/.test(wx0) && /fbtog/.test(wx0) && !/class="fbcard"/.test(wx0) && !/conic-gradient/.test(wx0),
+     '看板 KPI 改为数字卡（问335 起利润块三数格、去掉细毛利率条 kmeter，周转两张），无圆环（马超 2026-09-16 圆圈太多）+ 额度分批');
 
   console.log('\n══ ⑤ 算法与经营报告同源（不许各写一份）══');
   const st = fs.readFileSync(path.join(ROOT, 'pages', 'stock', 'index.js'), 'utf8');

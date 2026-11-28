@@ -13,10 +13,10 @@ const ord = () => S.orders.find(o => o._id === 'O3');
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active' },
-    { _id: 'a', _openid: 'o-a', name: '马芸超', role: 'admin', status: 'active' },
-    { _id: 'k', _openid: 'o-k', name: '张库管', role: 'keeper', status: 'active' },
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active' }
+    { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', orgUnit: '公司领导' },
+    { _id: 'a', _openid: 'o-a', name: '马芸超', role: 'admin', status: 'active', orgUnit: '公司领导' },
+    { _id: 'k', _openid: 'o-k', name: '张库管', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', orgUnit: '贸易分公司' }
   ];
   S.requests = []; S.counters = []; S.oplogs = [];
   // 照 JH-202609-003 的真实形状：09-04 批准、09-06 导出、三行合计 37.439、盖章单从没传成功
@@ -56,7 +56,7 @@ const labels = async who => {
 
   console.log('\n══ ② 谁能放行：服务端拦，不只靠界面藏 ══');
   r = await call('o-k', { action: 'waiveWb', id: 'O3', why: '库管来放行' });
-  ok(!r.ok && /领导或运维/.test(r.msg || ''), '库管放不了：' + r.msg);
+  ok(!r.ok && /领导(或|、)运维/.test(r.msg || ''), '库管放不了：' + r.msg);
   r = await call('o-s', { action: 'waiveWb', id: 'O3', why: '业务经理来放行' });
   ok(!r.ok, '业务经理也放不了');
   r = await call('o-b', { action: 'waiveWb', id: 'O3' });
@@ -143,7 +143,7 @@ const labels = async who => {
   // 详情页那颗**不弹确认**（设计定）：原因框就地在按钮上面、预填、空了按钮点不动；
   // 提货页那颗在卡片列表里，没地方摆表单，仍用弹框把同一句带进去当初值。**两处都能改。**
   ok(/waiveWhy: WAIVE_WHY/.test(dJ), '详情页把那句话预填进输入框');
-  ok(/class="fixsub \{\{moreBusy \|\| !moreWhy \? 'off' : ''\}\}"/.test(dW) && /why\.length < 2\) \{ this\.setData\(\{ moreErr/.test(dJ), '★ 原因为空时按钮点不动（不弹确认的全部依靠就是这道关）');
+  ok(/class="fixsub \{\{moreBusy \|\| !moreWhy \|\| moreWhy.length < 2/.test(dW) && /why\.length < 2\) \{ this\.setData\(\{ moreErr/.test(dJ), '★ 原因为空或不足两字时按钮禁用，提交函数再次拦住');
   ok(/\.sealb\.btn\.off\{[^}]*pointer-events:none/.test(R('pages/detail/index.wxss').replace(/\s+/g, ' ')), '而且是真点不动，不只是看着浅');
   ok(/if \(why\.length < 2\)/.test(dJ), '前端再兜一道');
   ok(/why\.length < 2/.test(fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8')), '服务端也挡（不能只靠界面）');
@@ -160,9 +160,8 @@ const labels = async who => {
   // ★ 2026-09-20 收尾：全项目「纯文字可点」的下划线名册收在这一处，别再各写各的。
   // 「重拍」压在照片上，灰字、没框、没箭头，跟旁边的说明字长得一样 —— 他不点就不知道还能重拍，
   // 而拍糊了只有重拍这一条路。判据对准 .vfre 这条规则本身（整份文件搜 underline 会被别处满足）。
-  const vS = R('components/verify-sheet/index.wxss').replace(/\s+/g, ' ');
-  ok(/\.vfre\{[^}]*text-decoration:underline/.test(vS), '「重拍」带下划线（纯文字可点，同 .sealb/.waivehere 一个口径）');
-  ok(/\.vfre::after\{[^}]*position:absolute/.test(vS), '而且 ::after 那圈热区还在（下划线没顶掉它）');
+  // 用户 09-29 撤库管核实到货；该专属弹层已删除，不复活旧入口。
+  ok(!fs.existsSync(path.join(__dirname, '..', 'miniprogram/components/verify-sheet/index.wxss')) && !/<verify-sheet\b/.test(dW), '已撤核实到货弹层不再注册或渲染，不要求复活旧重拍样式');
   // ★ 2026-09-20：上传盖章单失败时，原来把数据库原话直接甩给他看 ——
   // 「document.get:fail document with _id ... does not exist」。他看不懂，只会一遍遍再传，
   // 而这一种错**再传一百次也不会成**（单据在库里已经没了）。

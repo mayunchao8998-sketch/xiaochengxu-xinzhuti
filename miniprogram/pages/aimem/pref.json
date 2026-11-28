@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "偏好",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "sheet": "/components/sheet/index"
+  }
+}

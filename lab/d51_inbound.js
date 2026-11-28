@@ -14,14 +14,14 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active' },
-    { _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active' },
-    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active' },
+    { _id: 'u-k', _openid: 'o-k', name: '姚旭升', role: 'keeper', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'u-p', _openid: 'o-p', name: '物采员', role: 'purchase', status: 'active', orgUnit: '贸易分公司' },
+    { _id: 'u-s', _openid: 'o-s', name: '杨晓锋', role: 'sales', status: 'active', orgUnit: '贸易分公司' },
     { _id: 'u-g', _openid: 'o-g', name: '客户', role: 'guest', status: 'active' }
   ];
   S.orders = []; S.plans = []; S.prices = []; S.counters = []; S.oplogs = []; S.requests = [];
 }
-const inOrder = (truck, w, pcs) => ({ mode: 'in', date: '2026-08-28', party: '山西建龙实业', truck: truck,
+const inOrder = (truck, w, pcs) => ({ mode: 'in', stockOwner: '', date: '2026-08-28', party: '山西建龙实业', truck: truck,
   grade: 'HRB400E', items: [{ spec: 'Φ14×9000', grade: 'HRB400E', weight: w, pieces: pcs }] });
 
 (async function () {

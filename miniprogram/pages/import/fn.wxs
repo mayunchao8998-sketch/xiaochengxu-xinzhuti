@@ -1,0 +1,4 @@
+// 问1073：长文件名中间省略——尾＝末 8 字（含扩展名），≤14 字不拆（头＝全名、尾空）。wxs 只能写 ES5。
+function head(name) { var s = String(name || ''); return s.length <= 14 ? s : s.slice(0, s.length - 8); }
+function tail(name) { var s = String(name || ''); return s.length <= 14 ? '' : s.slice(s.length - 8); }
+module.exports = { head: head, tail: tail };

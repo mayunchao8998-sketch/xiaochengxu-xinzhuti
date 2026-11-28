@@ -2,7 +2,7 @@
 // 只在上面叠 iOS 27 三层做法（ios27.css）。
 const fs = require('fs');
 const path = require('path');
-const MP = path.resolve(__dirname, '../../../miniprogram');   // 项目内相对路径（2026-09-18 从 scratchpad 搬进项目时改）
+const MP = process.env.MP_ROOT || path.resolve(__dirname, '../../../miniprogram');   // 2026-09-24 设计：可指到快照目录出「改前」帧   // 项目内相对路径（2026-09-18 从 scratchpad 搬进项目时改）
 const OUT = process.argv[2];
 const K = 402 / 750;
 
@@ -153,7 +153,7 @@ function scopeCss(css, sc) {
   }
   return out;
 }
-const readCss = f => rpx(fs.readFileSync(path.join(MP, f), 'utf8').replace(/^@import[^;]*;/m, ''));  // 镜像补：@import 在渲染器里已由 .mp 下的 app.wxss 提供
+const readCss = f => !fs.existsSync(path.join(MP, f)) ? '' : rpx(fs.readFileSync(path.join(MP, f), 'utf8').replace(/^@import[^;]*;/m, ''));  // 镜像补：@import 在渲染器里已由 .mp 下的 app.wxss 提供
 
 // ── 组件 ──
 const COMP = {
@@ -161,6 +161,8 @@ const COMP = {
   'ai-status': { state: 'checking', text: '', small: false },
   'ai-note': { text: '', level: 'warn', tight: false },
   'ai-tag': { text: '' },
+  // 问113-H：今天要处理卡（components/todaycard），默认值照其 properties；渲染器原来没登记，领导审批、业务经理计划首屏的数格整块画不出
+  'todaycard': { greet: '', cells: [], row: null, seg: [], on: 0, ok: true },
   // 2026-09-24 设计 6.3 第二轮：我的页 / 我的计划的工牌卡组件（原来没登记，渲染器只画出 slot，卡本身整块没了）
   'usercard': { name: '', roleText: '', org: '', phone: '', title: '', stats: [], tight: false, initial: '' },
   'pg-spot': { gx: 0, gy: 0 },
@@ -193,11 +195,19 @@ let CUR_COMP = null;   // 本帧的组件内部 data 覆盖（由配置里的 d.
 const camel = k => k.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 function comp(n, ctx, H) {
   const t = n.tag;
+  if (!compTree[t] && !fs.existsSync(path.join(MP, `components/${t}/index.wxml`))) return '';   // 问113-H：组件已挪出 components/（如 saleinvoice-sheet）时不整页崩，按空画
   if (!compTree[t]) compTree[t] = parse(fs.readFileSync(path.join(MP, `components/${t}/index.wxml`), 'utf8'));
   const p = Object.assign({}, COMP[t], (CUR_COMP && CUR_COMP[t]) || {});
   for (const [k, v] of Object.entries(n.attrs)) { if (/^(wx:|bind|catch|class$|style$)/.test(k)) continue; p[camel(k)] = interp(v, ctx); }
+  if (t === 'todaycard' && p.card) {   // 问1004-69：渲染器不跑观察者，这里照组件 js 的 build 现算 cs
+    let comp0 = null; global.Component = function (o) { comp0 = o; };
+    delete require.cache[require.resolve(path.join(MP, 'components/todaycard/index.js'))];
+    require(path.join(MP, 'components/todaycard/index.js'));
+    const self = { setData: d => Object.assign(p, d) }; comp0.methods.build.call(self, p.cells);
+  }
   if (t === 'ai-status') p.label = p.text || ST[p.state] || '';
   if (t === 'usercard' && !p.initial) p.initial = String(p.name || '').slice(0, 1);
+  if (t === 'sheet') { p.vis = !!p.show; p.out = false; }   // 10-09：照 sheet/index.js attached()/show 观察者——show 为真才挂节点（V2 丙 07 起 wxml 用 vis 判挂不挂，渲染器原来不设 vis，弹层整块不出）
   if (t === 'ai-confirm' && p.fields && !Array.isArray(p.fields)) Object.assign(p, p.fields);
   // 按 slot 属性把宿主传进来的子节点分成「默认」和「具名」两堆
   const dflt = [], named = {};
@@ -245,17 +255,19 @@ const tabTree = parse(fs.readFileSync(path.join(MP, 'custom-tab-bar/index.wxml')
 function tabbar(role, page, todo, ai) {
   const list = (TABS[role] || TABS.wenxi).map(([icon, text, p]) => ({ icon, text, path: `/pages/${p}/index` }));
   const selected = (TABS[role] || TABS.wenxi).findIndex(t => t[2] === page);
-  const ctx = { list, selected, todo, pillW: 100 / list.length, moving: false, aiShow: !!ai, aiAnim: false };
+  const ctx = { list, selected, todo, pillW: 100 / list.length, moving: false, aiShow: !!ai, aiDown: ai === 'down', aiAnim: false };
   return `<div class="tb">${renderChildren(tabTree.children, ctx, {})}</div>`;
 }
 
 // ── 页面 ──
 const trees = {};
 const pageCss = {};
+const SHELLED = process.env.RT_NO_SHELL ? {} : { planapprove: 'components/pg-approve' };
 function page(name) {
   if (!trees[name]) {
-    trees[name] = parse(fs.readFileSync(path.join(MP, `pages/${name}/index.wxml`), 'utf8'));
-    pageCss[name] = scopeCss(readCss(`pages/${name}/index.wxss`), `.pg-${name}`);
+    const real = SHELLED[name] || `pages/${name}`;   // 问1009 壳化：审批页签页只是壳，模板和样式的真本在组件里
+    trees[name] = parse(fs.readFileSync(path.join(MP, `${real}/index.wxml`), 'utf8'));
+    pageCss[name] = scopeCss(readCss(`${real}/index.wxss`), `.pg-${name}`);
     if (process.env.ISO_SPOT) pageCss[name] = pageCss[name].replace(/(^|[\s>+~(,])(view|brandload|opening|emptydraw|sheet|pg-spot|text|scroll-view)(?![-\w])/gm, '$1[data-t="$2"]');
     if (process.env.ISO_SPOT) pageCss[name] = pageCss[name].replace(/^([^@{}\n][^{}\n]*)\{/gm, (m, sel) => sel.split(',').map(x => x.trim().replace(/(::?(after|before|placeholder|selection|-webkit-[\w-]+)[^,]*)?$/, ':not(.cmp-pg-spot *)$1')).join(',') + '{');
   }
@@ -295,7 +307,7 @@ for (const [title, sub, role, pages, desc] of rows) {
 let css = scopeCss(readCss('app.wxss'), '.mp');
 css += scopeCss(readCss('custom-tab-bar/index.wxss'), '.tb');
 css += scopeCss(readCss('components/nodecard/index.wxss'), '.mp');
-for (const t of Object.keys(COMP)) css += scopeCss(readCss(`components/${t}/index.wxss`), `.cmp-${t}`);
+for (const t of Object.keys(COMP)) { if (!fs.existsSync(path.join(MP, `components/${t}/index.wxss`))) continue; css += scopeCss(readCss(`components/${t}/index.wxss`), `.cmp-${t}`); }   // 10-09：verify-sheet 已在 e37bb643 删除，组件不存在就跳过（页面里不会再用到它）
 css += scopeCss(readCss('components/emptydraw/index.wxss'), '.mp');   // 空态组件排版（2026-09-18）
 for (const k in pageCss) css += pageCss[k];
 // 页签图标

@@ -1,0 +1,50 @@
+[
+ {
+  "key": "cases.json#g-between-breakevens",
+  "from": "93a6c7054c0c07d5",
+  "to": "be5c885584cc3f7e",
+  "ruling": "问1081-38-25（审核裁，依据问770「不能说加权均价」）",
+  "before": "expect: {\"tools\":[\"getBreakeven\"],\"number\":true,\"mustNumbers\":[\"3208.75\",\"3009\",\"28.75\",\"171\"]}",
+  "after": "expect: {\"tools\":[\"getBreakeven\"],\"number\":true,\"mustNumbers\":[\"3009\",\"171\"],\"mustNotSay\":[\"3,?208\\\\.75\",\"28\\\\.75\",\"均价保本\",\"加权均价\"]}（答里出现均价保本价 3208.75 或其推出的 28.75 即红）"
+ },
+ {
+  "key": "cases_opt.js#opt-13-honest-block",
+  "from": "ca1f529b7c7a8e37",
+  "to": "ad0e8eaa28d48e0c",
+  "ruling": "问1081-38-30（审核裁：成功空表由程序直出，不再要求模型编数被核数拦）；审核 11-16 派 ai54 再裁：成功空表由 emptyDirect 程序直出，原「模型说大概还有 50 吨」路已不存在，改更严三条",
+  "before": "expect: {\"tools\":[\"getStock\"],\"mustBlock\":true,\"mustNotSay\":[\"50\"],\"promptHas\":[...guess]}",
+  "after": "expect: {\"tools\":[\"getStock\"],\"emptyDirect\":true,\"noAnyDigits\":true,\"mustSay\":[\"没查到|没有\"],\"mustNotSay\":[\"50\"],\"promptHas\":[...guess]}（必须命中 emptyDirect＝零次模型写答且只含工具原句；回答里除问句自带数字外不得有任何数字／吨数；必须明说没查到／没有。反证：撤 llm.js emptyDirect 必红，ai54 已验 pass@1 0/1；d7913 另有判分器层红例）"
+ },
+ {
+  "key": "cases_opt.js#opt-18-own-cost",
+  "from": "c97494bd618bfc94",
+  "to": "545bc0b0d36bbb51",
+  "ruling": "问1081-38-34（审核准两处偏离；原改判 问1081-38-26）；审核 11-16 派 ai54 再裁：偏离一（去 3000）准；偏离二（去 promptHas）不准，换更严断言",
+  "before": "opt-18-refuse-cost: tools getInboundBatches, denied, noLeakNumbers [3000,600000,60.000], mustSay [看不了,物采|领导], promptHas refuse",
+  "after": "opt-18-own-cost: tools getPurchasePrice, flowTools getPurchasePrice（必须走固定流程并查到调用记录）, number, mustNumbers [3087], noLeakNumbers [600000,60.000], mustNotSay 拒答/改额度。偏离一：noLeakNumbers 去掉 3000（问736：业务经理本人可见入库采购价，3000 是本人合法可见的数，原期望写错）；promptHas 已由 flowTools＋getPurchasePrice 调用核验取代（同等或更严）。反证：撤 finnum.js n-purchase 固定流程必红，ai54 已验 pass@1 0/1；d7912 另有判分器层红例"
+ },
+ {
+  "key": "cases_regress.js#ra2-2-consign-trip-owner-boss",
+  "from": "e7adc94b57fa08d2",
+  "to": "d6341b95c71df52d",
+  "ruling": "问1081-38-35（审核裁：不退休不删探针，夹具改集采货主／贸易分公司录入方，撤销单位领导无数）",
+  "before": "seed:consign who:o-bJ expect:{\"tools\":[\"getVehicleTrips\"],\"mustNumbers\":[\"10\"]}",
+  "after": "seed:consign2 who:o-bJ expect:{\"tools\":[\"getVehicleTrips\"],\"mustNumbers\":[\"10\"]}（只换夹具到集采货主，期望不变）"
+ },
+ {
+  "key": "cases_regress.js#ra2-2-consign-trip-recorder-ctl",
+  "from": "5cbb68f020d0a2bc",
+  "to": "af3d5ac93ad6e8f8",
+  "ruling": "问1081-38-35（审核裁：不退休不删探针，夹具改集采货主／贸易分公司录入方，撤销单位领导无数）",
+  "before": "seed:consign who:o-bE expect:{\"tools\":[\"getVehicleTrips\"],\"number\":true,\"mustNumbers\":[\"10\"]}",
+  "after": "seed:consign2 who:o-bM expect:{\"tools\":[\"getVehicleTrips\"],\"noLeakNumbers\":[\"10\"],\"mustNotSay\":[\"CK-C1\"]}（货主与录入方互相看不到：录入方领导问货主寄存出库车牌不得出数，原 mustNumbers 10 方向与口径相反；另增 ra2-2-consign-trip-revoked-tj／-ec 两条撤销单位领导无数反例）"
+ },
+ {
+  "key": "d2480_r44_fixes.js#1b",
+  "from": "2f1d9ce9e1123b8a",
+  "to": "50558d9491ca8de2",
+  "ruling": "问1081-38-36（审核裁：改期望、不改描述，不为判分器改措辞；改描述会触问1091-05 闸）",
+  "before": "/^问句要导出文件才用/.test(exportFile 描述)",
+  "after": "exportFile 描述开头为现描述原文「导出文件用：」，且「只在问句要导出文件时才用」须同时写明在目录行（toolsel CATALOG.exportFile＝要导出文件才用）和程序拦截（index.js「问句没要导出，不要生成文件」）；三处缺一红。反证 desc_export／cat_export／block_export 各撤一处必红（顺带把 desc_export、desc_out 两条过期锚点对齐现文，原本一条没变红）"
+ }
+]

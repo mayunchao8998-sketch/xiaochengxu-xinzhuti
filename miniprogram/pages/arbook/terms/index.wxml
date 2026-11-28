@@ -1,0 +1,61 @@
+<view class="mask" bindtap="close" catchtouchmove="noop"></view>
+<view class="sxh sheet tsh" catchtap="noop">
+  <view class="thd">
+    <view class="grab"></view>
+    <view class="sxb" bindtap="close" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+    <view class="st sxt">付款条件</view>
+  </view>
+  <view class="tbd">
+    <view class="ti f">
+      <text class="tk">账期（天）</text>
+      <view class="tch">
+        <view class="tchip {{!dayCustom && days === item + '' ? 'on' : ''}}" wx:for="{{dayList}}" wx:key="*this" data-v="{{item}}" bindtap="setDays">{{item}}</view>
+        <view class="tchip {{dayCustom ? 'on' : ''}}" bindtap="openDays">自填</view>
+      </view>
+      <view class="trow" wx:if="{{dayCustom}}">
+        <input class="tin2" type="number" cursor-spacing="160" maxlength="3" value="{{days}}" placeholder="天数" bindinput="onDays" />
+        <text class="tu">天</text>
+      </view>
+    </view>
+    <view class="ti">
+      <text class="tk">起算</text>
+      <view class="tch">
+        <view class="tchip {{startBy === item.k ? 'on' : ''}}" wx:for="{{startList}}" wx:key="k" data-v="{{item.k}}" bindtap="setStart">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="ti">
+      <view class="tsr" bindtap="toggleFree" aria-role="switch">
+        <text class="tk2">免息</text>
+        <view class="tsw {{free ? 'on' : ''}}"><view class="tkn"></view></view>
+      </view>
+    </view>
+    <view class="ti">
+      <text class="tk">利率单位</text>
+      <view class="tch">
+        <view class="tchip {{unit === item.k ? 'on' : ''}}" wx:for="{{unitList}}" wx:key="k" data-v="{{item.k}}" bindtap="setUnit">{{item.t}}</view>
+      </view>
+    </view>
+    <view class="ti" wx:if="{{!free}}">
+      <text class="tk">{{unit === 'year' ? '年化（%）' : '日息（‰）'}}</text>
+      <view class="tch">
+        <view class="tchip {{!rateCustom && rate === item + '' ? 'on' : ''}}" wx:for="{{rateList}}" wx:key="*this" data-v="{{item}}" bindtap="setRate">{{item}}</view>
+        <view class="tchip {{rateCustom ? 'on' : ''}}" bindtap="openRate">自填</view>
+      </view>
+      <view class="trow" wx:if="{{rateCustom}}">
+        <input class="tin2" type="digit" cursor-spacing="160" maxlength="5" value="{{rate}}" placeholder="利率" bindinput="onRate" />
+        <text class="tu">{{unit === 'year' ? '%' : '‰'}}</text>
+      </view>
+    </view>
+    <view class="ti">
+      <text class="tk">{{unit === 'year' ? '逾期年化（%）' : '逾期日息（‰）'}}</text>
+      <view class="trow">
+        <input class="tin2" type="digit" cursor-spacing="160" maxlength="5" value="{{over}}" placeholder="手填" bindinput="onOver" />
+        <text class="tu">{{unit === 'year' ? '%' : '‰'}}</text>
+      </view>
+    </view>
+    <view class="serr" wx:if="{{err}}">{{err}}</view>
+  </view>
+  <view class="tft">
+    <view class="sbtn" bindtap="submit" aria-role="button"><text class="zk gi"></text>确定</view>
+  </view>
+</view>

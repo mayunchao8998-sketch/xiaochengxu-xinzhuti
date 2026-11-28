@@ -1,0 +1,21 @@
+// 问205-01/02：运营报告导出前端结构与前后端口径一致（期间集合、31 天、按钮闸）
+const fs = require('fs'), path = require('path');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+let ok = 0, bad = 0;
+const t = (n, c) => { if (c) ok++; else { bad++; console.log('失败：' + n); } };
+const wxml = R('miniprogram/pages/report/index.wxml'), js = R('miniprogram/pages/report/index.js'), xls = R('miniprogram/utils/xls.js'), srv = R('cloudfunctions/export/index.js');
+t('入口按钮文字', /bindtap="expOpen"[^>]*>[\s\S]*?<text>一键导出运营报告<\/text>/.test(wxml));
+t('入口按钮 aria-label', /bindtap="expOpen"[^>]*aria-label="一键导出运营报告"/.test(wxml));
+t('不留旧文案', !/(^|[^键])导出运营报告/.test(wxml));
+t('半屏用中性玻璃与降级帧', /<sheet neutral="\{\{true\}\}" lite="\{\{lite\}\}" show="\{\{expShow\}\}" title="一键导出运营报告"/.test(wxml));
+t('按钮文案', wxml.includes('生成并打开 Word'));
+t('数格三列 起止天数', wxml.includes('天数（天）') && wxml.includes('expDays > 31'));
+t('按钮闸：不合规不可点', /expOk \? '' : 'off'/.test(wxml) && /if \(!d\.expOk \|\| this\._expBusy\) return/.test(js));
+t('单位领导不出上月和自选', /if \(!nc\) opts\.push\(\{ k: 'lastMonth'/.test(js) && /if \(!nc\) opts\.push\(\{ k: 'custom'/.test(js));
+t('前端 31 天与服务端一致', /MAXSPAN = 31/.test(js) && /31/.test(srv));
+t('止日不晚于今天', /d\.expEnd <= t/.test(js));
+t('xls 只送 type 与 period', /exportFile\(\{ type: 'oprreport', period: period \}, 'docx'\)/.test(xls));
+['lastWeek', 'lastMonth', 'month', 'custom'].forEach(k => t('服务端认期间 ' + k, srv.includes("'" + k + "'")));
+t('闻喜库页未引入', !/oprreport|expOpen/.test(R('miniprogram/pages/wxtask/index.js')));
+console.log('d4054：通过 ' + ok + '、失败 ' + bad);
+process.exit(bad ? 1 : 0);

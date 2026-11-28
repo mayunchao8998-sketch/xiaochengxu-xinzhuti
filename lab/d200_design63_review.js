@@ -7,12 +7,13 @@ const R = p => fs.readFileSync(path.join(__dirname, '..', 'miniprogram', p), 'ut
 (async () => {
   console.log('\n【d200】设计 6.3 复核 §四 11–17');
   const RQ = R('pages/request/index.wxml');
-  ok(/<view class="rqds">已提交 · 等 领导<\/view>/.test(RQ) && !/批了自动生效/.test(RQ), '11 改单结果卡只留「已提交 · 等 领导」');
+  ok(/<view class="rqds">已提交　等 领导<\/view>/.test(RQ) && !/批了自动生效/.test(RQ), '11 改单结果卡只留「已提交　等 领导」');
   const AS = R('pages/aistats/index.wxml');
   ok(!/点一行可改|由运维调整/.test(AS), '12 岗位额度副标删掉');
   ok(/查询审计<text class="secx">近 7 天<\/text>/.test(AS) && !/谁查了谁的数据<\/text>/.test(AS), '13 查询审计副标只留「近 7 天」');
   const VW = R('pages/vehicle/index.wxml'), VS = R('pages/vehicle/index.wxss');
-  ok(/inHidden}}">这一段你看不到<\/view>/.test(VW) && !/入库记录由公司统一管理/.test(VW), '15 入库段看不到：「这一段你看不到」');
+  // 10-05 修件 依据：派活四「vehicle 空态块无图标→改接 emptydraw，文案不改」——「这一段你看不到」原句、条件原样，载体换成组件
+  ok(/inHidden}}" show="{{true}}" text="这一段你看不到" \/>/.test(VW) && !/入库记录由公司统一管理/.test(VW), '15 入库段看不到：「这一段你看不到」');
   ok(/wx:if="\{\{error\}\}" bindtap="retry"/.test(VW), '16 出错那一行可点');
   ok(/\.tk\{[^}]*white-space:nowrap;[^}]*flex-shrink:0;/.test(VS), '17 .tk 不折行、不收缩');
   // 16 真跑：第一次出错，点那一行按当前天数重取

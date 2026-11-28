@@ -5,8 +5,8 @@
 //      （buildWbRows 取的是 o.items，而 o 是页面自拼的展示对象，压根没这个字段）
 // 这条演练把两头都钉死：解析器认得出各种读法，前端确实有行可填。
 const fs = require('fs');
-const MP = require('path').resolve(__dirname, '../..') + '/小程序-新主体/miniprogram';
-const CF = require('path').resolve(__dirname, '../..') + '/小程序-新主体/cloudfunctions';
+const MP = require('path').resolve(__dirname, '..') + '/miniprogram';
+const CF = require('path').resolve(__dirname, '..') + '/cloudfunctions';
 
 let bad = 0;
 function ok(c, m) { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; }

@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "AI 质检",
+  "navigationBarTextStyle": "black",
+  "usingComponents": {
+    "skel": "/components/skel/index"
+  }
+}

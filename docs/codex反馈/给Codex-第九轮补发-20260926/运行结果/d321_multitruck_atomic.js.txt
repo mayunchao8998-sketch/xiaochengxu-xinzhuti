@@ -1,0 +1,240 @@
+
+【d321】56 多车申请整单原子
+
+① 护栏：正常两车
+  ✅ 1-1 两车一次办成：两车齐、完成点落（ok KH-CK-20260926-001）——为什么：护栏，防下面的红是桩坏了
+  ✅ 1-2 回话带整张申请号和车数——为什么：客户结果句「哪一张」要申请号 + 几车
+  ✅ 1-3 占用 20 件；通知每人恰一条——为什么：整张一次占、一次通知
+  ✅ 1-3b（护栏，5bm 新）库管、客户列表都能看到这两车——防下面「看不到」空过
+  ✅ 1-3c（5bm 新）主记录 accepted、通知处理完，没有留在 applying 的车（主记录 accepted）——为什么：审核 09-26 定乙案，整张已受理只看主记录
+  ✅ 1-5（5bq 新）第一条通知发出那一刻：主记录已 accepted、两车都已转在办（accepted / keeper_export,keeper_export）——为什么：审核 09-26 定顺序「先 accepted → 车转在办 → 发通知」，车不在办时库管点通知进去看不到东西
+  ✅ 1-4 同编号再交：回原申请号，不多建、不重发通知（ok KH-CK-20260926-001）
+
+② 第二车写入失败
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:129:7 {
+  errCode: -501001
+}
+  ✅ 2-0（前提）第二车那一写确实失败了一次——防空过
+  ✅ 2-1 回话不是成功（结果未明）——为什么：第二车没写上，整张没受理
+  ✅ 2-2 完成点没落（code=error）
+  ✅ 2-3 ★ 库里没有在办的孤车（在办 0 车）——为什么：Codex「不留孤车」；未受理的车不许进任何在办状态
+  ✅ 2-3b ★（5bm 新）第一车在、状态 applying；主记录 writing（applying / writing）——为什么：审核 09-26 定乙案，半张留着等续写或整张撤回
+  ✅ 2-4 ★ 可用没被占（占用 0 件）——为什么：applying 不占用
+  ✅ 2-5 ★ 库管列表里看不到这张的任何一车（applying 也不许出现）——为什么：没受理的车不能被导出、转闻喜库
+  ✅ 2-6 ★ 客户列表里这张明示「没提交完」（applying {"code":"applying","label":"没提）——为什么：审核 09-26 定，客户要看见明确结果，不能看着像办了一车，也不能看不见
+  ✅ 2-7 没发任何通知——为什么：通知只在整张完成后发
+  ✅ 2-8 客户查这次提交：不是「已办成」（unknown）
+  ✅ 2-9 ★ 同编号再交：补齐成完整两车才回成功（ok KH-CK-20260926-001，在办 2 车）——为什么：原来第一车命中就回「已办成」，只有一车
+  ✅ 2-10 同编号续写不重建已有的车（库里这张共 2 条）——为什么：续写只补缺的
+  ✅ 2-11 占用恰 20 件（不是 10、不是 30）——为什么：不重复占用
+  ✅ 2-12 完成点落了；通知每人恰一条（{"o-k":1,"o-a":1}）
+  ✅ 2-12b（5bm 新）续写补齐后主记录才 accepted、车全转在办、库管看得到两车——为什么：审核 09-26 定乙案的完成点
+  ✅ 2-13 客户查这次提交：已办成，且库里确是完整两车——为什么：「已办成」只能在整张齐了以后出现
+  ✅ 2-14 第三次同编号：回放，不再动库、不再通知
+
+③ 第二车失败后可用被别的申请用掉 → 整单撤销
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:159:3 {
+  errCode: -501001
+}
+  ✅ 3-0（前提）第二车失败了
+  ✅ 3-1（前提）另一张 22 件的出库办成了（ok KH-CK-20260926-002）
+  ✅ 3-2 ★ 原编号再交：明确「没提交上」，话里说可用不足（拒：可用存货不足（已扣除正在办理的出库），请调整数量）——为什么：续写前重核整张，不够就整单撤，不能回成功
+  ✅ 3-3 ★ 这张一车都不在办（在办 0）——为什么：整单撤销，不留孤车
+  ✅ 3-3b ★（5bm 新）已写的车全 canceled、主记录 voided（canceled / voided）——为什么：没有残留 applying，客户不会一直看到「没提交完」
+  ✅ 3-4 ★ 占用只剩另一张的 22 件（22）——为什么：撤掉的释放占用
+  ✅ 3-5 撤掉的这张没发过通知
+  ✅ 3-6 客户查这次提交：没办成（rejected）——为什么：结果明确，客户知道要重交
+  ✅ 3-7 再交同编号：回同一个拒绝，不复活（拒：可用存货不足（已扣除正在办理的出库），请调整数量）
+
+④ 全部车写完、通知前被杀（完成点落前）
+  ✅ 4-0（前提）确实卡在通知这一步——防空过
+  ✅ 4-1 卡住时：一条通知没发、完成点没落（code=pending）
+  ✅ 4-2 同编号再交：成功，仍两车不多建（ok KH-CK-20260926-001）
+  ✅ 4-3 ★ 通知补发了、每人恰一条（{"o-k":1,"o-a":1}）——为什么：不漏发；原来重跑命中已建的车直接回，通知永远丢了
+  ✅ 4-4 完成点落了；占用 20 件
+
+⑤ 通知后失败（完成点落前）
+[api] submitCustStock Error: crash after write (stub)
+    at crashHook (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:216:66)
+    at Query.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:176:20)
+    at P.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:51:15)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1852:84)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:194:7 {
+  errCode: -504003
+}
+  ✅ 5-1（前提）车齐、通知已发、完成点没落 → 结果未明（结果未明）
+  ✅ 5-2 同编号再交：成功、不多建、不重发通知（{"o-k":1,"o-a":1}）——为什么：不重发
+  ✅ 5-3 完成点落了；客户查到已办成；占用 20 件
+
+⑥ 通知后失败（完成点落后）
+  ✅ 6-1 回包丢了再来：回原申请号、不多建、不重发（ok KH-CK-20260926-001）
+[F11] 结果没记上 r4d8fc12c545f9bdabe9929974fffec24 d321 结果没落上
+  ✅ 6-2（前提）完成点已落、结果那一下没落上（code=pending）
+  ✅ 6-3 60 秒内再来：正在处理，不重办（正在处理）
+  ✅ 6-4 过 60 秒再来：按完成点回成功，不多建、不重发（ok KH-CK-20260926-001）
+  ✅ 6-5 补回的成功回整张申请号和车数（KH-CK-20260926-001）——为什么：结果句「哪一张」是整张，不是其中一车的按车单号
+
+⑦ 同编号并发两次
+  ✅ 7-1 只一张两车、通知一轮；另一个回成功或正在处理（ok KH-CK-20260926-001 / 正在处理）
+  ✅ 7-2 锁都放了
+
+⑧ 换编号、同内容
+  ✅ 8-1 办成后换编号同内容：拒，不重建、不多通知（拒：晋测A0001：这辆车已有一笔未完成的存货业务，请勿重复提交）——为什么：车在办规则挡住
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:241:3 {
+  errCode: -501001
+}
+  ✅ 8-2 ★ 第二车失败后换编号重交、旧编号又来：最后恰一张两车在办，每辆车只一条（新 ok KH-CK-20260926-002 / 旧 拒：晋测A0001：这辆车已有一笔未完成的存货业务，请勿重复提交，在办 2）——为什么：不重复占车、不留半张
+  ✅ 8-3 办成的那个编号落了完成点、只有它回成功、通知一轮
+  ✅ 8-4 占用恰 20 件
+  ✅ 8-5（5bm 新）旧编号那张整张撤掉：车全 canceled、主记录 voided、库里没有 applying 残车（旧车 canceled）
+
+⑨ 客户在卡片上「整张撤回」（审核 09-26 定）
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:258:3 {
+  errCode: -501001
+}
+  ✅ 9-0（前提）第二车失败、第一车 applying、拿得到申请号（KH-CK-20260926-001）——防空过
+  ✅ 9-1 别的公司客户、库管都撤不了，原样不动（拒：无权限或不存在 / 拒：你的岗位不能「整张撤回」（由客户做））——为什么：隔离 1.4，只有本公司客户能撤
+  ✅ 9-2 本公司客户整张撤回成功（ok KH-CK-20260926-001）
+  ✅ 9-3 ★ 撤完无残车：车全 canceled、主记录 voided
+  ✅ 9-4 无占用、没发通知
+  ✅ 9-5 同编号再交不复活，客户查到的不是已办成（拒：客户整张撤回）
+  ✅ 9-6 撤回后再点「接着提交」也不复活（拒：客户整张撤回）
+
+⑩ 客户在卡片上「接着提交」（审核 09-26 定）
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:277:3 {
+  errCode: -501001
+}
+  ✅ 10-0（前提）第二车失败、第一车 applying
+  ✅ 10-1 别的公司客户点不动（拒：无权限或不存在）
+  ✅ 10-2 ★ 本人「接着提交」：补齐两车、不重建第一车、没有 applying 残留（ok KH-CK-20260926-001）——为什么：前端重开页面后手里没有原编号，服务端按主记录续写
+  ✅ 10-3 完成点落在原编号上、主记录 accepted、通知一轮、占 20 件
+
+⑪ 运维核实页「整张撤回」（审核 09-26 定：撤完再判「没办」）
+[api] submitCustStock Error: database request timeout (d321 第二车)
+    at carFault (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:36:114)
+    at P.add (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:39:30)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8751:46)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:290:3 {
+  errCode: -501001
+}
+  ✅ 11-0（前提）半张转了运维核实（ok ，code=verify）
+  ✅ 11-1（前提）核实页看到这件是半张，不给「没办」（partial canVoid=false）
+  ✅ 11-2 这件多一个「整张撤回」（canWithdraw=true）
+  ✅ 11-3（前提，50b 原规则）撤回前判「没办」被拒（拒：这一次已经写进去一部分，先更正再判）
+  ✅ 11-4 客户、库管调不了运维的「整张撤回」（拒：客户账号无权进行此操作 / 拒：你的岗位不能「整张撤回」（由运维做））
+  ✅ 11-5 ★ 运维整张撤回：车全 canceled、主记录 voided，件还开着等判（ok ）
+  ✅ 11-6 撤完痕迹不算半张，给「没办」（none）
+  ✅ 11-7 判「没办」成功；客户查到没办成；无占用、无残车（ok ）
+
+⑫ 多车没带编号 / 主记录集合没建（审核 09-26 定）
+  ✅ 12-1 多车没带编号：拒、话里说缺编号、一车不写（拒：这次提交缺编号，请重新提交）
+  ✅ 12-2 主记录集合没建：多车失败关闭、回「暂时办不了」、一车不写（拒：暂时办不了，请稍后再试）
+  ✅ 12-3 单车提交不受影响（ok KH-CK-20260926-001）
+
+⑬ 多车预分配扣前车已分的量
+  ✅ 13-0（前提）两车办成、每车都有预分配
+  ✅ 13-1 ★ 头一批 15 件，两车合计只分 15 件（分了 15）——为什么：第二车要扣第一车已分的量，不然一批被分两遍
+
+⑭ 通知每人结果不吞
+审批推送失败 o-k Error: user refuse to accept the msg (d321)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:60:129)
+    at sendOneNotice (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1287:42)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8775:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:339:3 {
+  errCode: 43101
+}
+[api] submitCustStock Error: crash after write (stub)
+    at crashHook (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:216:66)
+    at Query.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/stubs/wx-server-sdk.js:176:20)
+    at P.update (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:51:15)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:87:23)
+    at reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1852:84)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:339:3 {
+  errCode: -504003
+}
+  ✅ 14-0（前提）发给库管那条确实失败了一次
+  ✅ 14-1 ★ 主记录分得清谁发成、谁没发成（成 ["o-a"] / 败 ["o-k"]）——为什么：sendApproveNotice 要回每人的结果
+  ✅ 14-2 同编号再交：落完成点，发成的不重发、发败的不重试（ok KH-CK-20260926-001）
+
+⑮ 通知系统错（不是拒收）：整张照样受理，下一次只补没发成的人（审核 09-26 定，5bq）
+审批推送失败 o-a Error: system error (d321 通知系统错)
+    at Proxy.<anonymous> (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:62:149)
+    at sendOneNotice (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1287:42)
+    at custSubmitMulti (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8775:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14244:38
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14214:19)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:352:7 {
+  errCode: -1
+}
+[api] submitCustStock Error: [F11] 申请的通知还没处理完 csa_re6ba6936832d47ee22cb92f9162da11a
+    at reqEndErr (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1813:35)
+    at Object.submitCustStock (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:8796:38)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async reqEnd (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:1828:73)
+    at async exports.main (/private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/cloudfunctions/api/index.js:14374:5)
+    at async /private/tmp/claude-501/-Users-machao-Desktop--------/0ad0a237-0777-4317-9a64-d89991a7b875/scratchpad/snapSH14e/小程序-新主体/lab/d321_multitruck_atomic.js:352:7 {
+  reqEnd: true
+}
+  ✅ 15-0（前提）运维那条通知确实系统错了一次、库管那条发成了（{"o-k":1}）——防空过
+  ✅ 15-1 ★ 通知失败不挡受理：主记录 accepted、两车在办、占 20 件，回话不是「没提交上」（结果未明 / 主记录 accepted）——为什么：审核 09-26 定，通知是事后动作，发不出不能挡整张受理
+  ✅ 15-2 库管看得到两车；客户看到的两车不是「没提交完」——为什么：已受理就是已受理
+  ✅ 15-3 主记录只记了发成的库管，没记运维（成 ["o-k"]）——为什么：补发靠 noticeTo 认谁没发成
+  ✅ 15-4 ★ 同编号再来：只补运维那一条，库管不重发，不多建（ok KH-CK-20260926-001 {"o-k":1,"o-a":1}）——为什么：补发不重复
+  ✅ 15-5 补完落完成点；主记录两人都记上、noticeDone
+  ✅ 15-6 再来一次：只回放，谁都不再发（{"o-k":1,"o-a":1}）
+
+共 87 条断言，87 过 0 红
+✅ d321 全部通过

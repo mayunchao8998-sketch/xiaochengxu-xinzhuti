@@ -47,10 +47,12 @@ const run = async (r, type) => { as(r); return await exFn.main({ type: type, sta
   }
 
   console.log('\n══ ③ 内部对账表不收：业务经理照样能看采购成本（2026-08-31 用户定）══');
-  for (const t of ['flow', 'ledger', 'settle']) {
+  for (const t of ['flow', 'ledger']) {
     const res = await run('sales', t);
     ok(!!res.ok, '业务经理能导 ' + t + '　' + (res.ok ? 'ok' : res.msg));
   }
+  // 2026-10-17 审核：X5（22d829ea，10-16 导出 D 组）对账表导出只放物采、运维、总公司领导，业务经理改为拒
+  { const res = await run('sales', 'settle'); ok(res.ok === false && /无权限/.test(res.msg || ''), '业务经理导 settle 被拒（X5）　' + (res.ok ? 'ok' : res.msg)); }
 
   console.log('\n══ ④ 客户一张都不给 ══');
   S.users.push({ _id: 'u-g', _openid: 'o-g', name: '客户', role: 'guest', status: 'active' });

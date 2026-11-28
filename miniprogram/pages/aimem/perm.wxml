@@ -1,0 +1,11 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <brandload show="{{loading}}" tip="正在载入…" />
+  <view class="sf-seg segt" wx:if="{{!loading && !error}}">
+    <view class="sf-segb segi {{role === r.k ? 'on' : ''}}" wx:for="{{roles}}" wx:for-item="r" wx:key="k" data-k="{{r.k}}" bindtap="pickRole" aria-role="button">{{r.n}}</view>
+  </view>
+  <view class="sf-card" wx:if="{{!loading && !error}}">
+    <view class="sf-row" wx:for="{{keys}}" wx:for-item="k" wx:key="k"><text>{{k.n}}</text><view class="sf-sw {{white[role][k.k] ? '' : 'off'}}" data-k="{{k.k}}" bindtap="toggle" aria-role="switch"></view></view>
+    <view class="sf-row" wx:for="{{fixed}}" wx:for-item="f" wx:key="*this"><text>{{f}}</text><text class="sf-chip sf-cg">不开放</text></view>
+  </view>
+  <view class="err" wx:if="{{!loading && error}}">{{error}}<view class="rty gcap" bindtap="retry"><view class="gcap-b"><text class="zi rf gi"></text>重试</view></view></view>
+</view>

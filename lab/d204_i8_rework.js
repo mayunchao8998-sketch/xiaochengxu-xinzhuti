@@ -10,6 +10,7 @@ process.env.NODE_PATH = [path.join(__dirname, 'node_modules'), path.join(__dirna
 require('module').Module._initPaths();
 const fs = require('fs');
 const { load, S, as, stub } = require('./load');
+if (!S.__newGate) S.__newGate = 'on';   // 2026-09-27 第 54 条（审核 09-26 ⑤）：桩没记录默认按关，本演练钉的是开闸行为，显式开（offrun 那一遍已写 'off' 的照关）
 const api = load('cloudfunctions/api/index.js');
 const ai = load('cloudfunctions/ai/index.js');
 const AID = load('cloudfunctions/ai/data.js');
@@ -40,8 +41,8 @@ function seed() {
   S.__sent = [];
   S.users = [U('a1', 'guest', { company: A, companyKey: A, companyRole: 'owner' }), U('a2', 'guest', { company: A, companyKey: A, companyRole: 'staff' }),
     U('b1', 'guest', { company: B, companyKey: B, companyRole: 'owner' }),
-    U('bt', 'boss', { orgUnit: '公司领导' }), U('bb', 'boss', { orgUnit: '华东分公司' }), U('ad', 'admin'), U('k', 'keeper'),
-    U('s1', 'sales', { orgUnit: '华东分公司' }), U('s2', 'sales', { orgUnit: '贸易分公司' })];
+    U('bt', 'boss', { orgUnit: '公司领导' }), U('bb', 'boss', { orgUnit: '集采分公司' }), U('ad', 'admin'), U('k', 'keeper'),
+    U('s1', 'sales', { orgUnit: '集采分公司' }), U('s2', 'sales', { orgUnit: '贸易分公司' })];
   S.orders = []; S.requests = []; S.counters = []; S.oplogs = []; S.prices = []; S.plans = [];
   S.customer_stock_jobs = []; S.customer_stock_ledger = [];
   S.aiconfig = [{ _id: 'CONFIG', enabled: true, guestEnabled: true }]; S.ailogs = []; S.aidaily = [];
@@ -55,6 +56,10 @@ function seed() {
   S.plans.push({ _id: 'PA2', _openid: 'o-a2', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-A2', status: 'customer_submitted', rows: [], createTime: new Date() });
   let r = await call('o-bb', { action: 'removeUser', id: 'u-a2' });
   ok(!r.ok && S.users.some(u => u._id === 'u-a2'), '★ 6 分公司领导删人：拒（' + r.msg + '）');
+  // 2026-09-24 审核插件（§3.0）：计划还待确认——先拒；驳回后（不算在途）再删，名下仍有单 → 改成已移除
+  r = await call('o-bt', { action: 'removeUser', id: 'u-a2' });
+  ok(!r.ok && /名下还有进行中的单子，先交接再操作/.test(r.msg), '★ 名下有在途计划：删人被拒（' + r.msg + '）');
+  S.plans.find(p => p._id === 'PA2').status = 'rejected';
   r = await call('o-bt', { action: 'removeUser', id: 'u-a2' });
   const a2 = S.users.find(u => u._id === 'u-a2');
   ok(r.ok && a2 && a2.status === 'removed' && r.data.softRemoved, '★ 1 名下有单的：不物理删，改成已移除（账号还在）');
@@ -65,7 +70,7 @@ function seed() {
   S.users = S.users.filter(u => u._id !== 'u-a2');
   r = await reg('o-a2', '13900009902', { role: 'guest', company: B, join: true });
   ok(!r.ok && /业务记录/.test(r.msg), '★ 1 已被物理删的账号（没有 users 记录）换公司再注册：按 openid 数到单，拒（' + (r.ok ? '放行了' : r.msg) + '）');
-  r = await reg('o-a2', '13900009903', { role: 'keeper', orgUnit: '华东分公司' });
+  r = await reg('o-a2', '13900009903', { role: 'keeper', orgUnit: '集采分公司' });
   ok(!r.ok && /业务记录/.test(r.msg), '　同一微信改注册内部岗：名下有客户单据，拒');
   r = await reg('o-a2', '13900009904', { role: 'guest', company: A, join: true });
   ok(r.ok || !/业务记录/.test(r.msg || ''), '　回原公司再申请：不被这条拦');
@@ -73,7 +78,7 @@ function seed() {
   seed();
   S.plans.push({ _id: 'PS', _openid: 'o-s1', byRole: 'sales', companyKey: INTERNAL, customerName: A, schemeCode: 'SH-S', status: 'pending', rows: [], createTime: new Date() });
   Object.assign(S.users.find(u => u._id === 'u-s1'), { status: 'removed' });
-  r = await reg('o-s1', '13900009905', { role: 'keeper', orgUnit: '华东分公司' });
+  r = await reg('o-s1', '13900009905', { role: 'keeper', orgUnit: '集采分公司' });
   ok(r.ok || !/业务记录/.test(r.msg || ''), '口径 2：内部岗换内部岗（同单位），止血不管（' + (r.ok ? '放行' : r.msg) + '）');
   seed();
   S.plans.push({ _id: 'PS', _openid: 'o-s1', byRole: 'sales', companyKey: INTERNAL, customerName: A, schemeCode: 'SH-S', status: 'pending', rows: [], createTime: new Date() });
@@ -88,7 +93,7 @@ function seed() {
     r = await reg(oid, '1390000' + String(8000 + seq), { role: 'guest', company: nm });
     ok(!r.ok && /不能以 # 开头/.test(r.msg), '　注册公司名「' + nm + '」：拒（' + (r.ok ? '放行了' : r.msg) + '）');
   }
-  S.users.push(U('s3', 'sales', { orgUnit: '华东分公司' }));
+  S.users.push(U('s3', 'sales', { orgUnit: '集采分公司' }));
   S.plans.push({ _id: 'PS3', _openid: 'o-s3', byRole: 'sales', companyKey: INTERNAL, customerName: A, schemeCode: 'SH-S3', status: 'pending', rows: [], createTime: new Date() });
   S.users.push(U('hx', 'guest', { company: '#internal', companyKey: '#internal', companyRole: 'owner' }));   // 老版本已经放进来的
   r = await call('o-hx', { action: 'myPlans' });
@@ -131,14 +136,19 @@ function seed() {
 
   console.log('\n3 业务经理录的计划');
   seed();
-  S.users.push(U('s3', 'sales', { orgUnit: '华东分公司' }));
+  S.users.push(U('s3', 'sales', { orgUnit: '集采分公司' }));
   S.plans.push({ _id: 'PS3', _openid: 'o-s3', byRole: 'sales', companyKey: INTERNAL, customerName: A, schemeCode: 'SH-S3', status: 'pending', rows: [], createTime: new Date(), trucks: [], truckNo: '晋A11111', driver: '老张', driverPhone: '13811112222', driverIdNo: '110101199001011234' },
     { _id: 'PS3old', _openid: 'o-s3', byRole: 'sales', customerName: A, schemeCode: 'SH-S3OLD', status: 'pending', rows: [], createTime: new Date() },
     { _id: 'PA1', _openid: 'o-a1', byRole: 'guest', companyKey: A, customerName: A, schemeCode: 'SH-A1', status: 'customer_submitted', rows: [], createTime: new Date(), truckNo: '晋A22222', driver: '老李', driverPhone: '13833334444', driverIdNo: '110101199001015678' });
+  // 2026-09-24 设计 d251：换岗位先查在途——两张计划还待审批，先拒；置成已取消（不算在途、仍是名下的单）再核 I8 那两条，之后还原
+  r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'keeper', orgUnit: '集采分公司' });
+  ok(!r.ok && /名下还有进行中的单子/.test(r.msg), '★ 换岗位、名下有在途计划：先按在途拒（' + r.msg + '）');
+  S.plans.filter(p => p._openid === 'o-s3').forEach(p => { p.status = 'canceled'; });
   r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'guest', company: '山西丙新公司有限公司' });
   ok(!r.ok && /业务记录/.test(r.msg), '★ setUserRole 业务经理（名下有单）改客户：拒（' + r.msg + '）');
-  r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'keeper', orgUnit: '华东分公司' });
+  r = await call('o-ad', { action: 'setUserRole', id: 'u-s3', role: 'keeper', orgUnit: '集采分公司' });
   ok(r.ok, '　改成内部别的岗：不拦（口径 2，走 F10）');
+  S.plans.filter(p => p._openid === 'o-s3').forEach(p => { p.status = 'pending'; });   // 下面几条要它们还在待审批（造数还原）
   Object.assign(S.users.find(u => u._id === 'u-s3'), { role: 'guest', company: A, companyKey: A, companyRole: 'staff' });   // 模拟老版本已经改成 A 的客户
   r = await call('o-a1', { action: 'myPlans' });
   const codes = ((r.data || [])).map(p => p.schemeCode);
@@ -198,7 +208,7 @@ function seed() {
   let to = S.__sent.map(x => x.arg && x.arg.touser).filter(Boolean);
   ok(!to.includes('o-a2') && to.includes('o-a1'), '★ 老单（没 companyKey）：提交人已不在单上那家，改发那家主账号（' + to.join(',') + '）');
   // 隔离返修 2：老计划没有 byRole（线上 32 张都这样）、提交人是业务经理 → 只发本人，不按 customerName 发到客户公司
-  S.plans.push({ _id: 'PSOLD', _openid: 'o-s1', customerName: A, schemeCode: 'SH-SOLD', status: 'pending', salesOpenid: 'o-s1', orgUnit: '华东分公司', rows: [{ spec: 'Φ16×9000', weight: 5 }], totalWeight: 5, createTime: new Date() });
+  S.plans.push({ _id: 'PSOLD', _openid: 'o-s1', customerName: A, schemeCode: 'SH-SOLD', status: 'pending', salesOpenid: 'o-s1', orgUnit: '集采分公司', rows: [{ spec: 'Φ16×9000', weight: 5 }], totalWeight: 5, createTime: new Date() });
   S.__sent = [];
   await call('o-bt', { action: 'reviewPlan', id: 'PSOLD', pass: false, note: '先不批' });
   to = S.__sent.map(x => x.arg && x.arg.touser).filter(Boolean);
@@ -248,7 +258,8 @@ function seed() {
   ok(maskText('批号 03517654321') === '批号 03517654321' && maskText('编号 1234567890123456') === '编号 1234567890123456' && maskText('单号 SJTH-202609-001 共 20 吨') === '单号 SJTH-202609-001 共 20 吨',
     '　不带字样的：15～18 位纯数字串、0 开头的批号、普通单号都不动');
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/index.js'), 'utf8');
-  const m = SRC.match(/function maskPhoneS\(p\) \{[\s\S]*?\n\}/);
+  const PROJ = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions/api/proj.js'), 'utf8');   // 2026-10-23 问092-18：maskPhoneS 搬进了 proj.js
+  const m = PROJ.match(/function maskPhoneS\(p\) \{[\s\S]*?\n\}/);
   const maskPhoneS = m ? new Function(m[0] + '; return maskPhoneS;')() : () => null;
   for (const [v, want] of [['13800001234', '138****1234'], ['0351-1234567', '********4567'], ['12345', '*2345'], ['123', '***'], ['', ''], ['138****1234', '138****1234']]) {
     ok(maskPhone(v) === want && maskPhoneS(v) === want, '　maskPhone / maskPhoneS「' + v + '」→「' + maskPhone(v) + '」/「' + maskPhoneS(v) + '」');

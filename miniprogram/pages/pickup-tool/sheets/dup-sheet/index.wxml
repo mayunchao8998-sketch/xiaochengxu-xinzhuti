@@ -1,0 +1,18 @@
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="{{v.title}}" sub="{{v.sub}}" has-foot="{{true}}" bind:close="close">
+  <view class="cmp {{lite ? 'lite' : ''}} {{mo}}">
+    <view class="cc">
+      <view class="ch">本次</view>
+      <view class="k">数量（吨）</view><view class="v">{{v.nowTons}}</view>
+      <view class="k">提交时间</view><view class="v">{{v.nowAt}}</view>
+    </view>
+    <view class="cc">
+      <view class="ch">{{v.no}}</view>
+      <view class="k">数量（吨）</view><view class="v">{{v.thenTons}}</view>
+      <view class="k">提交时间</view><view class="v">{{v.thenAt}}</view>
+    </view>
+  </view>
+  <view slot="foot" class="dfoot {{lite ? 'lite' : ''}}">
+    <view class="wbtn" bindtap="view">查看</view>
+    <view class="cbtn {{busy ? 'off' : ''}}" bindtap="go">不是重复，继续提交</view>
+  </view>
+</sheet>

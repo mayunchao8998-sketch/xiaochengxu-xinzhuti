@@ -32,10 +32,13 @@ const buy = (id, date, amount) => ({ _id: id, mode: 'in', voided: false, date: d
   console.log('\n【d62】预付额度按批次记账');
 
   console.log('\n══ ① 谁能记这一笔 ══');
+  // 2026-10-11 用户令①（运维看和改都放开）：原负例 ['keeper','purchase','sales','admin'] 里的 admin 移出——运维现在能记（见下方「运维能记」）；其余三岗仍被拒，反证不丢；
+  // 另补分公司领导（boss 且单位非全）作负例：公司领导才算 fundSeeOk，分公司领导照旧不行
+  S.users.push({ _id: 'u-bossBr', _openid: 'o-bossBr', name: 'bossBr', role: 'boss', orgUnit: 'branch-x', status: 'active' });
   for (const r of ['keeper', 'purchase', 'sales']) {
     as(r);
     const res = await apiFn.main({ action: 'addFundBatch', date: '2026-09-01', amount: 1000000 });
-    ok(!res.ok && /领导或运维/.test(res.msg || ''), r.padEnd(9) + ' 记不了：' + res.msg);
+    ok(!res.ok && /公司领导/.test(res.msg || ''), r.padEnd(9) + ' 记不了：' + res.msg);
   }
   as('boss');
   let r1 = await apiFn.main({ action: 'addFundBatch', date: '2026-09-01', amount: 1000000, note: '第一批' });
@@ -43,9 +46,14 @@ const buy = (id, date, amount) => ({ _id: id, mode: 'in', voided: false, date: d
   let r2 = await apiFn.main({ action: 'addFundBatch', date: '2026-09-10', amount: 500000, note: '第二批' });
   ok(r2.ok, '领导记第二批 50 万');
   eq('总额度＝两批之和', r2.data.fundLimit, 1500000);
+  // 2026-10-11 用户令①：原「admin 记不了」翻成「运维能记」（记完删掉，不扰后面批次数）
+  as('admin');
+  const rAd = await apiFn.main({ action: 'addFundBatch', date: '2026-08-15', amount: 1, note: '运维能记' });
+  ok(rAd.ok, '运维能记（2026-10-11 用户令①）' + (rAd.ok ? '' : '：' + rAd.msg));
+  if (rAd.ok) { const dAd = await apiFn.main({ action: 'delFundBatch', id: rAd.data.batch.id }); ok(dAd.ok, '运维能删'); }
 
   console.log('\n══ ② 日期自己填，不强制今天；金额要有 ══');
-  as('admin');
+  as('boss');
   let bad = await apiFn.main({ action: 'addFundBatch', date: '2026-13-40', amount: 100 });
   ok(!bad.ok && /日期/.test(bad.msg || ''), '假日期被拦：' + bad.msg);
   bad = await apiFn.main({ action: 'addFundBatch', date: '2026-09-01', amount: 0 });
@@ -54,16 +62,19 @@ const buy = (id, date, amount) => ({ _id: id, mode: 'in', voided: false, date: d
   ok(back.ok, '可以补录更早日期的打款');
   await apiFn.main({ action: 'delFundBatch', id: back.data.batch.id });
 
-  console.log('\n══ ③ 批次明细只给领导、库管、物采、运维 ══');
-  for (const r of ['boss', 'admin', 'keeper', 'purchase']) {
+  console.log('\n══ ③ 批次明细只给领导、运维（2026-09-29 用户令：预付额度只给领导、运维） ══');
+  // 2026-10-11 用户令①：原只验 boss；运维也看得到（原在下面「拿不到」名单，翻到这里）
+  for (const r of ['boss', 'admin']) {
     as(r);
     const g = await apiFn.main({ action: 'getConfig' });
-    ok(g.ok && g.data.canSeeBatch && g.data.fundBatches.length === 2, r.padEnd(9) + ' 看得到两批');
+    ok(g.ok && g.data.canSeeBatch && g.data.fundBatches.length === 2 && g.data.fundLimit === 1500000, r.padEnd(9) + ' 看得到两批和总额度');
   }
   as('sales');
   let g2 = await apiFn.main({ action: 'getConfig' });
-  ok(g2.ok && !g2.data.canSeeBatch && g2.data.fundBatches.length === 0, '业务经理看不到批次明细（总额度照给）');
-  eq('业务经理仍拿得到总额度', g2.data.fundLimit, 1500000);
+  // 2026-11-11 问954：问736（11-07）业务经理全部金额放开——额度只读可看；写仍只领导、运维（下面 addFundBatch 等拦截断言不变）
+  ok(g2.ok && g2.data.canSeeBatch === true && g2.data.fundBatches.length === 2, '业务经理看得到批次明细（问736 只读）');
+  eq('业务经理看得到总额度（问736 只读）', g2.data.fundLimit, 1500000);
+  for (const r of ['keeper', 'purchase', 'bossBr']) { as(r); const g3 = await apiFn.main({ action: 'getConfig' }); ok(g3.ok && !g3.data.canSeeBatch && g3.data.fundBatches.length === 0 && g3.data.fundLimit === undefined, r.padEnd(9) + ' 额度、批次都拿不到（2026-10-04 起；2026-10-11 用户令①：运维放开，分公司领导顶替 admin 作负例）'); }
 
   console.log('\n══ ④ 马超的例子：第一批剩 3 万，第二批进的货 3 万不够 → 拆着扣 ══');
   const batches = [
@@ -96,7 +107,7 @@ const buy = (id, date, amount) => ({ _id: id, mode: 'in', voided: false, date: d
      '打款前就发生的提货：这批算打款当天用完、周转 0 天：' + a.batches[1].doneDate);
 
   console.log('\n══ ⑥ 冲销（负数）先从盘子里扣 ══');
-  a = allocFundBatches(batches.concat([{ id: 'b3', date: '2026-09-11', amount: -200000, note: '冲销' }]),
+  a = allocFundBatches(batches.concat([{ id: 'b3', date: '2026-09-11', amount: -200000, kind: 'reverse', of: 'b1', reason: '演练录错回冲', note: '冲销' }]),
                        [buy('x1', '2026-09-05', 900000)], []);
   // 2026-09-18：口径统一成服务端 fundSum 那套（打款净额 / 只算提货占用），
   // 原来大牌子和批次块两个数打架（130 万 vs 150 万）
@@ -123,10 +134,18 @@ const buy = (id, date, amount) => ({ _id: id, mode: 'in', voided: false, date: d
   console.log('\n══ ⑨ 页面接上了 ══');
   const js = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'climit', 'index.js'), 'utf8');
   const wx0 = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'climit', 'index.wxml'), 'utf8');
-  ok(/allocFundBatches/.test(js), '预付额度页用的是同一份分摊算法');
+  // 2026-10-03 V1-1 A2-3 口径变更带出（审核「V1-1剩余」A2-3）：原断言「额度页用 allocFundBatches」改为——额度页、qUnitCost fb 用事件模型 allocFundEvents，
+  // 看板（冻结）仍用 allocFundBatches。只看代码行，不看注释
+  const code = s0 => s0.split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
+  const stockJs = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'stock', 'index.js'), 'utf8');
+  const apiJs = fs.readFileSync(path.join(__dirname, '..', 'cloudfunctions', 'api', 'index.js'), 'utf8');
+  ok(/allocFundEvents\(/.test(code(js)) && !/allocFundBatches/.test(code(js)), '预付额度页用事件模型 allocFundEvents（A2-3 口径变更）');
+  ok(/FBATCH\.allocFundEvents\(/.test(code(apiJs)) && !/FBATCH\.allocFundBatches\(/.test(code(apiJs)), 'qUnitCost fb 同用 allocFundEvents');
+  ok(/allocFundBatches\(/.test(code(stockJs)), '看板（冻结）仍用 allocFundBatches');
   ok(/addFundBatch/.test(js) && /delFundBatch/.test(js), '页面能记一笔、能删一条');
   ok(/mode="date"/.test(wx0) && /bindchange="onFbDate"/.test(wx0), '打款日期可自己选');
-  ok(/周转 \{\{item\.turnDays\}\} 天/.test(wx0), '用完的批次显示周转天数');
+  // 2026-10-28 问150：问108-P P5（f73ae50d）把这行改成数格（标签「周转（天）」在上、数在下），断言随写法换，并收严为必须挂在 doneDate 这一行里
+  ok(/wx:if="\{\{item\.doneDate\}\}"[^\n]*<view class="hk">周转（天）<\/view><view class="hn">\{\{item\.turnDays\}\}<\/view>/.test(wx0), '用完的批次显示周转天数（数格，只在用完的批次行）');
   ok(/canSeeBatch && hasBatches/.test(wx0), '批次块只给看得见的那几岗');
 
   console.log(FAIL ? `\nd62 不通过：${FAIL} 项` : '\nd62 通过');

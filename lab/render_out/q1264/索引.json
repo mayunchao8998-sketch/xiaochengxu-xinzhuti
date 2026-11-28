@@ -1,0 +1,50 @@
+{
+ "山晋自营": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff（回包非 ok：无权限或不存在）",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ],
+ "集采分公司": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ],
+ "物资贸易总部": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ],
+ "山晋自营-空账": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff（回包非 ok：无权限或不存在）",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ],
+ "集采分公司-空账": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ],
+ "物资贸易总部-空账": [
+  "qSettled",
+  "qSaleUnsettled",
+  "qTriDiff",
+  "qTodo",
+  "qOrders",
+  "qMonthTrial"
+ ]
+}

@@ -1,0 +1,46 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="bglow" style="transform:translate3d({{gx}}rpx,{{gy}}rpx,0)"><view class="bgin"></view></view>
+  <bookbar bind:change="onBookChange" />
+
+  <view class="sh">
+    <view class="sbar">
+      <view class="mg"></view>
+      <input class="v" value="{{q}}" focus="{{focus}}" confirm-type="search" maxlength="40"
+             placeholder="单号 / 车号 / 客户 / 规格" placeholder-class="phd"
+             bindinput="onInput" bindconfirm="onConfirm" />
+      <view class="x" wx:if="{{q}}" catchtap="clear"><text class="zx"></text></view>
+    </view>
+    <view class="cn" bindtap="cancel">取消</view>
+  </view>
+
+  <view class="seg">
+    <view wx:for="{{kinds}}" wx:key="k" class="{{kind === item.k ? 'on' : ''}}" data-k="{{item.k}}" bindtap="pickKind">{{item.t}}</view>
+  </view>
+
+  <view class="glass sk" wx:if="{{state === 'loading'}}">
+    <view class="sk8" style="width:62%"></view>
+    <view class="sk8" style="width:84%"></view>
+    <view class="sk8" style="width:48%"></view>
+    <view class="sk8" style="width:70%"></view>
+  </view>
+
+  <view class="glass rs" wx:elif="{{state === 'ok'}}">
+    <view class="sr" wx:for="{{rows}}" wx:key="key" data-i="{{index}}" bindtap="open" hover-class="sr-hv">
+      <view class="a">
+        <view class="t1"><text class="tp" wx:if="{{item.tag}}">{{item.tag}}</text><text class="tt"><text wx:for="{{item.title}}" wx:for-item="s" wx:key="*this" class="{{s.h ? 'hl' : ''}}">{{s.t}}</text></text></view>
+        <view class="nc" wx:if="{{item.cells.length}}">
+          <view wx:for="{{item.cells}}" wx:for-item="c" wx:key="k">
+            <text class="l">{{c.k}}</text>
+            <view class="n"><text wx:for="{{c.v}}" wx:for-item="s" wx:key="*this" class="{{s.h ? 'hl' : ''}}">{{s.t}}</text></view>
+          </view>
+        </view>
+      </view>
+      <text class="pill {{item.tone}}" wx:if="{{item.status}}">{{item.status}}</text>
+    </view>
+  </view>
+
+  <view class="emp" wx:elif="{{state === 'empty'}}">
+    <view class="ic"><view class="mg"></view></view>
+    <view class="et">没有找到</view>
+  </view>
+</view>

@@ -1,0 +1,6 @@
+<!-- 问092-7 R10：所属单位半屏（定稿预览 docs/设计/编号预览-20261023-问092-7/R10-所属单位半屏.png）。
+     内部四岗点「所属单位」「去补全」在原页底部升起，选单位、提交走 applyOrgProfile；客户岗不进这里。 -->
+<sheet neutral="{{true}}" lite="{{lite}}" show="{{show}}" title="所属单位" mask-close="{{!dirty}}" confirm-close="{{dirty}}" confirm-text="选了单位还没提交，关掉就不保存。" bind:close="onClose">
+  <view class="os-r {{item === sel ? 'on' : ''}} {{lite ? 'lite' : ''}}" wx:for="{{units}}" wx:key="*this" data-u="{{item}}" bindtap="pick" aria-role="button"><text class="os-n">{{item}}</text><view class="os-ck" wx:if="{{item === sel}}"></view></view>
+  <view slot="foot" class="os-foot"><view class="os-sub {{canSubmit ? '' : 'off'}} {{saving ? 'busy' : ''}} {{lite ? 'lite' : ''}}" bindtap="submit" aria-role="button">提交申请</view></view>
+</sheet>

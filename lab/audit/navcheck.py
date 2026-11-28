@@ -7,7 +7,7 @@
 import re, os, json, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'miniprogram')
 app = json.load(open(os.path.join(ROOT, 'app.json'), encoding='utf8'))
-PAGES = set(app.get('pages', []))
+PAGES = set(app.get('pages', [])) | set(sp['root'].strip('/') + '/' + p for sp in (app.get('subpackages') or app.get('subPackages') or []) for p in sp.get('pages', []))   # 含分包（09-28）
 TABS  = set(x['pagePath'] for x in app.get('tabBar', {}).get('list', []))
 bad = []
 def scan(f):

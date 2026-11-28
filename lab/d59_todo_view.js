@@ -47,7 +47,6 @@ const OWNER = [
   [/提货申请单还没导出/,      'keeper'],
   [/等你确认无误/,            'keeper'],
   [/到货通知单还没导出/,      'keeper'],
-  [/入库单还没核实到货/,      'keeper'],
   [/跟建龙对结算/,            'purchase'],
   [/进项发票还没核销/,        'purchase'],
   [/客户提了计划/,            'sales'],
@@ -98,7 +97,8 @@ const OWNER = [
   console.log('\n══ ④ 入库两条都归库管（马超 09-17：核实到货只有库管能点） ══');
   r = await apiFn.main({ action: 'qTodo', as: 'keeper' });
   ok(has(r.data.mine, /到货通知单还没导出/), '库管：到货通知单还没导出　在我的里');
-  ok(has(r.data.mine, /入库单还没核实到货/), '库管：核实到货 在我的里');
+  // 2026-09-29 审核（用户：「库管不需要再拍照核实到货」）：这条待办整条撤了，改成反证——我的、其他环节两边都不再出现
+  ok(!has(r.data.mine, /核实到货/) && !has(r.data.others, /核实到货/), '★ 库管：核实到货 我的、其他环节待办都不再出现');
   r = await apiFn.main({ action: 'qTodo', as: 'purchase' });
   ok(!has(r.data.mine, /入库单还没核实到货/), '物采：核实到货 不在我的里');
   ok(!has(r.data.mine, /到货通知单还没导出/), '物采：到货通知单 不在我的里');
@@ -154,10 +154,17 @@ const OWNER = [
 
   console.log('\n══ ⑧ 前端四个取待办的口子都带上视角 ══');
   const MP = path.join(__dirname, '..', 'miniprogram');
-  ['pages/add/index.js', 'pages/settle/index.js', 'pages/mine/index.js', 'custom-tab-bar/index.js'].forEach(f => {
+  ['pages/settle/index.js', 'pages/mine/index.js', 'custom-tab-bar/index.js'].forEach(f => {
     const s = fs.readFileSync(path.join(MP, f), 'utf8');
-    ok(!/call\('qTodo'\)/.test(s) && /call\('qTodo', todoArg\(\)\)/.test(s) && /todoArg\s*\}\s*=\s*require\([^)]*role/.test(s),
+    // 2026-10-24 问092 d752：结算页的 qTodo 参数改为 Object.assign(todoArg(), { tri: 1 }) 形式（三方差异并进待办请求）——视角仍由 todoArg() 带；只对结算页认这一种写法，别的口子仍须原样 call('qTodo', todoArg())
+    ok(!/call\('qTodo'\)/.test(s) && (f === 'pages/settle/index.js' ? /call\('qTodo', Object\.assign\(todoArg\(\), isPurchase\(\) \? \{ tri: 1 \} : \{\}\)\)/.test(s) : /call\('qTodo', todoArg\(\)\)/.test(s)) && /todoArg\s*\}\s*=\s*require\([^)]*role/.test(s),
        f + '：call(qTodo, todoArg()) 且引了 todoArg');
+  });
+
+  // 首屏 qPageBoot 也要带视角：运维预览别的岗位时，添加页首屏待办与 qTodo 同一份参数
+  [['pages/add/index.js', 'add'], ['pages/mine/index.js', 'mine']].forEach(function (x) {
+    const s = fs.readFileSync(path.join(MP, x[0]), 'utf8');
+    ok(new RegExp("call\\('qPageBoot', Object\\.assign\\(\\{ page: '" + x[1] + "' \\}, todoArg\\(\\)\\)\\)").test(s) && s.indexOf("call('qPageBoot', { page: '" + x[1] + "' })") < 0, x[0] + '：qPageBoot 带 todoArg()');
   });
 
   console.log(FAIL ? `\nd59 不通过：${FAIL} 项` : '\nd59 通过');

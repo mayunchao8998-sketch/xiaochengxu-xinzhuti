@@ -1,0 +1,6 @@
+<!-- 问917：结算页「导出出入库单」入口行（同结算页入口行的 imp／iic／tl／tn／ar 结构），点开定位到「出入库单」批次下载区。放 add-tool 分包，主包只留一个标签 -->
+<view class="imp" wx:if="{{on}}" bindtap="go" aria-role="button">
+  <view class="iic iic-simp iob"></view>
+  <view class="tl"><view class="tn">导出出入库单</view></view>
+  <view class="ar"><text class="zf"></text></view>
+</view>

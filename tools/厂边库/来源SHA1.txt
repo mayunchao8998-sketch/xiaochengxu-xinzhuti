@@ -1,0 +1,16 @@
+厂边库 Mac 端脚本副本（只在副本和本地合成夹具上改、测；真目录 ~/Desktop/厂边库 一个字不动）
+副本 = 原件 + 注释打码（单位名、车牌、人名、运单号换 FAKE_）；cols.py 另把表保护密码换成 FAKE_PW（cols.py 不在换入范围，换入时不许拿副本的 cols.py）
+文件                    原件路径                                                        原件 SHA1
+cols.py                 厂边库/04-库存台账/cols.py                                       9d1e5651
+daily_sync.py           厂边库/04-库存台账/daily_sync.py                                 beb1c99d
+fetch_cloud_exports.py  厂边库/04-库存台账/fetch_cloud_exports.py                        91517d34
+import_prices.py        厂边库/04-库存台账/import_prices.py                              6fb82e46
+sync_prices_from_mp.py  厂边库/04-库存台账/sync_prices_from_mp.py                        8c71ac2e
+sync_from_flow.py       厂边库/_备份/20260928-V5/第二轮/029修复/sync_from_flow-新.py     503748ca（未换入的候选版；现役 4d18168f）
+ctl.py                  厂边库/_上线备份/20260928/d468/工具/ctl.py                       9a797a82
+drill.sh                厂边库/_上线备份/20260928/d468/drill.sh                          b80d2270
+recon_daily.py          厂边库/04-库存台账/recon_daily.py                    8092f83e（问1303 起入仓库；recon_daily／crosscheck 已改，原件为改前版）
+recon_tables.py         厂边库/04-库存台账/recon_tables.py                   63e03d58（问1303 起入仓库；recon_daily／crosscheck 已改，原件为改前版）
+crosscheck.py           厂边库/04-库存台账/crosscheck.py                     cfd8111a（问1303 起入仓库；recon_daily／crosscheck 已改，原件为改前版）
+recon_daily.py          厂边库/04-库存台账/recon_daily.py                    8f58e566（问1303-10／问1090-03 改后，真目录已换为此版，旧版备份 草稿/厂边库脚本备份-1123）
+sync_prices_from_mp.py  厂边库/04-库存台账/sync_prices_from_mp.py            34566420（问1090-03 临时文件信号清理，真目录已换为此版）

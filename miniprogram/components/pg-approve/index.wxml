@@ -1,0 +1,155 @@
+<!-- 2026-09-23 待办 1.13 F5 审批（C1 起卡只留摘要，小票进详情）：封面带贴满卡顶 + 玻璃（循环不开模糊）；印章、本单盈亏小票原样（规格-普查定稿-3到12；片段照搬，bind* / wx:if / 字段逐项比对无丢失）-->
+<view class="v21 page v2 {{lite ? 'lite' : ''}} {{mo}}">
+  <!-- 2026-10-04 V2 01（逐页规格 01 §1/§3.1）：自定义顶栏 G1 + 分段（2026-10-06 用户原话「领导审批怎么还有我发起，等别人，他就是审批」：只留 待我办 / 已完成，读取失败加异常）；顶栏高度取状态栏与胶囊，取不到回退 44px -->
+  <view style="height:{{navH}}px"></view>
+  <!-- 问112-L01（10-25 预览通过 问112-P1）：问候句只说人；今天要处理四格（待批／异常／正常／撤回申请）裸排；分段「待我办／已完成」下移到数格下方，功能不动 -->
+  <ai-entry for="boss,admin" sheet="{{true}}" bind:open="onBriefOpen" />
+  <todaycard wx:if="{{todayOk}}" card tight quiet="{{peOn}}" greet="{{greet}}" ok="{{todayOk}}" cells="{{topCells}}" row="{{todayRow}}" bind:cell="onTodayCell" bind:row="onTodayRow" />
+  <aisug wx:if="{{todayOk}}" rows="{{brief.rows}}" lite="{{lite}}" bind:row="sugRow" bind:act="sugAct" bind:pe="onSugPe" />
+  <remind-strip wx:if="{{aip.length}}" items="{{aip}}" bind:act="onAip" />
+  <remind-strip wx:if="{{ldr.length}}" items="{{ldr}}" bind:act="onLdr" />
+  <view class="seg5-wrap"><view class="seg5 segt">
+    <view class="sg segi {{seg === g.k ? 'on' : ''}}" wx:for="{{segs}}" wx:for-item="g" wx:key="k" data-k="{{g.k}}" bindtap="pickSeg">{{g.t}}<text class="sn {{g.k === 'err' ? 'bad' : ''}}" wx:if="{{g.n !== ''}}">{{g.n}}</text><text class="sred" wx:if="{{g.red}}"></text></view>
+  </view></view>
+
+
+  <block wx:if="{{seg === 'todo'}}">
+
+    <view class="rpbar" wx:if="{{rpTag}}" bindtap="rpClear"><text>{{rpTag}}</text><text class="rpx">清除筛选</text></view>
+    <view class="card" wx:if="{{rpGone}}"><view class="rpgone">报告里的这些计划已处理、已不存在，或你已无权查看</view></view>
+  <!-- 规格① 第七节：撤回申请排在待审计划前面——它是"别人在等我一句话"的事 -->
+  <!-- 2026-09-23 待办 C1（规格-C1 §三 表）：撤回申请卡留摘要 + 同意撤回 + 看详情；「不同意」要写原因，挪进详情里办；点卡身 = 进详情 -->
+  <view class="card" wx:for="{{withdraws}}" wx:for-item="w" wx:for-index="wi" wx:key="_id" data-id="{{w.planId}}" bindtap="openFullDoc">
+    <view class="sec">{{w.code}}<text class="tagw">撤回申请</text></view>
+    <view class="pmeta top"><text class="pby">{{w.byName}}</text>{{w.byRole ? '（' + w.byRole + '）' : ''}} 提交　{{w.t}}</view>
+    <view class="wdt">
+      <view class="wdt-h"><text class="wdt-a">项目</text><text class="wdt-b">原值</text><text class="wdt-b">改为</text></view>
+      <view class="wdt-r" wx:for="{{w.diffs}}" wx:for-item="d" wx:key="index"><text class="wdt-a">{{d.label}}</text><text class="wdt-b">{{d.from}}</text><text class="wdt-b">{{d.to}}</text></view>
+    </view>
+    <view class="wdreason">{{w.reason}}</view>
+    <view class="wdwarn" wx:if="{{w.exported}}">已出提货申请单，批准撤回后提货申请单同时作废</view>
+    <view class="gk gk2" wx:if="{{w.retTons || (w.retPre)}}">
+      <view class="gk-c" wx:if="{{w.retTons}}"><view class="gk-l">回池量（吨）</view><view class="gk-n">{{w.retTons}}</view></view>
+      <view class="gk-c" wx:if="{{w.retPre}}"><view class="gk-l">回池预付（万元）</view><view class="gk-n">{{w.retPre}}</view></view>
+    </view>
+    <view class="c1done" wx:if="{{w.done}}"><text class="c1dot"></text>{{w.done}}</view>
+    <view class="c1act">
+      <view class="c1go" data-id="{{w.planId}}" catchtap="openFullDoc" wx:if="{{w.planId}}">查看 <text class="zf"></text></view>
+      <view class="gcap" wx:if="{{!w.done}}"><view class="gcap-b pbtn c1pass {{busyId ? 'off' : ''}}" data-i="{{wi}}" catchtap="passWithdraw"><text class="zk gi"></text>同意撤回</view></view>
+    </view>
+  </view>
+
+  <!-- 2026-09-23 待办 C1（规格-C1 §三，片段 planapproveC1）：列表是找单的地方——卡只留 ⑦ 封面带 + 毛利一行 + 批准 + 看详情；
+       进度条、规格行、盈亏小票、「按未回款建单」句拿掉（小票搬进详情「审批要看的」）；驳回 / 退回改吨数在详情里办。
+       2026-09-23 审核定（改规格-C1 第 70 行）：办完卡当场移出「待审」，对勾下面一句「真实结果 · 已转到已处理」，在下面「已处理」里。点卡身 = 进详情 -->
+  <skel show="{{loading}}" title="{{false}}" />
+  <!-- 问088 L433（预览 L433-异常单突出.png）：数格 待批 / 异常 / 正常；异常单置顶，正常单折叠成一行，展开逐张核对（分拣在 utils/abnflag.js） -->
+  <view class="abn-lb" wx:if="{{list.length && abnN}}"><text>异常单</text><text>{{abnN}} 张</text></view>
+  <view class="{{focusCode === p.schemeCode ? 'todofocus-wrap' : ''}}" wx:for="{{list}}" wx:for-item="p" wx:for-index="pi" wx:key="_id" wx:if="{{p.abnK || normOpen || !abnN}}">
+  <view class="abn-lb" wx:if="{{abnN && pi === abnN}}" bindtap="toggleNorm"><text>正常单</text><text>{{normN}} 张</text></view>
+  <view class="ap-grp" wx:if="{{p.grpHead}}"><text class="ap-gd {{p.grpTone}}"></text><text class="ap-gt">{{p.grpHead}}</text></view>
+  <view class="card apc" data-id="{{p._id}}" bindtap="openFullDoc">
+    <view class="stamp" wx:if="{{p.credit}}">{{p.arTxt || '先货后款'}}<text class="s2">进应收</text></view>
+    <view class="ap-band">
+      <view class="ap-code">{{p.schemeCode}}<text class="abn-tg {{p.abnC}}" wx:if="{{p.abnK}}">{{p.abnT}}</text></view>
+      <view class="ap-cust {{p.credit ? 'stamped' : ''}}">{{p.customerName}}</view>
+      <view class="ap-kv">
+        <view class="ap-k"><view class="ap-l">合计（吨）</view><view class="ap-n"><roll-num v="{{p.w}}" /></view></view>
+        <view class="ap-k"><view class="ap-l">金额（元）</view><view class="ap-n"><roll-num v="{{p.amt}}" /></view></view>
+        <view class="ap-k"><view class="ap-l">付款</view><view class="ap-v">{{p.arTxt || (p.credit ? '先货后款' : '先款后货')}}</view></view>
+      </view>
+      <view class="abk"><view><view class="ap-l">提交人</view><view class="ap-v">{{p.byName || '—'}}</view></view><view><view class="ap-l">提交时间</view><view class="ap-v">{{p.t}}</view></view></view>
+      <view class="abk" wx:if="{{p.mgr}}"><view><view class="ap-l">业务经理</view><view class="ap-v">{{p.mgr.n}}</view></view><view wx:if="{{!p.unitTag}}"><view class="ap-l">所属单位</view><view class="ap-v">{{p.mgr.u || '—'}}</view></view></view>
+    </view>
+    <!-- 2026-09-29 领导审批规格价第一步（B6，定稿第二版）：前 2 个规格＋销售单价，单价只给能批的人 -->
+    <!-- 问113-L03：毛利、毛利率、口径三格数格在封面带下方；规格改三列表 -->
+    <view class="gk" wx:if="{{!p.done}}">
+      <block wx:if="{{p.pl.has}}">
+        <view class="gk-c {{p.pl.neg ? 'neg' : ''}}"><view class="gk-l">毛利（元）</view><view class="gk-n">{{p.pl.grossText}}</view></view>
+        <view class="gk-c {{p.pl.neg ? 'neg' : ''}}"><view class="gk-l">毛利率（%）</view><view class="gk-n">{{p.pl.rateNum}}</view></view>
+        <view class="gk-c"><view class="gk-l">口径</view><view class="gk-e"><text wx:if="{{!p.pl.fifo}}" class="c1g-est">暂估</text><text wx:else class="gk-f">FIFO</text></view></view>
+      </block>
+      <view class="gk-m" wx:else>{{p.pl.missShort}}</view>
+    </view>
+    <view class="gk gk2" wx:if="{{!p.done && (p.pl.perTonText || p.ppRow || p.availRow || (p.pl.fifo && p.pl.estText))}}">
+      <view class="gk-c {{p.pl.neg ? 'neg' : ''}}" wx:if="{{p.pl.perTonText}}"><view class="gk-l">每吨毛利（元/吨）</view><view class="gk-n">{{p.pl.perTonText}}</view></view>
+      <view class="gk-c {{p.ppRow.neg ? 'neg' : ''}}" wx:if="{{p.ppRow}}"><view class="gk-l">预付余（万元）</view><view class="gk-n">{{p.ppRow.text}}</view></view>
+      <view class="gk-c" wx:if="{{p.pl.fifo && p.pl.estText}}"><view class="gk-l">暂估参考（元）</view><view class="gk-n">{{p.pl.estText}}</view></view>
+      <view class="gk-c {{p.availRow.neg ? 'neg' : ''}}" wx:if="{{p.availRow}}"><view class="gk-l">{{p.availRow.lab}}</view><view class="gk-n">{{p.availRow.text}}</view></view>
+    </view>
+    <view class="gk gk3" wx:if="{{!p.done && p.availList}}">
+      <view class="gk-c3 {{a.neg ? 'neg' : ''}}" wx:for="{{p.availList}}" wx:for-item="a" wx:key="index"><view class="gk-l">{{a.lab}}</view><view class="gk-n">{{a.text}}</view></view>
+    </view>
+    <view class="ap-sp" wx:if="{{p.sp2.length}}">
+      <view class="spt-h"><text class="spt-a">规格</text><text class="spt-b">计划（吨）</text><text class="spt-b" wx:if="{{p.canReview}}">单价（元/吨）</text></view>
+      <view class="spt-r" wx:for="{{p.sp2}}" wx:for-item="r" wx:key="index"><text class="spt-a">{{r.disp}}</text><text class="spt-b">{{r.wText}}</text><text class="spt-b" wx:if="{{p.canReview}}">{{r.quoteText || '未录入'}}</text></view>
+      <view class="ap-spm" wx:if="{{p.spMore}}">另 {{p.spMore}} 个规格 <text class="zf"></text></view>
+    </view>
+    <view class="fx" wx:if="{{!p.done && p.fx}}">
+      <block wx:for="{{p.fx.g}}" wx:for-item="g" wx:key="index">
+        <view class="gk-l fxg" wx:if="{{p.fx.n}}">{{g.s}}</view>
+        <view class="fxb" wx:for="{{g.a}}" wx:for-item="a" wx:key="index">
+          <view class="gk-l">批次</view><view class="fxn fxo">{{a.code}}</view>
+          <view class="fxr"><view><view class="gk-l">入库日期</view><view class="fxn">{{a.d}}</view></view><view><view class="gk-l">进价（元/吨）</view><view class="fxn">{{a.u}}</view></view></view>
+          <view class="fxr"><view><view class="gk-l">扣减（吨）</view><view class="fxn">{{a.m}}</view></view><view><view class="gk-l">利息（元）</view><view class="fxn">{{a.y}}</view></view></view>
+        </view>
+        <view class="fxb fxr" wx:if="{{p.fx.n}}"><view><view class="gk-l">小计扣减（吨）</view><view class="fxn">{{g.m}}</view></view><view><view class="gk-l">小计利息（元）</view><view class="fxn">{{g.y}}</view></view></view>
+      </block>
+      <view class="fxr"><view><view class="gk-l">合计扣减（吨）</view><view class="fxn">{{p.fx.m}}</view></view><view><view class="gk-l">合计利息（元）</view><view class="fxn">{{p.fx.y}}</view></view></view>
+    </view>
+    <view class="pmeta" wx:if="{{p.noUnitBoss}}">{{p.unitFull}}暂无领导账号，由你审批</view>
+    <view class="pmeta" wx:if="{{p.lockMode}}">锁货锁价</view>
+    <view class="pmeta" wx:if="{{p.priceConfirm}}">待确认价</view>
+    <view class="pmeta" wx:if="{{p.prepayShort}}">预付不足</view>
+    <view class="c1sum" wx:if="{{!p.done}}">
+      <text class="c1w" wx:if="{{p.short}}">库存不够 {{p.short}}</text>
+      <text class="c1w" wx:if="{{p.noQuoteN || !p.canPass}}">{{p.noQuoteN ? p.noQuoteN + ' 行没有单价' : '规格或吨数不全'}}</text>
+    </view>
+    <view class="c1done" wx:if="{{p.done}}"><text class="c1dot"></text>{{p.done}}</view>
+    <!-- AI 风险提示（2026-09-17）：只提示，不禁用按钮 -->
+    <ai-note wx:if="{{p.aiRisk && !p.done}}" text="{{p.aiRisk}}" />
+    <view class="c1act">
+      <view class="c1go" data-id="{{p._id}}" catchtap="openFullDoc">查看 <text class="zf"></text></view>
+      <view class="gcap" wx:if="{{!p.done && p.canReview}}"><view class="gcap-b red pbtn rej {{busyId ? 'off' : ''}}" data-id="{{p._id}}" data-act="reject" catchtap="openFullDoc"><text class="zx gi"></text>驳回</view><view class="gcap-b pbtn c1pass {{p.canPass && !busyId ? '' : 'off'}}" data-id="{{p._id}}" data-act="approve" catchtap="openFullDoc"><text class="zk gi"></text>通过</view></view>
+    </view>
+  </view>
+  </view>
+
+  <view class="abn-fold" wx:if="{{abnN && normN && !normOpen}}" bindtap="toggleNorm"><text>正常单 {{normN}} 张</text><text>展开 <text class="zf"></text></text></view>
+  <view class="gcap abn-onew" wx:if="{{abnN && list.length}}"><view class="gcap-b abn-one" bindtap="oneByOne"><text class="zf go"></text>逐张看</view></view>
+
+  <!-- 走查 V8：出错不能显示成「没有待审批的计划」 -->
+  <!-- 2026-10-10 Pd P001（定稿 01 第 6 帧、规格 01 §3.1 :73–76）：读取失败 = 淡红行，左圆点「没加载出来」＋右「重试」；整行可点 -->
+  <view class="card perrcard" wx:if="{{!loading && error}}" bindtap="retry">
+    <view class="perrrow"><text class="perrdot"></text><text class="perrt">没加载出来</text><text class="perrgo">重试</text></view>
+  </view>
+  <emptydraw v2="{{true}}" lite="{{lite}}" show="{{!loading && !error && list.length === 0}}" text="{{scopeTag ? scopeTag + '暂无待审批' : '没有待审批的计划'}}" />
+  </block>
+
+  <view class="dn" wx:if="{{seg === 'done' && done.length}}">
+    <view class="dn-hd" catchtap="toggleDone">已完成<text class="dn-n">{{done.length}}</text><text class="dn-ar {{doneOpen ? 'open' : ''}}"></text></view>
+    <view class="dn-r" wx:if="{{doneOpen}}" wx:for="{{done}}" wx:key="_id">
+      <view class="dn-1"><view class="dn-nm"><text class="dot {{item.dot}}"></text><text class="dn-t">{{item.customerName}}</text></view><view class="dn-w">{{item.w}}<text class="dn-u">吨</text></view></view>
+      <view class="dn-2"><view class="dn-s">{{item.schemeCode}} {{item.who}} {{item.at}}</view><view class="dn-c {{item.bad ? 'bad' : ''}}">{{item.ct}}</view></view>
+      <view class="dn-3" wx:if="{{(item.amtW || item.grossT)}}">
+        <view class="dn-k" wx:if="{{item.amtW}}"><view class="dn-kl">金额（万元）</view><view class="dn-kn">{{item.amtW}}</view></view>
+        <view class="dn-k" wx:if="{{item.grossT}}"><view class="dn-kl">毛利（元）</view><view class="dn-kn {{item.grossNeg ? 'neg' : ''}}">{{item.grossT}}</view></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- T3 提交成功：描出一个对勾，替掉系统 toast -->
+  <oksign id="ok" />
+<!-- 问141-08 每日开工简报半屏：中性玻璃不加底色、不加遮罩；四数格（拿不到数的格不出）＋最多 5 条，点一条去对应页 -->
+<sheet show="{{briefShow}}" title="今天先办" neutral="{{true}}" hasFoot="{{false}}" lite="{{lite}}" bind:close="onBriefClose">
+  <view class="lb" wx:if="{{brief}}">
+    <view class="lb-cells">
+      <view class="lb-ce" wx:for="{{brief.cells}}" wx:key="l"><text class="lb-l">{{item.l}}</text><text class="lb-n">{{item.n}}</text></view>
+    </view>
+    <view class="lb-row" wx:for="{{brief.rows}}" wx:key="text" data-i="{{index}}" bindtap="onBriefRow" aria-role="button">
+      <text class="lb-tag">{{item.tag}}</text><text class="lb-tx">{{item.text}}</text><text class="lb-ar"><text class="zf"></text></text>
+    </view>
+  </view>
+</sheet>
+<loss-confirm id="lossConfirm" lite="{{lite}}" />
+</view>

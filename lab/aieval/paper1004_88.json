@@ -1,0 +1,188 @@
+{
+ "version": 1,
+ "created": "2026-11-13",
+ "count": 12,
+ "items": [
+  {
+   "id": "B01",
+   "grp": "账本口述",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "现在库里各规格还有多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B02",
+   "grp": "账本口述",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "库龄情况怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHolding"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B03",
+   "grp": "账本口述",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "在库货值多少",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStockValue"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B04",
+   "grp": "账本口述",
+   "role": "boss",
+   "who": "o-bT",
+   "q": "这个月出库了多少车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B05",
+   "grp": "账本口述",
+   "role": "admin",
+   "who": "o-a",
+   "q": "Φ16×9000 在库多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B06",
+   "grp": "账本口述",
+   "role": "admin",
+   "who": "o-a",
+   "q": "最近的入库批次给我看一下",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getInboundBatches"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B07",
+   "grp": "账本口述",
+   "role": "admin",
+   "who": "o-a",
+   "q": "这个月销售和毛利怎么样",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMargin"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B08",
+   "grp": "账本口述",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "哪个规格还能撑几天",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getRunout"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B09",
+   "grp": "账本口述",
+   "role": "purchase",
+   "who": "o-p",
+   "q": "现在在库的库龄和占用成本",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getHolding"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B10",
+   "grp": "账本口述",
+   "role": "keeper",
+   "who": "o-k",
+   "q": "今天出了几车",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getOutbound"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B11",
+   "grp": "账本口述",
+   "role": "sales",
+   "who": "o-sA",
+   "q": "我的客户这个月提了多少货",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getMySales"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  },
+  {
+   "id": "B12",
+   "grp": "账本口述",
+   "role": "boss",
+   "who": "o-bT",
+   "setup": "main200",
+   "q": "集采分公司现在库存多少吨",
+   "history": [],
+   "exp": {
+    "tools": [
+     "getStock"
+    ],
+    "args": {}
+   },
+   "source": "问1004-88"
+  }
+ ]
+}

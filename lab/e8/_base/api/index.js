@@ -8334,8 +8334,8 @@ exports.main = async (event) => {
   try {
     // 定时触发器（config.json 里的 lockSweep）：没有 OPENID，只做锁货到期退回
     if (event && event.Type === 'Timer' && !cloud.getWXContext().OPENID) {
-      const n = await expireLocks(true);
-      return done({ expired: n });
+      // 2026-09-27 72b ②（审核 5de）：用户令取消锁货锁价 3 天期限——止血包底版也不再到期退回；回滚到止血包时长期锁货原样留着、不发通知
+      return done({ expired: 0 });
     }
     const openid = cloud.getWXContext().OPENID;
     action = event.action || '';
@@ -8366,8 +8366,7 @@ exports.main = async (event) => {
     if (me.loggedOut === true) return fail('已退出登录，请重新登录');
     // 手机号没经微信核验的账号（运维除外）先去验证，其余一概不给（2026-09-17 账号唯一性）
     if (needPhone(me)) return fail(NEED_PHONE_MSG);
-    // 顺手把锁满 3 天的锁货退回（节流：同实例 1 分钟一次；失败不影响本次请求）
-    try { await expireLocks(false); } catch (err) { console.error('锁货到期检查失败', err && err.message); }
+    // 2026-09-27 72b ②：原「顺手把锁满 3 天的锁货退回」一行去掉（用户令取消 3 天期限，止血包同）
 
     // 客户角色门禁：只放行现货结存查询，钱/流水/明细/写操作全部挡在服务端
     if (me.role === 'guest' && GUEST_ALLOW.indexOf(action) < 0) {

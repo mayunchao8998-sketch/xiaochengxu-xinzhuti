@@ -1,0 +1,72 @@
+问082 主包体积分析（口径同 preflight【七十四】：去注释压空白后 ×0.93，图片全算；估算 ≥ 实测）
+起点 690abb05：1935974 字节（328 个文件）；集成 b72719c7：1990330 字节（352 个文件）；上限 1939865；超 50465
+
+【改前主包最大 30 个文件】字节  路径
+  146681  app.wxss  (起点 142333)
+   78902  pages/stock/index.wxss
+   65790  images/board4/qj.png
+   63411  images/seal-logo.png
+   50938  pages/plan/logic.js  (起点 50591)
+   50906  pages/plan/index.js  (起点 50558)
+   46189  pages/planexport/index.js  (起点 44189)
+   46144  pages/stock/index.js
+   39064  pages/mine/index.wxss  (起点 38996)
+   37133  images/share-sq.jpg
+   35257  pages/add/index.js  (起点 30279)
+   32610  images/board4/pj-ink.png
+   30211  pages/list/index.js
+   28828  images/board4/pj-b.png
+   28276  components/pg-plan/index.wxss  (起点 27014)
+   28258  pages/plan/index.wxss  (起点 26996)
+   27678  images/share-card.jpg
+   26465  pages/mine/index.js  (起点 26119)
+   23943  pages/planexport/index.wxss  (起点 23408)
+   20946  pages/list/index.wxss  (起点 20817)
+   20524  utils/fifo.js
+   20465  pages/add/index.wxss  (起点 18774)
+   20332  utils/price.js
+   19386  components/pg-settle/index.wxss  (起点 19033)
+   19368  pages/settle/index.wxss  (起点 19014)
+   18551  images/ai-rig/ai-head.png
+   17812  pages/stock/index.wxml
+   17748  pages/plan/index.wxml  (起点 17125)
+   17720  components/pg-plan/index.wxml  (起点 17097)
+   17709  pages/planexport/index.wxml  (起点 17009)
+
+【起点以来新增或变大 Top 30】增量  路径
+    5990  components/ocr-bar/index.wxss
+    4978  pages/add/index.js
+    4348  app.wxss
+    3600  utils/ocrmark.js
+    2439  components/invoice-sheet/index.js
+    2000  pages/planexport/index.js
+    1999  utils/ocrwb.js
+    1914  components/ocr-entry/index.wxss
+    1691  pages/add/index.wxss
+    1571  components/ocr-tag/index.wxss
+    1408  components/saleinvoice-sheet/index.js
+    1262  pages/plan/index.wxss
+    1262  components/pg-plan/index.wxss
+    1222  components/ocr-bar/index.wxml
+    1198  pages/add/index.wxml
+    1113  components/ai-orb/index.wxss
+    1100  utils/ai.js
+     928  components/skel/index.wxss
+     859  utils/ocrflow.js
+     775  utils/aiText.js
+     700  pages/planexport/index.wxml
+     623  pages/plan/index.wxml
+     623  components/pg-plan/index.wxml
+     557  pages/salesplan/index.wxss
+     557  components/pg-salesplan/index.wxss
+     535  pages/planexport/index.wxss
+     493  components/ocr-bar/index.js
+     407  utils/api.js
+     406  components/invoice-sheet/index.wxml
+     403  components/saleinvoice-sheet/index.wxml
+合计增量 54356（98 个文件有变化）
+
+【结论】主包页全部是 ROLE_TABS／登录链路页（冻结，不能挪）；增量分散在 OCR 组件与工具（ocr-bar／ocrmark／ocrwb 等约 17.5K）、add／planexport 页、发票弹层、app.wxss。
+只被分包页用到的主包文件仅 34K 且分属多个分包，不够；六个弹层组件（settle／invoice／saleinvoice／lookup／inbound-hold／arrival）约 83K，由主包页（add／mine／settle）和分包页引用，无 selectComponent 调用、全靠 show 属性与事件，适合做跨分包异步组件。
+
+【改后】见 docs 外的交回报告；preflight【七十四】改后：1908516 字节（1863KB，327 个文件），余量 31349 字节。

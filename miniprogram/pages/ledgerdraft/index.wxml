@@ -1,0 +1,94 @@
+<view class="page {{lite ? 'lite' : ''}} {{mo}}">
+  <bookbar bind:change="onBookChange" />
+  <view class="hd"><view class="ht">出账稿</view><ai-tag text="AI 整理" /></view>
+  <skel show="{{loading}}" />
+  <view class="err" wx:if="{{!loading && error}}">{{error}}</view>
+  <view class="lempty" wx:if="{{!loading && !error && !v}}">暂不可用</view>
+  <block wx:if="{{!loading && v}}">
+    <view class="gl">
+      <view class="gt"><text class="gk">出账稿　{{v.periodText}}　{{v.basis}}</text><view class="gtr"><view class="bdg" wx:if="{{rev}}">第 {{rev}} 版</view><text class="shs" data-k="all" bindtap="srcToggle">出处 <text class="zf"></text></text></view></view>
+      <view class="gs" wx:if="{{srcOpen === 'all'}}">{{v.src}}；{{v.asOf}}</view>
+      <view class="nmg"><view class="nmc" wx:for="{{v.cells}}" wx:key="k"><text class="nmk">{{item.k}}</text><text class="nmv {{item.c}}">{{item.v}}</text></view></view>
+    </view>
+    <view class="gl">
+      <view class="gt"><text class="gk">亏损单{{v.lossOk ? ' ' + v.lossN + ' 张' : ''}}</text><view class="bdg" data-b="loss" bindtap="openNotes">批注 {{notes.loss.length}}</view></view>
+      <view class="lempty s" wx:if="{{!v.lossOk}}">暂不可用</view>
+      <view class="ln" wx:for="{{v.loss}}" wx:key="code"><text class="lnt">{{item.code}}<text wx:if="{{item.who}}"> {{item.who}}</text></text><text class="lna dn">{{item.amt}}</text><text class="lnr">售价低于账面成本层</text></view>
+    </view>
+    <view class="gl">
+      <view class="gt"><text class="gk">跌价风险（估算，元）</text><view class="bdg" data-b="drop" bindtap="openNotes">批注 {{notes.drop.length}}</view></view>
+      <view class="lempty s" wx:if="{{!v.dropOk}}">暂不可用</view>
+      <view class="ln" wx:for="{{v.dropRows}}" wx:key="spec"><text class="lnt">{{item.text}}</text><text class="lna dn">{{item.amt}}</text></view>
+    </view>
+    <view class="gl">
+      <view class="gt"><text class="gk">已出库未开票</text></view>
+      <view class="lempty s" wx:if="{{!v.ub}}">暂不可用</view>
+      <block wx:if="{{v.ub}}">
+        <view class="ucs"><view class="ucc" wx:for="{{v.ub.cells}}" wx:key="k"><text class="ucl">{{item.k}}</text><text class="ucv">{{item.v}}</text></view></view>
+      </block>
+    </view>
+    <view class="amb" wx:if="{{v.ub && v.ub.alert}}">
+    <view class="ambt"><text class="ambb">!</text><text>{{v.ub.alert.title}}</text></view>
+    <view class="ambn"><view class="ambc" wx:for="{{v.ub.alert.cells}}" wx:for-item="c" wx:key="k"><view class="ambkr"><text class="ambk">{{c.k}}</text><text class="ambtag" wx:if="{{c.tag}}">{{c.tag}}</text></view><text class="ambv {{c.hot ? 'hot' : ''}}">{{c.v}}</text></view></view>
+    <view class="ambf"><text class="amba" bindtap="goBill">{{v.ub.alert.action}}</text></view>
+  </view>
+    <view class="gl">
+      <view class="gt" bindtap="diffToggle"><text class="gk">与上期差异</text><text class="shs">{{diffOpen ? '收起' : '展开'}} <text class="zf"></text></text></view>
+      <block wx:if="{{diffOpen}}">
+        <view class="df" wx:for="{{v.diff}}" wx:key="k">
+          <view class="dft"><text class="dfk">{{item.k}} 较上期</text><text class="shs" data-k="{{'d' + item.k}}" bindtap="srcToggle">出处 <text class="zf"></text></text></view>
+          <view class="dfv"><text class="nmv">{{item.text}}</text><text class="dfd {{item.ok ? '' : 'na'}}">{{item.delta}}</text></view>
+          <view class="gs" wx:if="{{srcOpen === 'd' + item.k}}">{{item.source}}</view>
+        </view>
+      </block>
+    </view>
+    <view class="lacts"><view class="pc" bindtap="copy">复制</view><view class="pc" bindtap="exportIt">导出</view><view class="pc cel" bindtap="openShare">分享</view></view>
+  </block>
+
+  <!-- 问088 L390 分享半屏 -->
+  <block wx:if="{{shOpen}}">
+    <view class="sc3" bindtap="closeShare"></view>
+    <view class="sxh sxo shd">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeShare" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt sxc">分享出账稿</view>
+      <view class="sxs">
+      <view class="opr {{!shLatest && shSel === item.rev ? 'on' : ''}} {{shLatest ? 'dm' : ''}}" wx:for="{{vers}}" wx:key="rev" data-rev="{{item.rev}}" bindtap="pickVer">
+        <view class="ot"><view class="on1">{{item.name}} <text class="tag3" wx:if="{{item.latest}}">最新</text></view><view class="os">{{item.at}}</view></view>
+        <view class="rad {{(shLatest ? item.latest : shSel === item.rev) ? 'on' : ''}}"></view>
+      </view>
+      <view class="opr" bindtap="toggleLatest"><view class="ot"><view class="on1">始终分享最新</view></view><view class="swc {{shLatest ? '' : 'off'}}"></view></view>
+      <button class="bigb" open-type="share">分享</button>
+      </view>
+    </view>
+  </block>
+
+  <!-- 问088 L391 批注半屏 -->
+  <block wx:if="{{nOpen}}">
+    <view class="sc3" bindtap="closeNotes"></view>
+    <view class="sxh sxo shd">
+      <view class="grab"></view>
+      <view class="sxb" bindtap="closeNotes" aria-role="button" aria-label="关闭"><text class="zx"></text></view>
+      <view class="sht sxt sxc">{{nTitle}}</view>
+      <view class="sxs">
+      <view class="cmt" wx:for="{{notes[nOpen]}}" wx:key="id">
+        <view class="ch"><view class="av">{{item.av}}</view><view class="nm">{{item.name}}<text class="tm">{{item.at}}</text></view></view>
+        <view class="tx">{{item.text}}</view>
+        <view class="pr"><view class="pc" data-nm="{{item.name}}" bindtap="replyNote">回复</view><view class="pc dim" wx:if="{{item.toAi}}">已交给 AI</view><view class="pc cel" wx:else data-id="{{item.id}}" bindtap="noteToAi">交给 AI</view></view>
+        <view class="cmt ai" wx:if="{{item.ai}}">
+          <view class="ch"><view class="av ai">AI</view><view class="nm">AI 回应<text class="tm">{{item.ai.at}}</text></view></view>
+          <view class="tx">{{item.ai.text}}</view>
+          <view class="c3x" wx:if="{{item.ai.sale}}">
+            <view class="c3"><view class="ck">售价（元/吨）</view><view class="cv">{{item.ai.sale}}</view></view>
+            <view class="c3"><view class="ck">成本层（元/吨）</view><view class="cv">{{item.ai.cost}}</view></view>
+            <view class="c3"><view class="ck">差额（元/吨）</view><view class="cv">{{item.ai.diff}}</view></view>
+          </view>
+        </view>
+      </view>
+      <view class="cin"><input class="ci" cursor-spacing="100" value="{{nText}}" maxlength="200" placeholder="写批注" bindinput="onNText" confirm-type="send" bindconfirm="sendNote" /><view class="pc cel" bindtap="sendNote">发送</view></view>
+      </view>
+    </view>
+    <view class="acts"><view class="ab" bindtap="editIt">改稿</view><view class="ab" bindtap="copy">复制</view><view class="ab" bindtap="exportIt">导出</view></view>
+  </block>
+</view>
+<saleinvoice-sheet show="{{siOpen}}" can-write="{{siWrite}}" bind:close="closeSi" bind:done="onSiDone" />

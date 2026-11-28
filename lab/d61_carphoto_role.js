@@ -22,8 +22,9 @@ S.orders.push(
     items: [{ spec: 'Φ12×9000', weight: 30, salePrice: 3200 }] }
 );
 const as = r => sdk.__setOpenid('o-' + r);
-const put = (id, truck) => apiFn.main({ action: 'carMedia', id: id, op: 'set', truck: truck,
-  field: 'head', files: ['cloud://head.jpg'] });
+S.__env = 'cloud-test';
+const put = (id, truck, file = 'cloud://cloud-test.bucket/carphoto/head.jpg', raw) => apiFn.main(Object.assign({ action: 'carMedia', id: id, op: 'set', truck: truck,
+  field: 'head', files: [file] }, raw ? { _rawFiles: true } : {}));
 
 (async () => {
   console.log('\n【d61】车辆照片谁能传');
@@ -34,7 +35,7 @@ const put = (id, truck) => apiFn.main({ action: 'carMedia', id: id, op: 'set', t
     ok(res.ok, r.padEnd(9) + ' 能传入库照片' + (res.ok ? '' : '：' + res.msg));
   }
   as('sales'); let res = await put('I1', '晋M02327D');
-  ok(!res.ok && /库管或物采/.test(res.msg || ''), '业务经理传入库照片被拒：' + res.msg);
+  ok(!res.ok && /库管或物采|无权限或不存在/.test(res.msg || ''), '业务经理传入库照片被拒（09-26 58j 起和不存在同一句）：' + res.msg);
 
   console.log('\n══ ② 出库单：库管、业务经理能传；物采不能 ══');
   for (const r of ['keeper', 'sales', 'admin']) {
@@ -42,7 +43,7 @@ const put = (id, truck) => apiFn.main({ action: 'carMedia', id: id, op: 'set', t
     ok(res.ok, r.padEnd(9) + ' 能传出库照片' + (res.ok ? '' : '：' + res.msg));
   }
   as('purchase'); res = await put('O1', '晋L1');
-  ok(!res.ok && /库管或业务经理/.test(res.msg || ''), '物采传出库照片被拒：' + res.msg);
+  ok(!res.ok && /库管或业务经理|无权限或不存在/.test(res.msg || ''), '物采传出库照片被拒（09-26 58j 起和不存在同一句）：' + res.msg);
 
   console.log('\n══ ③ 领导不录数据 ══');
   as('boss'); res = await put('I1', '晋M02327D');
@@ -51,6 +52,11 @@ const put = (id, truck) => apiFn.main({ action: 'carMedia', id: id, op: 'set', t
   console.log('\n══ ④ 真的写进单据了 ══');
   const o = S.orders.find(x => x._id === 'I1');
   ok(!!(o.carMedia && o.carMedia['晋M02327D'] && o.carMedia['晋M02327D'].head), '入库单车头照落库');
+  as('keeper');
+  for (const file of ['cloud://foreign-env.bucket/carphoto/head.jpg', 'cloud://cloud-test.bucket/payproof/other.jpg']) {
+    const denied = await put('I1', '晋M02327D', file, true);
+    ok(!denied.ok, '外环境或非照片目录被拒，不因岗位有权限放行');
+  }
 
   console.log('\n══ ⑤ 详情页按单据类型算这个开关 ══');
   const src = fs.readFileSync(path.join(__dirname, '..', 'miniprogram', 'pages', 'detail', 'index.js'), 'utf8');

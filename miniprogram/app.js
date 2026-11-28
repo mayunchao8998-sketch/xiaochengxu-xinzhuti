@@ -6,12 +6,41 @@ App({
   },
 
   onLaunch: function () {
+    // R14：系统内存告警 → 全站切 .lite（页面根 class 与组件 data 里的 lite 一起翻）
+    try { wx.onMemoryWarning && wx.onMemoryWarning(() => GUARD.goLite && GUARD.goLite()); } catch (e) {}
     if (!wx.cloud) {
       console.error("请使用 2.2.3 或以上的基础库以使用云能力");
       return;
     }
     wx.cloud.init({ traceUser: true });
     // 注册状态的判断放在启动页 pages/welcome 里做；全局登录闸见下方
+    // 2026-09-27 审核 5es / 5ev 第 82 条①：强制更新——新版下好就弹，只有「重启」，不给跳过；基础库不支持就什么都不做（靠服务端 newGate 拒写）
+    if (!wx.canIUse('getUpdateManager')) return;
+    const um = wx.getUpdateManager();
+    this._um = um;
+    um.onUpdateReady(() => { this._upd = 'ready'; this._askRestart(); });
+    um.onUpdateFailed(() => {
+      wx.showModal({ title: '新版本下载失败，请删除小程序后重新打开', showCancel: false, confirmText: '知道了' });
+    });
+  },
+
+  // 切后台回来仍弹（被系统关掉的也再弹）
+  onShow: function () {
+    if (this._upd === 'ready') this._askRestart();
+  },
+
+  _askRestart: function () {
+    if (this._updShowing) return;
+    this._updShowing = true;
+    wx.showModal({
+      title: '新版本已准备好，重启后使用', showCancel: false, confirmText: '重启',
+      success: (res) => {
+        this._updShowing = false;
+        if (res.confirm) { if (this._um) this._um.applyUpdate(); }
+        else this._askRestart();
+      },
+      fail: () => { this._updShowing = false; }
+    });
   }
 });
 
@@ -25,7 +54,16 @@ var GUARD = { _at: 0 };
   // 欢迎页、落地页、注册页、协议页豁免：都是登录前就要能看的（落地页只有品牌介绍+登录入口、无库存内容），
   // 否则未注册者一进落地页就被踢回欢迎页 → 又跳落地页，死循环；点协议同理会被踢回。
   const EXEMPT = { 'pages/welcome/index': 1, 'pages/browse/index': 1, 'pages/register/index': 1, 'pages/agreement/index': 1 };
+  const MOTION_CLS = require('./utils/lite.js').motionCls();   // 问1024-02：动效档类名（mo-mid／mo-low／''）
+  let LITE = require('./utils/lite.js').lite();   // P084：降级判定全站一处（utils/lite.js），这里取一次注入
   const nativePage = Page;
+  // R14：内存告警 → 全站 .lite。登记存活的页面和组件，告警时一起翻 data.lite；此后新建的也读到 LITE=true
+  const LIVE_INST = new Set();
+  GUARD.goLite = function () {
+    if (LITE) return;
+    LITE = true;
+    LIVE_INST.forEach(function (inst) { try { inst.setData({ lite: true }); } catch (e) {} });
+  };
   const MOTION = require('./utils/motion.js');
   Page = function (opts) {
     const _onShow = opts.onShow;
@@ -39,13 +77,16 @@ var GUARD = { _at: 0 };
       if (_onHide) return _onHide.apply(this, arguments);
     };
     opts.onUnload = function () {
+      LIVE_INST.delete(this);
       this._alive = false;   // 页面已销毁，下面的 setData 保护会静默跳过后续异步回调
       try { MOTION.leave(); } catch (e) {}
       if (_onUnload) return _onUnload.apply(this, arguments);
     };
 
     opts.onShow = function () {
+      LIVE_INST.add(this);
       var SHARE_TIMELINE = { 'pages/welcome/index': 1, 'pages/browse/index': 1, 'pages/register/index': 1, 'pages/agreement/index': 1 };
+      // 11-11 问971 用户定：下表只关朋友圈，转发开，卡片走全局兜底
       var SHARE_HIDE = { 'pages/profit/index': 1, 'pages/settle/index': 1, 'pages/climit/index': 1, 'pages/report/index': 1,
         'pages/sfc/index': 1, 'pages/invoice/index': 1, 'pages/saleinvoice/index': 1, 'pages/prices/index': 1,
         'pages/detail/index': 1, 'pages/list/index': 1, 'pages/approve/index': 1, 'pages/aistats/index': 1,
@@ -57,6 +98,7 @@ var GUARD = { _at: 0 };
         route = ps.length ? ps[ps.length - 1].route : '';
       }
       try { MOTION.enter(this, route); } catch (e) { /* 动效失败绝不影响页面本体 */ }
+      try { require('./utils/bookepoch.js').onShow(this, route); } catch (e) { /* 问1300-06：换账后各页重取；失败不影响页面本体 */ }
       // 开启右上角「转发 / 分享到朋友圈」入口。只定义 onShareAppMessage 只能出「转发」，
       // 「分享到朋友圈」还得 menus 里显式带上 shareTimeline，否则那一项灰着（2026-09-16）。
       // 2026-09-18 走查 E1：带价格金额的页面不给分享（分享卡片会带当前页截图）；朋友圈只在对外的几页开
@@ -64,7 +106,7 @@ var GUARD = { _at: 0 };
       const SLT = require('./utils/slot.js');
       const lroute0 = SLT.logicalOf('/' + route, require('./utils/role.js').getRole()).replace(/^\//, '');
       try {
-        if (SHARE_HIDE[lroute0]) wx.hideShareMenu({ menus: ['shareAppMessage', 'shareTimeline'] });
+        if (SHARE_HIDE[lroute0]) { wx.showShareMenu({ withShareTicket: false, menus: ['shareAppMessage'] }); wx.hideShareMenu({ menus: ['shareTimeline'] }); }   // 11-11 问971：只关朋友圈、转发开
         else wx.showShareMenu({ withShareTicket: false, menus: SHARE_TIMELINE[lroute0] ? ['shareAppMessage', 'shareTimeline'] : ['shareAppMessage'] });
       } catch (e) {}
       if (!EXEMPT[route]) {
@@ -134,6 +176,8 @@ var GUARD = { _at: 0 };
             const allow = R.tabsOf(me.role).map(function (t) { return t.path.replace(/^\//, ''); });
             if (me.role && !preview && me.role !== R.getRole()) {
               R.setRole(me.role);
+              try { require('./utils/aiTrade.js').reset(); } catch (e3b) {}   // 2026-10-04 待办 T07：山晋智能体建议页面据此清掉旧身份读来的内容
+              try { require('./utils/submitFlow.js').clearFlow(); require('./utils/intent.js').clearAll(); } catch (e3) {}   // 2026-09-24 设计预跑 #208（清单 43）：身份变了，旧身份的提交编号、本机意图全清
               // 角色一变，页签集合就变了。不刷的话屏幕上还是旧的那几个，
               // 而且人可能正站在新角色没有的页上（库管被改成领导，人还在结算页），
               // 底部高亮会错位到第 0 个，人还能接着填单。
@@ -157,8 +201,8 @@ var GUARD = { _at: 0 };
             // 前端放他们进去只会看到一句「服务暂不可用」，像系统坏了。直接不放行，回自己那页。
             // 2026-09-23 待办 3.3（审核定 A）：detail 对客户只开「计划版」（?plan=，只走 qPlanDoc 白名单）；
             // 客户带 ?id= 进来页面自己不取数、服务端 qOrderDoc 对客户照旧拒——上面那条 09-18 的顾虑由这两道兜住
-            // 2026-09-23 审核插队：客户「我的存货」（custstock）从现货页 navigateTo 进来，原来不在白名单被 reLaunch 弹回现货页、根本进不去（设计核 C2 时发现）
-            var GUEST_SUB = ['pages/market/index', 'pages/aiask/index', 'pages/detail/index', 'pages/custstock/index'];   // aiask：客户侧仍受 AI 开关控制（走查 R1）
+            // 2026-10-04 用户令 §八-13「裁撤」：客户侧「我的存货」入口撤掉，unitstock 不再放行，客户直接打开被 reLaunch 回现货槽
+            var GUEST_SUB = ['pages/market/index', 'pages/aiask/index', 'pages/detail/index', 'pages/aitrade/list', 'pages/aitrade/detail', 'pages/aitrade/settings'];   // aitrade：客户计划求助的通知要能直接进详情，服务端按本人＋岗位再核；aiask：客户侧仍受 AI 开关控制（走查 R1）
             if (me.role === 'guest' && allow.indexOf(lroute) < 0 && GUEST_SUB.indexOf(lroute) < 0) {   // C2：按逻辑页
               wx.reLaunch({ url: SLT.slotOf('/' + allow[0]) });   // C2：首页签落在槽里的，回槽
             }
@@ -201,6 +245,21 @@ var GUARD = { _at: 0 };
     if (!opts.onAddToFavorites) {
       opts.onAddToFavorites = function () { return { title: SHARE_TITLE, path: SHARE_PATH }; };
     }
+    // V2：降级帧标记。低端机（benchmarkLevel<20）与 Android 恒 lite——页面根上的 `{{lite ? 'lite' : ''}}` 读它；
+    // 2026-10-10 P084（Codex 0003 §二第 7 项）：以注入为准，页面 data 里自带的 lite（多是只看性能分的 false）不再盖掉它
+    opts.data = Object.assign({}, opts.data || {}, { lite: LITE, mo: LITE ? MOTION_CLS : '' });
     return nativePage(opts);
+  };
+  // 组件同理（组件样式隔离，看不到页面根上的 .lite，各自根上读自己的 data.lite）；有同名 properties 的不注入
+  const nativeComponent = Component;
+  Component = function (opts) {
+    if (!(opts.properties && opts.properties.lite)) {
+      opts.data = Object.assign({}, opts.data || {}, { lite: LITE });
+      const lt = opts.lifetimes = opts.lifetimes || {};
+      const _att = lt.attached || opts.attached, _det = lt.detached || opts.detached;
+      lt.attached = function () { LIVE_INST.add(this); if (LITE && !this.data.lite) { try { this.setData({ lite: true }); } catch (e) {} } if (_att) return _att.apply(this, arguments); };
+      lt.detached = function () { LIVE_INST.delete(this); if (_det) return _det.apply(this, arguments); };
+    }
+    return nativeComponent(opts);
   };
 })();

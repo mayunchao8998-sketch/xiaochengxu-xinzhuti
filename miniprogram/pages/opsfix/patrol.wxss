@@ -1,0 +1,94 @@
+/* 运维乙档五页共用（照 docs/设计/五页预览-20261005/运维乙档-2..6）：液态玻璃卡、灰底输入、数格、小标、三种条（错、好、跳过） */
+.page{min-height:100vh;box-sizing:border-box;padding:16rpx 32rpx calc(120rpx + env(safe-area-inset-bottom));}
+.card{border-radius:32rpx;padding:32rpx 32rpx;margin-bottom:24rpx;background:linear-gradient(180deg, rgba(255,255,255,.80) 0%, rgba(255,255,255,.58) 60%, rgba(255,255,255,.50) 100%);backdrop-filter:blur(30px) saturate(1.5);-webkit-backdrop-filter:blur(30px) saturate(1.5);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-sheet);}
+.hd{display:flex;align-items:center;justify-content:space-between;}
+.t{font-size:var(--fs-3);font-weight:600;color:var(--ink);}
+.sub{margin-top:8rpx;font-size:var(--fs-1);color:var(--gray);font-variant-numeric:tabular-nums;}
+.sub text + text{margin-left:24rpx;}
+.tag{flex-shrink:0;padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--ink2);background:rgba(118,112,104,.14);}
+.tag.am{color:var(--warnfg);background:rgba(176,136,70,.18);}
+.tag.gn{ color:var(--cel-ink); background:rgba(110,130,112,.20); }
+.lb{font-size:var(--fs-1);color:var(--gray);padding:24rpx 0 16rpx;}
+.in{height:88rpx;line-height:88rpx;padding:0 32rpx;border-radius:24rpx;margin-bottom:16rpx;font-size:var(--fs-2);color:var(--ink);background:rgba(255,255,255,.82);box-shadow:var(--sh-ring);}
+.in.ph{color:var(--gray2);}
+.pick{display:block;}
+.er{padding:24rpx 32rpx;border-radius:24rpx;margin-bottom:16rpx;font-size:var(--fs-2);color:var(--red);background:rgba(178,74,56,.12);}
+.ok{ padding:24rpx 32rpx; border-radius:24rpx; margin-bottom:16rpx; font-size:var(--fs-2); color:var(--cel-ink); background:rgba(110,130,112,.18); }
+.btn{line-height:92rpx;text-align:center;font-size:var(--fs-3);font-weight:600;margin-top:8rpx;}
+.btn.off{background:linear-gradient(180deg,#BAB5AD,#A39E96);box-shadow:none;}
+.btn.danger{position:relative;isolation:isolate;overflow:hidden;text-shadow:var(--ts-dark);background:linear-gradient(180deg,rgba(255,255,255,.50),rgba(255,255,255,0) 48%) 2rpx 2rpx/calc(100% - 4rpx) 100% no-repeat,linear-gradient(180deg,rgba(150,72,58,.99),rgba(108,42,32,.99));box-shadow:var(--sh-glass),var(--sh-float);}
+/* 2026-10-19 P019：危险=红玻璃（预览 17，同 app.wxss .pbtn.rej） */
+.btn.danger::after{display:var(--af,block);content:'';position:absolute;z-index:-1;left:0;top:0;right:0;bottom:0;border-radius:inherit;pointer-events:none;box-shadow:var(--kep);-webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,1) 30%,rgba(0,0,0,1) 70%,transparent 100%);}
+.btn.danger:active{background:linear-gradient(180deg,rgba(112,46,36,.99),rgba(76,22,16,.99));box-shadow:var(--sh-glass),var(--sh-float);}
+.mini{display:inline-block;margin-top:24rpx;padding:16rpx 32rpx;border-radius:999rpx;font-size:var(--fs-2);font-weight:600;color:var(--ink);background:rgba(255,255,255,.95);box-shadow:var(--sh-ring),var(--sh-float);}
+.grid{display:flex;padding:32rpx 0;overflow:hidden;}
+.cell{text-align:center;border-left:1rpx solid var(--sand-a4);}
+.cell:first-child{border-left:none;}
+.cl{font-size:var(--fs-1);color:var(--gray);}
+.cv{margin-top:8rpx;font-size:var(--fs-4);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.cv.am{color:var(--warnfg);}
+.lst .ln{font-size:var(--fs-1);color:var(--ink2);padding:16rpx 0;border-top:1rpx solid var(--sand-a3);font-variant-numeric:tabular-nums;}
+.lst .ln text + text{margin-left:24rpx;}
+.lst .lh{font-size:var(--fs-1);color:var(--gray);padding-bottom:8rpx;}
+.go{display:flex;align-items:center;padding:24rpx 32rpx;border-radius:24rpx;margin-bottom:16rpx;background:rgba(255,255,255,.88);}
+.go .t{font-size:var(--fs-2);}
+.go .tag{margin-left:16rpx;}
+.sl{font-size:var(--fs-1);color:var(--gray);padding:8rpx 0 16rpx;}
+.empty{text-align:center;font-size:var(--fs-2);color:var(--gray);padding:24rpx 0;}
+.lite .card{background:#FAF8F4;box-shadow:none;border:1rpx solid var(--sand-6);backdrop-filter:none;-webkit-backdrop-filter:none;}
+.lite .btn{background:#3A3D42;box-shadow:none;}
+.lite .btn.off{background:#ABA69E;}
+.lite .btn.danger{background:#7C4338;box-shadow:none;}
+.lite .btn.danger::after{display:none;}
+/* 2026-10-10 P084（Codex 0003 §二第 7 项）：iOS「减少动态效果」动效直接落到末态（同 app.wxss 新版页那段） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }
+/* 2026-10-16 N01：封存格与任务行（照预览 .cells / .rw / .hlr / .hla / .pill） */
+.lb0{font-size:var(--fs-1);color:var(--gray);padding:0 0 8rpx;}
+.cv.rd{color:var(--red);}
+.jr{display:flex;align-items:flex-start;min-height:76rpx;padding:16rpx 0;border-top:1rpx solid var(--sand-a3);}
+.jr:first-of-type{border-top:none;}
+.jl{flex:1;min-width:0;}
+.jn{font-size:var(--fs-2);color:var(--ink);}
+.jp{font-size:var(--fs-1);color:var(--gray);margin-top:8rpx;}
+.jt{flex:none;text-align:right;}
+.jw{font-size:var(--fs-2);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+.jg{margin-top:8rpx;display:flex;align-items:center;justify-content:flex-end;}
+.tg{padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);color:var(--ink2);background:rgba(95,99,104,.14);}
+.tg.am{color:var(--warnfg);background:rgba(122,101,64,.18);}
+.tg.rd{color:var(--red);background:rgba(168,72,63,.16);}
+.jo{margin-left:16rpx;font-size:var(--fs-1);color:var(--red);}
+.hl-rd{background:linear-gradient(180deg,rgba(176,84,76,.20),rgba(176,84,76,.08));border-radius:24rpx;margin:8rpx -16rpx;padding:16rpx 16rpx;border-top:none;box-shadow:var(--sh-glass);}
+.hl-am{background:linear-gradient(180deg,rgba(176,136,58,.22),rgba(176,136,58,.08));border-radius:24rpx;margin:8rpx -16rpx;padding:16rpx 16rpx;border-top:none;box-shadow:var(--sh-glass);}
+.hl-am .jo{color:var(--warnfg);}
+.lite .hl-rd,.lite .hl-am{background:#EFEFED;box-shadow:none;}
+.lite .tg,.lite .tg.am,.lite .tg.rd{background:#EEEEEC;color:var(--sand-11);}
+.lite .cv.am,.lite .cv.rd{color:var(--ink);}
+/* 10-17 间距：长数据不挤不叠 */
+.cv,.jw,.pa{min-width:0;white-space:nowrap;}
+.grid{flex-wrap:wrap;}
+.cell{flex:1 1 auto;min-width:0;position:relative;left:-1rpx;padding:0 16rpx;box-sizing:border-box;}
+.jn,.t{min-width:0;word-break:break-all;}
+.tag,.tg,.mini{white-space:nowrap;}
+/* 问088 L436：偏离列表行、分级徽章（染色玻璃小胶囊）、半屏两按钮（灰玻璃＋青瓷染色玻璃，.lite 实底） */
+.pl-lv{margin:16rpx 0 8rpx;}
+.nmv.rd{color:var(--red);}
+.pl-r{display:flex;align-items:center;justify-content:space-between;min-height:104rpx;padding:16rpx 0;border-top:1rpx solid var(--line);}
+.pl-r.dn{opacity:.55;}
+.pl-l{flex:1;min-width:0;}
+.pl-t{font-size:var(--fs-2);font-weight:600;color:var(--ink);}
+.pl-g{flex-shrink:0;min-width:56rpx;text-align:center;padding:8rpx 16rpx;border-radius:999rpx;font-size:var(--fs-1);font-weight:600;color:var(--ink2);background:rgba(118,112,104,.14);}
+.pl-g.high{color:var(--red);background:rgba(176,84,76,.18);}
+.pl-g.mid{color:var(--warnfg);background:rgba(176,136,70,.20);}
+.pl-no{padding:24rpx 0 8rpx;}
+.pl-kv{display:flex;min-height:88rpx;align-items:center;border-bottom:1rpx solid var(--line);font-size:var(--fs-2);}
+.pl-k{width:120rpx;color:var(--gray);}
+.pl-v{flex:1;color:var(--numink);}
+.pl-ft{display:flex;flex:1;min-width:0;gap:24rpx;}
+.pl-b{flex:1;height:96rpx;line-height:96rpx;border-radius:999rpx;text-align:center;font-size:var(--fs-3);font-weight:600;color:var(--ink2);background:linear-gradient(158deg,rgba(255,255,255,.80),rgba(255,255,255,.46));box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.pl-b.ce{color:var(--cel-ink);background:radial-gradient(120% 90% at 16% 0%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%),linear-gradient(158deg,rgba(92,170,172,.34) 0%,rgba(66,146,150,.17) 52%,rgba(255,255,255,.40) 100%);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);}
+.pl-b.off{opacity:.6;}
+.lite .pl-b{background:#F2F0EB;box-shadow:var(--sh-ring);}
+.lite .pl-b.ce{background:#E1F0EF;box-shadow:var(--sh-ring);}
+.lite .pl-g.high,.lite .pl-g.mid{background:#EEEEEC;}
+/* 问1044：按钮统一中性液态玻璃胶囊（高 88rpx），小标签改纯字（照审批页问1024d 定稿） */
+.btn{background:var(--g1);box-shadow:var(--sh-glass),var(--sh-ring),var(--sh-float);color:var(--cel-ink);text-shadow:none;border:none;border-radius:999rpx;height:88rpx;}

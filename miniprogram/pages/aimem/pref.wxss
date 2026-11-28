@@ -1,0 +1,14 @@
+/* 问088补 L315 偏好：两块玻璃各一行，半屏选项走中性玻璃不加底色；.lite 实底降级。 */
+.page{ padding:24rpx 32rpx 120rpx; }
+.mg{ margin-top:24rpx; padding:24rpx 0 8rpx; /* 问267 去卡：平面，行间细线分隔 */ }
+.mt{ padding:0 16rpx; font-size:var(--fs-1); color:var(--sand-11); margin-bottom:8rpx; }
+.sr{ display:flex; align-items:center; min-height:104rpx; padding:8rpx 0; }
+.sr .sa{ flex:1; font-size:var(--fs-3); color:var(--sand-12); font-weight:600; }
+.pv{ font-size:var(--fs-2); color:var(--ink2); }
+.pa{ margin-left:16rpx; font-size:var(--fs-3); color:var(--sand-9); }
+.po{ display:flex; align-items:center; min-height:104rpx; border-bottom:0.5px solid var(--sand-a4); }
+.po:last-child{ border-bottom:0; }
+.pt{ flex:1; font-size:var(--fs-3); color:var(--sand-12); }
+.pk{ font-size:var(--fs-3); color:var(--kink); }
+/* 减少动态效果标准段（问073，同 aimem 其他页） */
+@media (prefers-reduced-motion:reduce){ .page view,.page text,.page image{animation-duration:.001s !important;animation-delay:0s !important;animation-iteration-count:1 !important;transition-property:opacity !important;transition-duration:120ms !important;} .page{animation:rmin 180ms ease both;} }

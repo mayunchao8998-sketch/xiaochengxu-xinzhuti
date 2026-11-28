@@ -1,0 +1,19 @@
+<view class="pg page {{lite ? 'lite' : ''}} {{mo}}">
+  <view class="err" wx:if="{{error}}"><text>{{error}}</text></view>
+  <block wx:if="{{c}}">
+    <view class="g3 hd">
+      <view class="hr"><view class="fn">{{c.name}}</view><view class="cer">{{c.state === 'done' ? '对照模板' : '对照中'}}</view></view>
+      <view class="cells">
+        <view class="ce"><view class="ck">偏离项（项）</view><view class="cv {{c.dev ? 'dv' : ''}}">{{c.state === 'done' ? c.dev : '—'}}</view></view>
+        <view class="ce"><view class="ck">一致项（项）</view><view class="cv">{{c.state === 'done' ? c.same : '—'}}</view></view>
+      </view>
+    </view>
+    <block wx:for="{{c.rows}}" wx:key="key">
+      <view class="sec"><text class="st">{{item.title}}</text><view class="pill {{item.dev ? 'dv' : 'ok'}}">{{item.dev ? '偏离' : '一致'}}</view></view>
+      <view class="pair">
+        <view class="g3 cl"><view class="cb">模板</view><view class="ct">{{item.tpl}}</view></view>
+        <view class="g3 cl"><view class="cb">合同</view><view class="ct {{item.dev ? 'red' : ''}}">{{item.got}}</view></view>
+      </view>
+    </block>
+  </block>
+</view>

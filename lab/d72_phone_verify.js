@@ -19,7 +19,7 @@ const U = id => S.users.find(u => u._id === id);
 function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   S.users = [
-    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', phone: '18400000001', phoneVerified: false },
+    { _id: 's', _openid: 'o-s', name: '李杰', role: 'sales', status: 'active', phone: '18400000001', phoneVerified: false, orgUnit: '贸易分公司' },
     { _id: 'g', _openid: 'o-g', name: '高超', role: 'guest', status: 'active', phone: '18400000002', phoneVerified: false, company: '山西立昂钢铁有限公司' },
     { _id: 'w', _openid: 'o-w', name: '郭凯利', role: 'wenxi', status: 'active', phone: '18400000003', phoneVerified: false },
     { _id: 'b', _openid: 'o-b', name: '杨晓锋', role: 'boss', status: 'active', phone: '18400000004', phoneVerified: false },
@@ -70,15 +70,16 @@ function seed() {
   r = await call('o-a', { action: 'bindPhone', code: 'ca' });
   ok(r.ok && U('a').phoneVerified === true, '运维（记录只有 uid）验证不会被自己那条算成重复');
 
-  console.log('\n══ ⑤ 老库搬来的领导：验证手机号即接回 ══');
+  // 2026-09-26 审核 5bq 第 53 条：手机号自助接回（路①）不做——下面三条原是正例，翻成反向：验证后仍拿不到身份、话里说找运维（接回只走运维一次性绑定，d320）
+  console.log('\n══ ⑤ 老库搬来的领导：验证手机号不接回，找运维绑定（5bq 翻） ══');
   PHONE.cz = '13850000014';
   r = await call('o-zhy', { action: 'me' });
   ok(r.ok && !r.data.user, '接回前新微信查不到人');
   r = await call('o-zhy', { action: 'bindPhone', code: 'cz' });
-  ok(r.ok && r.data.claimed && r.data.user.name === '张浩宇', '验证出的号对上老账号 → 接回');
-  ok(U('z').uid === 'o-zhy' && U('z').phoneVerified === true, '老账号记上新身份、已核验');
+  ok(!r.ok && !(r.data && r.data.claimed) && /运维/.test(r.msg || ''), '验证出的号对上老账号 → 不接回，话里说找运维（5bq 翻）：' + (r.msg || '（接回了）'));
+  ok(!U('z').uid && !U('z')._openid, '老账号没被动（没记上新身份）（5bq 翻）');
   r = await call('o-zhy', { action: 'qTodo' });
-  ok(r.ok, '张浩宇接回后能用');
+  ok(!r.ok && !/张浩宇|领导/.test(JSON.stringify(r)), '新微信仍用不了、拒绝话不带身份（5bq 翻）：' + (r.msg || '（能用了）'));
   PHONE.cz2 = '13850000014';
   r = await call('o-other', { action: 'bindPhone', code: 'cz2' });
   ok(!r.ok, '别的微信再拿这个号来接，被拒：' + r.msg);
@@ -113,8 +114,8 @@ function seed() {
   ok(!pg2.data.me, '张浩宇换了新微信：注册页当新人');
   PHONE.p8 = '13850000014';
   pg2.onPhone({ detail: { code: 'p8' } }); await new Promise(r => realTO(r, 700));
-  ok(U('z').uid === 'o-zz' && pg2.data.me && pg2.data.me.name === '张浩宇', '验证手机号后认回老账号');
-  ok(nav === '/pages/planapprove/index' || nav === '/pages/stock/index', '领导直接进系统（' + nav + '）');
+  ok(!U('z').uid && !pg2.data.me, '验证手机号后不认回老账号，页面仍是新人态（5bq 翻）');
+  ok(nav === null, '不进系统（5bq 翻）（' + nav + '）');
 
   console.log(bad === 0 ? '\n✅ d72 全部通过' : ('\n❌ d72 有 ' + bad + ' 处不对'));
   process.exit(bad === 0 ? 0 : 1);

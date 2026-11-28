@@ -1,0 +1,16 @@
+<view class="page iv {{lite ? 'lite' : ''}} {{mo}}">
+  <scroll-view scroll-y class="iv-sc" scroll-into-view="{{scrollTo}}">
+    <view wx:if="{{!draft}}">
+      <view id="m{{index}}" class="iv-m {{item.me ? 'me' : ''}}" wx:for="{{msgs}}" wx:key="index"><text>{{item.t}}</text></view>
+      <view class="iv-o" wx:if="{{opts.length}}"><view class="iv-c" wx:for="{{opts}}" wx:key="v" data-v="{{item.v}}" data-t="{{item.t}}" bindtap="pick">{{item.t}}</view></view>
+    </view>
+    <view class="iv-d" wx:if="{{draft}}">
+      <view class="iv-dh"><text class="iv-dt">规则草稿</text><text class="iv-ds">待运维审</text></view>
+      <view class="iv-dn">{{draft.name}}</view>
+      <view class="iv-kv"><text class="iv-k">口径</text><text class="iv-v">{{draft.caliber}}</text></view>
+      <view class="nmg"><view class="nmc"><text class="nmk">门槛（{{draft.unit}}）</text><text class="nmv">{{draft.value}}</text></view><view class="nmc"><text class="nmk">提醒给</text><text class="nmv">{{draft.audienceText}}</text></view></view>
+    </view>
+  </scroll-view>
+  <view class="iv-in" wx:if="{{typing && !draft}}"><input class="iv-i" cursor-spacing="100" type="digit" placeholder="回答" value="{{inp}}" bindinput="onIn" confirm-type="send" bindconfirm="send" /><view class="iv-up" bindtap="send"><text class="lic-up"></text></view></view>
+  <view class="iv-ft" wx:if="{{draft}}"><view class="gcap full"><view class="gcap-b iv-b" bindtap="back"><text class="zb gi"></text>回访谈</view><view class="gcap-b iv-b ce {{busy ? 'off' : ''}}" bindtap="submit"><text class="lic-sd gi"></text>交运维审</view></view></view>
+</view>

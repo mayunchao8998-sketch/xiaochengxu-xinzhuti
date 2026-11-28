@@ -32,7 +32,7 @@ function mkOrder(over) {
   const o = Object.assign({
     _id: 'o' + seq, _openid: 'lab-keeper', code: 'CK2026083000' + seq,
     salesOpenid: 'lab-sales',   // 2026-09-23 待办 0.3：只按账号认单（0.9），样单归演练业务经理
-    mode: 'out', channel: 'external', payStatus: 'paid', voided: false,
+    mode: 'out', wbConfirmed: true, channel: 'external', payStatus: 'paid', voided: false,
     date: '2026-08-30', party: '西安五创万鑫供应链管理有限公司', truck: '晋M0530' + seq + 'D',
     grade: 'HRB400E', warehouse: '', ticketNo: '', remark: '',
     items: [
@@ -49,6 +49,7 @@ function mkOrder(over) {
 const find = id => S.orders.find(x => x._id === id);
 
 (async () => {
+  require('./lossfix').inject();   // 问055～057：亏损闸算不出即送领导，造数补一张带成本的底货，断言不动
   console.log('\n【d18】销售结算回填 · 五个洞');
 
   console.log('\n══ 洞 3：单张回填不许整单一个价 ══');

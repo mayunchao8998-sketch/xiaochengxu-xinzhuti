@@ -1,0 +1,10 @@
+[mcp_servers.cloudbase]
+command = "npx"
+args = [
+    "-y",
+    "@cloudbase/cloudbase-mcp@2.34.6",
+]
+
+[mcp_servers.cloudbase.env]
+CLOUDBASE_MCP_PLUGINS_ENABLED = "env,database-nosql"
+CLOUDBASE_MCP_TELEMETRY_DISABLED = "true"

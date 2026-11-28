@@ -4,6 +4,7 @@
 // → 闻喜库传实发 → 库管确认 → 业务经理开销售结算 → 标销项票
 // 每一步：该干的岗干得了；不该干的岗被拦；客户看到的与内部看到的各归各的。
 const { load, S, as, stub } = require('./load');
+require('./lossfix').auto();   // 问055～057：亏损闸算不出即送领导，造数补带成本底货，断言不动
 const api = load('cloudfunctions/api/index.js');
 let bad = 0;
 const ok = (c, m) => { console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) bad++; };
@@ -21,10 +22,10 @@ function seed() {
   Object.keys(S).forEach(k => { if (!/^__/.test(k)) delete S[k]; });
   stub.__clearSent();
   S.users = [
-    { _id: 'u-g',  _openid: 'o-g',  name: '立昂采购', role: 'guest', status: 'active', company: CO, companyKey: CO },
-    { _id: 'u-g2', _openid: 'o-g2', name: '别家客户', role: 'guest', status: 'active', company: '山西别家有限公司', companyKey: '山西别家有限公司' },
-    { _id: 'u-s',  _openid: 'o-s',  name: '杨晓锋', role: 'sales',    status: 'active' },
-    { _id: 'u-s2', _openid: 'o-s2', name: '王二',   role: 'sales',    status: 'active' },
+    { _id: 'u-g',  _openid: 'o-g',  name: '立昂采购', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: CO, companyKey: CO },
+    { _id: 'u-g2', _openid: 'o-g2', name: '别家客户', role: 'guest', status: 'active', orgUnit: '贸易分公司', company: '山西别家有限公司', companyKey: '山西别家有限公司' },
+    { _id: 'u-s',  _openid: 'o-s',  name: '杨晓锋', role: 'sales', orgUnit: '电商分公司',    status: 'active' },
+    { _id: 'u-s2', _openid: 'o-s2', name: '王二',   role: 'sales', orgUnit: '电商分公司',    status: 'active' },
     { _id: 'u-k',  _openid: 'o-k',  name: '姚旭升', role: 'keeper',   status: 'active' },
     { _id: 'u-p',  _openid: 'o-p',  name: '李物采', role: 'purchase', status: 'active' },
     { _id: 'u-b',  _openid: 'o-b',  name: '马超',   role: 'boss',     status: 'active' },
@@ -151,6 +152,8 @@ const base = (extra) => Object.assign({ action: 'submitPlan', salesManager: '杨
 
   console.log('\n══ ⑦ 退回与驳回 ══');
   r = await call('o-g', base({ trucks: [truck(3100)] }));
+  // 2026-09-27 第 64 条（规格-U 预付计划防重 §5）：30 分钟内同公司同内容（没驳回 / 作废的都算）先回近似提示——这张是造数用的，照前端「仍要新建」带 dupOk 再交（只改造数，下面断言不动）
+  if (r && r.nearDup) r = await call('o-g', base({ trucks: [truck(3100)], dupOk: true }));
   const pid2 = r.data && r.data.id;
   await deny('o-s', { action: 'rejectCustomerPlan', planId: pid2, note: '' }, '退回不写原因');
   r = await call('o-s', { action: 'rejectCustomerPlan', planId: pid2, note: '单价不对，重报' });
@@ -159,6 +162,7 @@ const base = (extra) => Object.assign({ action: 'submitPlan', salesManager: '杨
   const rj = r.ok && r.data.find(p => p._id === pid2);
   ok(rj && rj.reviewNote === '单价不对，重报', '客户看得到退回原因');
   r = await call('o-g', base({ trucks: [truck(3150)] }));
+  if (r && r.nearDup) r = await call('o-g', base({ trucks: [truck(3150)], dupOk: true }));   // 2026-09-27 64：同上，造数用的这张照「仍要新建」再交
   const pid3 = r.data && r.data.id;
   await call('o-s', { action: 'confirmPlan', planId: pid3, projectName: '立昂二期', address: '山西省运城市闻喜县', salesManager: '杨晓锋', trucks: [truck(3150)] });
   r = await call('o-b', { action: 'reviewPlan', id: pid3, pass: false, note: '额度不够' });

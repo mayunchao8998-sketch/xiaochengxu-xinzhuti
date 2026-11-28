@@ -15,6 +15,6 @@ ok(/<emptydraw/.test(ivWxml), 'invoice wxml 有 emptydraw');
 var stJson = fs.readFileSync(P('miniprogram/pages/settle/index.json'), 'utf8');
 ok(/"emptydraw"/.test(stJson), 'settle 注册了 emptydraw');
 var stWxml = fs.readFileSync(P('miniprogram/pages/settle/index.wxml'), 'utf8');
-ok(/<emptydraw/.test(stWxml), 'settle wxml 有 emptydraw');
+ok(/<todaycard wx:if="\{\{todayOk\}\}"/.test(stWxml) && !/<emptydraw/.test(stWxml), 'D09已定结算页用今天要处理，不再摆旧空态插图');
 
 console.log('d144 全部通过');
