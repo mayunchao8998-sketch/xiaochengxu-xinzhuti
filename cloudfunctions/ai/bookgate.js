@@ -8,7 +8,7 @@ const FIXED = '这是别的账，您的权限只看本账。';
 // 点名别家账的说法（全称＋简称，同 consign.ALIAS、ledgerview.NAMES）
 const NAMED_RE = /集采|集中采购|物贸|建投物贸|另外两家|别的单位|物资贸易总部|物贸总部|建投物贸本部|本部|总部/;
 // 问499 追加：同 api bookCanOf——运维、公司领导单位的领导、用户档 bookAll 名单认定的人；其他贸易分公司领导、没填单位的领导都只得本账
-const bookCan = me => !!me && (me.role === 'admin' || (me.role === 'boss' && (String(me.orgUnit || '') === OU.TOP_UNIT || me.bookAll === true)));
+const bookCan = me => !!me && me.demo !== true && (me.role === 'admin' || (me.role === 'boss' && (String(me.orgUnit || '') === OU.TOP_UNIT || me.bookAll === true)));
 // 自营口径的内部人（不在集采／本部，也不是公司领导档）问句里点名别家账 → 固定句。
 //  不管：公司领导档、集采／本部的人（consign.early 已管）、分公司领导（crossunit 管）、库管（问452「库房共用」看三家，保留）、客户和库房收发账户。
 function selfFence(q, me) {
@@ -38,7 +38,7 @@ const keeperBookDenied = (me, u, write) => {
 // 问1025：贸易分公司的人运营自营＋本部两本账——在本部账上的权限＝他在自营账上的同岗权限，两本分开、不合计；集采永不给（bookCan 照旧管集采，不放宽）。
 //  tradeTwo＝注册在贸易分公司的 sales／purchase／keeper／boss；homeCan(me,u)＝这个人能不能看本部（u 是账本单位名）；集采在这里恒为假。
 const HQ_UNIT = '物资贸易总部';
-const tradeTwo = me => !!me && ['sales', 'purchase', 'keeper', 'boss'].indexOf(me.role) >= 0 && tradeAlias(me.orgUnit) === '贸易分公司';
+const tradeTwo = me => !!me && me.demo !== true && ['sales', 'purchase', 'keeper', 'boss'].indexOf(me.role) >= 0 && tradeAlias(me.orgUnit) === '贸易分公司';
 const homeCan = (me, u) => tradeTwo(me) && String(u || '') === HQ_UNIT;
 // 点名里含集采（集采分公司／集采）——贸易的人对集采一律不放
 const JC_RE = /集采|集中采购|另外两家|别的单位/;   // 「另外两家／别的单位」也含集采，贸易的人一并拦
@@ -56,6 +56,7 @@ function bookRead(me, e) {
 //  贸易分公司全体（含非名单领导）＝自营＋本部（集采永不给）；集采、本部全体含领导＝只本单位那一本；其余＝只自营。
 function booksOf(me) {
   if (!me) return ['self'];
+  if (me.demo === true) { const b = require('./demo.js').bookOf(me); return [b || 'self']; }   // 问1343-10：演示账号只挂一本账
   const CS = OU.CONSIGN_UNITS[0], HQ = OU.CONSIGN_UNITS[1];
   if (bookCan(me)) return ['self', CS, HQ];
   if (me.role === 'keeper' && String(me.orgUnit || '') === '') return ['self', CS, HQ];

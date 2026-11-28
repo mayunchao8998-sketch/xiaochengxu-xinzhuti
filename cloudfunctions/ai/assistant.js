@@ -395,6 +395,12 @@ const LEDGER_BOOK = { stock: 1, holding: 1, runout: 1, fnStockValue: 1, inboundB
 const BOOK_LINE = '（以上数据取自：';
 const bookName = b => (!b || b === 'self' ? '自营账' : String(b) + '账');
 async function answerCore(me, intent, args, today, env) {
+  const DM = require('./demo.js');
+  if (DM.isDemo(me)) {   // 问1332／问1343-10：演示账号只读、单本账——工具参数里的账一律改回本账，模型点了草稿／导出／指标查询程序拒
+    const lk = DM.lockArgs(me, intent, args);
+    if (lk.deny) return lk.deny;
+    args = lk.args;
+  }
   const box = {};
   const r = await answerCore0(me, intent, args, today, env, box);
   if (LEDGER_BOOK[intent] && r && typeof r === 'object' && !r.refused && !r.cands && me && me.role !== 'guest') {
@@ -403,6 +409,7 @@ async function answerCore(me, intent, args, today, env) {
     // 2026-11-13 问1004-105：模型只看得到回包正文（text／table），看不到 data——把账本标记转成可念的中文账本名放进正文末行（放首行会顶掉「首句是结论」，演练 stub 回考 3/12 发现，改末行）
     if (typeof r.text === 'string' && r.text.indexOf(BOOK_LINE) < 0) r.text = r.text + '\n' + BOOK_LINE + bookName(r.data.bookShown) + '）';
   }
+  if (require('./demo.js').isDemo(me) && r && typeof r === 'object' && !r.refused && !r.cands && typeof r.text === 'string' && r.text && r.text.indexOf(BOOK_LINE) < 0) r.text = r.text + '\n' + BOOK_LINE + require('./demo.js').bookName(me) + '）';   // 问1343-10：演示账号每次取数都注明本账
   return r;
 }
 async function answerCore0(me, intent, args, today, env, box) {

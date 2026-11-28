@@ -53,7 +53,7 @@ async function activeUsers() {
   const out = []; let after = null;
   for (let i = 0; i < 50; i++) {
     const rows = await store.biz.page('users', { status: 'active' }, after, 100);
-    out.push.apply(out, rows);
+    out.push.apply(out, rows.filter(u => u && u.demo !== true));   // 问1332：演示号不进
     if (rows.length < 100) return out;
     after = rows[rows.length - 1]._id;
   }

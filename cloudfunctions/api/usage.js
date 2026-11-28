@@ -77,7 +77,7 @@ async function weekTable(db, _, range, nowMs, usersColl) {
   const roster = [];
   for (const r of STAFF) {
     let reg = 0;
-    try { const c = await db.collection(usersColl).where({ role: r, status: 'active' }).count(); reg = Number((c && c.total) || 0); } catch (e) { reg = 0; }
+    try { const c = await db.collection(usersColl).where({ role: r, status: 'active', demo: _.neq(true) }).count(); reg = Number((c && c.total) || 0); } catch (e) { reg = 0; }
     const uniq = function (ws) { const s = {}; ac.filter(a => a.role === r && ws.indexOf(a.week) >= 0).forEach(a => { s[a.uid] = 1; }); return Object.keys(s).length; };
     roster.push({ role: r, name: ROLE_NAME[r], reg: reg, cur: uniq(rg.weeks), prev: uniq(rg.prev) });
   }
