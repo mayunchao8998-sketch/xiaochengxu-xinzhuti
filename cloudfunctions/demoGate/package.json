@@ -1,0 +1,9 @@
+{
+  "name": "demoGate",
+  "version": "1.0.0",
+  "description": "问1332：演示网关（HTTP 访问服务专用）。演示口令只放环境变量；以固定演示账号凭互调凭条调 ai 问答（只读、不存会话、单本账），回答打码后返回",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~4.0.2"
+  }
+}

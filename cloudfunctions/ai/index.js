@@ -50,6 +50,7 @@ const { INTERNAL_COMPANY, INTERNAL_ROLES, ORG_UNITS } = require('./orgunits.js')
 //   全局熔断 200 万 token/天不变。运维可在「AI 使用统计」里调，调了以库里的为准。
 // 「公司领导」＝ boss 且没有 unitScope；「指定人员」不写死名字：读 aiconfig/CONFIG.highUsers 与 ai_trade_config/CONFIG.responsibility.companyDeciders（都是用户账号 _id）的并集。
 const NO_LIMIT_ROLES = [];
+const DEMO = require('./demo.js');   // 问1332 演示网关只读分支
 const HIGH_LIMIT = { calls: 500, tokens: 1500000 };
 const MID_LIMIT = { calls: 50, tokens: 150000 };   // 2026-11-11 问966（审核裁，方案 A 10:1）：业务经理、库管、物采 50 次·15 万（旧 20 次·5 万）；领导档不动
 // 全局熔断：所有人加起来每天的 token 上限。按岗位限额只防得住单个人，防不住十个客户一起用。
@@ -374,7 +375,7 @@ async function reserveSlot(me, action, extra) {
 }
 // 2026-10-16 J07 无痕提问：e.incognito 严格等于 true 才算；留痕只剩次数、token、耗时（额度闸要数），问句、回答、工具参数、意图一律不落库，并标 incog 让「上次来是哪天」等读留痕的地方跳过
 // 2026-10-16 用户裁定 B：客户（guest）不开无痕——服务端忽略 incognito，照常留痕；其他岗位不变
-const incogOn = (me, e) => !!e && e.incognito === true && !(me && me.role === 'guest');
+const incogOn = (me, e) => (!!me && me.demo === true) || (!!e && e.incognito === true && !(me && me.role === 'guest'));   // 问1332：演示号一律按无痕记（问句不进回流卷、答不上题库）
 // 2026-10-16 H10：快捷问题名只认 QUICK 自己的键（原来 取 constructor 之类原型链上的名字也算命中，绕过额度）
 // H10 记账：一次请求里只要有一次模型调用真正答出来（带 model）就算花了次数；全是失败（429、空回、超时）不扣次数。
 // 超时（LLM_BUDGET）时在途的 token 随调用丢了——按已发出的字数记 chars，并按每字约半个 token 估一个下限记进 tokens（tokensEst:true），防止反复超时白吃 token 上限
@@ -472,6 +473,7 @@ async function tokensToday(me) {
 // 本岗位今天的额度：不限的岗位返回 null
 // 2026-10-12 额度档：admin 单列；公司领导（boss 且无 unitScope）与名单内的内部员工归 top；其余按本岗位（有 unitScope 的 boss 是分公司／科室领导）
 function tierOf(me, cfg) {
+  if (DEMO.isDemo(me)) return 'demo';   // 问1332：演示账号单列一档（不吃运维不限速、不熔断、公司领导档）
   if (!me || me.role === 'admin') return me && me.role;
   if (me.role === 'boss' && !data.unitScope(me)) return 'top';
   if (me.role === 'boss' && require('./orgunits.js').isConsignUnit(me.orgUnit)) return 'consignBoss';   // 问200-9：在名单（highUsers）之前，两单位领导固定半档
@@ -480,7 +482,7 @@ function tierOf(me, cfg) {
 }
 function limitOf(me, cfg) {
   if (NO_LIMIT_ROLES.indexOf(me.role) >= 0) return null;
-  return cfg.limits[tierOf(me, cfg)] || { calls: cfg.dailyLimit, tokens: 300000 };
+  return cfg.limits[tierOf(me, cfg)] || (DEMO.isDemo(me) ? DEMO.LIMIT : { calls: cfg.dailyLimit, tokens: 300000 });
 }
 // 问088 L307／L310：被拒的回答多一个出路；叫 AI 去改状态的，换成「换这个办法」，连续 3 次转人处理。
 //   统计取自当天留痕（含无痕——无痕留痕保留 deny；客户岗不开无痕，口径不动）
@@ -1835,7 +1837,7 @@ async function actAssistant(me, e, ctx) {
   const FAST = require('./fastpath.js');
   // 2026-10-30 问200-三本账：运维、公司领导、名单内的人（本人不在两单位）点名问集采或本部——这一问按该单位寄存账答（挂 _lv）；点两本以上或要合计的程序直挡
   const BG = require('./bookgate.js'), two = BG.tradeTwo(me) && !BG.bookCan(me);   // 问1025：贸易两账（自营＋本部）
-  if (!e.quick && !data.ledgerUnit(me) && (me.role === 'admin' || two || tierOf(me, ctx.cfg || await aiCfg().catch(() => null)) === 'top')) {
+  if (!e.quick && !DEMO.isDemo(me) && !data.ledgerUnit(me) && (me.role === 'admin' || two || tierOf(me, ctx.cfg || await aiCfg().catch(() => null)) === 'top')) {
     let lq = String(e.question || '');
     if (e.pick && typeof e.pick === 'object') { const pv0 = require('./pickstore.js').verify(me, e.pick); lq = pv0 && pv0.ok && pv0.opt ? String(pv0.opt.send || '') : ''; }
     const LV = require('./ledgerview.js'); let lv = LV.decide(lq, LV.prevUser(e.history));
@@ -1957,7 +1959,7 @@ async function actAssistant(me, e, ctx) {
   const memBlock = memBlock0 + (cmpR.block ? (memBlock0 ? '\n' : '') + cmpR.block : '') + (cpR.block ? '\n' + llm.neutralize(cpR.block) : '') + (coBlock ? '\n' + coBlock : '');
   if (cpR.names.length) ctx.cp = cpR.names;
   if (cmpR.dropped) ctx.compacted = cmpR.dropped;
-  const toolsAll = asst.toolsFor(me.role, me, ctx.tcv && ctx.tcv.c).filter(t => !(t.name === 'draftPlan' && !require('./actwhite.js').on(ctx.actionWhite, me.role, 'draft')));   // 问088 L308：运维关了「生成草稿」的岗位不给草稿工具（默认全开，等于不过滤）
+  const toolsAll = asst.toolsFor(me.role, me, ctx.tcv && ctx.tcv.c).filter(t => !(t.name === 'draftPlan' && !require('./actwhite.js').on(ctx.actionWhite, me.role, 'draft'))).filter(t => !(DEMO.isDemo(me) && DEMO.DENY_TOOLS.indexOf(t.name) >= 0));   // 问1332：演示只读   // 问088 L308：运维关了「生成草稿」的岗位不给草稿工具（默认全开，等于不过滤）
   const allowed = toolsAll.map(t => t.name);
   // 问355：名册读取提前开跑（env.staff 本就每请求只读一次，后面各处 await 拿到的是同一个结果）；条件取下面 ctx.staffList 读取条件的并集（只读、每请求一次，名册只读、不外露）；读失败照旧由下面的 try 处理
   if (!e.fileRef && me.role !== 'guest' && (require('./staffq.js').worth(q0) || (process.env.AI_PREROUTE !== '0' && require('./preroute.js').wantsStaff(me.role, allowed)))) { try { Promise.resolve(env.staff()).catch(() => {}); } catch (eSp) { /* 提前读不到不影响，后面照旧读 */ } }
@@ -3399,7 +3401,7 @@ const HANDLERS = {
 };
 // 2026-10-19 问088 L381～L388：历史会话扩展（分支／回退／压缩／另起一支／导出／站内分享）
 const HISTX = require('./histx.js');
-const histUsers = () => data.all('users', { status: 'active' }, { _id: true, _openid: true, name: true, role: true, orgUnit: true, company: true, status: true, phoneVerified: true, loggedOut: true }, true);
+const histUsers = () => data.all('users', { status: 'active', demo: db().command.neq(true) }, {   /* 问1332：演示号不进分享名单 */ _id: true, _openid: true, name: true, role: true, orgUnit: true, company: true, status: true, phoneVerified: true, loggedOut: true }, true);
 
 // ==== 问088 L390/L391/L392/L393/L396/L397（088P-EF 页面路）独立函数块：岗位、免额度、处理函数都在 p088ef.js，这里只合并 ====
 { require('./metricgap.js').COLLS.forEach(n => { if (AI_COLLS.indexOf(n) < 0) AI_COLLS.push(n); });   // 问089-5-07：缺口、指标草稿两个新集合进写白名单
@@ -3471,6 +3473,11 @@ exports.main = async (event) => {
     if (!me) return fail('账号未启用');
     Object.defineProperty(me, '_authOid', { value: aiOpenid, enumerable: false });   // 问958：已认完人的 openid（平台或验过的条），往下互调接着发条；不可枚举，不会混进返回／落库
     if (roles.indexOf(me.role) < 0) return fail('无权进行此操作。');
+    if (DEMO.isDemo(me)) {   // 问1332：演示账号（users 库里 demo:true，event 自报不看）只由演示网关凭互调凭条调起，走只读分支
+      if (cloud.getWXContext().OPENID) return fail('账号未启用');
+      const dm = DEMO.enter(me, action, e);
+      if (dm) return fail(dm, { readonly: true });
+    }
     // 2026-10-24 最终审：共同停写闸——权限判完、业务前（额度、留痕、读库之前），零副作用；只对表里非读／非安全的动作生效（read／safe 照放），读开关失败按停（同 aitrade）
     if (await WG.stopped(db(), 'ai', action)) return fail(WG.MSG, { paused: true });
     // 2026-09-23 待办 1.4：客户按公司看（同 api loadCoIds：同 companyKey 的在职 + 已移除客户账号）
@@ -3504,7 +3511,7 @@ exports.main = async (event) => {
     // 快捷问题程序直出、不调模型，不占额度
     const lim = NO_QUOTA.indexOf(action) < 0 && !(action === 'assistant' && isQuick(e.quick)) ? await limitNow(me, cfg) : null;   // 问088 L311：被拒达阈值降档
     // 2026-10-18 问088 L128：每分钟令牌桶（运维除外）；挡下的不占位、不占日次数，话术不提额度
-    if (lim && me.role !== 'admin') {
+    if (lim && (me.role !== 'admin' || DEMO.isDemo(me))) {
       const tk = RATE.take(me._openid);
       if (!tk.ok) return fail('问得有点快，请 ' + Math.max(1, Math.ceil(tk.waitMs / 1000)) + ' 秒后再问。', { rate: true });
     }
@@ -3528,7 +3535,7 @@ exports.main = async (event) => {
         } catch (e) { /* 提醒失败不能挡正常提问 */ }
       }
       if (slot) allTok -= RESERVE_TOKENS;   // 自己占位预留的不算自己
-      if (require('./capprio.js').blocked(tierOf(me, cfg), allTok, cfg.dayTokenCap) && me.role !== 'admin') {   // 问966：按档优先级停（低档先停，领导最后，运维不停）
+      if (require('./capprio.js').blocked(tierOf(me, cfg), allTok, cfg.dayTokenCap) && (me.role !== 'admin' || DEMO.isDemo(me))) {   // 问966：按档优先级停（低档先停，领导最后，运维不停）
         await finishLog(slot, me, action, { ok: false, err: '全局熔断', limited: true, ms: Date.now() - t0 });
         return fail('今天全公司的 AI 用量到上限了（不是系统故障）。明天 0 点自动恢复；下面几个常用问题不占用量，仍然可以点。急用请联系运维调额度。',
           { limit: true, global: true, resetAt: '次日 0 点' });
@@ -3578,6 +3585,7 @@ exports.main = async (event) => {
     r = (lu0 && CG.BLOCK_ACTIONS.indexOf(action) >= 0) ? fail(CG.FENCE_ACT) : await Promise.resolve(HANDLERS[action](me, e, ctx)).finally(() => (ctx.live ? ctx.live.finish() : null));   // 问1093-05：回答回来或报错都收掉等待步骤那条
     if (action === 'assistant' && r && r.ok && r.data && typeof r.data === 'object') {   // 问088 L179／L192／L182：装饰回答（提议、引用、压缩轮数）
       if (ctx.memProp) r.data.memProp = ctx.memProp;
+      if (DEMO.isDemo(me)) r.data.readonly = true;   // 问1332：演示只读
       if (ctx.lvUnit) r.data.ledger = require('./ledgerview.js').SHORT[ctx.lvUnit] || ctx.lvUnit;   // 问200-三本账：这一问按哪本账答（集采／本部），正文不动（历史验签按正文）
       if (ctx.cite) r.data.cite = ctx.cite;
       if (ctx.compacted) r.data.compacted = true;   // 问088补 L344：本轮服务端压缩了上文（只给布尔，不带摘要）
@@ -3586,7 +3594,7 @@ exports.main = async (event) => {
       if (ctx.memCfg && ctx.memCfg.factCard === true && ctx.compacted) r.data.cmpN = ctx.compacted;
       try { await refusedExtras(me, e, r.data, ctx); } catch (xe) { /* 出路拿不到就不带，不影响回答 */ }   // 问088 L307／L310
     }
-    if (action === 'assistant' && r && r.ok && !(r.data && r.data.intent === 'stepcard') && !incogOn(me, e) && e.sid && !ctx.sidGone) { try { await HIST.save(aiColl(C.hist), me, e.sid, e.question, r.data, { noMem: e.noMem === true, voice: e.voice === true }); } catch (he) { console.warn('[ai] 历史会话没存上', he && he.message); } }   // N15：存失败不影响这次回答；无痕不存
+    if (action === 'assistant' && r && r.ok && !(r.data && r.data.intent === 'stepcard') && !incogOn(me, e) && !DEMO.isDemo(me) && e.sid && !ctx.sidGone) { try { await HIST.save(aiColl(C.hist), me, e.sid, e.question, r.data, { noMem: e.noMem === true, voice: e.voice === true }); } catch (he) { console.warn('[ai] 历史会话没存上', he && he.message); } }   // N15：存失败不影响这次回答；无痕不存
     if (NO_QUOTA.indexOf(action) < 0 || action === 'plateCheck' || ctx.calls.length) {
       const last = ctx.calls.filter(c => c.model).pop() || {};
       // 没走到模型就失败：全额退预留（这条留痕标 refunded，usedToday 不数它）；走到模型的照常占次数、按实际用量记 token
@@ -3626,7 +3634,7 @@ exports.main = async (event) => {
     // 失败分支也结算：没走到模型的退预留；走到模型的（超时、返回空等）次数照占，token 按实际已花的记
     if (me) { const rec1 = Object.assign(ctx.slot && (!spentModel(ctx) || ctx.retryFree === true) ? { refunded: true } : {}, { ok: false, fallback: true, res1: require('./resline.js').of(ctx, false, Date.now() - t0), tokens: tokensOfCalls(ctx), chars: charsOf(ctx), ms: Date.now() - t0, calls: ctx.calls, err: clip(down ? (err.cause && err.cause.message) : (err && err.message), 200) }, eidOf(e) ? { eid: eidOf(e) } : {}); if (action === 'assistant' && !isIncog(action, e, me)) { try { const UA = require('./unans.js'); Object.assign(rec1, UA.mark(rec1, UA.judge(rec1))); } catch (ue) { /* 判定失败不影响结算 */ } }   /* 问591：超时、连接失败走这里，原来不判答没答上；同样进回流卷 */ await finishLog(ctx.slot, me, action, isIncog(action, e, me) ? incogRec(rec1) : rec1); }
     // 运维排障：把底层原因带给运维（别的岗位只看统一话术）
-    const detail = me && me.role === 'admin' ? clip(down ? (err.cause && (err.cause.message || err.cause.errMsg || err.cause.code)) : (err && err.message), 300) : undefined;
+    const detail = me && me.role === 'admin' && !DEMO.isDemo(me) ? clip(down ? (err.cause && (err.cause.message || err.cause.errMsg || err.cause.code)) : (err && err.message), 300) : undefined;
     // 2026-09-27 71：不是模型连不上（AIDOWN）的——多是读库失败，回「现在查不到，请稍后再问。」，不说 AI 连不上
     if (!down) return fail('现在查不到，请稍后再问。', { fallback: true });   // 审核 5ga：不带错误原文（运维看云日志）
     if (require('./x088_cd.js').isHyRate(err) && !spentModel(ctx)) return fail('这会儿问的人多，请稍后再问', Object.assign({ fallback: true, detail: detail }, require('./x088_cd.js').rateInfo(typeof ctx.usedN === 'number' && ctx.limN ? ctx.limN - ctx.usedN + 1 : null)));   // 问088 L323：限流不扣次数，话术和「连不上」分开

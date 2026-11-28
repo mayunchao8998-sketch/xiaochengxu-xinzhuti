@@ -406,7 +406,7 @@ async function coverPlans(me, today) {
 }
 // 问166：内部员工名册（在职、内部岗位；只取名字、岗位、单位、账号标识，不取手机号等）。读失败给空名册，工具层就按原样走客户名
 async function staff() {
-  try { return require('./staffq.js').build(await all('users', { status: 'active' }, { name: true, role: true, orgUnit: true, status: true, _openid: true, oldOpenid: true, retiredOpenids: true }, true)); }
+  try { return require('./staffq.js').build(await all('users', { status: 'active', demo: db().command.neq(true) }, { name: true, role: true, orgUnit: true, status: true, _openid: true, oldOpenid: true, retiredOpenids: true }, true)); }
   catch (e) { return []; }
 }
 module.exports = { sealedWeekBook, ledgerUnit, keeperMay, ledgerOrders, staff, READ_COLLS, wbAllDone, sealedWeekBoss, ucWeekSnap, ucLastFullWeek, guestStockStrict, coverPlans, handedAway, ownSales, db, all, orders, ordersAll, ordersAllFrom, ordersFrom, scopedOrders, prices, plans, scopedPlans, config, fundLimitOf, fundDocId, fundBookOf, guestStockFrom, guestQuotesFrom, guestPlansFrom, guestOwnPlans, normSpec, unitScope, inUnit, planUnit, inPlanUnit, canApprove, millStock, vehicleTrips };   // unitScope：每日批量按单位裁（4.7）

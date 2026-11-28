@@ -53,11 +53,11 @@ async function recipientsOf() {
   const out = [];
   for (const role of ['boss', 'admin']) {
     const rows = await pageAll('users', { role: role });
-    rows.forEach(u => { if (u && u.status === 'active' && u.loggedOut !== true && RT.roleSee(role, recipients.unitBoss(u))) out.push({ userId: u._id, role: role }); });
+    rows.forEach(u => { if (u && u.demo !== true && u.status === 'active' && u.loggedOut !== true && RT.roleSee(role, recipients.unitBoss(u))) out.push({ userId: u._id, role: role }); });
   }
   // 问1297-12：集采、本部的领导按本单位那本账收（book＝本单位名）；运维、山晋公司领导照旧
   const bossRows = await pageAll('users', { role: 'boss' });
-  bossRows.forEach(u => { if (u && u.status === 'active' && u.loggedOut !== true && OU.isConsignUnit(String(u.orgUnit || ''))) out.push({ userId: u._id, role: 'boss', book: String(u.orgUnit) }); });
+  bossRows.forEach(u => { if (u && u.demo !== true && u.status === 'active' && u.loggedOut !== true && OU.isConsignUnit(String(u.orgUnit || ''))) out.push({ userId: u._id, role: 'boss', book: String(u.orgUnit) }); });
   return out;
 }
 

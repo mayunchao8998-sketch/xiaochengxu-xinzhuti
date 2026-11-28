@@ -15,7 +15,8 @@ const scopeOf = u => (roleOf(u) === 'guest' ? 'co:' + String(u.companyKey || '')
 const orgOf = u => (typeof u.orgUnit === 'string' ? u.orgUnit : '');
 // 2026-10-12 Fable 复核：对象有效＝在岗＋岗位对＋登录门槛过得去（手机号核验、资料完整等，同 gate.loginBlock，与 auth 登录同口径）——登录都进不来的人不派、不发。
 // gateOn＝newGate 开关当前是否开（资料门槛只在开时生效）；调用方应传真实值，没传按开（宁可少派，不向进不来的人派）。
-function valid(u, role, kind, gateOn) { return !!u && u.status === 'active' && u.loggedOut !== true && roleOf(u) === role && !(kind === 'decide' && unitBoss(u)) && !gate.loginBlock(u, gateOn !== false); }
+// 问1332：演示号（demo:true）一律不派、不发
+function valid(u, role, kind, gateOn) { return !!u && u.demo !== true && u.status === 'active' && u.loggedOut !== true && roleOf(u) === role && !(kind === 'decide' && unitBoss(u)) && !gate.loginBlock(u, gateOn !== false); }
 // needs：[{ taskKind, role, userId? }]（userId 给定＝业务归属人，如本人客户的业务经理）→ [{ taskKind, role, userId|null }]
 function resolve(needs, cfg, users, gateOn) {
   const resp = (cfg && cfg.responsibility) || {};

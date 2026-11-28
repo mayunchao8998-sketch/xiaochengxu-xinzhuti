@@ -3607,6 +3607,16 @@ try:
 except Exception as _e:
     fail('【问1300-08／12】混货探针闸没跑起来：%r' % (_e,))
 
+# ---- 问1332（含问1343-10）：演示网关只读单本账（只开问答、event 自报 demo 不算、草稿导出指标查询拦、不存会话、凭条过期／换体／重用拒、网关口令只读环境变量、限次、打码）（d8166）；反证须红 ----
+try:
+    _env = dict(os.environ, UNITSTOCK_LEGACY_NEW='1')
+    _pp = subprocess.run(['node', os.path.join('..', 'lab', 'd8166_q1332_demo_gate.js')], capture_output=True, text=True, timeout=300, env=_env)
+    _pl = (_pp.stdout.strip().split('\n') or [''])[-1]
+    if _pp.returncode != 0 or '全部通过' not in _pl: fail('【问1332】d8166 未全绿：%s' % (_pl[:200],))
+    else: ok('【问1332】d8166 演示网关只读单本账：%s' % (_pl[:80],))
+except Exception as _e:
+    fail('【问1332】d8166 闸没跑起来：%r' % (_e,))
+
 # ---- 问1301-09／1301-10／1305-60：加载提速契约（d2290，含主包页面／分包归属基线）与定时心跳（d7990，触发器全登 JOBS、keepAlive 唯一豁免、反证七处）进清单；d2290 此前不在清单里，C5 红了 11-21 起没人知道 ----
 try:
     _env = dict(os.environ, UNITSTOCK_LEGACY_NEW='1')

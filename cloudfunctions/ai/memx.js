@@ -41,6 +41,7 @@ const expired = (r, days, now) => now - lastAt(r) > days * DAY;
 const soon = (r, days, now) => !expired(r, days, now) && now - lastAt(r) > (days - SOON_DAYS) * DAY;
 // 写一条（亲口）：去重、满 MAX_KEEP 删最旧；区分分区
 async function put(coll, me, text, o) {
+  if (!me || me.demo === true) throw new Error('DEMO_NO_MEM');   // 问1332：演示号不写记忆
   const c = coll('ai_memory');
   const rows = ((await c.where({ kind: 'mem', userId: me._id }).orderBy('createdAt', 'asc').limit(100).get()).data) || [];
   const zone = o && o.zone === 'unit' ? 'unit' : 'main';
@@ -72,6 +73,7 @@ function forgetTarget(q) {
   return String(m[1] || '').split(/[。！!？?\n\r]/)[0].trim();
 }
 async function forget(coll, me, target, zone) {
+  if (!me || me.demo === true) throw new Error('DEMO_NO_MEM');   // 问1332：演示号不删记忆
   const c = coll('ai_memory');
   const rows = ((await c.where({ kind: 'mem', userId: me._id }).orderBy('createdAt', 'desc').limit(100).get()).data) || [];
   const tb = bg(target);

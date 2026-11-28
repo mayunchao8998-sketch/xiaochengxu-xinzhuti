@@ -395,7 +395,7 @@ function bookReviewerOk(u, unit) {
 }
 async function unitReviewers(unit, opt) {
   const topOnly = !!(opt && opt.topOnly);
-  const where = { status: 'active', role: 'boss' }; if (!topOnly) where.orgUnit = unit;
+  const where = { status: 'active', role: 'boss', demo: _.neq(true) }; if (!topOnly) where.orgUnit = unit;   // 问1332：演示领导不算本单位审批人
   const r = await readAll(USERS, where);
   // 2026-11-12 问1004-11：集采、本部单据的上级审批人只认「公司领导单位」与「bookAll 且 planUnits 含该账」；贸易分公司领导、空单位老领导不再按公司级收，杨晓锋档（planUnits 只含本部）不批集采
   const own = (r.data || []).filter(function (u) { return !u.loggedOut && (topOnly ? (OU.isConsignUnit(unit) ? bookReviewerOk(u, unit) : OU.isFullUnit(u.orgUnit)) : u.orgUnit === unit); }).map(function (u) { return String(u._openid || ''); }).filter(Boolean);
@@ -935,7 +935,7 @@ function isSales(u)    { return !!u && (u.role === 'sales'    || u.role === 'adm
 // 「能录数据的岗」= 三个业务岗 + 运维。领导的岗位定义写明不参与结算录入。
 // 这个只用于粗粒度兜底，具体每个动作归谁，看各 act 函数开头那一行。
 function canWrite(u) { return !!u && ['keeper', 'purchase', 'sales', 'admin'].indexOf(u.role) >= 0; }
-function isActive(u) { return !!u && u.status === 'active'; }
+function isActive(u) { return !!u && u.status === 'active' && u.demo !== true; }   // 问1332：演示号只经 demoGate→ai 只读问答，小程序直调 api 一律当未启用
 
 // ---------- 留痕（2026-08-30 用户定：每一步都要留）----------
 //
@@ -1618,7 +1618,7 @@ function scopeOrdersFor(me, rows) {
 // 问499 复查10／问532：计划（及计划类申请）的审批人＝planSeeOk 认的领导（本单位∪planUnits，公司领导单位全收，贸易分公司领导收自营），不再「公司级领导一律全收」。
 //   一个都没有时落到运维，不落到别家领导
 async function planSigners(excludeOpenid, plan) {
-  const r = await readAll(USERS, { role: 'boss', status: 'active' });
+  const r = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) });
   const un = planUnit(plan);
   const list = (r.data || []).filter(function (u) { const id = u._openid || u.uid; return id && id !== excludeOpenid && !u.loggedOut && PS.planSeeOk(u, un, plan); });
   if (list.length) return list.map(function (u) { return { openid: u._openid || u.uid, name: u.name || '' }; });
@@ -1656,7 +1656,7 @@ async function reqPlanPrefill(qs) {
 // 会签人：本单位领导 + 公司领导（2026-09-23 待办 1.7）；unit 不传 = 全部领导（老调用口径）。
 // 单据属于「公司领导」范围、或本单位一个领导都没有 → 回落公司领导；公司领导也没有 → 回落全部领导，别让申请死等
 async function bossSigners(excludeOpenid, unit, opts) {
-  const r = await readAll(USERS, { role: 'boss', status: 'active' });   // 2026-10-03 A2-4：分页读全（原 limit 100）
+  const r = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) });   // 2026-10-03 A2-4：分页读全（原 limit 100）
   let all = (r.data || []).filter(u => (u._openid || u.uid) && (u._openid || u.uid) !== excludeOpenid);
   // 2026-10-03 审核 1810 N1：补资料类（opts.profile）——门槛开时，缺单位的领导自己被锁、批不了任何事，不能当会签人；
   // 过滤后若无本单位/公司级领导，下面始终落到在岗运维（运维批领导解锁，领导再批别人）。普通业务审批不传 opts、不动
@@ -1687,10 +1687,10 @@ async function bossSigners(excludeOpenid, unit, opts) {
 // 没有公司领导就只发运维——不走 bossSigners 那条「一个都没有就发全部领导」的兜底（那条留给审批类，审批不能没人批），
 // 事后知会发给分公司领导等于把别家客户存货的事告诉不相干的单位
 async function informSigners(unit) {   // 问1004-10（问1052-19 补编号）
-  const r = await readAll(USERS, { role: 'boss', status: 'active' }).catch(emptyUnlessTooMany);
+  const r = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) }).catch(emptyUnlessTooMany);
   // 问1004-12：集采、本部寄存的事后知会只发该账的上级（公司领导单位＋bookAll 且 planUnits 含该账），不发贸易分公司领导、空单位老领导
   const top = (r.data || []).filter(function (u) { return (u._openid || u.uid) && (OU.isConsignUnit(unit) ? bookReviewerOk(u, unit) : OU.isFullUnit(u.orgUnit)); });   // 2026-10-03 审核 1640 甲：认 FULL_UNITS（贸易分公司领导＝公司领导）
-  const list = top.length ? top : ((await db.collection(USERS).where({ role: 'admin', status: 'active' }).limit(20).get().catch(function () { return { data: [] }; })).data || []);
+  const list = top.length ? top : ((await db.collection(USERS).where({ role: 'admin', status: 'active', demo: _.neq(true) }).limit(20).get().catch(function () { return { data: [] }; })).data || []);
   return list.filter(function (u) { return u._openid || u.uid; }).map(function (u) { return { openid: u._openid || u.uid, name: u.name || '' }; });
 }
 
@@ -3092,7 +3092,7 @@ async function actReqVerifyDecide(me, e) {
   let self = false;
   if (String(c.openid) === String(me._openid || '')) {
     // 2026-09-25 审核 5bh 50e ①：查其他运维出错不当「只有一位」——拒判
-    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active' }).limit(20).get().catch(function () { return null; });
+    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active', demo: _.neq(true) }).limit(20).get().catch(function () { return null; });
     if (!ar) return fail('没取到，请稍后再试');
     const others = (ar.data || []).filter(function (u) { return String(u._openid) !== String(me._openid || ''); });
     if (others.length) return fail('本人的件请另一位运维判');
@@ -3213,7 +3213,7 @@ async function reqVerifyDecideAi(me, c, verdict, why) {
   if (c.status !== 'open') return fail('这一件刚处理过');
   let self = false;
   if (String(c.openid) === String(me._openid || '')) {
-    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active' }).limit(20).get().catch(function () { return null; });
+    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active', demo: _.neq(true) }).limit(20).get().catch(function () { return null; });
     if (!ar) return fail('没取到，请稍后再试');
     if ((ar.data || []).some(function (u) { return String(u._openid) !== String(me._openid || ''); })) return fail('本人的件请另一位运维判');
     self = true;
@@ -3261,7 +3261,7 @@ async function actReqVerifyWithdraw(me, e) {
   if (!c || c.action !== 'submitCustStock') return fail(NOPE_MSG);
   if (c.status !== 'open') return fail('这一件刚处理过');
   if (String(c.openid) === String(me._openid || '')) {
-    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active' }).limit(20).get().catch(function () { return null; });
+    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active', demo: _.neq(true) }).limit(20).get().catch(function () { return null; });
     if (!ar) return fail(CS_DOWN_MSG);   // 2026-09-27 71（审核 5fz）：话术统一成系统忙
     if ((ar.data || []).some(function (u) { return String(u._openid) !== String(me._openid || ''); })) return fail('本人的件请另一位运维判');
   }
@@ -3668,7 +3668,7 @@ async function poolSales(doc) {
   if (u) return (await activeUsersOfRole('sales')).filter(function (x) { return x.orgUnit === u; });   // 本单位没有在册业务经理就不发（不转外单位），计划留在池里
   // 问1081-45-10：没单位的单（无货主＝贸易自营，11-02 三家各自一本账）只发给读得到它的业务经理——与 canReadPlan 同一判据 planSeeOk，
   // 用完整用户档（planUnits／寄存授权也算）；外账（集采、本部）业务经理不发，免得点进来「无权限或不存在」
-  const r = await readAll(USERS, { role: 'sales', status: 'active' }).catch(function () { return { data: [] }; });
+  const r = await readAll(USERS, { role: 'sales', status: 'active', demo: _.neq(true) }).catch(function () { return { data: [] }; });
   return (r.data || []).filter(function (x) { return PS.planSeeOk(Object.assign({}, x, { role: 'sales' }), '', doc); })
     .map(function (x) { return { openid: x.uid || x._openid, name: x.name || '', orgUnit: x.orgUnit || '' }; }).filter(function (x) { return !!x.openid; });
 }
@@ -3752,7 +3752,7 @@ async function addTopSigners(oid) {
   const list = rq.data || [];
   if (!list.length) return;
   await reqPlanPrefill(list);   // 问543-2
-  const bs = await readAll(USERS, { role: 'boss', status: 'active' });
+  const bs = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) });
   const tUsers = {}; (bs.data || []).forEach(function (u) { const id = u._openid || u.uid; if (id) tUsers[id] = u; });
   const tops = (bs.data || []).filter(function (u) { return (u._openid || u.uid) && OU.isFullUnit(u.orgUnit); })
     .map(function (u) { return { openid: u._openid || u.uid, name: u.name || '' }; });
@@ -4209,7 +4209,7 @@ const SALES_SCAN_MAX = 20000;
 async function salesScan(sts) {
   const out = [];
   for (let skip = 0; skip < SALES_SCAN_MAX; skip += 100) {
-    const pg = await db.collection(USERS).where({ role: 'sales', status: _.in(sts) }).orderBy('_id', 'asc').skip(skip).limit(100).get();
+    const pg = await db.collection(USERS).where({ role: 'sales', status: _.in(sts), demo: _.neq(true) }).orderBy('_id', 'asc').skip(skip).limit(100).get();
     const d = (pg && pg.data) || [];
     for (let i = 0; i < d.length; i++) out.push(d[i]);
     if (d.length < 100) return out;
@@ -4906,7 +4906,7 @@ async function actReviewUser(me, e) {
 async function actActiveUsers(me) {
   if (!isBoss(me) || !isActive(me)) return fail('仅已启用的领导或运维可查看在册人员');
   // 2026-09-26 审核 5bm 53：分页取全（原来 limit(100) 截断，待认领行可能看不到；同 actPendingUsers 不设死上限）
-  const r0 = await readAll(USERS, { status: 'active' });   // 2026-10-03 A2-4：_id 游标读全，到上限还有就明确失败（原 skip 到 20000 静默截断）
+  const r0 = await readAll(USERS, { status: 'active', demo: _.neq(true) });   // 问1332：演示号不进在册名单（不让在界面上改它的岗）   // 2026-10-03 A2-4：_id 游标读全，到上限还有就明确失败（原 skip 到 20000 静默截断）
   // 2026-09-24 I8 返修 7（D9）：分公司 / 科室领导只拿本单位的内部人员；客户名单只给公司领导和运维
   const sc = unitScope(me);
   // 2026-10-03 审核 1640 乙：客户按客户自己选的单位归（员工的单位抄主账号），没选的老客户仍只给公司领导和运维
@@ -5203,7 +5203,7 @@ async function actQHandoverInfo(me, e) {
   const diffs = ((await readAll(DIFF_CASES, { handlerOpenid: inIds, status: 'open' })).data || []).length;   // 2026-09-27 71 ★：读失败照抛，交接前不显示 0 件
   const rq = await reqsHeldBy(A, inIds);   // 2026-09-25 返修 40（审核 5l）：计数和交接同一口径
   const reqProfile = rq.filter(function (q) { return q.kind === 'profile' || q.kind === 'org'; }).length;
-  const cands = ((await readAll(USERS, { role: A.role, status: 'active' })).data || [])
+  const cands = ((await readAll(USERS, { role: A.role, status: 'active', demo: _.neq(true) })).data || [])   // 问1332：不交给演示号
     .filter(function (u) { return u._id !== A._id && (!myUnit || String(u.orgUnit || '') === myUnit) && String(u.orgUnit || '') === String(A.orgUnit || ''); })   // 问1004-33：候选只列同单位
     .map(function (u) { return { _id: String(u._id), who: CN.whoLabel(u.name, u.role, u.company, u.orgUnit) }; });
   return done({ id: String(A._id), who: CN.whoLabel(A.name, A.role, A.company, A.orgUnit), roleName: ROLE_LABEL[A.role] || A.role,
@@ -5280,7 +5280,7 @@ const PENDING_REASSIGN = 'pendingReassign';
 function isTopBoss(u) { return !!u && u.role === 'boss' && !unitScope(u); }
 async function grantLeaderOf(A) {
   const unit = String(A.orgUnit || '');
-  const r = await readAll(USERS, { role: 'boss', status: 'active' });
+  const r = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) });
   const bosses = r.data || [];
   return bosses.filter(function (b) { return unit && !OU.isFullUnit(unit) && String(b.orgUnit || '') === unit; })[0]   // 2026-10-03 审核 1640 甲：认 FULL_UNITS（贸易分公司领导＝公司领导）
     || bosses.filter(function (b) { return isTopBoss(b); })[0] || null;
@@ -5411,7 +5411,7 @@ async function actQTempGrants(me, e) {
   const nameOf = {};
   (ur.data || []).forEach(function (u) { nameOf[String(u._openid)] = CN.whoLabel(u.name, u.role, u.company, u.orgUnit); });
   const myUnit = me.role === 'boss' ? unitScope(me) : null;
-  const cr = await readAll(USERS, { role: 'sales', status: 'active' });
+  const cr = await readAll(USERS, { role: 'sales', status: 'active', demo: _.neq(true) });
   return done({
     items: docs.map(function (x) {
       const d = x.d;
@@ -9783,7 +9783,7 @@ async function actQPlans(me, e) {
     list.forEach(function (p) { p.acts = actsOf(me, 'plan', p); p.st = stateView('plan', p, me); dropStRaw(p); labelDoc(p); delete p.arSnap; });   // labelDoc：1.10（D13）；问501：批准快照不下发   // 2026-09-23 待办 3.2；acts 3.4
     // 2026-09-23 待办 1.7 U5：公司领导 / 运维看全部单位的计划——每张带单位小标；本单位没有在职领导、回落到公司领导批的，标出来
     if ((me.role === 'boss' || me.role === 'admin') && !unitScope(me)) {
-      const bs = await readAll(USERS, { role: 'boss', status: 'active' }).catch(emptyUnlessTooMany);
+      const bs = await readAll(USERS, { role: 'boss', status: 'active', demo: _.neq(true) }).catch(emptyUnlessTooMany);
       const hasBoss = {};
       (bs.data || []).forEach(function (u) { if (u.orgUnit) hasBoss[u.orgUnit] = 1; });
       list.forEach(function (p) {
@@ -12743,7 +12743,7 @@ async function actQTruckHint(me, e) {
 }
 
 async function activeUsersOfRole(role) {
-  const r = await readAll(USERS, { role: role, status: 'active' })
+  const r = await readAll(USERS, { role: role, status: 'active', demo: _.neq(true) })   // 问1332：演示号不收通知
     .catch(function () { return { data: [] }; });
   return (r.data || []).map(function (u) {
     return { openid: u.uid || u._openid, name: u.name || '', orgUnit: u.orgUnit || '' };   // 2026-09-25 5z 49d：带单位，发领导的能滤掉分公司领导
@@ -18206,7 +18206,7 @@ async function actQMonthStats(me) {
     } else {
       // 运维：本月新开通（审批通过的注册）、本人处理的改单申请、本月活跃（本月进过小程序的在职账号，seenYm 从本功能上线起记）
       const ym = today.slice(0, 7);
-      const us = await readAll(USERS, { status: 'active' }, { field: { approveTime: true, seenYm: true } });
+      const us = await readAll(USERS, { status: 'active', demo: _.neq(true) }, { field: { approveTime: true, seenYm: true } });   // 问1332：演示号不进计数
       const nNew = (us.data || []).filter(function (u) { return inM(u.approveTime); }).length;
       const nActive = (us.data || []).filter(function (u) { return u.seenYm === ym; }).length;
       stats = [{ k: '本月新开通（人）', v: String(nNew) }, { k: '处理改单（张）', v: String(await reviewedReqs()) }, { k: '本月活跃（人）', v: String(nActive) }];
@@ -20977,7 +20977,7 @@ async function runCloudWatchdog() {
   const callBrief = async function () { const r = await cloud.callFunction({ name: 'briefDesk', data: { action: 'rerunFinal' } }); const o = (r && r.result) || {}; return o.ok === true; };
   const reruns = { briefFinal: callBrief };
   const notify = async function (a) {
-    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active' }).limit(20).get().catch(function () { return null; });
+    const ar = await db.collection(USERS).where({ role: 'admin', status: 'active', demo: _.neq(true) }).limit(20).get().catch(function () { return null; });
     const list = ((ar && ar.data) || []).filter(function (u) { return u.openid; });
     if (!list.length) return 'skip';
     let worst = 'skip';
@@ -21186,7 +21186,7 @@ async function agedSweepBook(orders, prices, book, now, day, off) {
 // L423：同规格、同一北京日两家以上客户询价（待审批的计划，口径同 G20）聚合成一条缺货信号，站内提醒物采全体和这几家客户的业务经理
 // 问250／155-01-c：换绑后计划上可能还记着旧 openid——缺货通知把新旧 openid 归并到当前 openid，合发一条
 async function salesAliasMap() {
-  const r = await readAll(USERS, { role: 'sales', status: 'active' }).catch(function () { return { data: [] }; });
+  const r = await readAll(USERS, { role: 'sales', status: 'active', demo: _.neq(true) }).catch(function () { return { data: [] }; });
   const m = {};
   (r.data || []).forEach(function (u) { const cur = String(u._openid || ''); if (!cur) return; ownSalesIds(u).forEach(function (i) { if (!m[i]) m[i] = cur; }); });
   return m;
@@ -21961,7 +21961,7 @@ async function actQPhoneManual(me) {
   // pii-whitelist: 只回账号 _id、「单位 · 姓名」称呼、岗位名、验证状态和要求重新验证的时间，不回手机号、openid
   if (!isActive(me) || me.role !== 'admin') return fail(NOPE_MSG);
   const us = ((await readAll(USERS, { status: 'active', role: _.nin(['admin', 'wenxi']) })).data || []);
-  return done(us.filter(function (u) { return u.phoneManual === true || u.phoneVerified !== true || !!u.reverifyAt; }).map(function (u) {
+  return done(us.filter(function (u) { return u.demo !== true; }).filter(function (u) { return u.phoneManual === true || u.phoneVerified !== true || !!u.reverifyAt; }).map(function (u) {
     return { id: String(u._id), who: inFlightName(u), role: String(u.role || ''), roleName: ROLE_LABEL[u.role] || '', state: phoneState(u), reverifyAt: u.reverifyAt || null };
   }));
 }

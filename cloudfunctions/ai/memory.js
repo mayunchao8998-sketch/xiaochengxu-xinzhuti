@@ -4,7 +4,7 @@
 // 每次提问把本人最近 ≤5 条拼成【记住的】数据块（≤200 字）追加在上下文里，不进守则。
 const MAX_KEEP = 50, MAX_INJECT = 5, TEXT_MAX = 60, BLOCK_MAX = 200;
 const ROLES = ['keeper', 'purchase', 'sales', 'boss', 'admin'];
-const canUse = me => !!me && ROLES.indexOf(me.role) >= 0 && !!me._id;
+const canUse = me => !!me && me.demo !== true && ROLES.indexOf(me.role) >= 0 && !!me._id;   // 问1332：演示号共用账号，不写也不读长期记忆
 const START_RE = /^[\s，,、]*(?:请|麻烦)?(?:你)?(?:帮我)?记住[\s：:，,、]*([\s\S]+)$/;
 const MID_RE = /(?:帮我记住|记一下)[\s：:，,、]*([\s\S]+)$/;
 // 问别人记了什么：不答（本人记忆也只在页面里看，不在对话里列别人的）

@@ -22,7 +22,7 @@ TARGETS = ['miniprogram/utils', 'cloudfunctions/api', 'cloudfunctions/export', '
 # 个别正本只给部分运行时（timer_source 只给 api / ai；aitrade 的副本由 build_aitrade_runtime.py 出，前端、导出、结算不要）
 ONLY = {'greetbank.js': ['miniprogram/utils', 'cloudfunctions/ai'],   # 2026-11-16 问1103：问候句库，前端问候与问AI 欢迎页同一份
         'exportfmt.js': ['cloudfunctions/export', 'cloudfunctions/dailyExportMail'],   # 2026-11-11 问957：两份导出共用的版式与结算状态文案，同一处只改一次
-        'itk.js': ['cloudfunctions/api', 'cloudfunctions/ai', 'cloudfunctions/export'],   # 2026-11-11 问876：云函数互调的本人身份凭条
+        'itk.js': ['cloudfunctions/api', 'cloudfunctions/ai', 'cloudfunctions/export', 'cloudfunctions/demoGate'],   # 2026-11-11 问876：云函数互调的本人身份凭条；问1332 演示网关凭条调 ai
         'periodempty.js': ['cloudfunctions/api', 'cloudfunctions/ai', 'cloudfunctions/export'],   # 2026-11-09 问841：本期尚无业务判据与说法，api／ai／export 共用
         'wbmismatch.js': ['cloudfunctions/api', 'cloudfunctions/dailyExportMail'],   # 2026-10-25 问140：盘螺只差吨数不算与计划不符，读取侧统一判定；只 api（读单、库管确认）与 dailyExportMail（提货清单）用
         'timer_source.js': ['cloudfunctions/api', 'cloudfunctions/ai'],
