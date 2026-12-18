@@ -202,7 +202,7 @@ jobs:
                   except Exception: doc = None
               if doc is not None:
                   code, r = post({'action': 'push', 'slot': slot, 'doc': doc})
-                  if code == 200 and r.get('result') == 'accepted': pushed += 1
+                  if code == 200 and r.get('result') in ('accepted', 'upgraded'): pushed += 1   # 问1600：升档覆盖定稿也算收下
                   else: rej += 1; cats.add('push_' + str(r.get('result', code)))   # 被拒原因由云函数侧记库，这里只记类别
                   continue
               reason = whole or ('bad_json' if os.path.exists(of) else 'not_written')
