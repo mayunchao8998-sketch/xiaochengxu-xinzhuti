@@ -77,6 +77,14 @@ jobs:
           { echo "job=$JOB"; echo "day=$DAY"; echo "test=$TEST"; echo "sim=$SIM"; echo "skip=$SKIP"; } >> "$GITHUB_OUTPUT"
           echo "任务=$JOB 日期=$DAY 测试=${TEST:-否} 模拟没额度=$SIM"
 
+      # 问1600：检出必须在取数之前——actions/checkout 会清空工作目录，放在取数后会把 work/ 删掉，Claude 拿到空目录、交稿步找不到 manifest
+      - name: 检出写稿规矩
+        if: steps.plan.outputs.skip != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
+        with:
+          sparse-checkout: |
+            docs/写稿规矩
+
       - name: 取备数包（读口，按书与受众分包）
         if: steps.plan.outputs.skip != 'true'
         id: pull
@@ -121,13 +129,6 @@ jobs:
           PY
           rm -f work/pull_*.json
           [ -n "$(ls work/packs)" ] && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
-
-      - name: 检出写稿规矩
-        if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
-        with:
-          sparse-checkout: |
-            docs/写稿规矩
 
       - name: Claude 逐份写稿
         if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true' && steps.plan.outputs.sim != 'true'
@@ -201,7 +202,7 @@ jobs:
                   except Exception: doc = None
               if doc is not None:
                   code, r = post({'action': 'push', 'slot': slot, 'doc': doc})
-                  if code == 200 and r.get('result') == 'accepted': pushed += 1
+                  if code == 200 and r.get('result') in ('accepted', 'upgraded'): pushed += 1   # 问1600：升档覆盖定稿也算收下
                   else: rej += 1; cats.add('push_' + str(r.get('result', code)))   # 被拒原因由云函数侧记库，这里只记类别
                   continue
               reason = whole or ('bad_json' if os.path.exists(of) else 'not_written')
