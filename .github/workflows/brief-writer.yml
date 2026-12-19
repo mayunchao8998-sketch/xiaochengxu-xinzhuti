@@ -252,6 +252,7 @@ jobs:
         if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
         with:
+          clean: false   # 问1600-06：检出排在取数之后，默认会清掉未跟踪的 work/（备数包、manifest），Claude 就读不到包、交稿步找不到 manifest；不清
           sparse-checkout: |
             docs/写稿规矩
             .github/workflows
