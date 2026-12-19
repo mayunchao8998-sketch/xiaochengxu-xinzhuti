@@ -143,6 +143,15 @@ jobs:
           { echo "job=$JOB"; echo "day=$DAY"; echo "test=$TEST"; echo "sim=$SIM"; echo "skip=$SKIP"; } >> "$GITHUB_OUTPUT"
           echo "任务=$JOB 日期=$DAY 测试=${TEST:-否} 模拟没额度=$SIM"
 
+      # 问1600-06：检出必须排在取数之前——排在后面时 work/（备数包、manifest）被清掉，Claude 读不到包、交稿步找不到 manifest（12-19 实跑两次证实，clean:false 不管用）
+      - name: 检出写稿规矩
+        if: steps.plan.outputs.skip != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
+        with:
+          sparse-checkout: |
+            docs/写稿规矩
+            .github/workflows
+
       - name: 取备数包（读口，按书与受众分包）
         if: steps.plan.outputs.skip != 'true'
         id: pull
@@ -247,15 +256,6 @@ jobs:
           [ -z "$FAIL" ] && [ "$TOTAL" = 0 ] && FAIL="备数包0份"
           { echo "n=$N"; echo "fail=$FAIL"; } >> "$GITHUB_OUTPUT"
           [ -z "$FAIL" ] && [ "$N" != 0 ] && echo "ok=true" >> "$GITHUB_OUTPUT" || echo "ok=false" >> "$GITHUB_OUTPUT"
-
-      - name: 检出写稿规矩
-        if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0（2026-07-16）
-        with:
-          clean: false   # 问1600-06：检出排在取数之后，默认会清掉未跟踪的 work/（备数包、manifest），Claude 就读不到包、交稿步找不到 manifest；不清
-          sparse-checkout: |
-            docs/写稿规矩
-            .github/workflows
 
       - name: Claude 逐份写稿
         if: steps.plan.outputs.skip != 'true' && steps.pull.outputs.ok == 'true' && steps.plan.outputs.sim != 'true'
